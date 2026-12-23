@@ -25,9 +25,9 @@ as read on 2026-10-25. Section 7 gained the replacement primitive and the file l
    second backend, `SdlSoundSystem` (Delphi `TSdlSoundSystem`), that mixes WAV samples in C# and plays the Impulse Tracker
    songs through libopenmpt, with the Galaxy backend's volume, panning, fade and loop semantics
    (section 5).
-4. The intro video is optional. `INTRO.AVI` is Indeo Video 3.2 (`IV32`), a codec no managed library
-   decodes. The host plays it when an FFmpeg library with the `indeo3` decoder is available at run
-   time and otherwise behaves as if `Skip Intro` were set. Nothing else in the game is video.
+4. The intro film plays on every platform without a native library. `INTRO.AVI` is Indeo Video 3.2
+   (`IV32`), and the port decodes it with its own C# code (section 6). A missing or unreadable file
+   goes on to the title scene. Nothing else in the game is video.
 5. Settings replace the registry one to one: the 40 values `GameSettings` (Delphi `TAoWRegistry`) reads and writes under
    `\Software\Triumph Studios\Age of Wonders\<Section>` become entries of a settings file in the
    user data directory, keyed `Section/Name`, read and written through the shim's `Registry` (Delphi `TRegistry`)
@@ -194,7 +194,8 @@ behavior it must reproduce is the Galaxy backend's, read from `GalSndS.pas`:
 | `SetVolume`, `SetPanning` on a playing sample | `glxControlSample(Voice, -1, Volume, Pan)` | adjust the voice |
 | `Stop`, `GetPlaying` | voice stop and status | the same |
 | `SampleData.Create(Name)` | `glxfOpen(BaseSoundEnginePath + Name)` and `glxLoadSample`: a RIFF WAV file | the WAV reader of section 5.2 |
-| `CreateEx(Format, Data, Size)` | a raw PCM buffer with a `WAVEFORMATEX` (the video player's audio) | the same buffer path |
+| `CreateEx(Format, Data, Size)` | a raw PCM buffer with a `WAVEFORMATEX` | the same buffer path |
+| the DirectSound buffer of `AoWIntroScene.pas` | a looping buffer beside Galaxy that the film fills, at full volume | `OpenStream(Format, Milliseconds)`, a stream in the mixer at the music volume (section 6) |
 
 ### 5.2 The assets
 
@@ -215,18 +216,44 @@ resampling. Neither affects the save or frame oracles.
 
 ## 6. Video
 
-`Video.pas` (665 lines, Video for Windows) is rewritten as `TVideoPlayer` over an `IVideoDecoder`
-with the same public surface: `Open(FileName)`, `Play`, `Stop`, `Pause`, `Resume`, `Update`,
-`Show(X, Y, SD)`, `Position`, `EndPosition`, `Status`, `VideoFormat` (width, height), `SoundFormat`,
-`Close`. `IntroScene` uses exactly these: it opens `IMAGES\SCENES\INTRO.AVI`, plays, sets `Position
-:= -500` (a half-second lead), and per frame calls `Update` and `Show` centered in the back surface,
-finishing when `vpsPlaying` leaves the status. The file is 94 MB: 640 by 480, 15 frames per second,
-2,033 frames, video `IV32` (Indeo 3.2) at 24 bits, audio PCM stereo 16-bit 22050. The decoder
-implementation binds FFmpeg's `libavcodec` (`indeo3`) and `libavformat` when their shared libraries
-are present next to the port or on the system path; the frames are converted to the back surface's
-555 format with `RemapSurfacePart`'s path, and the audio goes through `SampleData.Create` (Delphi `TSampleData`). Without
-the libraries `Open` returns `False` and `IntroScene` finishes at once, which is what the original did
-when the codec was missing.
+`IMAGES\SCENES\INTRO.AVI` is the only film of the game: 94 MB, 640 by 480, 15 frames per second,
+2,033 frames, video `IV32` (Indeo 3.2), sound PCM stereo 16-bit at 22,050 Hz. `Video.pas` (665
+lines, Video for Windows) and the DirectSound buffer of `AoWIntroScene.pas` are rewritten in
+`src/Game/Video`, in C# without a native library:
+
+| type | what it does |
+|---|---|
+| `AviFile` | reads the headers and the index and keeps the position of every frame and sound part. It reads one part at a time, so the film never lies in memory as a whole. A file without an index is searched from the start |
+| `Indeo3Decoder`, `Indeo3Tables` | decode a frame into planes of seven-bit brightness and color difference values. They are adapted from the decoder of FFmpeg (`libavcodec/indeo3.c`, LGPL version 2.1 or later), and the planes equal FFmpeg's bit by bit over the whole film. Damaged data throws `InvalidDataException`: every read has a bound and every step of the cell tree uses up data |
+| `FilmColors` | turns the planes into the 555 format of the back surface. The values are those of ITU-R BT.601, one color stands for four by four pixels, and the low bits are cut as in `PixelRemap` |
+| `FilmPlayer` | the part of `TVideoPlayer` that the intro uses: the position, the sound stream, the current frame and the drawing |
+
+`IntroScene` opens the film and plays it with half a second of black before it. Per frame it calls
+`Update` and `Show`. The picture keeps its size and lies in the middle of the back surface, on the
+background of the window manager. In full screen with resolution switches on, the scene is 640 by
+480, so the presenter scales the film to the screen as it scales every scene. With the option off
+the surface keeps the chosen display size, as in the original. A frame shows from half a frame
+before its time, and the film ends at the end of the pictures or the sound, whichever is later.
+Escape, the space bar and every mouse button skip it.
+
+The sound goes through the mixer. `SoundSystem.OpenStream` returns an `ISoundStream`, a ring of five
+seconds that the film fills while it plays. It plays at the music volume. A change of the volume
+takes effect while the film plays, and the film is silent when the music is off (`deviations.md`
+section 118). Sound quality 0 has no sound system, so the film is silent.
+
+The sound leads the picture, also while the volume is 0: the stream reports between which two
+positions the player hears it (the mixer hands out blocks of 50 ms and the output holds two of
+them), the game clock moves the film between them, and the film never goes back. When the game
+stops for a while, the sound plays on for up to five seconds and then waits, and the picture goes on
+from the heard position. Without sound the picture jumps ahead by the pause, as in the original. An
+output that takes no sound for two seconds is given up, and the film goes on silent.
+
+A file that is missing, is no such film or cannot be opened leads to the title scene at once, with
+one line in the log. Damage inside the film ends it there, with one line in the log.
+
+The film plays only when the desktop program asks for it (`MainForm.Create` with `playIntro`), and
+`Skip Intro` and debug mode are off. The tests, the frame fixtures and the headless host do not ask
+for it.
 
 ## 7. Files and paths
 
@@ -525,13 +552,15 @@ collections and forwards every entry to the run's `openaow.log`. The former sepa
   directory emulation passes the file dialog's browse sequence.
 - P5: all 214 WAV files load and decode, all 24 songs play for five seconds without error, and the
   fade state machine passes a unit test transcribed from `GalSndS.pas`.
-- P6: the intro plays with FFmpeg present and is skipped cleanly without it.
+- P6: the intro film plays with its sound, its frames equal those of FFmpeg's decoder, and a missing
+  or damaged file leads to the title scene. The tests cover the parts with small films made in memory
+  and the installed film.
 
 ## 12. Open points
 
 1. The Galaxy fade speed unit. Settled by ear against the original (title music fade on game
    start) once the port runs.
-2. Whether to bundle FFmpeg on desktop or leave it optional. Optional is the default.
+2. Settled. The port has its own decoder for the intro film (section 6), so it needs no FFmpeg.
 3. Settled. The mouse wheel and the remembered file-dialog sort order are port additions. Section 7 of `ui-layout.md` describes the routing. The original has neither.
 4. Mobile input and the zip root are not specified yet beyond the file service's interface.
    `../design.md` open question 10 records what is known: the toolkit's minimum is 640 by 480 and

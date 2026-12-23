@@ -1938,3 +1938,16 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | product tests | `OriginalDialogBugTests.WizardTowerPriceEndsWithAFullStopUnlessOriginalBugsAreEmulated` pins both switch states (deviations.md section 117) |
 | oracle, scenarios, frames | unaffected. No expectation records this label |
 | persistence | unaffected. The price is a label and is not stored |
+
+
+## 118. The intro film plays at the music volume (issue 49)
+
+**Original.** `TIntroScene.InitializeSound` releases the sound system and plays the film through a DirectSound buffer of its own (`AoWIntroScene.pas` 42 to 75). It creates the buffer without volume control and never sets a volume, so a player who turned the music down or off still hears the film at full volume.
+
+**Port.** The film's sound is a stream in the mixer (`SoundStream`) with the gain of the music. A change of the music volume takes effect with the next block of 50 ms while the film plays. The film is silent when the music is off or its volume is 0, and it keeps its time. The effects volume has no part in it (owner, 2026-12-23).
+
+| layer | handling |
+|---|---|
+| product tests | `SoundStreamTests.TheStreamFollowsTheMusicVolumeWhileItPlays` changes the volume and the music switch between blocks and checks the output and the position |
+| oracle, scenarios, frames | unaffected. No compared run plays the film, and none compares sound, so the switch `AOW_EMULATE_ORIGINAL_BUGS` has no part in it |
+| persistence | unaffected. The film stores nothing |

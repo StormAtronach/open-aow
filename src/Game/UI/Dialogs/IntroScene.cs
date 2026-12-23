@@ -5,7 +5,6 @@ using Aow.Rtl;
 
 namespace Aow.Game.UI.Dialogs;
 
-// sound buffer, buffer size, DirectSound, stream position
 public sealed partial class IntroScene(UIContext ui) : UIModule(ui)
 {
     public UserWindow Window { get; private set; }
@@ -13,7 +12,6 @@ public sealed partial class IntroScene(UIContext ui) : UIModule(ui)
     // AoWIntroScene.pas:173
     public void Finish()
     {
-        ReleaseSound();
         Window.Visible = false;
         UI.TitleScene.ShowScene(true);
     }

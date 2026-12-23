@@ -10701,6 +10701,7 @@
             "Component.children": [],
             "Component.freeNotifies": null,
             "IntroScene.Window": null,
+            "IntroScene._film": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }

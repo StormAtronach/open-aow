@@ -54,7 +54,7 @@ point where the generated tree stops being regenerated and becomes the source of
 | 5.1 | SDL window, presenter, event pump, clock, file service, settings | 1.5 | P2, P3, P4 (`platform.md` 11) |
 | 5.2 | Audio backend: mixer, WAV reader, libopenmpt songs, the fade state machine | 5.1 | P5 |
 | 5.3 | Startup through `MainForm` (Delphi `TMainForm`), the title scene with music | 3.4, 4.3, 5.2 | P1 |
-| 5.4 | Intro video through an optional FFmpeg decoder | 5.3 | P6 |
+| 5.4 | Intro film: AVI reader, Indeo 3 decoder, sound through the mixer | 5.3 | P6 |
 
 ## 6. Localization
 

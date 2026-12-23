@@ -17,7 +17,9 @@ frames. The second rewrites the translated tree into idiomatic C# piece by piece
 oracle after every step.
 
 License: GNU General Public License version 3 (`LICENSE`). The license covers the port's own code
-and documents, not the original game's files, which the port never contains.
+and documents, not the original game's files, which the port never contains. The decoder of the intro
+film (`src/Game/Video/Indeo3Decoder.cs` and `Indeo3Tables.cs`) is adapted from FFmpeg, copyright (c)
+2009 - 2011 Maxim Poliakovski.
 
 ## .NET SDK
 
