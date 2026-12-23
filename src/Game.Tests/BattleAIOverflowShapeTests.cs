@@ -477,6 +477,45 @@ public sealed class BattleAIOverflowShapeTests
         }
     }
 
+    // Hex (0, 0) is pixel 8. Show at surface x -1 checks the add of 9 and the maximum offset.
+    // The warning names that add, and the call returns (deviations.md section 130).
+    [Fact]
+    public void ShowOffsetOverflowWarnsAndReturns()
+    {
+        GameEngine engine = EngineFixture.Engine;
+        StrategicMap map = new(null, holder: engine);
+        MapField field = new(null) { Holder = engine, HexX = 0, HexY = 0 };
+        TacticalBattleUnitHexSprite sprite = new(field) { Holder = engine, OffsetX = int.MaxValue };
+        UnitGraphicsResource resource = new(null) { Holder = engine };
+        try
+        {
+            sprite.UnitGraphicsResource = resource;
+            ImageSequence sequence = new(null) { SequenceMode = SequenceMode.None };
+            resource.Sequences.SetImageSequence(sprite.Direction + 23, sequence: sequence);
+            using IDisposable mapScope = EngineFixture.UseMap(map);
+            List<LoggedLine> warnings = [];
+            using IDisposable listener = Listen(warnings);
+
+            sprite.Show(-1, pixelYSurface: 0, lockedSurface: default);
+
+            Assert.Contains(warnings, filter: line => line.Level == LogLevel.Warning && line.Text == "TTacticalCombatUnitHS.Show add 9 2147483647");
+        }
+        finally
+        {
+            StrategicMap? previous = engine.StrategicMap;
+            StrategicMap destroying = new(null, holder: engine) { Status = HexSpriteMapStatuses.Destroying };
+            EngineFixture.SetMap(destroying);
+            SetMember(sprite, name: "Abilities", value: new List<CombatAbilityRef>());
+            sprite.SetOwner(null);
+            sprite.Dispose();
+            resource.Dispose();
+            field.Dispose();
+            map.Dispose();
+            EngineFixture.SetMap(previous);
+            destroying.Dispose();
+        }
+    }
+
     // 00421aa1. With unchecked arithmetic the word add stores -32768 and NewFrame returns.
     // The sequence end is 32768, so the wrapped frame does not set ActionDone.
     [Fact]

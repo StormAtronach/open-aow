@@ -863,8 +863,10 @@ public sealed partial class HtmlMemo : BaseWindow
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Draw");
-            _ = MessageBox(0, text: "Exception during Draw", caption: $"Error - {Name}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: nameof(HtmlMemo)))
+            {
+                throw;
+            }
         }
     }
 

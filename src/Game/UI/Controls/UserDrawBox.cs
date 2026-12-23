@@ -34,8 +34,10 @@ public sealed class UserDrawBox(Component owner) : Control(owner)
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Draw");
-            _ = MessageBox(0, text: "Exception during Draw", caption: $"Error - {Name}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: nameof(UserDrawBox)))
+            {
+                throw;
+            }
         }
     }
 

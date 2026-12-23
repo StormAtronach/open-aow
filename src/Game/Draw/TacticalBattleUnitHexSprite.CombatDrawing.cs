@@ -10,6 +10,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.PCharStrings;
 
@@ -348,7 +349,15 @@ public partial class TacticalBattleUnitHexSprite
         }
         catch (Exception error)
         {
-            TacticalArithmetic.HandleMessageOnlyCatch(error, dialogText: () => "Error during ShowUnit", caption: () => NullTerminatedText($"Error - {Unit.Troop.GetName()}"));
+            // A checked overflow keeps its warning. The blit that did not run stays skipped (deviations.md section 130).
+            if (error is TacticalArithmeticOverflowException)
+            {
+                HostLog.Warning(RtlHost.Logger, text: error.Message);
+            }
+            else if (!DrawFault.Record(error, itemKind: nameof(TacticalBattleUnitHexSprite)))
+            {
+                throw;
+            }
         }
     }
 

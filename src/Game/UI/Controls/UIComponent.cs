@@ -303,6 +303,7 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
     // AoWComp.pas:753
     // { Setup brings the component up to date: Validate, SetSize and ReAlign when their flag is clear,
     //   then Setup of every visible child; an exception in any step is reported in a message box }
+    // A tick records the kind Update (deviations.md section 130).
     public virtual void Setup()
     {
         if (_visible)
@@ -316,8 +317,10 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
             }
             catch (Exception error)
             {
-                HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Validate");
-                _ = MessageBox(0, text: "Exception during Validate", caption: $"Error - {Name}", flags: 0);
+                if (!DrawFault.Record(error, itemKind: "Update"))
+                {
+                    throw;
+                }
             }
 
             if (Valid)
@@ -331,8 +334,10 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                 }
                 catch (Exception error)
                 {
-                    HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during SetSize");
-                    _ = MessageBox(0, text: "Exception during SetSize", caption: $"Error - {Name}", flags: 0);
+                    if (!DrawFault.Record(error, itemKind: "Update"))
+                    {
+                        throw;
+                    }
                 }
 
                 try
@@ -344,8 +349,10 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                 }
                 catch (Exception error)
                 {
-                    HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during ReAlign");
-                    _ = MessageBox(0, text: "Exception during ReAlign", caption: $"Error - {Name}", flags: 0);
+                    if (!DrawFault.Record(error, itemKind: "Update"))
+                    {
+                        throw;
+                    }
                 }
 
                 try
@@ -357,8 +364,10 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                 }
                 catch (Exception error)
                 {
-                    HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during SetSize");
-                    _ = MessageBox(0, text: "Exception during SetSize", caption: $"Error - {Name}", flags: 0);
+                    if (!DrawFault.Record(error, itemKind: "Update"))
+                    {
+                        throw;
+                    }
                 }
 
                 try
@@ -373,14 +382,16 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                 }
                 catch (Exception error)
                 {
-                    HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Setup");
-                    _ = MessageBox(0, text: "Exception during Setup", caption: $"Error - {Name}", flags: 0);
+                    if (!DrawFault.Record(error, itemKind: "Update"))
+                    {
+                        throw;
+                    }
                 }
             }
         }
     }
 
-    // AoWComp.pas:796
+    // AoWComp.pas:796. A tick records the kind Update (deviations.md section 130).
     public virtual void Update()
     {
         try
@@ -402,8 +413,10 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Update");
-            _ = MessageBox(0, text: "Exception during Update", caption: $"Error - {Name}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: "Update"))
+            {
+                throw;
+            }
         }
     }
 

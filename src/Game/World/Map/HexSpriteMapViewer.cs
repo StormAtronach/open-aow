@@ -282,8 +282,10 @@ public sealed class HexSpriteMapViewer : Component
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: "Exception during MapViewer.ShowScene");
-            ShowMessage("Exception during MapViewer.ShowScene");
+            if (!DrawFault.Record(error, itemKind: nameof(HexSpriteMapViewer)))
+            {
+                throw;
+            }
         }
     }
 

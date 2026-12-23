@@ -62,7 +62,7 @@ public sealed partial class WindowManager : UIComponent
         base.Validate();
     }
 
-    // AOWWinManager.pas:176
+    // AOWWinManager.pas:176. A tick records the kind Update (deviations.md section 130).
     public override void Update()
     {
         try
@@ -88,8 +88,10 @@ public sealed partial class WindowManager : UIComponent
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Update");
-            _ = MessageBox(0, text: "Exception during Update", caption: $"Error - {Name}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: "Update"))
+            {
+                throw;
+            }
         }
     }
 
@@ -356,7 +358,18 @@ public sealed partial class WindowManager : UIComponent
                         wasValid = false;
                     }
 
-                    c.DrawSurface(surface);
+                    try
+                    {
+                        c.DrawSurface(surface);
+                    }
+                    catch (Exception error)
+                    {
+                        if (!DrawFault.Record(error, itemKind: c.GetType().Name))
+                        {
+                            throw;
+                        }
+                    }
+
                     if (!wasValid || !c.SurfaceValid)
                     {
                         r = new Rect(c.WinLeft, c.WinTop, c.WinLeft + c.WinWidth, c.WinTop + c.WinHeight);
@@ -434,8 +447,10 @@ public sealed partial class WindowManager : UIComponent
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during DrawSurface");
-            _ = MessageBox(0, text: "Exception during DrawSurface", caption: $"Error - {Name}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: nameof(WindowManager)))
+            {
+                throw;
+            }
         }
     }
 

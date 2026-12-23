@@ -34,6 +34,10 @@ public static class HostLogging
         try
         {
             factory = LoggerFactory.Create(builder => Configure(builder, fileProvider));
+            if (fileProvider is not null)
+            {
+                DrawFault.LogPath = fileProvider.FilePath;
+            }
         }
         catch (Exception error)
         {

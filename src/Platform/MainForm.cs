@@ -97,6 +97,8 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         {
             InputFault.WritePostmortem = () => PostmortemSave.Write(UI.Engine);
             InputFault.ShowMessage = LegacyApplication.ShowMessage;
+            DrawFault.Reporting = true;
+            DrawFault.ShowMessage = LegacyApplication.ShowMessage;
         }
         Display.SetUpdateFrameHandler(DisplayUpdateFrame);
         Display.SetResizeBackSurfaceHandler((_, w, h) => DisplayResizeBackSurface(w, h));
@@ -297,62 +299,149 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             UI.SetupEvents.DirectPlay.CheckMessages();
         }
 
-        AudioPlayback.ProcessSound();
         try
         {
-            UI.Engine.StrategicMapOrNull?.NewFrame();
-        }
-        catch (Exception error)
-        {
-            InputFault.MarkStateUnknown();
-            HostLog.CatchDialog(RtlHost.Logger, location: "MainForm.DisplayUpdateFrame.NewFrame", text: "Exception during AoWHSMap.NewFrame", error: error);
-            LegacyApplication.ShowMessage("Exception during AoWHSMap.NewFrame");
-        }
-        if (displayController?.GetSurface(1) is Surface back)
-        {
-            int x = -1, y = -1;
-            Display.GetMousePosition(ref x, ref y);
-            Rect rectangle = GetCursorRectangle(x, y);
-            StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
-            FCursorChanged |= (strategicMap is not null && strategicMap.Mouse.CursorVisible) ||
-                FLastCursorRectangle.Left != rectangle.Left || FLastCursorRectangle.Top != rectangle.Top ||
-                FLastCursorRectangle.Right != rectangle.Right || FLastCursorRectangle.Bottom != rectangle.Bottom;
-            if (strategicMap is not null)
+            try
             {
-                ScrollMap(x, y);
+                AudioPlayback.ProcessSound();
+            }
+            catch (Exception error)
+            {
+                if (!DrawFault.Record(error, itemKind: "ProcessSound"))
+                {
+                    throw;
+                }
             }
 
             try
             {
-                UI.General.Manager.DrawSurface(back);
+                UI.Engine.StrategicMapOrNull?.NewFrame();
             }
             catch (Exception error)
             {
-                HostLog.CatchDialog(RtlHost.Logger, location: "MainForm.DisplayUpdateFrame.DrawSurface", text: "Exception during WinManager DrawSurface", error: error);
-                LegacyApplication.ShowMessage("Exception during WinManager DrawSurface");
+                InputFault.MarkStateUnknown();
+                HostLog.CatchDialog(RtlHost.Logger, location: "MainForm.DisplayUpdateFrame.NewFrame", text: "Exception during AoWHSMap.NewFrame", error: error);
+                LegacyApplication.ShowMessage("Exception during AoWHSMap.NewFrame");
             }
-            LockedSurface descriptor = default;
-            if (x != -1 && back.Lock(ref descriptor) >= 0)
+
+            if (displayController?.GetSurface(1) is Surface back)
             {
+                int x = -1, y = -1;
+                Display.GetMousePosition(ref x, ref y);
+                bool haveRectangle = false;
+                Rect rectangle = default;
                 try
                 {
-                    DrawCursor(x, y, surface: descriptor);
+                    rectangle = GetCursorRectangle(x, y);
+                    haveRectangle = true;
                 }
-                finally
+                catch (Exception error)
                 {
-                    _ = back.Unlock();
+                    if (!DrawFault.Record(error, itemKind: "Cursor"))
+                    {
+                        throw;
+                    }
+                }
+
+                if (haveRectangle)
+                {
+                    StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
+                    FCursorChanged |= (strategicMap is not null && strategicMap.Mouse.CursorVisible) ||
+                        FLastCursorRectangle.Left != rectangle.Left || FLastCursorRectangle.Top != rectangle.Top ||
+                        FLastCursorRectangle.Right != rectangle.Right || FLastCursorRectangle.Bottom != rectangle.Bottom;
+                }
+
+                // Scroll runs even when the cursor cannot be drawn. A failed cursor is not drawn.
+                try
+                {
+                    if (UI.Engine.StrategicMapOrNull is not null)
+                    {
+                        ScrollMap(x, y);
+                    }
+                }
+                catch (Exception error)
+                {
+                    if (!DrawFault.Record(error, itemKind: "ScrollMap"))
+                    {
+                        throw;
+                    }
+                }
+
+                try
+                {
+                    UI.General.Manager.DrawSurface(back);
+                }
+                catch (Exception error)
+                {
+                    if (!DrawFault.Record(error, itemKind: "DrawSurface"))
+                    {
+                        throw;
+                    }
+                }
+
+                if (haveRectangle)
+                {
+                    LockedSurface descriptor = default;
+                    if (x != -1 && back.Lock(ref descriptor) >= 0)
+                    {
+                        try
+                        {
+                            try
+                            {
+                                DrawCursor(x, y, surface: descriptor);
+                            }
+                            catch (Exception error)
+                            {
+                                if (!DrawFault.Record(error, itemKind: "Cursor"))
+                                {
+                                    throw;
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            _ = back.Unlock();
+                        }
+                    }
+
+                    FLastCursorRectangle = rectangle;
+                }
+
+                try
+                {
+                    UI.DebugWindow.ShowFrameRate(Display.CurrentFrameRate);
+                }
+                catch (Exception error)
+                {
+                    if (!DrawFault.Record(error, itemKind: "ShowFrameRate"))
+                    {
+                        throw;
+                    }
                 }
             }
-            FLastCursorRectangle = rectangle;
-            UI.DebugWindow.ShowFrameRate(Display.CurrentFrameRate);
-        }
-        StrategicMap? engineStrategicMap = UI.Engine.StrategicMapOrNull;
-        if (engineStrategicMap is not null && engineStrategicMap.ExitPending)
-        {
-            UI.General.ReturnToTitle();
-        }
 
-        UI.VideoDialog.ApplyMode();
+            StrategicMap? engineStrategicMap = UI.Engine.StrategicMapOrNull;
+            if (engineStrategicMap is not null && engineStrategicMap.ExitPending)
+            {
+                UI.General.ReturnToTitle();
+            }
+
+            try
+            {
+                UI.VideoDialog.ApplyMode();
+            }
+            catch (Exception error)
+            {
+                if (!DrawFault.Record(error, itemKind: "ApplyMode"))
+                {
+                    throw;
+                }
+            }
+        }
+        finally
+        {
+            DrawFault.ShowPending();
+        }
     }
 
     private int CursorIndex => FCursor == 9999 && UI.Engine.StrategicMapOrNull is not null ? UI.Engine.StrategicMap.Mouse.Cursor : FCursor;

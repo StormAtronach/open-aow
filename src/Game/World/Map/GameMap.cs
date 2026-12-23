@@ -304,7 +304,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
 
         for (int i = StaticVisibleHexSprite.StoredCount - 1; i >= 0; i--)
         {
-            StaticVisibleHexSprite[i].Show(ViewPixelX, ViewPixelY, lockedSurface);
+            ShowOneSprite(StaticVisibleHexSprite[i], in lockedSurface);
         }
     }
 
@@ -318,7 +318,23 @@ public partial class GameMap : OwningNode, IEngineAttachment
 
         for (int i = DynamicVisibleHexSprite.StoredCount - 1; i >= 0; i--)
         {
-            DynamicVisibleHexSprite[i].Show(ViewPixelX, ViewPixelY, lockedSurface);
+            ShowOneSprite(DynamicVisibleHexSprite[i], in lockedSurface);
+        }
+    }
+
+    // One sprite that throws is left out. The later sprites of that scene still draw.
+    private void ShowOneSprite(HexSprite sprite, ref readonly LockedSurface lockedSurface)
+    {
+        try
+        {
+            sprite.Show(ViewPixelX, ViewPixelY, lockedSurface);
+        }
+        catch (Exception error)
+        {
+            if (!DrawFault.Record(error, itemKind: sprite.GetType().Name))
+            {
+                throw;
+            }
         }
     }
 

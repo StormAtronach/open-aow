@@ -13,6 +13,9 @@ public sealed partial class VideoDialog
             return;
         }
 
+        // Cleared before the work, so a throw leaves the flag clear and the next frame does not apply again
+        // (deviations.md section 130).
+        ModeChanged = false;
         bool full = form.Display.Host.Fullscreen;
         if (_fullScreen == ScreenMode.Windowed || !full)
         {
@@ -23,8 +26,6 @@ public sealed partial class VideoDialog
             (int width, int height) = FullscreenApplySize();
             ChangeResolution(width, height);
         }
-
-        ModeChanged = false;
     }
 
     private (int Width, int Height) FullscreenApplySize()

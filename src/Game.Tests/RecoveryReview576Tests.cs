@@ -107,7 +107,7 @@ public sealed class RecoveryReview576Tests
     }
 
     // Army.PAS TWorldFXHS.NewFrame handler at 55796AC1. The MessageBox text is "Error during NewFrame" and the caption
-    // names the effect. The previous port passed those two strings the other way around.
+    // names the effect. The previous port passed those two strings the other way around (deviations.md section 130).
     [Fact]
     public void NewFrameReportsTheErrorTextBeforeTheCaption()
     {

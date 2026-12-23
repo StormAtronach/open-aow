@@ -471,6 +471,10 @@ flashing red border over the presented frame and outside the game surfaces, so a
 does not show it. A later save in that process logs a warning that it was written after an ignored
 exception.
 
+A draw, and a per-frame call the game skips when it throws, is recorded once for each distinct
+failure. The playable host tells the player once, after the frame, and the message names the log.
+A draw has no postmortem and no fault border. The test hosts and the headless host do not catch.
+
 Plug-ins. `LoadExternalPlugIns(StartupDirectory + 'PLUGINS')` scans for `.DPL` packages and loads
 them with `LoadPackage`. The shipped game has no `PLUGINS` directory, and `AbilityP.dpl` in the game
 root is loaded by neither executable (`data/initialization-order.json` lists 21 statically loaded
