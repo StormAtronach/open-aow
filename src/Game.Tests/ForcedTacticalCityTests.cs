@@ -4,6 +4,7 @@ using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
+using Aow.Game.Events;
 using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
@@ -25,13 +26,27 @@ namespace Aow.Game.Tests;
 [EngineState]
 public sealed class ForcedTacticalCityTests
 {
-    private sealed class FixedTroop(CustomNode? owner) : Troop(owner)
+    private sealed class FixedTroop(CustomNode? owner, bool storesHitPoints = false) : Troop(owner)
     {
+        private sbyte _hitPoints = 16;
+
         public override int Moves => 40;
 
         public override int GetMovePoints() => 40;
 
-        public override int GetHitPoints() => 16;
+        // A stored value can fall to zero, so a fast battle against this unit can end. The constant
+        // stands in for a unit record that the other boards never damage.
+        public override int GetHitPoints() => storesHitPoints ? _hitPoints : 16;
+
+        public override void SetHitPoints(sbyte value)
+        {
+            if (storesHitPoints)
+            {
+                _hitPoints = value;
+            }
+
+            base.SetHitPoints(value);
+        }
 
         public override int GetHits() => 16;
 
@@ -49,9 +64,9 @@ public sealed class ForcedTacticalCityTests
         // The party army asks for morale while it adopts the unit. This unit has no race record.
         public override int GetUnitMoraleValue(PlayerId? player, int independentRelation) => 0;
 
-        internal static FixedTroop With(AbilityId? ability)
+        internal static FixedTroop With(AbilityId? ability, bool storesHitPoints = false)
         {
-            FixedTroop troop = new(null) { Holder = EngineFixture.Engine };
+            FixedTroop troop = new(null, storesHitPoints: storesHitPoints) { Holder = EngineFixture.Engine };
             if (ability is { } set)
             {
                 troop.SetAbilitySet(set, value: 1);
@@ -111,7 +126,7 @@ public sealed class ForcedTacticalCityTests
 
         internal ArmyHexSprite Attacker { get; }
 
-        private Board(bool defender, bool tactical, bool fixtureTactical, int selections, Func<Troop>? attacker)
+        private Board(bool defender, bool tactical, bool fixtureTactical, int selections, Func<Troop>? attacker, bool mortalDefender)
         {
             Map = new StrategicMap(null, holder: EngineFixture.Engine);
             _restore = EngineFixture.UseMap(Map);
@@ -192,7 +207,7 @@ public sealed class ForcedTacticalCityTests
                 Attacker = Place(PlayerId.Player1, x: 2, y: 1, troop: attackingTroop);
                 if (defender)
                 {
-                    _ = Place(player: PlayerId.Player2, x: 1, y: 1, troop: FixedTroop.With(ability: null));
+                    _ = Place(player: PlayerId.Player2, x: 1, y: 1, troop: FixedTroop.With(ability: null, storesHitPoints: mortalDefender));
                 }
             }
             catch
@@ -202,7 +217,7 @@ public sealed class ForcedTacticalCityTests
             }
         }
 
-        internal static Board Open(bool defender, bool tactical, bool fixtureTactical, int selections = 0, Func<Troop>? attacker = null) => new(defender, tactical, fixtureTactical, selections, attacker);
+        internal static Board Open(bool defender, bool tactical, bool fixtureTactical, int selections = 0, Func<Troop>? attacker = null, bool mortalDefender = false) => new(defender, tactical, fixtureTactical, selections, attacker, mortalDefender);
 
         internal ArmyCombatMoveTokenEvent Attack()
         {
@@ -306,16 +321,43 @@ public sealed class ForcedTacticalCityTests
     [Fact]
     public void ASpentBattleCapLeavesTheDefendedCityOnTheFastPath()
     {
-        using Board board = Board.Open(defender: true, tactical: true, fixtureTactical: false, selections: 1);
+        using Board board = Board.Open(
+            defender: true,
+            tactical: true,
+            fixtureTactical: false,
+            selections: 1,
+            attacker: static () => FixedTroop.With(AbilityId.Archery),
+            mortalDefender: true);
         ArmyCombatMoveTokenEvent move = board.Attack();
 
-        // The cap leaves the fast battle in place. This board's fast round stops in ExecuteCombatRound.
-        Exception error = Assert.Throws<ArgumentOutOfRangeException>(move.ExecuteCombat);
+        // The spent cap keeps the defended city on the fast path. Archery reaches over the wall and
+        // the defender's hit points fall, so the fast battle ends in a victory.
+        move.ExecuteCombat();
 
-        Assert.Contains("FastBattle.ExecuteCombatRound", error.ToString());
+        Assert.Equal(CombatResult.Victory, BattleResult(board.Map));
         Assert.Equal(1, HeadlessHooks.TacticalSelections);
         Assert.Equal(0, HeadlessHooks.TacticalExecutions);
         Assert.Equal(CombatType.Fast, (CombatType)MemberNames.Field(typeof(ArmyCombatMoveTokenEvent), name: "_combatType")!.GetValue(move)!);
+    }
+
+    // The fast battle records its result on the attacker's combat event, then releases the battle.
+    private static CombatResult? BattleResult(StrategicMap map)
+    {
+        EventLogbook? events = map.Players.GetPlayers(PlayerId.Player1)?.EventLogbook;
+        if (events is null)
+        {
+            return null;
+        }
+
+        for (int i = events.GetCount() - 1; i >= 0; i--)
+        {
+            if (events[i] is CombatEventLog { Logbook: { } combatLogbook })
+            {
+                return (CombatResult)combatLogbook.FinalData.CombatResult;
+            }
+        }
+
+        return null;
     }
 
     // Issue 415: a tactical attack on a walled city runs without a unit that breaches or passes the
