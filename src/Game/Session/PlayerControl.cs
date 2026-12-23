@@ -717,14 +717,19 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     {
         if (log.PressedButton == PressedEventLogButton.Yes)
         {
-            if ((GetEngine().Campaign is null && (IsEmpty(GetEngine().StrategicMap.FileName) || DocumentKind.Map.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))) || (GetEngine().Campaign is not null && (IsEmpty(GetEngine().Campaign.FileName) || DocumentKind.CampaignMap.HasExtension(ExtractFileExt(GetEngine().Campaign.FileName)))))
+            string currentFileName = GetEngine().Campaign is not null ? GetEngine().Campaign.FileName : GetEngine().StrategicMap.FileName;
+            if (RtlHost.Files.IsExternalPath(currentFileName) || (GetEngine().Campaign is null && (IsEmpty(GetEngine().StrategicMap.FileName) || DocumentKind.Map.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))) || (GetEngine().Campaign is not null && (IsEmpty(GetEngine().Campaign.FileName) || DocumentKind.CampaignMap.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))))
             {
                 StrategicMap strategicMap = GetEngine().StrategicMap;
                 SaveGameEventLog saveLog = RefCountedInitialization.Run(
                     () => new SaveGameEventLog(null, holder: CreationHolder()),
                     initialize: built =>
                     {
-                        string fileName = ExtractFileName(strategicMap.FileName);
+                        string fileName = Path.GetFileName(currentFileName.Replace('\\', Path.DirectorySeparatorChar));
+                        if (IsEmpty(fileName))
+                        {
+                            fileName = Path.GetFileName(strategicMap.FileName.Replace('\\', Path.DirectorySeparatorChar));
+                        }
                         built.DefaultName = !IsEmpty(fileName)
                             ? FileDialogWindow.SaveBaseName(fileName, kind: DocumentKind.ForExtension(ExtractFileExt(fileName)), fromFile: true)
                             : strategicMap.MapName;
@@ -735,7 +740,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             else
             {
                 GameEngine engine = GetEngine();
-                string savedName = engine.Campaign is not null ? engine.Campaign.FileName : engine.StrategicMap.FileName;
+                string savedName = currentFileName;
                 // The save writes the own sibling of an original's name, which stays untouched
                 // (own-formats.md 4.2). A throwing exit continuation warns nothing and runs once.
                 bool exited = false;

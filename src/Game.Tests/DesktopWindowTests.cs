@@ -51,6 +51,13 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
 
         public List<(int X, int Y)> Moves { get; } = [];
         public List<(int X, int Y)> Presses { get; } = [];
+        public int CloseRequests { get; private set; }
+
+        public bool CloseRequested()
+        {
+            CloseRequests++;
+            return false;
+        }
 
         public void MouseMove(ShiftStates shift, int x, int y) => Moves.Add((x, y));
         public void MouseDown(MouseButton button, ShiftStates shift, int x, int y) => Presses.Add((x, y));
@@ -388,6 +395,29 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
             SDL_Event ev = new() { key = new SDL_KeyboardEvent { type = type, windowID = id, key = (SDL_Keycode)13, scancode = (SDL_Scancode)40, mod = (SDL_Keymod)0x01_00 } };
             Assert.True(SDL_PushEvent(&ev), userMessage: SDL_GetError());
         }
+    }
+
+    [SdlWindowFact]
+    public unsafe void WindowCloseAndQuitInOneDrainRequestCloseOnce()
+    {
+        if (SdlWindowTestHost.Dispatch(typeof(DesktopWindowTests), methodName: nameof(WindowCloseAndQuitInOneDrainRequestCloseOnce), output: _output))
+        {
+            return;
+        }
+
+        using Window window = new(scale: 1);
+        SDL_Event close = new()
+        {
+            type = (uint)SDL_EventType.SDL_EVENT_WINDOW_CLOSE_REQUESTED,
+        };
+        close.window.windowID = SDL_GetWindowID(SdlWindow());
+        SDL_Event quit = new() { type = (uint)SDL_EventType.SDL_EVENT_QUIT };
+        Assert.True(SDL_PushEvent(&close), userMessage: SDL_GetError());
+        Assert.True(SDL_PushEvent(&quit), userMessage: SDL_GetError());
+
+        window.Pump();
+
+        Assert.Equal(1, window.Sink.CloseRequests);
     }
 
     // The game's switches through the video dialog and Alt+Return, on the real host. The rows ask

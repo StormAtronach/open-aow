@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using Aow.Platform;
@@ -237,6 +238,26 @@ public sealed class SettingsFileTests
         byte[] written = File.ReadAllBytes(path);
         Assert.Equal(written, Snapshot(store));
         Assert.Equal(written, Encoding.UTF8.GetBytes(File.ReadAllText(path)));
+    }
+
+    [Fact]
+    public void RectangleTextUsesInvariantNumbersUnderACustomCulture()
+    {
+        using ProbeDirectory probe = new();
+        CultureInfo previous = CultureInfo.CurrentCulture;
+        CultureInfo custom = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        custom.NumberFormat.NegativeSign = "~";
+        try
+        {
+            CultureInfo.CurrentCulture = custom;
+            JsonSettingsStore store = new(probe.Root);
+            store.Write("General/rectangles/1", value: "-10,20,640,480");
+            Assert.Equal("-10,20,640,480", store.Read("General/rectangles/1"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     private static byte[] Snapshot(JsonSettingsStore store)

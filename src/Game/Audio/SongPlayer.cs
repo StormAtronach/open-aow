@@ -9,7 +9,6 @@ namespace Aow.Game.Audio;
 public sealed class SongPlayer
 {
     private NotifyEvent<SongPlayer> _songChange;
-    private string _failedSong = "";
 
     internal void SetSongChangeHandler(NotifyEvent<SongPlayer> handler) => _songChange = handler;
 
@@ -34,14 +33,6 @@ public sealed class SongPlayer
             {
                 Songs.Delete(i);
             }
-        }
-
-        // A song that failed to open is tried again once when the list changes, not on each frame.
-        if (_failedSong.Length > 0 && Songs.Count != 0 && !Status.Contains(Statuses.Paused))
-        {
-            Status |= Statuses.Playing;
-            _ = Play(0);
-            return;
         }
 
         if (Status.Contains(Statuses.Playing))
@@ -93,90 +84,46 @@ public sealed class SongPlayer
     {
         if (AudioHost.SoundSystem is not null && Status.Contains(Statuses.Playing) && !Status.Contains(Statuses.Paused) && !AudioHost.SoundSystem.PlayingSong && AudioHost.SoundSystem.MusicEnabled)
         {
-            CurrentIndex += 1;
-            if (Songs.Count <= CurrentIndex)
-            {
-                CurrentIndex = 0;
-            }
-
-            int count = Songs.Count;
-            if (CurrentIndex < count)
-            {
-                _ = Play(CurrentIndex);
-            }
-            else
-            {
-                CurrentIndex = -1;
-            }
+            int next = CurrentIndex + 1;
+            _ = Play(next < Songs.Count ? next : 0);
         }
     }
 
     // Sound.pas:924
-    public bool Play(int index, int fadeOut, int fadeIn)
-    {
-        bool result;
-        if (AudioHost.SoundSystem is not null && index >= 0 && index < Songs.Count)
-        {
-            Status |= Statuses.Playing;
-            string item = Songs[index];
-            result = AudioHost.SoundSystem.PlaySong(item, fadeOut, fadeIn, loop: false);
-            if (result)
-            {
-                CurrentIndex = index;
-                CurrentSong = Songs[index];
-                _failedSong = "";
-                _songChange?.Invoke(this);
-            }
-            else
-            {
-                RememberFailedSong(item);
-            }
-        }
-        else
-        {
-            return false;
-        }
-
-        return result;
-    }
+    public bool Play(int index, int fadeOut, int fadeIn) => PlayRound(index, fadeOut: fadeOut, fadeIn: fadeIn);
 
     // Sound.pas:947
-    public bool Play(int index)
+    public bool Play(int index) => PlayRound(index, fadeOut: 2, fadeIn: 0);
+
+    // deviations.md section 114. Each list entry gets one attempt before a failed round stops.
+    private bool PlayRound(int index, int fadeOut, int fadeIn)
     {
-        bool result;
-        if (AudioHost.SoundSystem is not null && index >= 0 && index < Songs.Count)
-        {
-            Status |= Statuses.Playing;
-            string item = Songs[index];
-            result = AudioHost.SoundSystem.PlaySong(item, fadeOut: 2, fadeIn: 0, loop: false);
-            if (result)
-            {
-                CurrentIndex = index;
-                CurrentSong = Songs[index];
-                _failedSong = "";
-                _songChange?.Invoke(this);
-            }
-            else
-            {
-                RememberFailedSong(item);
-            }
-        }
-        else
+        SoundSystem? sound = AudioHost.SoundSystem;
+        if (sound is null || index < 0 || index >= Songs.Count)
         {
             return false;
         }
 
-        return result;
-    }
+        Status |= Statuses.Playing;
+        int count = Songs.Count;
+        for (int attempt = 0; attempt < count; attempt++)
+        {
+            int candidate = (index + attempt) % count;
+            if (!sound.PlaySong(Songs[candidate], fadeOut: fadeOut, fadeIn: fadeIn, loop: false))
+            {
+                continue;
+            }
 
-    // A failed open clears Playing, so Update does not retry it on the next frame. The sound
-    // system logs that open. The next attempt waits for the song list to change.
-    private void RememberFailedSong(string name)
-    {
+            CurrentIndex = candidate;
+            CurrentSong = Songs[candidate];
+            _songChange?.Invoke(this);
+            return true;
+        }
+
         CurrentSong = "";
         CurrentIndex = -1;
         Status &= ~Statuses.Playing;
-        _failedSong = name;
+        return false;
     }
 
     // Sound.pas:970

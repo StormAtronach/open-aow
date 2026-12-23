@@ -52,6 +52,8 @@ public interface IFileSystem
     // finished, closed sibling temporary over the target in one step. A file service without it
     // refuses, so a save never truncates the old file first.
     bool ReplaceFile(string source, string target) => false;
+    // Whether a stored name lies outside the host's writable layers, independent of its existence.
+    bool IsExternalPath(string path) => false;
     // The layer a path resolves to, for file logs only.
     string Layer(string path) => "file";
 

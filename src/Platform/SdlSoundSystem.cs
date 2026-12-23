@@ -155,12 +155,12 @@ public sealed class SdlSoundSystem : SoundSystem
         return true;
     }
 
-    // GalSndS.GetSFXVolume divides the 0..127 master by 32767.
+    // deviations.md section 115.
     protected internal override int GetSfxVolume()
     {
         lock (Mixer.Sync)
         {
-            return (int)Math.Round(Mixer.SfxGain.Value * 100.0 / 32767);
+            return (int)Math.Round(Mixer.SfxGain.Value * 100.0 / 127);
         }
     }
 
@@ -266,8 +266,7 @@ public sealed class SdlSoundSystem : SoundSystem
     public sealed class SavedSong : SongStatus
     {
         public int Order { get; init; }
-        public bool Loop { get; init; }
-        public int Volume { get; init; }
+        public int Speed { get; init; }
 
         public SavedSong(string name) => FileName = name;
     }
@@ -276,7 +275,7 @@ public sealed class SdlSoundSystem : SoundSystem
     {
         lock (Mixer.Sync)
         {
-            return GetPlayingSong() ? new SavedSong(_fileName) { Order = Mixer.Song?.Order ?? 0, Loop = _loop, Volume = _volume } : null!;
+            return GetPlayingSong() ? new SavedSong(_fileName) { Order = Mixer.Song?.Order ?? 0, Speed = Mixer.Song?.Speed ?? 0 } : null!;
         }
     }
 

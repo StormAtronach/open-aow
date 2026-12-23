@@ -201,6 +201,10 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
 
         try
         {
+            if (argument.Length < 2 || argument[1] != ':')
+            {
+                argument = Path.GetFullPath(argument);
+            }
             return RtlHost.Files.ExpandPath(argument);
         }
         catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)

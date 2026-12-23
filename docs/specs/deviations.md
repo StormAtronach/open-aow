@@ -1914,6 +1914,33 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | persistence | unaffected. Reaction and the runtime sent flag supply the guard, and no field is added to stored state |
 
 
+## 114. A failed song advances within one playlist round (issue 529)
+
+**Original.** `TSongPlayer.Play` and `PlayEx` leave `spPlaying` set when the backend rejects a song. `Update` advances on the next tick and retries song 0 after the last song (`Sound.pas:909-967`). An early port addition cleared `spPlaying` and retried only after a list change. It also restarted song 0 after an explicit stop when the list changed.
+
+**Port.** A direct play or an update tries each song at most once in list order, wrapping at the end. A failure skips to the next song. A success starts that song. One full round of failures clears `spPlaying`, and later updates do not retry. A list change that removes the playing song also spends one full round through `Play(0)`. A list change after an explicit stop leaves playback stopped. This avoids both the original's retry of one corrupt song on every tick and the early port's silent stall.
+
+Restoring a saved song seeks its order but does not restore a tempo change made inside that order or its row position. libopenmpt derives tempo from the pattern and exports current speed only for reading. The saved `Speed` value remains for diagnosis. This is a small known difference after a load.
+
+| layer | handling |
+|---|---|
+| product tests | `SongRetryTests.AFailedSongSkipsToTheNextSong`, `OneFullFailedRoundStopsWithoutRetryingOnUpdate`, and `AListChangeAfterStopDoesNotRestartAStoredFailure` pin this section, 114 |
+| audio | the playlist uses fake backends and no audio device. Real module rendering is unchanged |
+| oracle, scenarios, frames, persistence | unaffected. Song failure handling changes no saved state or presented image |
+
+## 115. The Sfx volume getter uses the 0 to 127 master scale (issue 529)
+
+**Original.** `TGalaxySoundSystem.GetSFXVolume` divides Galaxy's 0 to 127 sample master by 32767 and rounds (`GalSndS.pas:458-466`). Every nonnegative setting therefore reads 0.
+
+**Port.** `SdlSoundSystem.GetSfxVolume` divides by 127, the inverse of the setters' scale. Settings of 0, 50, and 100 read back 0, 50, and 100. The original has no reader of this getter, and no compared save, trace, or frame depends on it, so there is no emulation switch.
+
+| layer | handling |
+|---|---|
+| product tests | `PlatformAudioTests.SfxVolumeRoundTripsThroughGalaxyMasterScale` pins this section, 115 |
+| audio | `GalaxyChecks` checks the corrected getter with a memory mixer and no audible output |
+| oracle, scenarios, frames, persistence | unaffected. The getter has no game reader and changes no saved state or presented image |
+
+
 ## 116. Save names keep dots before a final save extension (issue 531)
 
 **Original.** The save dialog and the exit-save default cut a name at its first dot (`AoWFileDialog.pas:362-363` and `:477-481`, `PlayerC.PAS:326`). A stored name such as `Mountain Clash.hsgn.asg` becomes `Mountain Clash.asg`.

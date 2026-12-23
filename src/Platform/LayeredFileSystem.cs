@@ -15,6 +15,7 @@ public sealed class LayeredFileSystem : IFileSystem
 {
     private readonly Dictionary<string, string> _rootTree = [with(HostNameComparer.OrdinalIgnoreCase)];
     private string _current = "";
+    private string? _currentExternal;
     private readonly string[] _userOnly;
     private readonly string _canonicalGameRoot;
     private readonly string _canonicalUserDirectory;
@@ -58,17 +59,28 @@ public sealed class LayeredFileSystem : IFileSystem
     public string GameRoot { get; }
     public string UserDirectory { get; }
     public string VirtualDrive => OperatingSystem.IsWindows() ? Path.GetPathRoot(GameRoot)![..2] : "C:";
-    public string CurrentDirectory => PublicPath(_current);
+    public string CurrentDirectory => _currentExternal ?? PublicPath(_current);
 
     private string PublicPath(string relative) => OperatingSystem.IsWindows() ? Path.Combine(GameRoot, relative) : $"{VirtualDrive}\\{relative.Replace(Path.DirectorySeparatorChar, '\\')}";
 
     private static bool Same(string a, string b)
         => string.Equals(PhysicalFileSystem.FormC(a), PhysicalFileSystem.FormC(b), comparisonType: StringComparison.OrdinalIgnoreCase);
 
+    private static StringComparison HostComparison => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    private static bool SameHost(string a, string b)
+        => string.Equals(PhysicalFileSystem.FormC(a), PhysicalFileSystem.FormC(b), comparisonType: HostComparison);
+
     private static bool Within(string parent, string child)
     {
         string foldedParent = PhysicalFileSystem.FormC(Path.TrimEndingDirectorySeparator(parent)) + Path.DirectorySeparatorChar;
         return PhysicalFileSystem.FormC(child).StartsWith(foldedParent, comparisonType: StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool WithinHost(string parent, string child)
+    {
+        string foldedParent = PhysicalFileSystem.FormC(Path.TrimEndingDirectorySeparator(parent)) + Path.DirectorySeparatorChar;
+        return PhysicalFileSystem.FormC(child).StartsWith(foldedParent, comparisonType: HostComparison);
     }
 
     // A link inside a layer is refused, and so is a layer root that is itself a link.
@@ -137,8 +149,8 @@ public sealed class LayeredFileSystem : IFileSystem
     }
 
     private bool LiesInLayer(string path)
-        => Same(path, GameRoot) || Within(GameRoot, child: path)
-            || Same(path, UserDirectory) || Within(UserDirectory, child: path);
+        => SameHost(path, GameRoot) || WithinHost(GameRoot, child: path)
+            || SameHost(path, UserDirectory) || WithinHost(UserDirectory, child: path);
 
     private void Snapshot(string directory, string relative)
     {
@@ -194,12 +206,12 @@ public sealed class LayeredFileSystem : IFileSystem
             return path;
         }
 
-        if (Same(full, GameRoot) || Within(GameRoot, child: full))
+        if (SameHost(full, GameRoot) || WithinHost(GameRoot, child: full))
         {
             return StoredGamePath(full);
         }
 
-        if (Same(full, UserDirectory) || Within(UserDirectory, child: full))
+        if (SameHost(full, UserDirectory) || WithinHost(UserDirectory, child: full))
         {
             return ListInside(UserDirectory, full);
         }
@@ -218,6 +230,71 @@ public sealed class LayeredFileSystem : IFileSystem
         }
 
         return adopted ?? path;
+    }
+
+    // An explicitly named host path outside both layers is a read-only input. A relative path
+    // after SetCurrentDirectory on such a directory resolves there as well.
+    private string? External(string path)
+    {
+        try
+        {
+            string host = path.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+            if (host.All(IsSeparator))
+            {
+                return null;
+            }
+            if (host.Length >= 2 && host[1] == ':' && host.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Length == 2 && Same(host[..2], VirtualDrive))
+            {
+                return null;
+            }
+            string full;
+            bool underExternalCurrent = false;
+            if (!OperatingSystem.IsWindows() && host.Length >= 2 && host[1] == ':' && !Same(host[..2], VirtualDrive))
+            {
+                return host;
+            }
+            if (Path.IsPathFullyQualified(host))
+            {
+                full = Path.GetFullPath(host);
+            }
+            else if (_currentExternal is not null)
+            {
+                full = Path.GetFullPath(host, basePath: _currentExternal);
+                underExternalCurrent = true;
+            }
+            else
+            {
+                return null;
+            }
+
+            full = AdoptExternal(Path.TrimEndingDirectorySeparator(full));
+            bool insideLayers = SameHost(full, GameRoot) || WithinHost(GameRoot, child: full)
+                || SameHost(full, UserDirectory) || WithinHost(UserDirectory, child: full);
+            bool foreignDrive = full.Length >= 2 && full[1] == ':' && !Same(full[..2], VirtualDrive);
+            return !insideLayers && (underExternalCurrent || foreignDrive || HasHostLocation(full)) ? full : null;
+        }
+        catch (Exception error) when (PhysicalFileSystem.IsCanonicalFailure(error))
+        {
+            return null;
+        }
+    }
+
+    private static bool HasHostLocation(string full)
+    {
+        if (File.Exists(full) || Directory.Exists(full))
+        {
+            return true;
+        }
+        string? directory = Path.GetDirectoryName(full);
+        while (directory is not null)
+        {
+            if (Directory.Exists(directory))
+            {
+                return Path.GetPathRoot(directory) != directory;
+            }
+            directory = Path.GetDirectoryName(directory);
+        }
+        return false;
     }
 
     private static string ListInside(string stored, string full)
@@ -240,7 +317,7 @@ public sealed class LayeredFileSystem : IFileSystem
     // link.
     private string StoredGamePath(string full)
     {
-        if (Same(full, GameRoot))
+        if (SameHost(full, GameRoot))
         {
             return GameRoot;
         }
@@ -290,20 +367,20 @@ public sealed class LayeredFileSystem : IFileSystem
     {
         path = path.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
         path = AdoptExternal(path);
-        if (Same(path, GameRoot))
+        if (SameHost(path, GameRoot))
         {
             return "";
         }
 
-        if (Within(GameRoot, child: path))
+        if (WithinHost(GameRoot, child: path))
         {
             path = path[(GameRoot.Length + 1)..];
         }
-        else if (Same(path, UserDirectory))
+        else if (SameHost(path, UserDirectory))
         {
             return "";
         }
-        else if (Within(UserDirectory, child: path))
+        else if (WithinHost(UserDirectory, child: path))
         {
             path = path[(UserDirectory.Length + 1)..];
         }
@@ -372,13 +449,37 @@ public sealed class LayeredFileSystem : IFileSystem
             : new FileNotFoundException($"No such file: {path}", fileName: path);
     }
 
-    public string ExpandPath(string path) => PublicPath(Relative(path));
+    public string ExpandPath(string path)
+        => External(path) is not { } external
+            ? PublicPath(Relative(path))
+            : OperatingSystem.IsWindows() && external.Length >= 2 && external[1] == ':'
+                && !Same(external[..2], VirtualDrive) && !File.Exists(external) && !Directory.Exists(external)
+                ? throw new UnauthorizedAccessException("Unknown virtual drive.")
+                : external;
 
     public string ExtractRelativePath(string baseFile, string destination)
     {
         // SysUtils: an empty base has no drive and no path, so the destination comes back unchanged.
         // A name this service refuses comes back unchanged too.
-        if (baseFile.Length == 0 || !TryRelative(baseFile, relative: out string baseRelative) || !TryRelative(destination, relative: out string destinationRelative))
+        if (baseFile.Length == 0)
+        {
+            return destination;
+        }
+
+        string? externalBase = External(baseFile);
+        string? externalDestination = External(destination);
+        if (externalBase is not null || externalDestination is not null)
+        {
+            if (externalBase is null || externalDestination is null)
+            {
+                return destination;
+            }
+            bool directoryBase = baseFile.EndsWith('\\') || baseFile.EndsWith('/');
+            string parent = directoryBase ? externalBase : Path.GetDirectoryName(externalBase) ?? externalBase;
+            return Path.GetRelativePath(parent, path: externalDestination).Replace(Path.DirectorySeparatorChar, '\\');
+        }
+
+        if (!TryRelative(baseFile, relative: out string baseRelative) || !TryRelative(destination, relative: out string destinationRelative))
         {
             return destination;
         }
@@ -406,6 +507,17 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public bool SetCurrentDirectory(string path)
     {
+        if (External(path) is { } external)
+        {
+            if (!Directory.Exists(external))
+            {
+                return false;
+            }
+            _currentExternal = external;
+            _current = "";
+            return true;
+        }
+
         if (!TryRelative(path, out string relative))
         {
             return false;
@@ -420,6 +532,7 @@ public sealed class LayeredFileSystem : IFileSystem
             }
 
             _current = relative;
+            _currentExternal = null;
             return true;
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or OverflowException)
@@ -555,7 +668,7 @@ public sealed class LayeredFileSystem : IFileSystem
             string? match = ExistingPart(location, part: parts[i]);
             if (match is null)
             {
-                return Same(GameRoot, UserDirectory) ? null : _rootTree.GetValueOrDefault(relative);
+                return SameHost(GameRoot, UserDirectory) ? null : _rootTree.GetValueOrDefault(relative);
             }
 
             RejectLink(match);
@@ -608,6 +721,26 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public Stream Open(string path, FileOpenMode mode)
     {
+        if (External(path) is { } external)
+        {
+            bool writing = mode == FileOpenMode.Create || ((int)mode & 3) != 0;
+            if (writing)
+            {
+                string message = external.Length >= 2 && external[1] == ':' && !Same(external[..2], VirtualDrive)
+                    ? "Unknown virtual drive."
+                    : $"External paths are read-only: {path}";
+                throw new UnauthorizedAccessException(message);
+            }
+            try
+            {
+                return new FileStream(external, mode: FileMode.Open, access: FileAccess.Read, share: FileShare.Read);
+            }
+            catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+            {
+                throw new FileNotFoundException($"No such file: {path}", fileName: path, innerException: error);
+            }
+        }
+
         if (!TryOpenName(path, mode: mode, relative: out string relative))
         {
             throw OpenRefusal(path, mode);
@@ -643,6 +776,11 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public bool FileExists(string path)
     {
+        if (External(path) is { } external)
+        {
+            return File.Exists(external);
+        }
+
         if (!TryRelative(path, out string relative))
         {
             return false;
@@ -660,6 +798,11 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public bool DirectoryExists(string path)
     {
+        if (External(path) is { } external)
+        {
+            return Directory.Exists(external);
+        }
+
         if (!TryRelative(path, out string relative))
         {
             return false;
@@ -672,6 +815,16 @@ public sealed class LayeredFileSystem : IFileSystem
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or OverflowException)
         {
             return false;
+        }
+    }
+
+    public bool IsExternalPath(string path) => External(path) is not null;
+
+    private void RefuseExternal(string path)
+    {
+        if (IsExternalPath(path))
+        {
+            throw new UnauthorizedAccessException($"External paths are read-only: {path}");
         }
     }
 
@@ -691,6 +844,7 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public bool DeleteFile(string path) => Mutate(() =>
     {
+        RefuseExternal(path);
         string target = WriteLocation(Relative(path));
         if (!File.Exists(target))
         {
@@ -702,6 +856,8 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public bool RenameFile(string source, string target) => Mutate(() =>
     {
+        RefuseExternal(source);
+        RefuseExternal(target);
         string destination = WriteLocation(Relative(target));
         EnsureDirectory(Path.GetDirectoryName(destination)!);
         File.Move(WriteLocation(Relative(source)), destFileName: destination);
@@ -711,6 +867,8 @@ public sealed class LayeredFileSystem : IFileSystem
     // _user copy in one step. A shipped file is shadowed, never written.
     public bool ReplaceFile(string source, string target) => Mutate(() =>
     {
+        RefuseExternal(source);
+        RefuseExternal(target);
         string from = WriteLocation(Relative(source));
         if (!File.Exists(from))
         {
@@ -724,6 +882,11 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public string Layer(string path)
     {
+        if (External(path) is { } external)
+        {
+            return File.Exists(external) || Directory.Exists(external) ? "input" : "none";
+        }
+
         if (!TryRelative(path, out string relative))
         {
             return "none";
@@ -732,7 +895,7 @@ public sealed class LayeredFileSystem : IFileSystem
         try
         {
             string? found = ReadLocation(relative);
-            return found is null ? "none" : Same(GameRoot, UserDirectory) ? "single" : Within(UserDirectory, child: found) || Same(UserDirectory, found) ? "user" : "root";
+            return found is null ? "none" : SameHost(GameRoot, UserDirectory) ? "single" : WithinHost(UserDirectory, child: found) || SameHost(UserDirectory, found) ? "user" : "root";
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or ArgumentOutOfRangeException or UnauthorizedAccessException or OverflowException)
         {
@@ -744,6 +907,11 @@ public sealed class LayeredFileSystem : IFileSystem
     // layer. A name the layer refuses is the user-layer place of that name.
     public string HostPath(string path)
     {
+        if (External(path) is { } external)
+        {
+            return external;
+        }
+
         if (!TryRelative(path, out string relative))
         {
             return path;
@@ -800,12 +968,12 @@ public sealed class LayeredFileSystem : IFileSystem
     // ListedWithin uses.
     private string? RemainderInUserDirectory(string adopted)
     {
-        if (!Same(adopted, UserDirectory) && !Within(UserDirectory, child: adopted))
+        if (!SameHost(adopted, UserDirectory) && !WithinHost(UserDirectory, child: adopted))
         {
             return null;
         }
 
-        if (Same(adopted, UserDirectory))
+        if (SameHost(adopted, UserDirectory))
         {
             return "";
         }
@@ -836,10 +1004,15 @@ public sealed class LayeredFileSystem : IFileSystem
             : path[root.Length..].Split(Path.DirectorySeparatorChar, options: StringSplitOptions.RemoveEmptyEntries);
     }
 
-    public bool CreateDirectory(string path) => !DirectoryExists(path) && Mutate(() => EnsureDirectory(WriteLocation(Relative(path))));
+    public bool CreateDirectory(string path) => !DirectoryExists(path) && Mutate(() =>
+    {
+        RefuseExternal(path);
+        EnsureDirectory(WriteLocation(Relative(path)));
+    });
 
     public bool RemoveDirectory(string path) => Mutate(() =>
     {
+        RefuseExternal(path);
         string relative = Relative(path);
         if (relative.Length == 0)
         {
@@ -851,6 +1024,18 @@ public sealed class LayeredFileSystem : IFileSystem
 
     public int GetAttributes(string path)
     {
+        if (External(path) is { } external)
+        {
+            try
+            {
+                return (int)File.GetAttributes(external);
+            }
+            catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException or OverflowException)
+            {
+                return -1;
+            }
+        }
+
         if (!TryRelative(path, out string relative))
         {
             return -1;
@@ -866,10 +1051,30 @@ public sealed class LayeredFileSystem : IFileSystem
         }
     }
 
-    public int SetAttributes(string path, int attributes) => Mutate(() => File.SetAttributes(WriteLocation(Relative(path)), fileAttributes: (FileAttributes)attributes)) ? 0 : -1;
+    public int SetAttributes(string path, int attributes) => Mutate(() =>
+    {
+        RefuseExternal(path);
+        File.SetAttributes(WriteLocation(Relative(path)), fileAttributes: (FileAttributes)attributes);
+    }) ? 0 : -1;
 
     public DateTime? LastWriteTime(string path)
     {
+        if (External(path) is { } external)
+        {
+            if (!File.Exists(external) && !Directory.Exists(external))
+            {
+                return null;
+            }
+            try
+            {
+                return RtlFileTime.LastWriteTime(external);
+            }
+            catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or IOException or ArgumentOutOfRangeException or UnauthorizedAccessException or OverflowException)
+            {
+                return null;
+            }
+        }
+
         if (!TryRelative(path, out string relative))
         {
             return null;
@@ -885,15 +1090,47 @@ public sealed class LayeredFileSystem : IFileSystem
         }
     }
 
+    private static IEnumerable<RtlFileEntry> EnumerateExternal(string directory)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return [];
+        }
+        try
+        {
+            List<RtlFileEntry> listed = [];
+            foreach (string path in OrdinalFirstEntries(Directory.EnumerateFileSystemEntries(directory)))
+            {
+                bool isDirectory = Directory.Exists(path);
+                if (!isDirectory && !File.Exists(path))
+                {
+                    continue;
+                }
+                int size = isDirectory ? 0 : unchecked((int)new FileInfo(path).Length);
+                listed.Add(new RtlFileEntry(Path.GetFileName(path), Size: size, Attribute: (int)File.GetAttributes(path), Modified: RtlFileTime.LastWriteTime(path)));
+            }
+            return listed.OrderBy(entry => entry.Name.ToUpperInvariant(), comparer: StringComparer.Ordinal).ThenBy(entry => entry.Name, comparer: StringComparer.Ordinal).ToArray();
+        }
+        catch (Exception error) when (error is IOException or ArgumentOutOfRangeException or UnauthorizedAccessException or OverflowException)
+        {
+            return [];
+        }
+    }
+
     public IEnumerable<RtlFileEntry> Enumerate(string directory)
     {
+        if (External(directory) is { } external)
+        {
+            return EnumerateExternal(external);
+        }
+
         if (!TryRelative(directory, out string relative) || !DirectoryExists(directory))
         {
             return [];
         }
 
         Dictionary<string, string> merged = [with(HostNameComparer.OrdinalIgnoreCase)];
-        foreach (KeyValuePair<string, string> pair in Same(GameRoot, UserDirectory) ? [] : _rootTree)
+        foreach (KeyValuePair<string, string> pair in SameHost(GameRoot, UserDirectory) ? [] : _rootTree)
         {
             if (pair.Key.Length > 0 && Same(Path.GetDirectoryName(pair.Key) ?? "", relative))
             {

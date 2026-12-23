@@ -93,6 +93,15 @@ public sealed unsafe class TrackerSong : IDisposable
         }
     }
 
+    public int Speed
+    {
+        get
+        {
+            Check();
+            return GetSpeed(_module);
+        }
+    }
+
     public void SetLoop(bool loop)
     {
         Check();
@@ -139,4 +148,5 @@ public sealed unsafe class TrackerSong : IDisposable
     [DllImport(Library, EntryPoint = "openmpt_module_read_interleaved_float_stereo", CallingConvention = CallingConvention.Cdecl)] private static extern nuint Read(nint mod, int rate, nuint count, float* data);
     [DllImport(Library, EntryPoint = "openmpt_module_get_current_order", CallingConvention = CallingConvention.Cdecl)] private static extern int GetOrder(nint mod);
     [DllImport(Library, EntryPoint = "openmpt_module_set_position_order_row", CallingConvention = CallingConvention.Cdecl)] private static extern double SetOrder(nint mod, int order, int row);
+    [DllImport(Library, EntryPoint = "openmpt_module_get_current_speed", CallingConvention = CallingConvention.Cdecl)] private static extern int GetSpeed(nint mod);
 }

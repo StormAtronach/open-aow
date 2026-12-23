@@ -290,13 +290,13 @@ public sealed class TextEditingModel533Tests
         mapper.Button(1, down: true, milliseconds: 0, 10, 10, viewport, sink);
         mapper.Motion(10, 10, state: 1, viewport, sink);
         mapper.Wheel(1, direction: 0, 10, 10, viewport, sink);
-        mapper.Key('x', scancode: 0, keyModifiers: 1_024, down: true, sink);
+        mapper.Key('x', scancode: 0, keyModifiers: 1_024, down: true, repeat: false, sink);
 
         Assert.DoesNotContain(ShiftStates.Ctrl, collection: sink.Shifts);
-        Assert.True(InputMapper.IsCommandV('V', modifiers: 1_024, macOS: true));
-        Assert.True(InputMapper.IsCommandV('v', modifiers: 1_024, macOS: true));
-        Assert.False(InputMapper.IsCommandV('X', modifiers: 1_024, macOS: true));
-        Assert.False(InputMapper.IsCommandV('V', modifiers: 1_024, macOS: false));
+        Assert.True(InputMapper.IsCommandV('V', scancode: 25, modifiers: 1_024, macOS: true));
+        Assert.True(InputMapper.IsCommandV('v', scancode: 25, modifiers: 1_024, macOS: true));
+        Assert.False(InputMapper.IsCommandV('X', scancode: 24, modifiers: 1_024, macOS: true));
+        Assert.False(InputMapper.IsCommandV('V', scancode: 25, modifiers: 1_024, macOS: false));
     }
 
     private static IEnumerable<EditorAction> Actions(int seed, int count)

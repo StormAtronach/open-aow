@@ -1,4 +1,7 @@
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Extensions.Logging;
 
@@ -50,7 +53,10 @@ public sealed class FileLoggerProvider : ILoggerProvider
 {
     private readonly Lock _lock = new();
     private readonly StreamWriter _writer;
+    private readonly FileStream? _logLock;
     private bool _disposed;
+
+    private static bool FailLockForTests { get; set; }
 
     public FileLoggerProvider(FileLoggerSettings settings)
     {
@@ -58,8 +64,12 @@ public sealed class FileLoggerProvider : ILoggerProvider
         ArgumentOutOfRangeException.ThrowIfGreaterThan(settings.RetainedFileCount, other: FileLoggerSettings.MaximumRetainedFileCount);
         _ = Directory.CreateDirectory(settings.Directory);
         string current = Path.Combine(settings.Directory, "openaow.log");
+        FileStream? logLock = null;
         try
         {
+            logLock = new FileStream(Path.Combine(settings.Directory, "openaow.lock"), mode: FileMode.OpenOrCreate, access: FileAccess.ReadWrite, share: FileShare.ReadWrite);
+            AcquireLock(logLock);
+            CleanProcessLogs(settings);
             if (File.Exists(current))
             {
                 using FileStream probe = new(current, mode: FileMode.Open, access: FileAccess.ReadWrite, share: FileShare.ReadWrite);
@@ -69,13 +79,16 @@ public sealed class FileLoggerProvider : ILoggerProvider
             _writer = Open(current);
             FilePath = current;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
         {
-            string fallback = Path.Combine(settings.Directory, $"openaow.{Environment.ProcessId}.log");
+            logLock?.Dispose();
+            logLock = null;
+            string fallback = Path.Combine(settings.Directory, $"openaow.pid.{Environment.ProcessId}.{Guid.NewGuid():N}.log");
             _writer = Open(fallback);
             FilePath = fallback;
             StartupError = $"Log file {current} is unavailable: {error.Message} Using {fallback}.";
         }
+        _logLock = logLock;
     }
 
     public string FilePath { get; }
@@ -95,8 +108,32 @@ public sealed class FileLoggerProvider : ILoggerProvider
 
             _disposed = true;
             _writer.Dispose();
+            _logLock?.Dispose();
         }
     }
+
+    [SuppressMessage("Interoperability", "CA1416:Validate platform compatibility", Justification = "Windows uses FileStream.Lock. Linux and macOS take the flock branch instead.")]
+    private static void AcquireLock(FileStream stream)
+    {
+        if (FailLockForTests)
+        {
+            throw new DllNotFoundException("Simulated flock import failure.");
+        }
+        if (OperatingSystem.IsWindows())
+        {
+            stream.Lock(position: 0, length: 1);
+            return;
+        }
+
+        // LOCK_EX | LOCK_NB. The kernel releases this advisory lock when the handle closes.
+        if (Flock(stream.SafeFileHandle.DangerousGetHandle(), operation: 2 | 4) != 0)
+        {
+            throw new IOException($"The log lock is held: {Marshal.GetLastPInvokeError()}");
+        }
+    }
+
+    [DllImport("libc", EntryPoint = "flock", SetLastError = true)]
+    private static extern int Flock(nint handle, int operation);
 
     private static StreamWriter Open(string path) => new(new FileStream(path, mode: FileMode.Create, access: FileAccess.Write, share: FileShare.Read), encoding: new UTF8Encoding(false))
     {
@@ -104,16 +141,41 @@ public sealed class FileLoggerProvider : ILoggerProvider
         NewLine = "\n"
     };
 
-    private static void RollFiles(FileLoggerSettings settings, string current)
+    private static void CleanProcessLogs(FileLoggerSettings settings)
     {
         foreach (string path in Directory.EnumerateFiles(settings.Directory, searchPattern: "openaow.*.log", enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }))
         {
-            if (int.TryParse(Path.GetFileNameWithoutExtension(path).AsSpan("openaow.".Length), style: NumberStyles.Integer, provider: CultureInfo.InvariantCulture, result: out int index) && index > settings.RetainedFileCount)
+            string name = Path.GetFileNameWithoutExtension(path);
+            bool processForm = name.StartsWith("openaow.pid.", comparisonType: StringComparison.OrdinalIgnoreCase);
+            string idText = processForm ? name["openaow.pid.".Length..].Split('.')[0] : name["openaow.".Length..];
+            if (!int.TryParse(idText, style: NumberStyles.Integer, provider: CultureInfo.InvariantCulture, result: out int processId)
+                || (!processForm && processId <= settings.RetainedFileCount) || ProcessExists(processId))
             {
-                File.Delete(path);
+                continue;
             }
+            File.Delete(path);
         }
+    }
 
+    private static bool ProcessExists(int processId)
+    {
+        try
+        {
+            using Process process = Process.GetProcessById(processId);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    private static void RollFiles(FileLoggerSettings settings, string current)
+    {
         if (!File.Exists(current))
         {
             return;
