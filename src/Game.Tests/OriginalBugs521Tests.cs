@@ -16,7 +16,6 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Game.World.Terrain;
-using Aow.Rtl;
 
 namespace Aow.Game.Tests;
 
