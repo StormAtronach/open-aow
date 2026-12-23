@@ -10154,7 +10154,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Charm",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -10257,7 +10259,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Charmed",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -11337,7 +11341,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Construct",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -11487,7 +11493,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "CosmagicSurgery",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -12705,7 +12713,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "DispelMagic",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -12883,7 +12893,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Dominate",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -12986,7 +12998,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Dominated",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -13195,7 +13209,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Entangle",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -14027,7 +14043,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FlameThrowing",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -14280,7 +14298,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Healing",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -15213,7 +15233,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "InvokeDeath",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -15763,7 +15785,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Leadership",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -16341,7 +16365,9 @@
               "DelphiStringList.Sorted": false,
               "DelphiStringList.count": 0,
               "DelphiStringList.items": "$ref:$.MoveControl.Map.StrategicMap.Description.DelphiStringList.items"
-            }
+            },
+            "SongList._droppedSongs": null,
+            "SongList._pendingDrops": null
           },
           "StrategicMap.GameStatus": 0,
           "StrategicMap.GameType": 0,
@@ -18826,7 +18852,9 @@
               "DelphiStringList.Sorted": false,
               "DelphiStringList.count": 0,
               "DelphiStringList.items": "$ref:$.MoveControl.Map.StrategicMap.Description.DelphiStringList.items"
-            }
+            },
+            "SongList._droppedSongs": null,
+            "SongList._pendingDrops": null
           },
           "StrategicMap.StructureChanged": null,
           "StrategicMap.StructureControl": {
@@ -18895,7 +18923,9 @@
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": "$ref:$.MoveControl.Map.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
-            }
+            },
+            "TextControl._missingIds": null,
+            "TextControl._missingIndexes": null
           },
           "StrategicMap.TokenEventLogging": false,
           "StrategicMap.TokenManager": {
@@ -22723,7 +22753,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Possess",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -22841,7 +22873,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Possessed",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -23312,7 +23346,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "RoundAttack",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -23414,7 +23450,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Seduce",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -23517,7 +23555,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Seduced",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -24030,7 +24070,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SelfDestruct",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -24194,7 +24236,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SpellCasting",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -24329,7 +24373,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Strike",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -24519,7 +24565,9 @@
           "$type": "Aow.Engine.Nodes.EngineObjectList",
           "DelphiList\u00601.count": 0,
           "DelphiList\u00601.items": []
-        }
+        },
+        "TextControl._missingIds": null,
+        "TextControl._missingIndexes": null
       }
     }
   },
@@ -24638,7 +24686,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Transport",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -25824,7 +25874,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "TurnUndead",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -26004,7 +26056,9 @@
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": []
-            }
+            },
+            "SfxLibrary.ListName": "unit select sound",
+            "SfxLibrary._reportedIds": null
           },
           {
             "$type": "Aow.Game.Audio.SfxLibrary",
@@ -26014,7 +26068,9 @@
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": "$ref:$.UnitGraphicsResource.SfxLibraries[0].OwningNode._children.DelphiList\u00601.items"
-            }
+            },
+            "SfxLibrary.ListName": "unit move sound",
+            "SfxLibrary._reportedIds": null
           },
           {
             "$type": "Aow.Game.Audio.SfxLibrary",
@@ -26024,7 +26080,9 @@
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": "$ref:$.UnitGraphicsResource.SfxLibraries[0].OwningNode._children.DelphiList\u00601.items"
-            }
+            },
+            "SfxLibrary.ListName": "unit melee sound",
+            "SfxLibrary._reportedIds": null
           },
           {
             "$type": "Aow.Game.Audio.SfxLibrary",
@@ -26034,7 +26092,9 @@
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": "$ref:$.UnitGraphicsResource.SfxLibraries[0].OwningNode._children.DelphiList\u00601.items"
-            }
+            },
+            "SfxLibrary.ListName": "unit hit sound",
+            "SfxLibrary._reportedIds": null
           },
           {
             "$type": "Aow.Game.Audio.SfxLibrary",
@@ -26044,7 +26104,9 @@
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": "$ref:$.UnitGraphicsResource.SfxLibraries[0].OwningNode._children.DelphiList\u00601.items"
-            }
+            },
+            "SfxLibrary.ListName": "unit death sound",
+            "SfxLibrary._reportedIds": null
           }
         ],
         "UnitGraphicsResource._faceImageLibrary": null,
@@ -26482,7 +26544,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "WallCrushing",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -26584,7 +26648,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Web",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,

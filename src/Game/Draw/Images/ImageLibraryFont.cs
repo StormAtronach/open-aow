@@ -81,6 +81,10 @@ public sealed partial class ImageLibraryFont(Component owner) : CustomImageLibra
             {
                 h = this[c].Height;
             }
+            else if ((c >= Count || this[c] is null) && c != 32)
+            {
+                NoteGlyph(c, text: s);
+            }
         }
 
         return h;
@@ -154,6 +158,12 @@ public sealed partial class ImageLibraryFont(Component owner) : CustomImageLibra
             }
             else
             {
+                // A missing space is the 5 pixel gap.
+                if (c != 32)
+                {
+                    NoteGlyph(c, text: s);
+                }
+
                 X += CharacterDistance + 5;
             }
         }

@@ -32,7 +32,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Charm",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 3,
@@ -99,7 +101,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Charm",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -158,7 +162,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Charm",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 2,
@@ -217,7 +223,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Charm",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -276,7 +284,9 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Charm",
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,

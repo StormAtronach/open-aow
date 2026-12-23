@@ -16,6 +16,9 @@ public class SongList : EngineObject
     // Sound.pas:801
     public new const int ClassId = 2_162_692;
 
+    private HashSet<string>? _droppedSongs;
+    private List<string>? _pendingDrops;
+
     public SongList(CustomNode? owner) : base(owner)
     {
         Songs = new DelphiStringList
@@ -32,6 +35,10 @@ public class SongList : EngineObject
     // { Reads the song titles; a file that cannot be read is dropped from the list. }
     internal void SongsChanged(object sender)
     {
+        // Delete notifies again. The outer call keeps every name and logs once.
+        bool outer = _pendingDrops is null;
+        List<string> pending = _pendingDrops ??= [];
+        int tried = Songs.Count;
         SongNames.Clear();
         for (int i = Songs.Count - 1; i >= 0; i--)
         {
@@ -42,10 +49,21 @@ public class SongList : EngineObject
             }
             catch
             {
+                pending.Add(Songs[i]);
                 Songs.Delete(i);
             }
         }
+
+        if (outer)
+        {
+            _pendingDrops = null;
+            NoteDroppedSongs(tried, failed: pending);
+        }
     }
+
+    // A file that did not open is named once on this list. Every file failing is the shared no-music line.
+    protected void NoteDroppedSongs(int tried, List<string>? failed)
+        => SongPlayer.NoteDropped(ref _droppedSongs, tried: tried, failed: failed);
 
     // Sound.pas:806
     public override void PersistFields(IPersister persister)

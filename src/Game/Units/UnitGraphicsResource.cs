@@ -38,9 +38,29 @@ public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
         SfxLibraries[3] = sfxLibrary4;
         SfxLibrary sfxLibrary5 = new(null) { Holder = CreationHolder() };
         SfxLibraries[4] = sfxLibrary5;
+        StampSounds();
     }
 
-    public string Name { get; set; } = "";
+    public string Name
+    {
+        get;
+        set
+        {
+            field = value;
+            StampSounds();
+        }
+    } = "";
+
+    // The five libraries are select, move, melee, hit and death.
+    private void StampSounds()
+    {
+        string unit = Name.Length == 0 ? "unit" : Name;
+        SfxLibraries[0].ListName = unit + " select sound";
+        SfxLibraries[1].ListName = unit + " move sound";
+        SfxLibraries[2].ListName = unit + " melee sound";
+        SfxLibraries[3].ListName = unit + " hit sound";
+        SfxLibraries[4].ListName = unit + " death sound";
+    }
 
     private int _faceIndex;
     private CustomImageLibrary? _faceImageLibrary;

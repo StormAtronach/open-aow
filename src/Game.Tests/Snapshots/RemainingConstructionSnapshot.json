@@ -34711,7 +34711,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "DeathStorm",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 2,
             "Spell.ManaUpkeep": 0,
@@ -34834,7 +34836,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "DeathStorm",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 2,
             "Spell.ManaUpkeep": 0,
@@ -34983,7 +34987,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "DivineStorm",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 1,
             "Spell.ManaUpkeep": 0,
@@ -35106,7 +35112,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "DivineStorm",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 1,
             "Spell.ManaUpkeep": 0,
@@ -35255,7 +35263,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "FireStorm",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 5,
             "Spell.ManaUpkeep": 0,
@@ -35378,7 +35388,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "FireStorm",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 5,
             "Spell.ManaUpkeep": 0,
@@ -35527,7 +35539,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "IceStorm",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 4,
             "Spell.ManaUpkeep": 0,
@@ -35650,7 +35664,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "IceStorm",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 4,
             "Spell.ManaUpkeep": 0,
@@ -35799,7 +35815,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "LightningStorm",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 4,
             "Spell.ManaUpkeep": 0,
@@ -35922,7 +35940,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "LightningStorm",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 4,
             "Spell.ManaUpkeep": 0,
@@ -36071,7 +36091,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "Pestilence",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 2,
             "Spell.ManaUpkeep": 0,
@@ -36194,7 +36216,9 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "Pestilence",
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 2,
             "Spell.ManaUpkeep": 0,
