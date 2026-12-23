@@ -12,6 +12,11 @@ public static class InputFault
 
     public const string LaterSaveWarning = "This save was written after an ignored exception. The game state is not known to be valid.";
 
+    // Shown once after a frame that left a draw out (deviations.md section 130). The host appends the open log path.
+    public const string DrawLeftOut = "The game hit an error while drawing and left that part out. The detail is in ";
+
+    public const string DrawLogName = "openaow.log";
+
     // One test's flag and delegates. A parallel collection does not observe them, and the
     // process flag stays clear when the test ends.
     private static readonly AsyncLocal<TestScope?> s_scope = new();

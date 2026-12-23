@@ -10,6 +10,7 @@ using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.PCharStrings;
 
@@ -1967,8 +1968,21 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
         }
         catch (Exception error)
         {
-            // { Original puts the diagnostic in the message-box caption. }
-            TacticalArithmetic.HandleMessageOnlyCatch(error, dialogText: () => "Error during NewFrame", caption: () => NullTerminatedText($"Error - fxHS {AbilityIndex.Value.ToString(CultureInfo.InvariantCulture)} {SpellIndex.ToString(CultureInfo.InvariantCulture)}"));
+            // A checked overflow keeps its warning and the effect keeps running (deviations.md section 130).
+            // Any other failure finishes the effect. NewFrame draws the rules random stream.
+            if (error is TacticalArithmeticOverflowException)
+            {
+                HostLog.Warning(RtlHost.Logger, text: error.Message);
+            }
+            else
+            {
+                Done = true;
+                InputFault.MarkStateUnknown();
+                if (!DrawFault.Record(error, itemKind: nameof(BattleEffectSprite)))
+                {
+                    throw;
+                }
+            }
         }
     }
 }

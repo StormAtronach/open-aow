@@ -153,6 +153,7 @@ public sealed partial class Panel : BaseWindow
     // AoWPanel.pas:297
     // { Setup: like TAoWComponent.Setup, with the controls set up while the panel is moved by the
     //   position of a panel it sits in }
+    // A tick records the kind Update (deviations.md section 130).
     public override void Setup()
     {
         try
@@ -190,8 +191,10 @@ public sealed partial class Panel : BaseWindow
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Setup");
-            _ = MessageBox(0, text: "Exception during Setup", caption: $"Error - {Name}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: "Update"))
+            {
+                throw;
+            }
         }
     }
 
@@ -497,8 +500,10 @@ public sealed partial class Panel : BaseWindow
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during Draw");
-            _ = MessageBox(0, text: "Exception during Draw", caption: $"Error - {Name}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: nameof(Panel)))
+            {
+                throw;
+            }
         }
     }
 

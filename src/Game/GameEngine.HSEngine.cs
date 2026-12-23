@@ -542,7 +542,11 @@ public partial class GameEngine : OwningNode
 
     // A game start or a game load clears the per-game failure log. The next failure of a site
     // logs at error again. A detached read does not call this.
-    internal void NoteInstalledGame() => HostLog.ResetCaughtFailureSites();
+    internal void NoteInstalledGame()
+    {
+        HostLog.ResetCaughtFailureSites();
+        DrawFault.ResetForGame();
+    }
 
     // Installs a map that was read and activated beside the current one. The previous map is
     // closed first. Activation already ran, so a throw there never reaches this method.

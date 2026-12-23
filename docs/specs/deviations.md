@@ -1718,7 +1718,6 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | oracle, scenarios, frames | emulated. The hosts start with the switch, so the compared dirty rectangles use the original edges |
 | persistence | unaffected. Dirty rectangles are not saved state |
 
-
 ## 98. The peace answer counts gold and mana escrow (issue 524)
 
 **Original.** `OfferPeace.AnswerAI` adds `EscrowGold` twice in the outnumbered peace answer (`Diplomacy.pas` 758). The sibling war declaration adds gold and mana. The port copied the doubled gold term.
@@ -2112,3 +2111,20 @@ Restoring a saved song seeks its order but does not restore a tempo change made 
 | product tests | `OriginalBugs521Tests.TheDefendersOfACornerAreSoughtOnTheMapOnly` and `AWidePieceOverTheEdgeSortsAndChangesTheFieldsOnTheMapOnly` |
 | oracle, scenarios, frames | unaffected. The border keeps a group and a piece off the edge of a compared map |
 | persistence | unaffected. No stored field changes |
+
+
+## 130. A failed draw is left out and the frame goes on (issue 618)
+
+**Before this change.** A draw catch logged the exception and showed a message on every failure, including the same failure on the next frame. A cursor draw that threw left the frame procedure, so that frame did not scroll the map, and the exception ended the process when it reached the display loop. A battle effect whose NewFrame threw for a reason other than a checked overflow stayed not done, and a ranged attack waiting on that flag did not go on.
+
+**Port.** The playable host records each distinct failure once. The key is the kind of item, the exception type and the first port frame outside the throw helpers and outside ImageDraw. The list holds 64 keys and then one line that further errors are not logged. Installing a game clears the keys. The player sees one message in the process, after the frame. The sentence and the default log name live with the other host messages (`InputFault.DrawLeftOut`, `InputFault.DrawLogName`). The host fills in the open log path. A test host and the headless host do not catch, so the same failure fails the run.
+
+A failed window, control, map sprite or scanner strip counts as drawn, and the frame goes on to the next item. A cursor that cannot be drawn is not drawn, and its rectangle is stored once after the lock. A scroll failure, the window draw and a cursor failure are three records. ProcessSound, ShowFrameRate and ApplyMode are skipped for that frame when they throw. ApplyMode clears its changed flag before it works, so a failed mode change does not run again. A setup or an update records the kind Update. A deferred setup action and the return to the title stay fatal.
+
+A picture draw can advance a presentation counter and the presentation random stream. A half-done draw leaves that consumed. Battle-effect NewFrame draws the rules random stream. A failed NewFrame marks the state unknown and marks the effect done, so a ranged attack that waits on the effect goes on. An effect that never built its path then fails in the attack's own handler. A checked overflow in that NewFrame, and in the effect Show, keeps the warning and does not finish the effect. A checked overflow in the unit sprite Show keeps the warning and returns. The stored wrap and the skipped blit stay as they were. A world-effect NewFrame failure still shows the dialog `Error during NewFrame` with the effect caption, and the frame goes on.
+
+| layer | handling |
+|---|---|
+| product tests | `DrawFaultTests`, including a missing fog picture and a missing highlight picture as two records. `BattleAIOverflowShapeTests` pins the overflow warning, including the unit sprite Show, and the effect that keeps running. `RecoveryReview576Tests.NewFrameReportsTheErrorTextBeforeTheCaption` pins the world-effect dialog (deviations.md section 130) |
+| oracle, scenarios, frames | unaffected. Fail-fast hosts rethrow, and a draw that is left out writes the pixels of the items that finished |
+| persistence | unaffected. A draw failure is not saved state |

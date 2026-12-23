@@ -208,8 +208,10 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Error during Show");
-            _ = MessageBox(0, text: "Error during Show", caption: $"Error - WorldfxHS {((int)EffectType).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: nameof(WorldEffectHexSprite)))
+            {
+                throw;
+            }
         }
     }
 
@@ -525,8 +527,10 @@ public sealed class WorldEffectHexSprite(CustomNode owner) : FixedVisibleHexSpri
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: $"Error - WorldfxHS {((int)EffectType).ToString(CultureInfo.InvariantCulture)}");
-            _ = MessageBox(0, text: "Error during NewFrame", caption: $"Error - WorldfxHS {((int)EffectType).ToString(CultureInfo.InvariantCulture)}", flags: 0);
+            // The dialog text is "Error during NewFrame" and the caption names the effect (deviations.md section 130).
+            string caption = $"Error - WorldfxHS {((int)EffectType).ToString(CultureInfo.InvariantCulture)}";
+            HostLog.CaughtFailureAtSite(Logger, error: error, text: caption);
+            _ = MessageBox(0, text: "Error during NewFrame", caption: caption, flags: 0);
         }
     }
 }

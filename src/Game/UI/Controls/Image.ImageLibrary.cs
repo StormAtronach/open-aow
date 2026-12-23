@@ -60,8 +60,10 @@ public sealed partial class Image
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(RtlHost.Logger, error: error, text: "Exception during Draw");
-            _ = RtlHost.MessageBox(0, text: "Exception during Draw", caption: $"Error - {Name}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: nameof(Image)))
+            {
+                throw;
+            }
         }
     }
 }

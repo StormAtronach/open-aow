@@ -156,9 +156,11 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                 }
                 catch (Exception error)
                 {
-                    HostLog.CaughtFailureAtSite(Logger, error: error, text: "Verify Surface Error");
                     locked = false;
-                    _ = MessageBox(0, text: "Verify Surface Error", caption: $"Error - {Name}", flags: 0);
+                    if (!DrawFault.Record(error, itemKind: nameof(BaseWindow)))
+                    {
+                        throw;
+                    }
                 }
 
                 if (locked)
@@ -205,8 +207,10 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                     }
                     catch (Exception error)
                     {
-                        HostLog.CaughtFailureAtSite(Logger, error: error, text: "Draw Error");
-                        _ = MessageBox(0, text: "Draw Error", caption: $"Error - {Name}", flags: 0);
+                        if (!DrawFault.Record(error, itemKind: nameof(BaseWindow)))
+                        {
+                            throw;
+                        }
                     }
 
                     UIComponent? c;
@@ -225,7 +229,18 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                                     }
 
                                     c.IsDrawn = false;
-                                    c.Draw(lockedSurface);
+                                    try
+                                    {
+                                        c.Draw(lockedSurface);
+                                    }
+                                    catch (Exception error)
+                                    {
+                                        if (!DrawFault.Record(error, itemKind: c.GetType().Name))
+                                        {
+                                            throw;
+                                        }
+                                    }
+
                                     for (int j = 0, last = DrawCount - 1; j <= last; j++)
                                     {
                                         d = DrawList[j];
@@ -298,8 +313,10 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                         }
                         catch (Exception error)
                         {
-                            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Blt Error");
-                            _ = MessageBox(0, text: "Blt Error", caption: $"Error - {Name}", flags: 0);
+                            if (!DrawFault.Record(error, itemKind: nameof(BaseWindow)))
+                            {
+                                throw;
+                            }
                         }
                     }
                     else
@@ -309,7 +326,18 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                             c = Children[i];
                             if (!IsDrawn || !c.IsDrawn || c is BaseWindow)
                             {
-                                c.Draw(lockedSurface);
+                                try
+                                {
+                                    c.Draw(lockedSurface);
+                                }
+                                catch (Exception error)
+                                {
+                                    if (!DrawFault.Record(error, itemKind: c.GetType().Name))
+                                    {
+                                        throw;
+                                    }
+                                }
+
                                 c.IsDrawn = true;
                             }
                         }
@@ -329,8 +357,10 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                         }
                         catch (Exception error)
                         {
-                            HostLog.CaughtFailureAtSite(Logger, error: error, text: "SB Draw Events Error");
-                            _ = MessageBox(0, text: "SB Draw Events Error", caption: $"Error - {Name}", flags: 0);
+                            if (!DrawFault.Record(error, itemKind: nameof(BaseWindow)))
+                            {
+                                throw;
+                            }
                         }
                     }
 
@@ -340,8 +370,10 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during DrawSurface");
-            _ = MessageBox(0, text: "Exception during DrawSurface", caption: $"Error - {Name}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: nameof(BaseWindow)))
+            {
+                throw;
+            }
         }
     }
 
@@ -435,8 +467,10 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
         }
         catch (Exception error)
         {
-            HostLog.CaughtFailureAtSite(Logger, error: error, text: "Exception during DrawSurfaceDesc");
-            _ = MessageBox(0, text: "Exception during DrawSurfaceDesc", caption: $"Error - {Name}", flags: 0);
+            if (!DrawFault.Record(error, itemKind: nameof(BaseWindow)))
+            {
+                throw;
+            }
         }
     }
 

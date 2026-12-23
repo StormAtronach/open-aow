@@ -752,8 +752,15 @@ public sealed partial class BattleEffectSprite
         }
         catch (Exception error)
         {
-            // { Original puts the diagnostic in the message-box caption. }
-            TacticalArithmetic.HandleMessageOnlyCatch(error, dialogText: () => "Error during Show", caption: () => NullTerminatedText($"Error - fxHS {AbilityIndex.Value.ToString(CultureInfo.InvariantCulture)} {SpellIndex.ToString(CultureInfo.InvariantCulture)}"));
+            // A checked overflow keeps its warning. The blit that did not run stays skipped (deviations.md section 130).
+            if (error is TacticalArithmeticOverflowException)
+            {
+                HostLog.Warning(RtlHost.Logger, text: error.Message);
+            }
+            else if (!DrawFault.Record(error, itemKind: nameof(BattleEffectSprite)))
+            {
+                throw;
+            }
         }
     }
 }
