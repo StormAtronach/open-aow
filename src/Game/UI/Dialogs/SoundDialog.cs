@@ -135,7 +135,7 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
     public void FindFiles()
     {
         SongList.Items.Clear();
-        s_songFiles.Clear();
+        _songFiles.Clear();
         _ = Files.SetCurrentDirectory($"{UI.Engine.StartupDirectory}\\Songs");
         string directory = Files.CurrentDirectory;
         if (Copy(directory, index: directory.Length, count: 1) == "\\")
@@ -164,7 +164,7 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
         });
         foreach ((string fileName, string title) in songs.OrderBy(song => song.Title, comparer: textComparer).ThenBy(song => song.FileName, comparer: textComparer))
         {
-            _ = s_songFiles.Add(fileName);
+            _ = _songFiles.Add(fileName);
             _ = SongList.Items.Add(title);
         }
         SongList.Selected = -1;
@@ -185,16 +185,16 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
     public void AddBtnClick()
     {
         UI.General.PlayButtonSound(0);
-        string songFile = s_songFiles[SongList.Selected];
+        string songFile = _songFiles[SongList.Selected];
         _ = AudioHost.SongPlayer.Songs.Add(songFile);
         SoundSetup();
     }
 
     // AoWSoundDlg.pas:218
-    public void SoundDialogCreate() => s_songFiles = [];
+    public void SoundDialogCreate() => _songFiles = [];
 
     // AoWSoundDlg.pas:223
-    public void SoundDialogDestroy() => s_songFiles?.Dispose();
+    public void SoundDialogDestroy() => _songFiles?.Dispose();
 
     // AoWSoundDlg.pas:228
     public void PlayLBChange()
@@ -423,7 +423,7 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    private static DelphiStringList s_songFiles;
+    private DelphiStringList _songFiles;
 
     private static SoundSystemStatuses SoundSystemStatus()
     {

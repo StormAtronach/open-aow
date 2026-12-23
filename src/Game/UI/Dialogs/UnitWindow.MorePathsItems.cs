@@ -18,7 +18,7 @@ public sealed partial class UnitWindow
         }
 
         _cursorImage = null;
-        CheckBox? selected = s_selectedItem;
+        CheckBox? selected = _selectedItem;
         if (check != selected)
         {
             if (selected is not null)
@@ -46,7 +46,7 @@ public sealed partial class UnitWindow
             }
             else if (check.Tag != -1)
             {
-                s_selectedItem = check;
+                _selectedItem = check;
                 _highlight = 50;
                 _highlightStep = 10;
                 Item? item = hero.Inventory.Items.FindItem(check.Tag) ?? hero.HeroItems.Items.FindItem(check.Tag) ?? hero.GetItemsOnGround()?.FindItem(check.Tag);
@@ -79,7 +79,7 @@ public sealed partial class UnitWindow
 
     private void ClearItemSelection()
     {
-        s_selectedItem = null;
+        _selectedItem = null;
         MainWindow.Cursor = 0;
         _itemType = ItemType.Use;
         ItemUseButton.Visible = false;

@@ -288,6 +288,23 @@ public sealed class PhysicalFileSystem : IFileSystem
         return Walk(full, followFinalLink: followFinalLink, origin: full, steps: 0);
     }
 
+    // The file service expands to the stored spelling. Windows also resolves each listed part.
+    // The platform case rule then distinguishes real case twins without folding a Windows name.
+    public static bool SamePath(IFileSystem files, string first, string second)
+    {
+        string left = files.ExpandPath(first);
+        string right = files.ExpandPath(second);
+        if (OperatingSystem.IsWindows())
+        {
+            left = Canonical(left, followFinalLink: false);
+            right = Canonical(right, followFinalLink: false);
+        }
+
+        return OperatingSystem.IsWindows()
+            ? HostNameComparer.OrdinalIgnoreCase.Equals(left, y: right)
+            : left == right;
+    }
+
     // The failures a canonical walk turns into the lexical path. ListPart and
     // LinkText already catch OverflowException and keep the given part. Callers
     // still catch that exception, so a failure outside those two stays fail-closed.

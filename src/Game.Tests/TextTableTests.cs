@@ -55,10 +55,6 @@ public sealed partial class TextTableTests
     // These members hold names read from disk or built while the game runs. They are not fixed text.
     private static readonly FrozenDictionary<string, string> s_workingStorage = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Aow.Game.UI.Dialogs.FileDialogWindow.Drives"] = "FindDrives fills this from the live drives.",
-        ["Aow.Game.UI.Dialogs.FileDialogWindow.Directories"] = "FindFiles fills this from the live directory.",
-        ["Aow.Game.UI.Dialogs.FileDialogWindow.Files"] = "FindFiles fills this from the live directory.",
-        ["Aow.Game.UI.Dialogs.SoundDialog.s_songFiles"] = "SoundDialogCreate starts this empty and FindFiles adds song file names from disk.",
         ["Aow.Game.Saves.FormatMapping.s_mappings"] = "Register adds persisted class names while the game starts. The dictionary is working storage.",
         ["Aow.Game.Saves.FormatMapping.All"] = "This property returns s_mappings. The names are the classes registered at startup.",
         ["Aow.Game.Invariants.InvariantChecks.s_reported"] = "The checker adds a violation key when a rule reports it. The list holds run time keys, not fixed text.",
@@ -126,7 +122,6 @@ public sealed partial class TextTableTests
         Add(shapes, reason: live, type: "Aow.Game.UI.Controls.UIComponent", "s_wheelLinks");
         Add(shapes, reason: catalog, type: "Aow.Game.UI.Dialogs.InfoWindow", "StructurePanels", "StructureButtons");
         Add(shapes, reason: catalog, type: "Aow.Game.UI.Dialogs.MapEvents", "StructureScreens", "SpellCasterScreens", "EventRenderers");
-        Add(shapes, reason: live, type: "Aow.Game.UI.Dialogs.UnitWindow", "s_selectedItem");
         Add(shapes, reason: generic, type: "Aow.Game.World.Map.FootprintCell`1", "Outside", "Keep");
         Add(shapes, reason: live, type: "Aow.Game.World.Map.GamePack", "Current");
         Add(shapes, reason: notice, type: "Aow.Game.World.Map.IEditorDropTarget", "EditDropNotice");

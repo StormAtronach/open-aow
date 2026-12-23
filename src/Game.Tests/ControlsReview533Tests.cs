@@ -129,6 +129,40 @@ public sealed class ControlsReview533Tests
     }
 
     [Fact]
+    public void EditWithoutWidthHandlesPasteKeyAndClick()
+    {
+        IClipboardService previous = RtlHost.Clipboard;
+        try
+        {
+            RtlHost.Clipboard = new MemoryClipboard { Text = "pasted" };
+            using Window window = new(null);
+            using Edit edit = EditableEdit("", width: 0);
+            edit.Window = window;
+            edit.Visible = true;
+            edit.FirstChar = 1;
+            edit.Valid = true;
+            SetField(edit, name: "_cursorPosition", value: 0);
+            Assert.Equal("pasted", RtlHost.Clipboard.Text);
+            Assert.True(edit.Editable && edit.Redraw && edit.Valid && edit.Visible, userMessage: $"Editable={edit.Editable} Redraw={edit.Redraw} Valid={edit.Valid} Visible={edit.Visible}");
+            ushort key = 'V';
+            edit.CheckKeyDown(ref key, shift: ShiftStates.Ctrl);
+            Assert.Equal("pasted", edit.Text);
+            AssertLegalScroll(edit);
+
+            key = 39;
+            edit.CheckKeyDown(ref key, shift: ShiftStates.None);
+            AssertLegalScroll(edit);
+
+            edit.CheckMouseDown(MouseButton.Left, shift: default, X: 0, Y: 0);
+            AssertLegalScroll(edit);
+        }
+        finally
+        {
+            RtlHost.Clipboard = previous;
+        }
+    }
+
+    [Fact]
     public void CommandVIsThePasteShortcutOnMacOS()
     {
         Assert.True(InputMapper.IsCommandV('V', modifiers: 1_024, macOS: true));
@@ -243,6 +277,13 @@ public sealed class ControlsReview533Tests
         memo.SetWinHeightWithoutInvalidate(40);
         memo.Items = Strings(text);
         return memo;
+    }
+
+    private static void AssertLegalScroll(Edit edit)
+    {
+        Assert.InRange(edit.FirstChar, 1, edit.Text.Length + 1);
+        Assert.InRange(GetField<int>(edit, name: "_shownChars"), 0, edit.Text.Length);
+        Assert.InRange(GetField<int>(edit, name: "_cursorPosition"), 0, edit.Text.Length);
     }
 
     private static Edit EditableEdit(string text, int width)

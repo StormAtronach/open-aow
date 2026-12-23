@@ -560,8 +560,8 @@ public sealed class FileDialogPreviewErrorTests
         Exception? error = Record.Exception(run.Dialog.OpenbutClick);
         Assert.Null(error);
         Assert.True(run.Shown.Count > shown);
-        Assert.Contains("cannot be written", run.Shown[^1], comparisonType: StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("E_OUTPUT", run.Shown[^1], comparisonType: StringComparison.Ordinal);
+        Assert.Contains("shown folder", run.Shown[^1], comparisonType: StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("letter or digit", run.Shown[^1], comparisonType: StringComparison.Ordinal);
         Assert.Equal("kept.asg", run.Dialog.LastFileName);
         Assert.Equal("kept\\", run.Dialog.Directory);
         Assert.True(run.Dialog.Window.Visible);
@@ -2232,9 +2232,6 @@ public sealed class FileDialogPreviewErrorTests
     private sealed class DialogRun : IDisposable
     {
         private readonly string _directory;
-        private readonly DelphiStringList? _directories;
-        private readonly DelphiStringList<FileTime>? _files;
-        private readonly DelphiStringList? _drives;
         private readonly GameMap? _parkedHex;
         private readonly StrategicMap? _parkedMap;
         private readonly WorldMapCampaign? _parkedCampaign;
@@ -2252,9 +2249,6 @@ public sealed class FileDialogPreviewErrorTests
             _directory = Path.Combine(Path.GetTempPath(), $"open-aow-fold-{Guid.NewGuid():N}");
             string root = Path.Combine(_directory, "root");
             User = Path.Combine(_directory, "user");
-            _directories = FileDialogWindow.Directories;
-            _files = FileDialogWindow.Files;
-            _drives = FileDialogWindow.Drives;
             _previousMessages = LegacyApplication.MessageHandler;
             _sound = AudioHost.SoundSystem;
             _songs = AudioHost.SongPlayer;
@@ -2272,15 +2266,15 @@ public sealed class FileDialogPreviewErrorTests
                 _ = Directory.CreateDirectory(root);
                 _ = Directory.CreateDirectory(Path.Combine(User, "Save"));
                 RtlHost.Files = new LayeredFileSystem(root, userDirectory: User);
-                FileDialogWindow.Directories = [];
-                FileDialogWindow.Files = [];
-                FileDialogWindow.Drives = [];
                 Shown = [];
                 LegacyApplication.MessageHandler = Shown.Add;
                 Owner = new Component();
                 Ui = new UIContext(engine);
                 _ = Ui.Add(new General(Ui));
                 Dialog = Ui.Add(new FileDialogWindow(Ui));
+                Dialog.Directories = [];
+                Dialog.Files = [];
+                Dialog.Drives = [];
                 Dialog.Mode = 0;
                 Dialog.FileList = new ListBox<FileTime>(Owner);
                 Dialog.SaveList = new ListBox<FileTime>(Owner);
@@ -2528,9 +2522,6 @@ public sealed class FileDialogPreviewErrorTests
             }
             finally
             {
-                FileDialogWindow.Directories = _directories;
-                FileDialogWindow.Files = _files;
-                FileDialogWindow.Drives = _drives;
                 AudioHost.SoundSystem = _sound;
                 AudioHost.SongPlayer = _songs;
                 LegacyApplication.MessageHandler = _previousMessages;

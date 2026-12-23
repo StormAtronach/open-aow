@@ -65,9 +65,9 @@ public sealed class SoundDialogSortTests
                 titles[i] = dialog.SongList.Items[i];
             }
 
-            FieldInfo field = typeof(SoundDialog).GetField("s_songFiles", bindingAttr: BindingFlags.Static | BindingFlags.NonPublic)
+            FieldInfo field = typeof(SoundDialog).GetField("_songFiles", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
                 ?? throw new InvalidOperationException("The song file list is missing.");
-            DelphiStringList songFiles = (DelphiStringList)field.GetValue(null)!;
+            DelphiStringList songFiles = (DelphiStringList)field.GetValue(dialog)!;
             string[] files = new string[songFiles.Count];
             for (int i = 0; i < files.Length; i++)
             {

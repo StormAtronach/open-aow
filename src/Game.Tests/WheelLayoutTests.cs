@@ -63,18 +63,12 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
         internal sealed record Saved(
             Action<string> Message,
             string ImagePath,
-            List<LibraryImageClass> ImageClasses,
-            DelphiStringList? Directories,
-            DelphiStringList<FileTime>? FileList,
-            DelphiStringList? Drives)
+            List<LibraryImageClass> ImageClasses)
         {
             internal static Saved Capture() => new(
                 LegacyApplication.MessageHandler,
                 ImagePath: ImageLibraries.BaseImageLibraryPath,
-                ImageClasses: ImageLibraries.LibraryImageClasses,
-                Directories: FileDialogWindow.Directories,
-                FileList: FileDialogWindow.Files,
-                Drives: FileDialogWindow.Drives);
+                ImageClasses: ImageLibraries.LibraryImageClasses);
         }
 
         // The windows the host loads, disposed in this order ahead of the statics.
@@ -127,9 +121,6 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
                 ("image mark", clearImageMark),
                 ("image path", () => ImageLibraries.BaseImageLibraryPath = saved.ImagePath),
                 ("image classes", () => ImageLibraries.LibraryImageClasses = saved.ImageClasses),
-                ("directories", () => FileDialogWindow.Directories = saved.Directories),
-                ("files", () => FileDialogWindow.Files = saved.FileList),
-                ("drives", () => FileDialogWindow.Drives = saved.Drives),
                 ("message", () => LegacyApplication.MessageHandler = saved.Message),
             ];
         }
@@ -140,9 +131,6 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
     [InlineData("image mark")]
     [InlineData("image path")]
     [InlineData("image classes")]
-    [InlineData("directories")]
-    [InlineData("files")]
-    [InlineData("drives")]
     [InlineData("message")]
     public void AFailedRestoreStepStillRunsTheOtherSteps(string failingStep)
     {
@@ -153,9 +141,6 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
             LegacyApplication.MessageHandler = _ => { };
             ImageLibraries.BaseImageLibraryPath = "changed";
             ImageLibraries.LibraryImageClasses = [];
-            FileDialogWindow.Directories = [];
-            FileDialogWindow.Files = [];
-            FileDialogWindow.Drives = [];
             _ = Assert.Throws<InvalidOperationException>(() => Host.Restore(
                 saved,
                 hook: step =>
@@ -169,9 +154,6 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
             Assert.Equal(failingStep != "image mark", actual: markCleared);
             Assert.Equal(failingStep != "image path", actual: saved.ImagePath == ImageLibraries.BaseImageLibraryPath);
             Assert.Equal(failingStep != "image classes", actual: ReferenceEquals(saved.ImageClasses, ImageLibraries.LibraryImageClasses));
-            Assert.Equal(failingStep != "directories", actual: ReferenceEquals(saved.Directories, FileDialogWindow.Directories));
-            Assert.Equal(failingStep != "files", actual: ReferenceEquals(saved.FileList, FileDialogWindow.Files));
-            Assert.Equal(failingStep != "drives", actual: ReferenceEquals(saved.Drives, FileDialogWindow.Drives));
             Assert.Equal(failingStep != "message", actual: ReferenceEquals(saved.Message, LegacyApplication.MessageHandler));
         }
         finally
@@ -198,7 +180,6 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
         try
         {
             ImageLibraries.BaseImageLibraryPath = "changed";
-            FileDialogWindow.Drives = [];
             (string Name, Action Restore)[] windows =
             [
                 .. Host.Windows.Select(window => (window.Name, (Action)(() =>
@@ -215,7 +196,6 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
             Assert.Equal([.. Host.Windows.Select(window => window.Name).Where(name => name != failingWindow)], actual: disposed);
             Assert.True(markCleared);
             Assert.Equal(saved.ImagePath, actual: ImageLibraries.BaseImageLibraryPath);
-            Assert.Same(saved.Drives, actual: FileDialogWindow.Drives);
             Assert.Same(saved.Message, actual: LegacyApplication.MessageHandler);
         }
         finally

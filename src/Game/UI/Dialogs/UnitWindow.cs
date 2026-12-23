@@ -306,7 +306,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     public void ItemRHMouseDown(CheckBox sender, MouseButton button, ShiftStates shift, int X, int Y)
     {
         CheckBox check = sender;
-        ItemBanner.ItemId = check.Tag;
+        UI.ItemBanner.ItemId = check.Tag;
     }
 
     // AoWUnitWindow.pas:575
@@ -357,7 +357,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
                     break;
             }
 
-            if (s_selectedItem is not null)
+            if (_selectedItem is not null)
             {
                 _blinkDelay -= 1;
                 if (_blinkDelay < 0)
@@ -450,12 +450,12 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     public void UseItemClick()
     {
         UI.General.PlayButtonSound(0);
-        if (s_selectedItem is not null && UI.General.SelectedUnit is Hero hero)
+        if (_selectedItem is not null && UI.General.SelectedUnit is Hero hero)
         {
             string reason = "";
-            if (hero.CanUseItem(s_selectedItem.Tag, ref reason))
+            if (hero.CanUseItem(_selectedItem.Tag, ref reason))
             {
-                _ = hero.UseItem(s_selectedItem.Tag);
+                _ = hero.UseItem(_selectedItem.Tag);
             }
             else
             {
@@ -470,9 +470,9 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     // AoWUnitWindow.pas:693
     public void UnitWinMouseDown(MouseButton button, ShiftStates shift, int X, int Y)
     {
-        if (button == MouseButton.Right && s_selectedItem is not null)
+        if (button == MouseButton.Right && _selectedItem is not null)
         {
-            Gnd1Change(s_selectedItem);
+            Gnd1Change(_selectedItem);
         }
     }
 
@@ -554,13 +554,13 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
                 {
                     sender.PopupMenu = sender.Tag == -1 ? null : UI.ItemBanner.BannerMenu;
 
-                    ItemBanner.ItemId = sender.Tag;
+                    UI.ItemBanner.ItemId = sender.Tag;
                 }
                 else
                 {
-                    if (sender == s_selectedItem)
+                    if (sender == _selectedItem)
                     {
-                        s_selectedItem.Checked = false;
+                        _selectedItem.Checked = false;
                     }
                 }
             }
@@ -571,7 +571,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     public void HeadDraw(UIComponent sender, LockedSurface lockedSurface)
     {
         Gnd1Draw(sender, lockedSurface);
-        if (s_selectedItem is not null && sender != s_selectedItem && _itemType == 0)
+        if (_selectedItem is not null && sender != _selectedItem && _itemType == 0)
         {
             UIComponent checkBox = sender;
             ImageDraw.Required(UI.Graphics.UnitWindow, index: 24).ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
@@ -582,7 +582,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     public void TorsoDraw(UIComponent sender, LockedSurface lockedSurface)
     {
         Gnd1Draw(sender, lockedSurface);
-        if (s_selectedItem is not null && sender != s_selectedItem && _itemType == ItemType.Torso)
+        if (_selectedItem is not null && sender != _selectedItem && _itemType == ItemType.Torso)
         {
             UIComponent checkBox = sender;
             ImageDraw.Required(UI.Graphics.UnitWindow, index: 24).ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
@@ -593,7 +593,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     public void AttackDraw(UIComponent sender, LockedSurface lockedSurface)
     {
         Gnd1Draw(sender, lockedSurface);
-        if (s_selectedItem is not null && sender != s_selectedItem && _itemType == ItemType.Attack)
+        if (_selectedItem is not null && sender != _selectedItem && _itemType == ItemType.Attack)
         {
             UIComponent checkBox = sender;
             ImageDraw.Required(UI.Graphics.UnitWindow, index: 24).ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
@@ -604,7 +604,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     public void DefendDraw(UIComponent sender, LockedSurface lockedSurface)
     {
         Gnd1Draw(sender, lockedSurface);
-        if (s_selectedItem is not null && sender != s_selectedItem && _itemType == ItemType.Defense)
+        if (_selectedItem is not null && sender != _selectedItem && _itemType == ItemType.Defense)
         {
             UIComponent checkBox = sender;
             ImageDraw.Required(UI.Graphics.UnitWindow, index: 24).ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
@@ -615,7 +615,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     public void RingLDraw(UIComponent sender, LockedSurface lockedSurface)
     {
         Gnd1Draw(sender, lockedSurface);
-        if (s_selectedItem is not null && sender != s_selectedItem && _itemType == ItemType.Ring)
+        if (_selectedItem is not null && sender != _selectedItem && _itemType == ItemType.Ring)
         {
             UIComponent checkBox = sender;
             ImageDraw.Required(UI.Graphics.UnitWindow, index: 24).ShowBlended(InventoryPanel.AbsoluteLeft + checkBox.WinLeft, InventoryPanel.AbsoluteTop + checkBox.WinTop, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[_highlight]);
@@ -729,7 +729,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     private static readonly string s_moraleFormat = "Morale: %s";
     private static readonly string s_useFormat = "Use %s";
     private static readonly ImmutableArray<string> s_moraleTexts = ["Terrible", "Poor", "Okay", GameText.GoodText, "High"];
-    private static CheckBox? s_selectedItem;
+    private CheckBox? _selectedItem;
     private static readonly string s_abilitiesText = "Abilities";
     private static readonly string s_infoText = "Info";
     private static readonly string s_noneText = "None";

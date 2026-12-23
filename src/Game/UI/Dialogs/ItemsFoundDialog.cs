@@ -135,7 +135,7 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
                 if (item is not null)
                 {
                     box.PopupMenu = UI.ItemBanner.BannerMenu;
-                    ItemBanner.ItemId = item.ItemId;
+                    UI.ItemBanner.ItemId = item.ItemId;
                 }
             }
         }

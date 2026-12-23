@@ -9,6 +9,7 @@ using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Saves;
+using Aow.Game.UI.Dialogs;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using Aow.Rtl.Host;
@@ -718,25 +719,16 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         {
             if ((GetEngine().Campaign is null && (IsEmpty(GetEngine().StrategicMap.FileName) || DocumentKind.Map.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))) || (GetEngine().Campaign is not null && (IsEmpty(GetEngine().Campaign.FileName) || DocumentKind.CampaignMap.HasExtension(ExtractFileExt(GetEngine().Campaign.FileName)))))
             {
-                StrategicMap strategicMap = null;
+                StrategicMap strategicMap = GetEngine().StrategicMap;
                 SaveGameEventLog saveLog = RefCountedInitialization.Run(
                     () => new SaveGameEventLog(null, holder: CreationHolder()),
                     initialize: built =>
                     {
-                        if (!IsEmpty(strategicMap.FileName))
-                        {
-                            built.DefaultName = ExtractFileName(strategicMap.FileName);
-                            if (Pos(".", haystack: built.DefaultName) != 0)
-                            {
-                                built.DefaultName = DelphiStrings.Copy(built.DefaultName, index: 1, count: Pos(".", haystack: built.DefaultName) - 1);
-                            }
-                        }
-                        else
-                        {
-                            built.DefaultName = strategicMap.MapName;
-                        }
+                        string fileName = ExtractFileName(strategicMap.FileName);
+                        built.DefaultName = !IsEmpty(fileName)
+                            ? FileDialogWindow.SaveBaseName(fileName, kind: DocumentKind.ForExtension(ExtractFileExt(fileName)), fromFile: true)
+                            : strategicMap.MapName;
                         built.Directory = $"{GetEngine().StartupDirectory}Save\\";
-                        strategicMap = GetEngine().StrategicMap;
                     });
                 RefCountedInitialization.HandOffAndRelease(saveLog, handOff: () => strategicMap.TriggerTypedExecuteEventLog(saveLog, immediate: false, done: ExitSaveGameCallback));
             }

@@ -117,9 +117,6 @@ public sealed class FileDialogSortTests
         string root = Path.Combine(directory, "root");
         string user = Path.Combine(directory, "user");
         string settingsDirectory = Path.Combine(directory, "settings");
-        DelphiStringList? previousDirectories = FileDialogWindow.Directories;
-        DelphiStringList<FileTime>? previousFiles = FileDialogWindow.Files;
-        DelphiStringList? previousDrives = FileDialogWindow.Drives;
         FileDialogWindow? dialog = null;
         try
         {
@@ -129,10 +126,8 @@ public sealed class FileDialogSortTests
             RtlHost.Files = new LayeredFileSystem(root, userDirectory: user);
             RtlHost.Settings = new JsonSettingsStore(settingsDirectory);
             EngineFixture.Engine.Registry = new GameSettings();
-            FileDialogWindow.Directories = [];
-            FileDialogWindow.Files = [];
-            FileDialogWindow.Drives = [];
             dialog = Dialog();
+            dialog.FileDialogWindowCreate();
             body(dialog, settingsDirectory);
         }
         finally
@@ -156,9 +151,6 @@ public sealed class FileDialogSortTests
                 dialog.Dispose();
             }
 
-            FileDialogWindow.Directories = previousDirectories;
-            FileDialogWindow.Files = previousFiles;
-            FileDialogWindow.Drives = previousDrives;
             if (Directory.Exists(directory))
             {
                 Directory.Delete(directory, recursive: true);
