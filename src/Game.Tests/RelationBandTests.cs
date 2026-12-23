@@ -230,7 +230,7 @@ public sealed class RelationBandTests
         Status relation = race.GetPlayerRelation(PlayerId.Player2);
         int relationValue = race.GetPlayerRelationValue(PlayerId.Player2);
         string status = dialogs.UI.Engine.TranslateResourceString(GameTables.StatusTexts[(int)relation]);
-        string expected = $"{status} ({relationValue.ToString(CultureInfo.InvariantCulture)})";
+        string expected = $"{status} ({relationValue.ToString(CultureInfo.InvariantCulture)}%)";
 
         window.Races.Add(0);
         window.Players.Add(2);

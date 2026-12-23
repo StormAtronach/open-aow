@@ -297,7 +297,7 @@ public sealed class RecoveryReview576Tests
         }
     }
 
-    // AoWWinMan.pas LoadGame line 517 builds the progress title from LoadingRStr, one space and the file name.
+    // The shipped progress title is LoadingRStr, a colon, a space and the file name. The recovered source used a space and no colon.
     // Line 527 sends a demo map that does not show every player to ReturnToTitle at line 503.
     [Fact]
     public void TutorialLoadShowsTheRecoveredTitleAndReturnsADemoMapToTheTitle()
@@ -332,7 +332,7 @@ public sealed class RecoveryReview576Tests
                 Assert.Null(ui.TitleScene.TitleSceneImages);
             }
 
-            Assert.Equal("Loading TUTORIAL.HSM...", actual: ui.ProgressDialog.TitleLabel.Text);
+            Assert.Equal("Loading: TUTORIAL.HSM...", actual: ui.ProgressDialog.TitleLabel.Text);
             Assert.True(ui.General.WindowsHidden);
             Assert.False(ui.General.RealmVisible);
         }

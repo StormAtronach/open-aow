@@ -149,7 +149,7 @@ public sealed class ItemLibraryManager : EngineObject
             {
                 Name = libraryName
             };
-            // { Original creates in Release while reading and deleting from User. }
+            // The shipped game creates and deletes a library in Release. This method creates in Release. DeleteLibrary still deletes under User. Nothing calls it, and the port does not delete a file of the installed game.
             result.SaveToFile($"{GetEngine().StartupDirectory}Release\\{libraryName}{FileBoundary.WriteExtension(DocumentKind.ItemList)}");
         }
         else

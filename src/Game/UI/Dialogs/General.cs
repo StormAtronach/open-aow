@@ -723,7 +723,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
 
         string loading = controller.UI.Engine.TranslateResourceString(LayerText.LoadingText);
         string fileName = ExtractFileName(name);
-        controller.UI.ProgressDialog.TitleLabel.Text = $"{loading} {fileName}...";
+        controller.UI.ProgressDialog.TitleLabel.Text = $"{loading}: {fileName}...";
         controller.UI.ProgressDialog.StatusLabel.Text = "";
         controller.UI.ProgressDialog.ProgressBar.Position = 0;
         controller.UI.ProgressDialog.ProgressBar.Max = 100;

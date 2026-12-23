@@ -151,8 +151,18 @@ public sealed class ObjectCastCrashTests
     public void MasterySettersWriteUpkeepSourceAndResistance()
     {
         SpellControl control = EngineFixture.Engine.GamePack.SpellControl;
-        control.RegisterSpell(new StoneSkin(null, holder: EngineFixture.Engine));
-        control.RegisterSpell(new Bless(null, holder: EngineFixture.Engine));
+        bool addedStoneSkin = control[SpellId.StoneSkin] is null;
+        bool addedBless = control[SpellId.Bless] is null;
+        if (addedStoneSkin)
+        {
+            control.RegisterSpell(new StoneSkin(null, holder: EngineFixture.Engine));
+        }
+
+        if (addedBless)
+        {
+            control.RegisterSpell(new Bless(null, holder: EngineFixture.Engine));
+        }
+
         try
         {
             MasteryUnit unit = new();
@@ -175,12 +185,12 @@ public sealed class ObjectCastCrashTests
         }
         finally
         {
-            if (control[SpellId.StoneSkin] is not null)
+            if (addedStoneSkin && control[SpellId.StoneSkin] is not null)
             {
                 control.UnregisterSpellId(SpellId.StoneSkin);
             }
 
-            if (control[SpellId.Bless] is not null)
+            if (addedBless && control[SpellId.Bless] is not null)
             {
                 control.UnregisterSpellId(SpellId.Bless);
             }

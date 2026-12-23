@@ -9,7 +9,8 @@ public static class LocalizationRuntime
 
     public static string StartupDirectory { get; set; } = "";
 
-    public static int ReadLanguage(ISettingsStore? settings) => settings?.Read(LanguageKey) is int value && value is >= 2 and <= 5 ? value : 1;
+    public static int ReadLanguage(ISettingsStore? settings)
+        => settings?.Read(LanguageKey) is int value && value is >= 2 and <= 5 ? LocalizationLanguage.Column(value) : 1;
 
     public static MldDictionary Dictionary(string name, int? language = null)
     {

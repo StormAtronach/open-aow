@@ -1,3 +1,4 @@
+using System.Reflection;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -6,6 +7,7 @@ using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
+using Aow.Game.World.Structures;
 
 namespace Aow.Game.Tests;
 
@@ -116,6 +118,22 @@ public sealed class ItemLifetimeTests
         hero.Inventory.Clear();
         AssertEnded(helm);
         AssertEnded(scroll);
+    }
+
+    [Fact]
+    public void ExplorationSiteMaskNeverDrawsAPooledScroll()
+    {
+        using MapScope scope = new();
+        Item scroll = NewItem(ItemType.Scroll, name: "Pooled scroll");
+        Item ring = NewItem(ItemType.Ring, name: "Pooled ring");
+        scope.Items.RegisterItem(scroll);
+        scope.Items.RegisterItem(ring);
+        FieldInfo maskField = typeof(ItemExplorationSite).GetField(name: "s_itAll", bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)!;
+        ItemTypes mask = (ItemTypes)maskField.GetValue(null)!;
+
+        Assert.False(mask.HasFlag(ItemTypes.Scroll));
+        Assert.Same(ring, scope.Items.GenerateItem(mask, minValue: 0, maxValue: 65_535));
+        Assert.False(scroll.IsSpawned);
     }
 
     [Fact]

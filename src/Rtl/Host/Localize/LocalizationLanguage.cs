@@ -5,41 +5,60 @@ namespace Aow.Rtl.Localize;
 
 public static class LocalizationLanguage
 {
+    // A saved language is 0 automatic, 1 English, 2 German, 3 French, 4 Spanish, 5 Italian.
+    // A dictionary column is 1 English, 2 German, 3 French, 4 Italian, 5 Spanish. Automatic is -1.
+    public static int Column(int setting) => setting switch
+    {
+        0 => -1,
+        1 => 1,
+        2 => 2,
+        3 => 3,
+        4 => 5,
+        5 => 4,
+        _ => 1
+    };
+
+    // The tag names a saved language. Callers that need a dictionary column pass the result through Column.
     public static int FromTag(string tag) => tag.Split('-', '_')[0].ToLowerInvariant() switch
     {
         "de" => 2,
         "fr" => 3,
-        "it" => 4,
-        "es" => 5,
+        "es" => 4,
+        "it" => 5,
         _ => 1
     };
 
     public static int Automatic()
     {
+        int setting;
         if (OperatingSystem.IsWindows())
         {
-            return (GetUserDefaultUILanguage() & 0x3ff) switch
+            setting = (GetUserDefaultUILanguage() & 0x3ff) switch
             {
                 7 => 2,
                 12 => 3,
-                16 => 4,
-                10 => 5,
+                10 => 4,
+                16 => 5,
                 _ => 1
             };
         }
-
-        string? tag = Environment.GetEnvironmentVariable("LC_ALL");
-        if (string.IsNullOrEmpty(tag))
+        else
         {
-            tag = Environment.GetEnvironmentVariable("LC_MESSAGES");
+            string? tag = Environment.GetEnvironmentVariable("LC_ALL");
+            if (string.IsNullOrEmpty(tag))
+            {
+                tag = Environment.GetEnvironmentVariable("LC_MESSAGES");
+            }
+
+            if (string.IsNullOrEmpty(tag))
+            {
+                tag = Environment.GetEnvironmentVariable("LANG");
+            }
+
+            setting = FromTag(tag ?? CultureInfo.CurrentUICulture.Name);
         }
 
-        if (string.IsNullOrEmpty(tag))
-        {
-            tag = Environment.GetEnvironmentVariable("LANG");
-        }
-
-        return FromTag(tag ?? CultureInfo.CurrentUICulture.Name);
+        return Column(setting);
     }
 
     [DllImport("kernel32.dll")]

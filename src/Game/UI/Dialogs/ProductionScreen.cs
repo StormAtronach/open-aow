@@ -375,7 +375,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
             case 5:
                 MainButton1.Visible = true;
                 string raze = UI.Engine.TranslateResourceString(GameText.RazeText);
-                MainButton1.Text = $"{raze}...";
+                MainButton1.Text = $"{raze}!";
                 PreviousButton.Visible = false;
                 NextButton.Visible = false;
                 string fPlaceName = _place.GetName();

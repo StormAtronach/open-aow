@@ -2340,7 +2340,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Create Unit List");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Create Unit List", caption: () => "Error - TCAI");
                     }
 
                     break;
@@ -2599,7 +2599,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             }
                             catch (Exception exception)
                             {
-                                TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI ", caption: () => "Error during Eval Ending");
+                                TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Eval Ending", caption: () => "Error - TCAI ");
                             }
                         }
 
@@ -2607,7 +2607,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Create Move List");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Create Move List", caption: () => "Error - TCAI");
                     }
 
                     break;
@@ -2772,7 +2772,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Create WallCrush List");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Create WallCrush List", caption: () => "Error - TCAI");
                     }
 
                     break;
@@ -2844,7 +2844,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Build Group Bonuses");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Build Group Bonuses", caption: () => "Error - TCAI");
                     }
 
                     break;
@@ -3004,7 +3004,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Add Group Bonuses");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Add Group Bonuses", caption: () => "Error - TCAI");
                     }
 
                     break;
@@ -3145,7 +3145,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                 if (pathStepList[^2].MoveCost <= move.UnitHexSprite.Unit.MovePoints)
                                                 {
                                                     // { Original repeats X in the debug text. }
-                                                    Creator.GetEngine().OutputDebugString($"AI touches at X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
+                                                    Creator.GetEngine().OutputDebugString($"AI melees at X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
                                                     moved = move.UnitHexSprite.MeleeMoveTacticalBattle(pathStepList);
                                                     if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
                                                     {
@@ -3191,7 +3191,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                 {
                                                     move.UnitHexSprite.SelectedAbility = move.Ability.Value;
                                                     // { Original repeats X in the debug text. }
-                                                    Creator.GetEngine().OutputDebugString($"AI melees at X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
+                                                    Creator.GetEngine().OutputDebugString($"AI touches at X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
                                                     moved = move.UnitHexSprite.AbilityTouchMoveTacticalBattle(pathStepList);
                                                     if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
                                                     {
@@ -3208,7 +3208,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     move.UnitHexSprite.SelectedAbility = move.Ability.Value;
                                     move.UnitHexSprite.SelectedSpell = SpellIdExtensions.ToOriginal(move.Spell);
                                     // { Original repeats X in the debug text. }
-                                    Creator.GetEngine().OutputDebugString($"AI ranged at X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
+                                    Creator.GetEngine().OutputDebugString($"AI range-attacks X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
                                     moved = move.UnitHexSprite.AbilityRangedTacticalBattle(move.X, move.Y);
                                     if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
                                     {
@@ -3247,7 +3247,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error - TCAI", caption: () => "Error during Execute Moves");
+                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Pick Move", caption: () => "Error - TCAI");
                     }
 
                     break;

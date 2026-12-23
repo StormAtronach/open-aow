@@ -500,7 +500,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             case CityAction.Raze:
                 CityButton1.Visible = true;
                 string raze = UI.Engine.TranslateResourceString(GameText.RazeText);
-                CityButton1.Text = $"{raze}...";
+                CityButton1.Text = $"{raze}!";
                 string cityRaze = UI.Engine.TranslateResourceString(s_cityRazeText);
                 UpgradeMemo.Items.Text = cityRaze;
                 UpgradePanel.Visible = true;

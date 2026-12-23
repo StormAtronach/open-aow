@@ -1095,10 +1095,10 @@ public sealed class SetupControl : Component
 
             if (!unique)
             {
-                // An empty name takes the no-digit arm (deviations.md section 106).
+                // An empty name takes the no-digit arm and gains the shipped suffix 2 (deviations.md section 106).
                 result = result.Length != 0 && Cp1252.Byte(result[^1]) is >= 49 and <= 56
                     ? Copy(result, index: 1, count: result.Length - 1) + (Cp1252.Byte(result[^1]) + 1 - 48).ToString(CultureInfo.InvariantCulture)
-                    : $"{result}1";
+                    : $"{result}2";
             }
             else
             {

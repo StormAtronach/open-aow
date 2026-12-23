@@ -425,7 +425,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
                             string status = UI.Engine.TranslateResourceString(GameTables.StatusTexts[(int)playerRelation]);
                             int race2 = Races[i];
                             int playerRelationValue = UI.Engine.StrategicMap.Races.GetRace(race2).GetPlayerRelationValue(SelectedPlayer);
-                            _ = image.ToolTipText.Add($"{status} ({playerRelationValue.ToString(CultureInfo.InvariantCulture)})");
+                            _ = image.ToolTipText.Add($"{status} ({playerRelationValue.ToString(CultureInfo.InvariantCulture)}%)");
                         }
                     }
 
@@ -510,7 +510,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
                         string status = UI.Engine.TranslateResourceString(GameTables.StatusTexts[(int)playerRelation]);
                         int player3 = Players[i];
                         int playerRelationValue = UI.Engine.StrategicMap.Races.GetRace(SelectedRace).GetPlayerRelationValue(PlayerId.FromOriginal((sbyte)player3));
-                        _ = image.ToolTipText.Add($"{status} ({playerRelationValue.ToString(CultureInfo.InvariantCulture)})");
+                        _ = image.ToolTipText.Add($"{status} ({playerRelationValue.ToString(CultureInfo.InvariantCulture)}%)");
                     }
 
                     break;
