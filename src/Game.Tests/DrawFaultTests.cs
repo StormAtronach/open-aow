@@ -7,7 +7,6 @@ using Aow.Game.UI.Controls;
 using Aow.Game.UI.Grids;
 using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
-using Aow.Graphics;
 using Microsoft.Extensions.Logging;
 
 namespace Aow.Game.Tests;

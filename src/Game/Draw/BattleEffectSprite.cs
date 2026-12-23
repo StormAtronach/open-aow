@@ -1,6 +1,5 @@
 #nullable disable warnings
 // Translated from AoWTC.pas.
-using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Combat.Actions;
@@ -12,7 +11,6 @@ using Aow.Game.World.Movement;
 using Aow.Rtl;
 using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
-using static Aow.Rtl.PCharStrings;
 
 namespace Aow.Game.Draw;
 

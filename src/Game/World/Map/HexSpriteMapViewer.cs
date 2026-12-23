@@ -3,7 +3,6 @@ using Aow.Game.Draw;
 using Aow.Graphics;
 
 using Aow.Rtl;
-using static Aow.Rtl.LegacyApplication;
 
 namespace Aow.Game.World.Map;
 
