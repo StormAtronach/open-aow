@@ -8,7 +8,7 @@ public class ControlStyleInverseSortedNode : InverseSortedNode
     // Engine.pas:1695
     public new const int ClassId = 263;
 
-    public ControlStyleInverseSortedNode(CustomNode owner) : base(owner) => _controlStyle = base.GetControlStyle();
+    public ControlStyleInverseSortedNode(CustomNode? owner) : base(owner) => _controlStyle = base.GetControlStyle();
 
     private ControlStyles _controlStyle;
 

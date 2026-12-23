@@ -365,7 +365,7 @@ internal static class Program
                 if (pbem)
                 {
                     // Refused before the activation: any other game never raises the send dialog.
-                    if (PbemTurn.Refusal(map.ConnectionType, mode: map.PlayMode, control: map.PlayerControl?.GetType(), current: map.Players.GetPlayers(map.CurrentPlayer)?.PlayerType) is { } refusal)
+                    if (PbemTurn.Refusal(map.ConnectionType, mode: map.PlayMode, control: map.PlayerControlOrNull?.GetType(), current: map.Players.GetPlayers(map.CurrentPlayer)?.PlayerType) is { } refusal)
                     {
                         throw new ArgumentException(refusal);
                     }

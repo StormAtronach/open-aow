@@ -1,4 +1,3 @@
-#nullable disable warnings
 
 using Aow.Game.AI;
 using Aow.Game.Host;
@@ -44,7 +43,8 @@ public partial class MoveControl
             MapField? previous;
             if (found)
             {
-                points = Settings.GetMovePoints(neighbor.HexX, neighbor.HexY, neighbor.HexLevel);
+                // The loop above found the neighbor.
+                points = Settings.GetMovePoints(neighbor!.HexX, neighbor.HexY, neighbor.HexLevel);
                 previous = neighbor;
             }
             else

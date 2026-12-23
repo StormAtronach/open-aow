@@ -99,7 +99,7 @@ public sealed class HeroList(CustomNode? owner) : ReferenceNode(owner), IChildLi
     // SystemLibrary is also stored as a child after ReadUserLibraries. The scan visits it once.
     private static bool ListedInEngineLibraries(GameEngine engine, Hero hero, ReferenceNode? listBeingCleared)
     {
-        HeroLibraryManager? libraries = engine.GamePack?.HeroLibraries;
+        HeroLibraryManager? libraries = engine.GamePackOrNull?.HeroLibraries;
         if (libraries is null)
         {
             return false;

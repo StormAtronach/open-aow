@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HolyG.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -130,7 +129,7 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
     }
 
     // HolyG.pas:95
-    public void TriggerArmyDamage(ArmyHexSprite? army)
+    public void TriggerArmyDamage(ArmyHexSprite army)
     {
         int damaged = 0;
         RandSeed = GetEngine().StrategicMap.Random(16777215);
@@ -192,7 +191,7 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
     }
 
     // HolyG.pas:139
-    public void ArmyPlaced(ArmyHexSprite? army)
+    public void ArmyPlaced(ArmyHexSprite army)
     {
         if (!GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
@@ -215,7 +214,7 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
     // HolyG.pas:154
     public void NewTurn(PlayerId player)
     {
-        ArmyHexSprite army = Owner.GetArmyHexSprite();
+        ArmyHexSprite? army = Owner.GetArmyHexSprite();
         if (army is not null && player == army.Army.Player)
         {
             TriggerArmyDamage(army);
@@ -294,7 +293,7 @@ public class HolyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owner)
 
     private static readonly string s_holyGroundDamageText = "Holy Ground Damage";
 
-    public new class Resource(CustomNode owner) : ImageLibraryTerrainMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : ImageLibraryTerrainMapObjectResource(owner)
     {
 
         // HolyG.pas:276

@@ -59,7 +59,8 @@ public class TownGate : CityTargetSpell
         {
             if (field.GetArmyHexSprite() is not null)
             {
-                _ = field.GetArmyHexSprite().Army.AddUnitSelection(army.Army.Units, selection);
+                // The test above found the army of the field.
+                _ = field.GetArmyHexSprite()!.Army.AddUnitSelection(army.Army.Units, selection);
             }
             else
             {
@@ -196,7 +197,8 @@ public class TownGate : CityTargetSpell
         {
             result = army.Army.ValidTerrain(selection, terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal());
             // { CanAddUnitSelection returns arOK (zero) when the destination accepts the selection. }
-            return result && (field.GetArmyHexSprite() is null || field.GetArmyHexSprite().Army.CanAddUnitSelection(army.Army.Units, selection) == AddUnitsResult.Ok);
+            // The first read tests for the army that the second one asks.
+            return result && (field.GetArmyHexSprite() is null || field.GetArmyHexSprite()!.Army.CanAddUnitSelection(army.Army.Units, selection) == AddUnitsResult.Ok);
         }
 
         return result;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 
@@ -14,7 +13,8 @@ public partial class LowerIsometricHex
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
         pixelX = pixelX - pixelXSurface - 8;
         pixelY -= pixelYSurface;
-        CustomImageLibrary? imageLibrary = base.Resource.ImageSequenceList.ImageSequences[0].ImageLibrary;
+        // The hexagon resources of the game set all have image sequences.
+        CustomImageLibrary? imageLibrary = base.Resource.ImageSequenceList!.ImageSequences[0].ImageLibrary;
         int variant = FrameFixtureInputs.TextureVariant(this);
         if (variant == 3)
         {

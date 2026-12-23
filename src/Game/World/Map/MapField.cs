@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas and AoWE.pas.
 
 using System.Diagnostics;
@@ -34,7 +33,9 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
         Resize(3);
     }
 
-    private HexSprite?[] _hexSpriteList = [];
+    // The slots below StoredCount hold sprites. A walk whose visit removes sprites reads them, and its
+    // visit fails on an empty one.
+    private HexSprite[] _hexSpriteList = [];
 
     internal int StoredCount { get; set; }
 
@@ -84,7 +85,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
             return;
         }
 
-        GameEngine engine = GetEngine();
+        GameEngine? engine = FindEngine();
         if (engine is not null && engine.RestoringOwnSpriteOrder)
         {
             MapFieldStatuses status = Status;
@@ -112,7 +113,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
 
         public bool IsStored(int index)
         {
-            EngineObject child = mapField.GetChild(index);
+            EngineObject? child = mapField.GetChild(index);
             return child is not null && child.Owner == mapField
                 && !child.GetControlStyle().Contains(EngineServices.Shared)
                 && child.GetControlStyle().Contains(EngineServices.Stored);
@@ -141,7 +142,8 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
         }
 
         // The list stores hex sprites, so the override's EngineObject child always is one.
-        _hexSpriteList[index] = (HexSprite?)child;
+        // No caller clears a slot: a sprite leaves the list through RemoveHexSprite.
+        _hexSpriteList[index] = (HexSprite)child!;
     }
 
     // HSEngine.pas:1972
@@ -164,7 +166,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
             i += 1;
         }
 
-        return i < StoredCount ? _hexSpriteList[i] : (EngineObject)null;
+        return i < StoredCount ? _hexSpriteList[i] : (EngineObject?)null;
     }
 
     // HSEngine.pas:2211
@@ -176,7 +178,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
             i += 1;
         }
 
-        return i < StoredCount ? _hexSpriteList[i] : (EngineObject)null;
+        return i < StoredCount ? _hexSpriteList[i] : (EngineObject?)null;
     }
 
     // HSEngine.pas:1938
@@ -198,13 +200,13 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     }
 
     // The kind selects the sprite. A sprite of another kind throws, the same way the call site did.
-    public T FindHexSprite<T>() where T : HexSprite => (T)FindHexSprite(typeof(T));
+    public T? FindHexSprite<T>() where T : HexSprite => (T?)FindHexSprite(typeof(T));
 
     // The kind selects the sprite. A sprite of another kind throws, the same way the call site did.
-    public T FindOwnedHexSprite<T>() where T : HexSprite => (T)FindOwnedHexSprite(typeof(T));
+    public T? FindOwnedHexSprite<T>() where T : HexSprite => (T?)FindOwnedHexSprite(typeof(T));
 
     // The runtime class selects the sprite. A sprite of another class throws, the same way the call site did.
-    public T FindOwnedHexSprite<T>(Type classValue) where T : HexSprite => (T)FindOwnedHexSprite(classValue);
+    public T? FindOwnedHexSprite<T>(Type classValue) where T : HexSprite => (T?)FindOwnedHexSprite(classValue);
 
     // HSEngine.pas:2172
     public HexSprite? FindOwnedHexSprite(Type classValue)
@@ -213,7 +215,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
         HexSprite? result = null;
         while (i < StoredCount && result is null)
         {
-            HexSprite? hexSprite = _hexSpriteList[i];
+            HexSprite hexSprite = _hexSpriteList[i];
             if (classValue.IsInstanceOfType(hexSprite) && hexSprite.Owner == this)
             {
                 result = hexSprite;
@@ -280,7 +282,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
             {
                 if (level >= minLevel)
                 {
-                    if (_hexSpriteList[i].Owner is not null)
+                    if (_hexSpriteList[i].OwnerOrNull is not null)
                     {
                         _hexSpriteList[i].Dispose();
                     }
@@ -348,7 +350,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
         }
     }
 
-    public HexSprite?[] HexSpriteList { get => _hexSpriteList; internal set => _hexSpriteList = value; }
+    public HexSprite[] HexSpriteList { get => _hexSpriteList; internal set => _hexSpriteList = value; }
     public int Capacity { get; private set; }
     public int StaticCount { get; private set; }
     public MapFieldStatuses Status { get; private set; }
@@ -387,7 +389,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
         {
             for (int i = Count - 1; i >= 0; i--)
             {
-                HexSprite sprite = _hexSpriteList[i] ?? throw new NullReferenceException();
+                HexSprite sprite = _hexSpriteList[i];
                 visit(sprite);
             }
         }
@@ -404,7 +406,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
                     s_ownedWalkDepth == 1 || s_nestedOwnedWalksAllowed != 0,
                     message: $"Nested owned field walk of {notice}: the original's shared snapshot and this walk differ here.");
                 int count = StoredCount;
-                HexSprite?[] snapshot = new HexSprite?[count];
+                HexSprite[] snapshot = new HexSprite[count];
                 for (int i = 0; i < count; i++)
                 {
                     snapshot[i] = _hexSpriteList[i];
@@ -412,7 +414,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
 
                 for (int i = count - 1; i >= 0; i--)
                 {
-                    HexSprite sprite = snapshot[i] ?? throw new NullReferenceException();
+                    HexSprite sprite = snapshot[i];
                     if (sprite.Owner == this)
                     {
                         visit(sprite);
@@ -444,7 +446,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
 
     private static ReadOnlySpan<byte> OppositeHexDirectionTable => [4, 5, 6, 1, 2, 3];
 
-    private static readonly HexSprite?[] s_loadedList = new HexSprite[256];
+    private static readonly HexSprite[] s_loadedList = new HexSprite[256];
 
     // TAoWMapField.FFieldFlags (intf_P1_03.inc:353). Bits 0 to 11 mark the field explored by
     // players 1 to 12, bits 12 to 15 and 24 to 27 tell which map field messages a sprite on the
@@ -622,8 +624,8 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     public WallType GetWallType() => (WallType)(Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(this, visit: visit)) ?? 0);
 
     // AoWHSMap.PAS:214
-    // Only ArmyHexSprite registers 131607, and the game has no subclass of it.
-    public ArmyHexSprite GetArmyHexSprite() => FindOwnedChild<ArmyHexSprite>(ArmyHexSprite.ClassId);
+    // Only ArmyHexSprite registers 131607, and the game has no subclass of it. A field with no army has none.
+    public ArmyHexSprite? GetArmyHexSprite() => FindOwnedChild<ArmyHexSprite>(ArmyHexSprite.ClassId);
 
     // AoWHSMap.PAS:218
     public void RestoreTerrain() => Visit<ImageLibraryTerrainMapObject>(static (terrain, visit) => terrain.RestoreTerrain(visit));
@@ -664,7 +666,7 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
             if (mapField.FindNoneTransparentHexSprite(typeof(Structure)) is not null)
             {
                 result += 5;
-                StrategicMap? strategicMap = mapField.GetEngine()?.StrategicMap;
+                StrategicMap? strategicMap = mapField.FindEngine()?.StrategicMapOrNull;
                 if (strategicMap is not null && strategicMap.GlobalMagicControl.ActiveEnchantments.Contains(GlobalEnchantmentTypes.FireMastery))
                 {
                     result += 5;

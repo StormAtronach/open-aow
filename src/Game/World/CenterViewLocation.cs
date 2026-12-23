@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CenterViewLoc.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -8,7 +7,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.World;
 
-public class CenterViewLocation(CustomNode owner) : MapObject(owner)
+public class CenterViewLocation(CustomNode? owner) : MapObject(owner)
 {
 
     // CenterViewLoc.pas:46
@@ -56,14 +55,14 @@ public class CenterViewLocation(CustomNode owner) : MapObject(owner)
     public override MapObjectResourceList GetResourceList(GameEngine engine) => engine.GamePack.CombatResources;
 
     // CenterViewLoc.pas:52
-    public override bool CanPlace(MapContainer? mapContainer, int hexX, int hexY, int hexLevel) => true;
+    public override bool CanPlace(MapContainer mapContainer, int hexX, int hexY, int hexLevel) => true;
 
     // CenterViewLoc.pas:58
-    public override bool PlaceHex(MapContainer? mapContainer, int hexX, int hexY, int hexLevel) => base.PlaceHex(mapContainer, hexX, hexY, hexLevel);
+    public override bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel) => base.PlaceHex(mapContainer, hexX, hexY, hexLevel);
 
     public new class Resource : MapObjectResource
     {
-        public Resource(CustomNode owner) : base(owner) => SetLevel(27);
+        public Resource(CustomNode? owner) : base(owner) => SetLevel(27);
 
         // CenterViewLoc.pas:91
         public new const int ClassId = 2_233_641;

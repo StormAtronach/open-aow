@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
 
@@ -57,7 +56,8 @@ public partial class MapField
             Resize((Capacity + 1).TruncateToByte());
         }
 
-        int priority = sprite.GetShowPriority();
+        // The test above throws into its own catch, so a missing sprite fails here, as in the original.
+        int priority = sprite!.GetShowPriority();
         int index = Status.Contains(MapFieldStatuses.Comparing) ? StoredCount : 0;
         if (!Status.Contains(MapFieldStatuses.Comparing))
         {
@@ -102,7 +102,8 @@ public partial class MapField
             Array.Copy(_directions, sourceIndex: index + 1, destinationArray: _directions, destinationIndex: index, length: StoredCount - index);
             Array.Copy(_hexSpriteList, sourceIndex: index + 1, destinationArray: _hexSpriteList, destinationIndex: index, length: StoredCount - index);
         }
-        if (sprite.GetShowPriority() >>> 26 <= 15)
+        // The loop above found the sprite in the list.
+        if (sprite!.GetShowPriority() >>> 26 <= 15)
         {
             if (StaticCount != 0)
             {
@@ -173,7 +174,7 @@ public partial class MapField
         {
             if (s_loadedList[i].Owner == this && !s_loadedList[i].MainLoaded())
             {
-                s_loadedList[i]?.Dispose();
+                s_loadedList[i].Dispose();
             }
         }
     }
@@ -227,7 +228,7 @@ public partial class MapField
         return index == -1 ? -1 : _directions[index];
     }
 
-    private HexSprite? FindTop(Func<HexSprite?, byte, bool> matches)
+    private HexSprite? FindTop(Func<HexSprite, byte, bool> matches)
     {
         for (int i = StoredCount - 1; i >= 0; i--)
         {
@@ -464,7 +465,7 @@ public partial class MapField
     }
 
     // The type selects the sprite, the same test typeof used. Another class throws, and null stays null.
-    public T FindNoneTransparentHexSprite<T>() where T : HexSprite => (T)FindNoneTransparentHexSprite(typeof(T));
+    public T? FindNoneTransparentHexSprite<T>() where T : HexSprite => (T?)FindNoneTransparentHexSprite(typeof(T));
 
     public HexSprite? FindNoneTransparentHexSpriteClassId(int classId)
     {

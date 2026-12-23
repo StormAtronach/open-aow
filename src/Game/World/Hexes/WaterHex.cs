@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWHex.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -13,7 +12,7 @@ namespace Aow.Game.World.Hexes;
 // AnimationFrame, AnimationIndex, ShoreTerrain[1.6]
 public partial class WaterHex : LowerIsometricHex
 {
-    public WaterHex(CustomNode owner) : base(owner)
+    public WaterHex(CustomNode? owner) : base(owner)
     {
         _animationFrame = (-1 - PresentationRandom.Draw(20)).TruncateToSByte();
         int random = PresentationRandom.Draw(4);
@@ -35,7 +34,8 @@ public partial class WaterHex : LowerIsometricHex
         HexGeometry.HexToPixel(field.HexX, field.HexY, out int x, out int y);
         x -= xSurface + 8;
         y -= ySurface;
-        CustomImageLibrary library = ((MapObject)this).Resource.ImageSequenceList.ImageSequences[0].ImageLibrary;
+        // The hexagon resources of the game set all have image sequences.
+        CustomImageLibrary? library = ((MapObject)this).Resource.ImageSequenceList!.ImageSequences[0].ImageLibrary;
         int phase = FrameFixtureInputs.WaterBasePhase(Owner);
         ImageDraw.Required(library, index: ((phase + field.HexX + (field.HexY * 2) + (Sides >> 6)) & 0xF) + 140).Show(x, y, lockedSurface: surface);
         x -= 6;
@@ -61,7 +61,7 @@ public partial class WaterHex : LowerIsometricHex
 
     public new class Resource : LowerIsometricHex.Resource
     {
-        public Resource(CustomNode owner) : base(owner) => DynamicLevel = 23;
+        public Resource(CustomNode? owner) : base(owner) => DynamicLevel = 23;
 
         // AoWHex.pas:452
         public new const int ClassId = 132_926;

@@ -3,7 +3,7 @@ using Aow.Engine.Nodes;
 
 namespace Aow.Game.World.Terrain;
 
-public class MainStructure(CustomNode owner) : CombatStructure(owner)
+public class MainStructure(CustomNode? owner) : CombatStructure(owner)
 {
 
     // MainStructure.pas:37
@@ -12,7 +12,7 @@ public class MainStructure(CustomNode owner) : CombatStructure(owner)
     // MainStructure.pas:40
     public override int GetTerrainTypeImage(int terrainType) => terrainType;
 
-    public new class Resource(CustomNode owner) : CombatStructureResource(owner)
+    public new class Resource(CustomNode? owner) : CombatStructureResource(owner)
     {
 
         // MainStructure.pas:43

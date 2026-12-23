@@ -5,7 +5,7 @@ namespace Aow.Game.Events;
 public struct ExecuteEventLogInfo
 {
     public EventLog Log { get; set; }
-    public ExecuteDoneEvent Done { get; set; }
+    public ExecuteDoneEvent? Done { get; set; }
     public bool Immediate { get; set; }
 
     // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).

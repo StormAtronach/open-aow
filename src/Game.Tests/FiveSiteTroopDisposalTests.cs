@@ -2966,7 +2966,7 @@ public sealed class FiveSiteTroopDisposalTests
 
     private static IDisposable HoldDarkGift()
     {
-        AbilityControl control = EngineFixture.Engine.GamePack?.AbilityControl
+        AbilityControl control = EngineFixture.Engine.GamePackOrNull?.AbilityControl
             ?? throw new InvalidOperationException("The pack has no ability control.");
         if (control[AbilityId.DarkGift] is not null)
         {
@@ -6065,7 +6065,7 @@ public sealed class FiveSiteTroopDisposalTests
         using ExplorationSiteResource siteResource = new(null!) { Holder = EngineFixture.Engine };
         using DisposalWorld world = new();
         (Army attackerArmy, _) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
-        ArmyHexSprite attackerSprite = world.Field(1, 1).GetArmyHexSprite();
+        ArmyHexSprite attackerSprite = world.Field(1, 1).GetArmyHexSprite()!;
         ExplorationSite site = new(null!) { Holder = EngineFixture.Engine };
         site.SetResource(siteResource);
         SetStoredHex(site, x: 2, y: 1);
@@ -6136,7 +6136,7 @@ public sealed class FiveSiteTroopDisposalTests
         using ExplorationSiteResource siteResource = new(null!) { Holder = EngineFixture.Engine };
         using DisposalWorld world = new();
         (Army attackerArmy, _) = world.PlaceUnitArmy(x: 1, y: 1, player: PlayerId.Player1);
-        ArmyHexSprite attackerSprite = world.Field(1, 1).GetArmyHexSprite();
+        ArmyHexSprite attackerSprite = world.Field(1, 1).GetArmyHexSprite()!;
         ExplorationSite site = new(null!) { Holder = EngineFixture.Engine };
         site.SetResource(siteResource);
         SetStoredHex(site, x: 2, y: 1);

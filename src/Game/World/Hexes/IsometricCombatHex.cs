@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from IsoCombatHex.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -9,7 +8,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Hexes;
 
-public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
+public class IsometricCombatHex(CustomNode? owner) : UpperIsometricHex(owner)
 {
 
     // IsoCombatHex.pas:40
@@ -26,7 +25,8 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
         int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TIsometricCombatHexagon.ShowDynamic");
         pixelX = difference2;
         TacticalArithmetic.SubtractFrom(ref pixelY, amount: pixelYSurface, procedure: "TIsometricCombatHexagon.ShowDynamic");
-        CustomImageLibrary imageLibrary = ((MapObject)this).Resource.ImageSequenceList.ImageSequences[0].ImageLibrary;
+        // The hexagon resources of the game set all have image sequences.
+        CustomImageLibrary? imageLibrary = ((MapObject)this).Resource.ImageSequenceList!.ImageSequences[0].ImageLibrary;
         int variant = FrameFixtureInputs.CombatTextureVariant(this);
         if (variant == 3)
         {
@@ -191,7 +191,7 @@ public class IsometricCombatHex(CustomNode owner) : UpperIsometricHex(owner)
         }
     }
 
-    public new class Resource(CustomNode owner) : UpperIsometricHex.Resource(owner)
+    public new class Resource(CustomNode? owner) : UpperIsometricHex.Resource(owner)
     {
 
         // IsoCombatHex.pas:108

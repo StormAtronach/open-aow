@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from BorderHx.pas and AoWHex.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -9,25 +8,25 @@ namespace Aow.Game.World.Hexes;
 // { The BorderHx unit of HSEPack.dpl: the border hexagon (TBorderHexagon, ClassID $20557) drawn at
 //   level 11 over the map edge; it also adds itself to the hexagon above (HN 1) of its map field.
 //   TBorderHexagonResource has ClassID $20558. }
-public class BorderHex(CustomNode owner) : AbstractBorderHexagon(owner)
+public class BorderHex(CustomNode? owner) : AbstractBorderHexagon(owner)
 {
 
     // BorderHx.pas:59
     public new const int ClassId = 132_439;
 
     // BorderHx.pas:39
-    public override void SetOwner(CustomNode owner)
+    public override void SetOwner(CustomNode? owner)
     {
         if (owner != Owner)
         {
-            MapField oldField = Owner;
+            MapField? oldField = OwnerOrNull;
             if (oldField is not null && oldField.HexY != 0)
             {
                 _ = oldField.Owner.GetField(oldField.HexX, Owner.HexY - 1).RemoveChild(this);
             }
 
             base.SetOwner(owner);
-            MapField field = Owner;
+            MapField? field = OwnerOrNull;
             if (field is not null && field.HexY != 0)
             {
                 _ = field.Owner.GetField(field.HexX, Owner.HexY - 1).AddHexSprite(this, hexNumber: 1);
@@ -63,7 +62,7 @@ public class BorderHex(CustomNode owner) : AbstractBorderHexagon(owner)
     // BorderHx.pas:95
     public override bool CanChangeTerrain(in HexSpriteSenderInfo info) => info.HexNumber != 0;
 
-    public new class Resource(CustomNode owner) : AbstractBorderHexagon.Resource(owner)
+    public new class Resource(CustomNode? owner) : AbstractBorderHexagon.Resource(owner)
     {
         public new const int ClassId = 132_440;
 
@@ -77,7 +76,7 @@ public class BorderHex(CustomNode owner) : AbstractBorderHexagon(owner)
     // AoWHex.pas:261
     public override void UpdateMapField(in HexSpriteMapFieldInfo info)
     {
-        if (info.HexNumber == 0 && GetEngine()?.StrategicMap is { Day: 0 })
+        if (info.HexNumber == 0 && FindEngine()?.StrategicMapOrNull is { Day: 0 })
         {
             info.MapField.FieldFlags = info.MapField.FieldFlags & ~MapField.ExploredFlags;
         }

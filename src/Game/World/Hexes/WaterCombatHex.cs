@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatHex.pas.
 using Aow.Engine.Nodes;
 
@@ -6,7 +5,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.World.Hexes;
 
-public class WaterCombatHex(CustomNode owner) : WaterHex(owner)
+public class WaterCombatHex(CustomNode? owner) : WaterHex(owner)
 {
 
     // CombatHex.pas:219
@@ -15,7 +14,7 @@ public class WaterCombatHex(CustomNode owner) : WaterHex(owner)
     // CombatHex.pas:216
     public override MapObjectResourceList GetResourceList(GameEngine engine) => engine.GamePack.CombatResources;
 
-    public new class Resource(CustomNode owner) : WaterHex.Resource(owner)
+    public new class Resource(CustomNode? owner) : WaterHex.Resource(owner)
     {
 
         // CombatHex.pas:222

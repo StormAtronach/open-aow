@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -10,7 +9,7 @@ namespace Aow.Game.World.Map;
 // FLocationHS the sprites selected by location (clicking on a hexagon), Selected, Deselected
 // (triggered with the map as the sender), FEventHS the sprite of the last event. The owner is
 // the map
-public sealed partial class HexSpriteSelection(CustomNode owner) : ControlStyleNode(owner), IChildList<HexSprite>, IOwned<GameMap>, IOwnedSink<GameMap>
+public sealed partial class HexSpriteSelection(CustomNode? owner) : ControlStyleNode(owner), IChildList<HexSprite>, IOwned<GameMap>, IOwnedSink<GameMap>
 {
 
     // The sprite in slot index, read as the original reads the list, without a range check.
@@ -46,7 +45,7 @@ public sealed partial class HexSpriteSelection(CustomNode owner) : ControlStyleN
     public override void Dispose()
     {
         base.Dispose();
-        LocationHexSprite?.Clear();
+        LocationHexSprite.Clear();
         Selected = null;
         OnDeselectStore.Clear();
     }
@@ -59,7 +58,7 @@ public sealed partial class HexSpriteSelection(CustomNode owner) : ControlStyleN
     }
 
     // HSEngine.pas:3699
-    public void TriggerDeselectEvent(HexSprite? hexSprite)
+    public void TriggerDeselectEvent(HexSprite hexSprite)
     {
         EventHexSprite = hexSprite;
         OnDeselectStore.Raise(this, e: new GameMapEventArgs(Owner));
@@ -75,7 +74,7 @@ public sealed partial class HexSpriteSelection(CustomNode owner) : ControlStyleN
     }
 
     // HSEngine.pas:3711
-    public void Unselect(HexSprite? hexSprite)
+    public void Unselect(HexSprite hexSprite)
     {
         int i = IndexOfChild(hexSprite);
         _ = LocationHexSprite.Remove(hexSprite);
@@ -95,7 +94,7 @@ public sealed partial class HexSpriteSelection(CustomNode owner) : ControlStyleN
     }
 
     // HSEngine.pas:3727
-    public void Select(HexSprite? hexSprite)
+    public void Select(HexSprite hexSprite)
     {
         _ = AddChild(hexSprite);
         hexSprite.Select();
@@ -134,7 +133,7 @@ public sealed partial class HexSpriteSelection(CustomNode owner) : ControlStyleN
     public HexSprite GetHexSprite(int index) => this[index];
 
     // HSEngine.pas:3790
-    public void SelectLocationHexSprite(HexSprite? hexSprite)
+    public void SelectLocationHexSprite(HexSprite hexSprite)
     {
         LocationHexSprite.Add(hexSprite);
         Select(hexSprite);
@@ -156,7 +155,7 @@ public sealed partial class HexSpriteSelection(CustomNode owner) : ControlStyleN
         }
     }
 
-    public List<HexSprite?> LocationHexSprite { get; } = [];
+    public List<HexSprite> LocationHexSprite { get; } = [];
 
     public HexSprite? EventHexSprite { get; private set; }
 }

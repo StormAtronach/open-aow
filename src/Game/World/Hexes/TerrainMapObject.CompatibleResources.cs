@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Magic;
 using Aow.Game.World.Map;
 
@@ -78,7 +77,7 @@ public partial class TerrainMapObject
     // draws through the map.
     private int TerrainResourcePick(int count)
     {
-        StrategicMap map = Resource.Engine?.StrategicMap;
+        StrategicMap? map = Resource.EngineOrNull?.StrategicMapOrNull;
         return map is null || !map.Synchronized ? DelphiRandom.Random(count) : map.PortRandom(count);
     }
 }

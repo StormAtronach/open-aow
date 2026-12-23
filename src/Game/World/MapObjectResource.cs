@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
@@ -31,7 +30,7 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     // MAPOBJ.PAS:391
     public override void Dispose()
     {
-        ImageLibrary?.Dispose();
+        ImageLibrary.Dispose();
         ImageSequenceList?.Dispose();
 
         base.Dispose();
@@ -117,7 +116,8 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
                     ClearTerrain(walk.X, walk.Y, hexLevel);
                 }
 
-                placed = placed && PlaceResourceUser(Engine.HexSpriteMap, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), hexLevel.TruncateToSByte()) is not null;
+                // The editor drops the resource on the map that the engine runs.
+                placed = placed && PlaceResourceUser(Engine.HexSpriteMap!, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), hexLevel.TruncateToSByte()) is not null;
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
@@ -160,12 +160,8 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
         }
 
         MapObject mapObject = Engine.CreateEngineObject<MapObject>(id, owner: null);
-        if (mapObject is not null)
-        {
-            mapObject.SetResource(this);
-            mapObject.ResourceLinked = true;
-        }
-
+        mapObject.SetResource(this);
+        mapObject.ResourceLinked = true;
         return mapObject;
     }
 
@@ -210,20 +206,21 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     }
 
     // MAPOBJ.PAS:556
-    public virtual MapObject? PlaceResourceUser(GameMap? hexSpriteMap, int hexX, int hexY, int hexLevel)
+    public virtual MapObject? PlaceResourceUser(GameMap hexSpriteMap, int hexX, int hexY, int hexLevel)
         => PlaceCreatedUser(hexSpriteMap, hexX, hexY, hexLevel);
 
     // Places the object this resource creates. A subclass that adjusts the placed object calls this
     // and then the adjustment, so the typed form does not re-enter that override.
-    protected MapObject? PlaceCreatedUser(GameMap? hexSpriteMap, int hexX, int hexY, int hexLevel)
+    protected MapObject? PlaceCreatedUser(GameMap hexSpriteMap, int hexX, int hexY, int hexLevel)
     {
-        MapObject? result = CreateResourceUser();
+        // A resource that is placed has a user class.
+        MapObject result = CreateResourceUser()!;
         HexGeometry.HexToPixel(hexX, hexY, out int pixelX, out int pixelY);
         pixelX += 16;
         pixelY += 16;
         if (!hexSpriteMap.Place(result, pixelX, pixelY, L: hexLevel))
         {
-            result?.Dispose();
+            result.Dispose();
             return null;
         }
 
@@ -231,14 +228,14 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     }
 
     // The created user has the caller's class. Another class throws, and null stays null.
-    protected T PlaceCreatedUser<T>(GameMap? hexSpriteMap, int hexX, int hexY, int hexLevel)
+    protected T? PlaceCreatedUser<T>(GameMap hexSpriteMap, int hexX, int hexY, int hexLevel)
         where T : MapObject
-        => (T)PlaceCreatedUser(hexSpriteMap, hexX, hexY, hexLevel);
+        => (T?)PlaceCreatedUser(hexSpriteMap, hexX, hexY, hexLevel);
 
     // The resource's user class selects the map object. Another class throws, and null stays null.
-    public T PlaceResourceUser<T>(GameMap? hexSpriteMap, int hexX, int hexY, int hexLevel)
+    public T? PlaceResourceUser<T>(GameMap hexSpriteMap, int hexX, int hexY, int hexLevel)
         where T : MapObject
-        => (T)PlaceResourceUser(hexSpriteMap, hexX, hexY, hexLevel);
+        => (T?)PlaceResourceUser(hexSpriteMap, hexX, hexY, hexLevel);
 
     // MAPOBJ.PAS:545
     public virtual void CalculateShowPriorityOffset(int dX, int dY, int level) => ShowPriorityOffset = dX + (level << 26) + (dY << 13);
@@ -256,11 +253,13 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
             return;
         }
 
-        ImageSequence? sequence = index < ImageSequenceList.Count ? ImageSequenceList.List[index] : null;
+        // The drawing calls this only for a resource with image sequences.
+        ImageSequence? sequence = index < ImageSequenceList!.Count ? ImageSequenceList.List[index] : null;
 
         while (sequence is not null)
         {
-            int frame = sequence.GetFrameIndex(Engine.HexSpriteMap.Frame, offset: (int)offset);
+            // The scene of the map that the engine runs draws this image.
+            int frame = sequence.GetFrameIndex(Engine.HexSpriteMap!.Frame, offset: (int)offset);
             if (frame != -1)
             {
                 ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
@@ -280,7 +279,8 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
             if (TerrainList.GetTerrain(i).Value is not null)
             {
                 HexGeometry.CenterHexNumberToHex(X, Y, hexNumber: i, ref hexX, ref hexY);
-                Engine.HexSpriteMap.ClearTerrain(hexX, hexY, L: hexLevel, radius: 0, terrainType: -1);
+                // The editor clears the terrain of the map that the engine runs.
+                Engine.HexSpriteMap!.ClearTerrain(hexX, hexY, L: hexLevel, radius: 0, terrainType: -1);
             }
         }
     }

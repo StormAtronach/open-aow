@@ -359,7 +359,7 @@ public sealed class NetworkTroopHoldTests
         InvariantChecks.Violated += RecordViolation;
         try
         {
-            ArmyHexSprite attackerSprite = world.Field(2, 2).GetArmyHexSprite();
+            ArmyHexSprite attackerSprite = world.Field(2, 2).GetArmyHexSprite()!;
             MovePath path = [];
             _ = path.AddMapCoordinate(3, 2, mapLevel: 0);
             _ = path.AddMapCoordinate(2, 2, mapLevel: 0);
@@ -459,7 +459,7 @@ public sealed class NetworkTroopHoldTests
         InvariantChecks.Violated += RecordViolation;
         try
         {
-            ArmyHexSprite attackerSprite = world.Field(2, 2).GetArmyHexSprite();
+            ArmyHexSprite attackerSprite = world.Field(2, 2).GetArmyHexSprite()!;
             MovePath path = [];
             _ = path.AddMapCoordinate(3, 2, mapLevel: 0);
             _ = path.AddMapCoordinate(2, 2, mapLevel: 0);
@@ -536,7 +536,7 @@ public sealed class NetworkTroopHoldTests
         InvariantChecks.Violated += RecordViolation;
         try
         {
-            ArmyHexSprite attackerSprite = world.Field(2, 2).GetArmyHexSprite();
+            ArmyHexSprite attackerSprite = world.Field(2, 2).GetArmyHexSprite()!;
             MovePath path = [];
             _ = path.AddMapCoordinate(3, 2, mapLevel: 0);
             _ = path.AddMapCoordinate(2, 2, mapLevel: 0);

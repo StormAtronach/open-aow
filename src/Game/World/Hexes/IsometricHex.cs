@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from IsoHex.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -11,7 +10,7 @@ namespace Aow.Game.World.Hexes;
 
 // FDynamic, FOpenSides (bit HN-1: the neighbour HN is no hexagon of this kind), FSides (bits
 // 0.5: the neighbour HN has another terrain, bits 6.7: the image variant)
-public partial class IsometricHex(CustomNode owner) : AbstractHexagon(owner)
+public partial class IsometricHex(CustomNode? owner) : AbstractHexagon(owner)
 {
 
     // IsoHex.pas:214
@@ -24,11 +23,8 @@ public partial class IsometricHex(CustomNode owner) : AbstractHexagon(owner)
     // IsoHex.pas:204
     public override void Dispose()
     {
-        if (Dynamic is not null)
-        {
-            Dynamic?.Dispose();
-            Dynamic = null;
-        }
+        Dynamic?.Dispose();
+        Dynamic = null;
 
         base.Dispose();
     }
@@ -36,11 +32,8 @@ public partial class IsometricHex(CustomNode owner) : AbstractHexagon(owner)
     // IsoHex.pas:224
     public override void Disconnect()
     {
-        if (Dynamic is not null)
-        {
-            Dynamic?.Dispose();
-            Dynamic = null;
-        }
+        Dynamic?.Dispose();
+        Dynamic = null;
 
         base.Disconnect();
     }
@@ -54,7 +47,8 @@ public partial class IsometricHex(CustomNode owner) : AbstractHexagon(owner)
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
         pixelX = pixelX - pixelXSurface - 8;
         pixelY -= pixelYSurface;
-        CustomImageLibrary? imageLibrary = Resource.ImageSequenceList.ImageSequences[0].ImageLibrary;
+        // The hexagon resources of the game set all have image sequences.
+        CustomImageLibrary? imageLibrary = Resource.ImageSequenceList!.ImageSequences[0].ImageLibrary;
         ImageDraw.Required(imageLibrary, index: (Sides >>> 6) + 40).Show(pixelX, pixelY, lockedSurface);
         pixelX -= 6;
         pixelY -= 9;

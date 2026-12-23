@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTer.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -9,7 +8,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Hexes;
 
-public class Terrain(CustomNode owner) : TerrainMapObject(owner), IFireTarget, ICombatTerrainSource, ITurnCycle
+public class Terrain(CustomNode? owner) : TerrainMapObject(owner), IFireTarget, ICombatTerrainSource, ITurnCycle
 {
 
     // AoWTer.pas:89
@@ -64,7 +63,8 @@ public class Terrain(CustomNode owner) : TerrainMapObject(owner), IFireTarget, I
                     _ = PlaceOnMap();
                     if (base.Resource.Level <= 15)
                     {
-                        base.Resource.Engine.HexSpriteMap.StaticSceneInvalid = true;
+                        // The terrain changes on the map that the engine runs.
+                        base.Resource.Engine.HexSpriteMap!.StaticSceneInvalid = true;
                     }
 
                     OverrideTerrain();
@@ -74,7 +74,7 @@ public class Terrain(CustomNode owner) : TerrainMapObject(owner), IFireTarget, I
     }
 
     // AoWTer.pas:45. Message $1105 carries a TFire whose byte $1E is FAge.
-    public void ValidateDenseVegetationBurned(Fire? info)
+    public void ValidateDenseVegetationBurned(Fire info)
     {
         if (info.Age < 2 || base.Resource.TerrainList.Overlay[0].Value != OverlayType.DenseVegetation)
         {
@@ -95,14 +95,15 @@ public class Terrain(CustomNode owner) : TerrainMapObject(owner), IFireTarget, I
         _ = PlaceOnMap();
         if (base.Resource.Level <= 15)
         {
-            base.Resource.Engine.HexSpriteMap.StaticSceneInvalid = true;
+            // The terrain changes on the map that the engine runs.
+            base.Resource.Engine.HexSpriteMap!.StaticSceneInvalid = true;
         }
 
         OverrideTerrain();
     }
 
     // MapFieldResponse (stream id 20)
-    public new class Resource(CustomNode owner) : TerrainMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : TerrainMapObjectResource(owner)
     {
         public int MapFieldResponse { get; private set; }
 

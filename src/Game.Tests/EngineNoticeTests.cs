@@ -288,8 +288,8 @@ public sealed class EngineNoticeTests
     {
         Assert.Equal(PlaceOptions.ShowPlaceHexSprite, IEditorPlacement.WalkPlaceOptions(new MapObjectResource(null) { Holder = EngineFixture.Engine }));
         Assert.Equal(PlaceOptions.ShowPlaceHexSprite, IEditorPlacement.WalkPlaceOptions(new TroopResource(null) { Holder = EngineFixture.Engine }));
-        Assert.Equal(PlaceOptions.Cursor | PlaceOptions.DropWhileDown, IEditorPlacement.WalkPlaceOptions(new AbstractRoadResource(null!) { Holder = EngineFixture.Engine }));
-        Assert.Equal(PlaceOptions.Brush | PlaceOptions.DropWhileDown, IEditorPlacement.WalkPlaceOptions(new IsometricHexResource(null!) { Holder = EngineFixture.Engine }));
+        Assert.Equal(PlaceOptions.Cursor | PlaceOptions.DropWhileDown, IEditorPlacement.WalkPlaceOptions(new AbstractRoadResource(null) { Holder = EngineFixture.Engine }));
+        Assert.Equal(PlaceOptions.Brush | PlaceOptions.DropWhileDown, IEditorPlacement.WalkPlaceOptions(new IsometricHexResource(null) { Holder = EngineFixture.Engine }));
         Assert.Null(IEditorPlacement.WalkPlaceOptions(new OwningNode(null) { Holder = EngineFixture.Engine }));
     }
 

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -25,7 +24,7 @@ public sealed class MoveSettings(CustomNode? owner) : EngineObject(owner)
     // Structur.PAS:4018
     public override void Dispose()
     {
-        Path?.Dispose();
+        Path.Dispose();
         base.Dispose();
     }
 

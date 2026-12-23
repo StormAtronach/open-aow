@@ -136,7 +136,7 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface) => _show?.Invoke(this, pixelXSurface, pixelYSurface, lockedSurface: lockedSurface);
 
     // Animation.pas:349
-    public override bool Place(MapContainer? map, int pixelX, int pixelY, int hexLevel)
+    public override bool Place(MapContainer map, int pixelX, int pixelY, int hexLevel)
     {
         HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int x, out int y);
         return PlaceHex(map, x.TruncateToSByte(), y.TruncateToSByte(), hexLevel: hexLevel.TruncateToSByte());
@@ -238,10 +238,10 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
     public virtual bool ExecuteTokenEvent(AnimationTokenEvent tokenEvent, TokenExecutor executor) => false;
 
     // Animation.pas:308
-    public virtual bool CanPlace(MapContainer? map, int hexX, int hexY, int hexLevel) => hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < map.Width && hexY < map.Height && hexLevel < map.LevelCount;
+    public virtual bool CanPlace(MapContainer map, int hexX, int hexY, int hexLevel) => hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < map.Width && hexY < map.Height && hexLevel < map.LevelCount;
 
     // Animation.pas:357
-    public virtual bool PlaceHex(MapContainer? map, int hexX, int hexY, int hexLevel)
+    public virtual bool PlaceHex(MapContainer map, int hexX, int hexY, int hexLevel)
     {
         if (EditMode || CanPlace(map, hexX, hexY, hexLevel))
         {

@@ -7,7 +7,7 @@ using Aow.Rtl;
 namespace Aow.Game.World.Hexes;
 
 // _decorationType (-1 none), _terrainType. persisted as ids $12 and $11
-public class TerrainMapObjectResource(CustomNode owner) : MultiHexMapObjectResource(owner)
+public class TerrainMapObjectResource(CustomNode? owner) : MultiHexMapObjectResource(owner)
 {
 
     // Terrain.pas:327

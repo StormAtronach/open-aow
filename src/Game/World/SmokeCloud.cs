@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from SmokeCloud.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -19,7 +18,7 @@ namespace Aow.Game.World;
 // Enchantment
 public class SmokeCloud : MultiHexMapObject, IFieldViewer, ITurnCycle, ISeatedPlayerView
 {
-    public SmokeCloud(CustomNode owner) : base(owner)
+    public SmokeCloud(CustomNode? owner) : base(owner)
     {
         Enchantment = new SmokeCloudEnchantment(null)
         {
@@ -175,7 +174,8 @@ public class SmokeCloud : MultiHexMapObject, IFieldViewer, ITurnCycle, ISeatedPl
     // SmokeCloud.pas:193
     public override bool CanSelect(int pixelX, int pixelY)
     {
-        if (base.Resource.Engine.HexSpriteMap.Status.Contains(HexSpriteMapStatuses.Editting))
+        // A sprite is picked on the map that the engine runs.
+        if (base.Resource.Engine.HexSpriteMap!.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int hexX, out int hexY);
             int hexNumber = HexGeometry.DeltaHexToHexNumber(Owner.HexX, Owner.HexY, hexX, hexY);
@@ -197,7 +197,7 @@ public class SmokeCloud : MultiHexMapObject, IFieldViewer, ITurnCycle, ISeatedPl
             if (base.Resource.TerrainList.Terrain[walk.HexNumber].IsCovered && walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && level.Height > walk.Y)
             {
                 MapField mapField = level.GetField(walk.X, walk.Y);
-                ArmyHexSprite armyHexSprite = mapField.GetArmyHexSprite();
+                ArmyHexSprite? armyHexSprite = mapField.GetArmyHexSprite();
                 armyHexSprite?.Army.Update();
             }
 
@@ -298,7 +298,7 @@ public class SmokeCloud : MultiHexMapObject, IFieldViewer, ITurnCycle, ISeatedPl
         }
     }
 
-    public new class Resource(CustomNode owner) : MultiHexMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : MultiHexMapObjectResource(owner)
     {
 
         // SmokeCloud.pas:385

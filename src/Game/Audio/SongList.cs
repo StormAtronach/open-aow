@@ -16,7 +16,7 @@ public class SongList : EngineObject
     // Sound.pas:801
     public new const int ClassId = 2_162_692;
 
-    public SongList(CustomNode owner) : base(owner)
+    public SongList(CustomNode? owner) : base(owner)
     {
         Songs = new DelphiStringList
         {

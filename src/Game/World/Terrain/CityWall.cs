@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CityWall.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -180,7 +179,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
             _playSound = true;
             StrategicMap strategicMap = GetEngine().StrategicMap;
             MapField field = strategicMap.MapContainer.GetMapLevel(CombatPlacement.CombatLLocation).GetField(CombatPlacement.CombatXLocation, CombatPlacement.CombatYLocation);
-            City city = field.FindNoneTransparentHexSprite<City>();
+            City? city = field.FindNoneTransparentHexSprite<City>();
             if (city is not null)
             {
                 WallType = city.WallType;
@@ -189,7 +188,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
             }
             else
             {
-                Tower tower = field.FindNoneTransparentHexSprite<Tower>();
+                Tower? tower = field.FindNoneTransparentHexSprite<Tower>();
                 if (tower is not null)
                 {
                     WallType = 1;
@@ -326,7 +325,8 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
         };
         int sum = TacticalArithmetic.Add(WallIsIndex[WallType - 1], right: terrainOffset, procedure: "TCityWall.Show");
         int sum2 = TacticalArithmetic.Add(sum, right: _damageImage, procedure: "TCityWall.Show");
-        ImageSequence? sequence = base.Resource.ImageSequenceList.GetImageSequence(sum2);
+        // The wall resources of the game set all have image sequences.
+        ImageSequence? sequence = base.Resource.ImageSequenceList!.GetImageSequence(sum2);
         if (sequence is not null)
         {
             do
@@ -375,7 +375,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
 
     private static ReadOnlySpan<int> WallIsIndex => [30, 0];
 
-    public new class Resource(CustomNode owner) : CombatImageLibraryTerrainResource(owner)
+    public new class Resource(CustomNode? owner) : CombatImageLibraryTerrainResource(owner)
     {
 
         // CityWall.pas:366

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Hexagon.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -10,7 +9,7 @@ namespace Aow.Game.World.Hexes;
 // TransitionLibrary (HexTrans.ILB)
 public class HexagonResource : AbstractHexagonResource
 {
-    public HexagonResource(CustomNode owner) : base(owner) => SetLevel(0);
+    public HexagonResource(CustomNode? owner) : base(owner) => SetLevel(0);
 
     // Hexagon.pas:89
     public new const int ClassId = 131_411;
@@ -35,11 +34,11 @@ public class HexagonResource : AbstractHexagonResource
     public override int ResourceUserClassId() => Hex.ClassId;
 
     // Hexagon.pas:112
-    public override MapObject? PlaceResourceUser(GameMap? map, int hexX, int hexY, int hexLevel)
+    public override MapObject? PlaceResourceUser(GameMap map, int hexX, int hexY, int hexLevel)
     {
         MapField mapField = map.MapContainer.GetField(hexX, hexY, hexLevel);
         // The resource user class (131410) registers only Hex.
-        Hex found = mapField.FindOwnedChild<Hex>(ResourceUserClassId());
+        Hex? found = mapField.FindOwnedChild<Hex>(ResourceUserClassId());
         MapObject? result = found;
         if (found is not null)
         {
@@ -58,10 +57,11 @@ public class HexagonResource : AbstractHexagonResource
         }
         else
         {
-            result = CreateResourceUser();
+            // Every hexagon resource has a user class.
+            result = CreateResourceUser()!;
             if (!result.PlaceHex(map.MapContainer, hexX, hexY, hexLevel))
             {
-                result?.Dispose();
+                result.Dispose();
                 return null;
             }
         }

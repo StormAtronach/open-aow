@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
@@ -25,12 +24,15 @@ public sealed class MoveTarget(CustomNode? owner) : EngineObject(owner), IOwned<
 
     public int MovePoints { get; set; }
     public int TransporterId { get; set; }
-    public MovePath MovePath { get; set; }
+    // The creator of the target sets it next. A target that is given up before that has none, for which
+    // Dispose asks MovePathOrNull.
+    public MovePath MovePath { get; set; } = null!;
+    public MovePath? MovePathOrNull => MovePath;
 
     // AIGroup.pas:4221
     public override void Dispose()
     {
-        MovePath?.Dispose();
+        MovePathOrNull?.Dispose();
 
         base.Dispose();
     }

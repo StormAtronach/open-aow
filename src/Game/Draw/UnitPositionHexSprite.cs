@@ -94,7 +94,7 @@ public sealed class UnitPositionHexSprite(CustomNode? owner) : SingleHexSprite(o
     }
 
     // AoWTC.pas:5068
-    public override bool CanPlace(MapContainer? map, int hexX, int hexY, int hexLevel) => map.GetField(hexX, hexY, hexLevel).FindOwnedChild(ClassId) is null && CombatMap.Current.UnitPositions.ValidatePosition(ref _position, ref _index);
+    public override bool CanPlace(MapContainer map, int hexX, int hexY, int hexLevel) => map.GetField(hexX, hexY, hexLevel).FindOwnedChild(ClassId) is null && CombatMap.Current.UnitPositions.ValidatePosition(ref _position, ref _index);
 
     // AoWTC.pas:5026
     public void UpdateImageIndex() => _imageIndex = (_position * 8) + _index;

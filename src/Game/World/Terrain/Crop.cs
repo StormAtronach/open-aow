@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Crops.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -124,9 +123,10 @@ public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IFir
     // Crops.pas:136
     public void EndTurn(PlayerId? player)
     {
-        ArmyHexSprite army = Owner.GetArmyHexSprite();
+        ArmyHexSprite? army = Owner.GetArmyHexSprite();
         sbyte playerIndex = (sbyte)PlayerIdExtensions.ToOriginal(player);
-        if (army is not null && PlayerIdExtensions.ToOriginal(army.Army.Player) == playerIndex && PlayerIdExtensions.ToOriginal(CropOwner.Player) > 0 && playerIndex != PlayerIdExtensions.ToOriginal(CropOwner.Player))
+        // The value can be missing here, see issue #636: a crop beside no farm has no owner.
+        if (army is not null && PlayerIdExtensions.ToOriginal(army.Army.Player) == playerIndex && PlayerIdExtensions.ToOriginal(CropOwner!.Player) > 0 && playerIndex != PlayerIdExtensions.ToOriginal(CropOwner.Player))
         {
             if (GetEngine().StrategicMap.Players.GetDiplomaticRelation(CropOwner.Player, otherPlayer: PlayerId.FromOriginal(playerIndex)) == DiplomaticRelation.War)
             {
@@ -155,7 +155,7 @@ public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IFir
         SetCropOwner(found);
     }
 
-    public new class Resource(CustomNode owner) : ImageLibraryTerrainMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : ImageLibraryTerrainMapObjectResource(owner)
     {
 
         // Crops.pas:245
@@ -176,7 +176,7 @@ public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IFir
             result.CropOwner = cropOwner;
             if (!GetEngine().StrategicMap.PlaceHex(result, X, Y, L))
             {
-                result?.Dispose();
+                result.Dispose();
                 return null;
             }
 

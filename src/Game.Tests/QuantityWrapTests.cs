@@ -279,7 +279,7 @@ public sealed class QuantityWrapTests
     public void SavedFireByte255IsRefused()
     {
         using ProbeResource linked = new();
-        Fire fire = new(null!) { Holder = EngineFixture.Engine };
+        Fire fire = new(null) { Holder = EngineFixture.Engine };
         try
         {
             JsonObject json = new JsonObject().Add("ResourceId", new JsonInteger(linked.Id)).Add("TurnsLeft", new JsonInteger(255));
@@ -377,7 +377,7 @@ public sealed class QuantityWrapTests
     public void FireAtZeroStaysAndFireAtOneEnds()
     {
         using GrassBoard board = new();
-        Fire permanent = new(null!) { Holder = EngineFixture.Engine, TurnsLeft = 0 };
+        Fire permanent = new(null) { Holder = EngineFixture.Engine, TurnsLeft = 0 };
         try
         {
             SetOwner(permanent, field: board.Field);
@@ -390,7 +390,7 @@ public sealed class QuantityWrapTests
             permanent.Dispose();
         }
 
-        Fire ending = new(null!) { Holder = EngineFixture.Engine, TurnsLeft = 1 };
+        Fire ending = new(null) { Holder = EngineFixture.Engine, TurnsLeft = 1 };
         try
         {
             ending.NewTurnDone();

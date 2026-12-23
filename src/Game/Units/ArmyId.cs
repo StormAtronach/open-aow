@@ -32,7 +32,7 @@ public sealed partial class ArmyId(CustomNode? owner) : EngineObject(owner)
         bool result;
         if (Location.X != -1)
         {
-            ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).GetArmyHexSprite();
+            ArmyHexSprite? armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).GetArmyHexSprite();
             if (armyHexSprite is not null && armyHexSprite.Army.Player == Player)
             {
                 int i = UnitIds.Count;

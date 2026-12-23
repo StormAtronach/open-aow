@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Gems.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -17,7 +16,7 @@ namespace Aow.Game.World.Terrain;
 
 // { ot=1 }
 // Amount, GenerateMode
-public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver, ITurnCycle
+public class Gems(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IAITarget, IArmyPresenceObserver, ITurnCycle
 {
 
     // Gems.pas:53
@@ -131,7 +130,7 @@ public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITa
     }
 
     // Gems.pas:99
-    public void ArmyEntered(ArmyHexSprite? armyHexSprite)
+    public void ArmyEntered(ArmyHexSprite armyHexSprite)
     {
         if (armyHexSprite.Army.Player != PlayerId.Independent)
         {
@@ -153,8 +152,9 @@ public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITa
             Player? player = GetEngine().StrategicMap.Players.GetPlayers(armyHexSprite.Army.Player);
             player.SetGems(player.Gems + _amount);
 
-            EventLogbook eventValueControl = null;
-            StrategicMap eventLogMap = null;
+            // The initialize step below sets both.
+            EventLogbook eventValueControl = null!;
+            StrategicMap eventLogMap = null!;
             LocationTextEventLog eventValue = RefCountedInitialization.Run(
                 () => new LocationTextEventLog(null, holder: CreationHolder()),
                 initialize: built =>
@@ -173,7 +173,7 @@ public class Gems(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IAITa
 
     private static readonly string s_goldFoundFormat = "%s gold pieces found";
 
-    public new class Resource(CustomNode owner) : ImageLibraryTerrainMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : ImageLibraryTerrainMapObjectResource(owner)
     {
 
         // Gems.pas:137

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Engine;
 
@@ -108,7 +107,7 @@ public partial class MapContainer(CustomNode? owner) : OwningNode(owner), IChild
         if (index >= 0 && index < Count)
         {
             this[index].DestroyHexSprite();
-            this[index]?.Dispose();
+            this[index].Dispose();
             LevelCount -= 1;
         }
     }
@@ -116,7 +115,8 @@ public partial class MapContainer(CustomNode? owner) : OwningNode(owner), IChild
     // HSEngine.pas:3259
     public virtual bool AddLevel(int classId)
     {
-        EngineClass levelClass = _engine.GetEngineClass(classId);
+        // The container takes its engine before the map adds a level.
+        EngineClass? levelClass = _engine!.GetEngineClass(classId);
         if (levelClass is not null)
         {
             MapLevel level = levelClass.Create<MapLevel>(this, holder: CreationHolder());
@@ -138,7 +138,8 @@ public partial class MapContainer(CustomNode? owner) : OwningNode(owner), IChild
         Clear();
         try
         {
-            EngineClass levelClass = _engine.GetEngineClass(settings.MapLevelClassId);
+            // The container takes its engine before the map creates its levels, and the class of the levels is registered.
+            EngineClass levelClass = _engine!.GetEngineClass(settings.MapLevelClassId)!;
             for (int i = 0, last = settings.Levels - 1; i <= last; i++)
             {
                 MapLevel level = levelClass.Create<MapLevel>(this, holder: CreationHolder());
@@ -191,7 +192,8 @@ public partial class MapContainer(CustomNode? owner) : OwningNode(owner), IChild
     public int Width { get; internal set; }
     public int Height { get; internal set; }
     public int LevelCount { get; internal set; }
-    public GameMap Map { get; internal set; }
+    // Set when the container takes its owner.
+    public GameMap Map { get; internal set; } = null!;
 
     public sealed class MapLevelsAccessor(MapContainer target)
     {

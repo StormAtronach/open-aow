@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
@@ -41,8 +40,8 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     public new const int ClassId = 131_073;
 
     // The child in slot index, read as the original reads the list, without a range check.
-    // AcceptsChild admits only the kinds of GameEngineChild, so the read never fails.
-    public GameEngineChild this[int index] => GameEngineChild.Of(GetChild(index));
+    // AcceptsChild admits only the kinds of GameEngineChild, so the read never fails. The list has no empty slots.
+    public GameEngineChild this[int index] => GameEngineChild.Of(GetChild(index)!);
 
     protected sealed override bool AcceptsChild(EngineObject child) => child is ControlStyleNode or World.Map.GamePack or GameMap;
 
@@ -54,7 +53,11 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     // the unattended input, and a host that takes player choices passes its own at Create.
     public IPlayerInput LocalInput { get; }
 
-    public GameSettings Registry { get; set; }
+    // Create makes it before the rest of the engine. A bare engine has none until its owner sets one, for
+    // which a reader asks RegistryOrNull.
+    [AllowNull]
+    public GameSettings Registry { get => field!; set; }
+    public GameSettings? RegistryOrNull => Registry;
 
     // Army.PAS:5973. The world map while the engine runs one. The rules run only then, so the
     // readers read on. A reader that runs without a map (a menu, a load, a disposal) asks
@@ -63,8 +66,11 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     public StrategicMap StrategicMap { get => field!; internal set; }
     public StrategicMap? StrategicMapOrNull => StrategicMap;
 
-    // Army.PAS:5955. The rules pack, previously named GameSet and HexSpriteSet.
-    public GamePack GamePack { get; internal set; }
+    // Army.PAS:5955. The rules pack, previously named GameSet and HexSpriteSet. Create makes it. A bare
+    // engine has none, for which a reader asks GamePackOrNull.
+    [AllowNull]
+    public GamePack GamePack { get => field!; internal set; }
+    public GamePack? GamePackOrNull => GamePack;
 
     // AoWTC.pas:2189 and 2222, aowTCMapEvents.pas:64. The battle map with the global's lifetime.
     // The tactical battle commands run only while the map is there, so the readers read on. A reader that
@@ -73,7 +79,9 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     public CombatMap CombatMap { get => field!; internal set; }
     public CombatMap? CombatMapOrNull => CombatMap;
 
-    public ImageLibraryFont CombatFont { get; set; }
+    // The main form sets it before anything draws. A host that draws nothing has none.
+    [AllowNull]
+    public ImageLibraryFont CombatFont { get => field!; set; }
     public bool Debug { get; set; }
     public int AnimationDetail { get; private set; }
     public bool Demo { get; private set; }
@@ -82,8 +90,14 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     // same class. The engine holds that world map campaign.
     public WorldMapCampaign? Campaign { get; private set; }
 
-    public EmailGameControl EmailGames { get; private set; }
-    public IvBinaryDictionary Dictionary { get; set; }
+    // Create makes both before the rest of the engine. A bare engine has none, for which a reader asks the
+    // OrNull form.
+    [AllowNull]
+    public EmailGameControl EmailGames { get => field!; private set; }
+    public EmailGameControl? EmailGamesOrNull => EmailGames;
+    [AllowNull]
+    public IvBinaryDictionary Dictionary { get => field!; set; }
+    public IvBinaryDictionary? DictionaryOrNull => Dictionary;
     public int Language { get; private set; }
 
     // Army.PAS:5767-5786. A bare constructor leaves the flag clear and skips this body.
@@ -133,7 +147,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     }
 
     // Army.PAS:5748. A bare engine has no dictionary, so it returns the text unchanged.
-    public virtual string TranslateText(string text) => Dictionary is null ? text : TranslateResourceString(text);
+    public virtual string TranslateText(string text) => DictionaryOrNull is null ? text : TranslateResourceString(text);
 
     // Army.PAS:5955
     public virtual void CreateHexSpriteSet()
@@ -212,7 +226,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             }
             finally
             {
-                dictionary?.Dispose();
+                dictionary.Dispose();
             }
         }
     }
@@ -319,7 +333,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             }
             finally
             {
-                fileStream?.Dispose();
+                fileStream.Dispose();
             }
 
             try
@@ -333,7 +347,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             }
             finally
             {
-                memory?.Dispose();
+                memory.Dispose();
             }
         }
         catch
@@ -359,7 +373,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             }
             finally
             {
-                memory?.Dispose();
+                memory.Dispose();
             }
         }
         catch
@@ -428,7 +442,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             return;
         }
 
-        List<DroppedObject> owned = null;
+        List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
         string fileName = Campaign.FileName is { Length: > 0 } name ? name : "campaign-map";
         GameMap? map = ReadDetachedMap(Campaign.Stream, dropped: drops, fileName: fileName, progress: progress);
@@ -461,9 +475,9 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     // records the first drop, or a generic failure when the read recorded nothing.
     public bool TryReadCampaign(string fileName, GameFileTree tree, ICollection<DroppedObject>? dropped, [NotNullWhen(true)] out WorldMapCampaign? campaign)
     {
-        List<DroppedObject> owned = null;
+        List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
         campaign = RetrieveFromTree<WorldMapCampaign>(tree, progress: null, dropped: drops);
         if (campaign is null)
         {
@@ -531,12 +545,12 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     {
         if (Campaign is not null)
         {
-            GameMap map = StrategicMap;
+            GameMap? map = StrategicMapOrNull;
             bool modified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
             try
             {
                 Campaign.Stream.Clear();
-                if (StrategicMap is not null)
+                if (StrategicMapOrNull is not null)
                 {
                     SaveHsmToStream(Campaign.Stream, progress: null);
                 }
@@ -561,7 +575,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             return;
         }
 
-        GameMap map = StrategicMap;
+        GameMap? map = StrategicMapOrNull;
         bool modified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
         MemoryStream stream = Campaign.Stream;
         long position = stream.Position;
@@ -670,7 +684,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     private static void UnregisterCoreSpells(GameEngine engine)
     {
-        SpellControl? control = engine.GamePack?.SpellControl;
+        SpellControl? control = engine.GamePackOrNull?.SpellControl;
         engine.UnregisterEngineClasses([EngineClass.Of<SpellTokenEvent>()]);
         engine.UnregisterEngineClasses([EngineClass.Of<SpellCastEventLog>()]);
         engine.UnregisterEngineClasses([EngineClass.Of<UnitSpellTokenEvent>(), EngineClass.Of<UnitSpellCombatAction>()]);

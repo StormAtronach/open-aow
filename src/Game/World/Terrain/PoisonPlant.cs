@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from PoisonP.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -143,7 +142,7 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
     }
 
     // PoisonP.pas:120
-    public void TriggerArmyDamage(ArmyHexSprite? armyHexSprite)
+    public void TriggerArmyDamage(ArmyHexSprite armyHexSprite)
     {
         int count = 0;
         RandSeed = GetEngine().StrategicMap.Random(16777215);
@@ -207,7 +206,7 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
     }
 
     // PoisonP.pas:168
-    public void ArmyPlaced(ArmyHexSprite? armyHexSprite)
+    public void ArmyPlaced(ArmyHexSprite armyHexSprite)
     {
         if (PoisonPlantActive() && !GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
@@ -232,7 +231,7 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
     {
         if (PoisonPlantActive())
         {
-            ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite();
+            ArmyHexSprite? armyHexSprite = Owner.GetArmyHexSprite();
             if (armyHexSprite is not null && player == armyHexSprite.Army.Player)
             {
                 TriggerArmyDamage(armyHexSprite);
@@ -290,7 +289,7 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
 
     private static readonly string s_poisonPlantDamageText = "Poison Plant Damage";
 
-    public new class Resource(CustomNode owner) : ImageLibraryTerrainMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : ImageLibraryTerrainMapObjectResource(owner)
     {
 
         // PoisonP.pas:293

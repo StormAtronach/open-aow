@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Draw;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
@@ -31,7 +30,8 @@ public partial class IsometricHex
                     OpenSides |= (byte)(1 << (walk.HexNumber - 1));
                     if (water)
                     {
-                        shore(walk.HexNumber, neighbourTerrain switch { 3 => 40, 5 => 80, _ => 0 });
+                        // A water hexagon passes its shore handler.
+                        shore!(walk.HexNumber, neighbourTerrain switch { 3 => 40, 5 => 80, _ => 0 });
                     }
                 }
                 else if ((!water || peerFound) && neighbourTerrain != GetTerrain(0).ToOriginal())
@@ -47,10 +47,11 @@ public partial class IsometricHex
         }
         else if (Dynamic is not null)
         {
-            Dynamic?.Dispose();
+            Dynamic.Dispose();
             Dynamic = null;
             Sides = (PresentationRandom.Draw(4) << 6).TruncateToByte();
-            Resource.Engine.HexSpriteMap.InvalidateStaticScene(field.HexX, field.HexY, field.HexLevel);
+            // A hexagon changes on the map that the engine runs.
+            Resource.Engine.HexSpriteMap!.InvalidateStaticScene(field.HexX, field.HexY, field.HexLevel);
         }
     }
 }

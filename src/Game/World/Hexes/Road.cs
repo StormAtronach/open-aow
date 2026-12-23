@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from Road.pas and AoWRoad.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -12,7 +11,7 @@ namespace Aow.Game.World.Hexes;
 //   from the roads on the six neighbour hexagons (TRoadResource, ClassID $20165). }
 // FTransitions (bit HN-1: a road on the neighbour HN. the pairs 2+6 and 3+5 become bits 7 and
 // 6)
-public class Road(CustomNode owner) : AbstractRoad(owner)
+public class Road(CustomNode? owner) : AbstractRoad(owner)
 {
 
     // Road.pas:47
@@ -31,7 +30,7 @@ public class Road(CustomNode owner) : AbstractRoad(owner)
     public override bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         MapField mapField = mapContainer.GetField(hexX, hexY, hexLevel);
-        HexSprite oldRoad = mapField.FindOwnedHexSprite(typeof(AbstractRoad));
+        HexSprite? oldRoad = mapField.FindOwnedHexSprite(typeof(AbstractRoad));
         oldRoad?.Dispose();
 
         Owner = mapField;
@@ -54,13 +53,13 @@ public class Road(CustomNode owner) : AbstractRoad(owner)
             if (hexX >= 0 && hexY >= 0 && hexX < level.Width && hexY < level.Height)
             {
                 MapField mapField = level.GetField(hexX, hexY);
-                AbstractRoad road = mapField.FindChild<AbstractRoad>(ClassId);
+                AbstractRoad? road = mapField.FindChild<AbstractRoad>(ClassId);
                 road?.UpdateTransitions();
             }
         }
     }
 
-    public new class Resource(CustomNode owner) : AbstractRoadResource(owner)
+    public new class Resource(CustomNode? owner) : AbstractRoadResource(owner)
     {
 
         // Road.pas:136

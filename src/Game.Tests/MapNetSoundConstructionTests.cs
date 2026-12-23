@@ -173,7 +173,7 @@ public sealed class MapNetSoundConstructionTests
                 Assert.Empty(control.Resources);
                 break;
             case MapObject sprite:
-                Assert.Null(sprite.Resource);
+                Assert.Null(sprite.ResourceOrNull);
                 Assert.Equal(default, sprite.Status);
                 break;
             case Sfx effect:

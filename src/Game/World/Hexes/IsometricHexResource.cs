@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from IsoHex.pas.
 using Aow.Engine.Nodes;
 
@@ -7,7 +6,7 @@ using Aow.Game.World.Map;
 namespace Aow.Game.World.Hexes;
 
 // DynamicLevel (26)
-public class IsometricHexResource(CustomNode owner) : AbstractHexagonResource(owner)
+public class IsometricHexResource(CustomNode? owner) : AbstractHexagonResource(owner)
 {
     // IsoHex.pas:305
     public override void PlaceOptionsAfterChildren(PlaceOptionsQuery query)
@@ -22,11 +21,11 @@ public class IsometricHexResource(CustomNode owner) : AbstractHexagonResource(ow
     protected internal int DynamicLevel { get; protected init; } = 26;
 
     // IsoHex.pas:273
-    public override MapObject? PlaceResourceUser(GameMap? map, int hexX, int hexY, int hexLevel)
+    public override MapObject? PlaceResourceUser(GameMap map, int hexX, int hexY, int hexLevel)
     {
         MapField mapField = map.MapContainer.GetField(hexX, hexY, hexLevel);
         // The lookup finds only IsometricHex, including a hex that derives from it.
-        IsometricHex found = mapField.FindOwnedHexSprite<IsometricHex>();
+        IsometricHex? found = mapField.FindOwnedHexSprite<IsometricHex>();
         MapObject? result = found;
         if (found is not null)
         {
@@ -45,10 +44,11 @@ public class IsometricHexResource(CustomNode owner) : AbstractHexagonResource(ow
         }
         else
         {
-            result = CreateResourceUser();
+            // Every hexagon resource has a user class.
+            result = CreateResourceUser()!;
             if (!map.PlaceHex(result, hexX, hexY, L: hexLevel))
             {
-                result?.Dispose();
+                result.Dispose();
                 return null;
             }
         }

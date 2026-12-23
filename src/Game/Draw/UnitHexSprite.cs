@@ -183,7 +183,7 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     }
 
     // UnitHS.PAS:809
-    public override bool Place(MapContainer? map, int pixelX, int pixelY, int hexLevel)
+    public override bool Place(MapContainer map, int pixelX, int pixelY, int hexLevel)
     {
         HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int x, out int y);
         return PlaceHex(map, x.TruncateToSByte(), y.TruncateToSByte(), hexLevel.TruncateToSByte());
@@ -321,7 +321,7 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     }
 
     // UnitHS.PAS:793
-    public virtual bool PlaceHex(MapContainer? map, int hexX, int hexY, int hexLevel)
+    public virtual bool PlaceHex(MapContainer map, int hexX, int hexY, int hexLevel)
     {
         MapField field = map.GetField(hexX, hexY, hexLevel);
         SetOwnerWithoutNotify(field);

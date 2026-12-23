@@ -139,7 +139,7 @@ public sealed class SeatedFogLoadTests
     // the unit when the index is missing. One resource stays in the list for the image round trip.
     private static HeldUnitResource HoldUnitResource()
     {
-        UnitResourceList list = EngineFixture.Engine.GamePack?.UnitResources
+        UnitResourceList list = EngineFixture.Engine.GamePackOrNull?.UnitResources
             ?? throw new InvalidOperationException("The pack has no unit resources.");
         UnitResource resource = new(null) { Holder = EngineFixture.Engine };
         resource.SetOwner(list);
@@ -167,7 +167,7 @@ public sealed class SeatedFogLoadTests
     // throws. A level of 0 is the range a unit with no vision ability uses. The slot is put back afterwards.
     private static IDisposable HoldVisionAbility()
     {
-        AbilityControl control = EngineFixture.Engine.GamePack?.AbilityControl
+        AbilityControl control = EngineFixture.Engine.GamePackOrNull?.AbilityControl
             ?? throw new InvalidOperationException("The pack has no ability control.");
         if (control[AbilityId.Vision] is not null)
         {

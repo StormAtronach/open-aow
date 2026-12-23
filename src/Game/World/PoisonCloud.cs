@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from PoisonC.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -18,7 +17,7 @@ using Aow.Rtl;
 namespace Aow.Game.World;
 
 // Player, TurnsRemaining, Drifting, Direction, Updated
-public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPresenceObserver, IFieldHazard, IStormTarget, ITurnCycle
+public class PoisonCloud(CustomNode? owner) : MultiHexMapObject(owner), IArmyPresenceObserver, IFieldHazard, IStormTarget, ITurnCycle
 {
 
     // PoisonC.pas:64
@@ -148,7 +147,8 @@ public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPres
     // PoisonC.pas:70
     public override bool CanSelect(int pixelX, int pixelY)
     {
-        if (base.Resource.Engine.HexSpriteMap.Status.Contains(HexSpriteMapStatuses.Editting))
+        // A sprite is picked on the map that the engine runs.
+        if (base.Resource.Engine.HexSpriteMap!.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             HexGeometry.PixelToHex(pixelX, vertical: pixelY, out int hexX, out int hexY);
             int hexNumber = HexGeometry.DeltaHexToHexNumber(Owner.HexX, Owner.HexY, hexX, hexY);
@@ -192,7 +192,7 @@ public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPres
     }
 
     // PoisonC.pas:142
-    public void ArmyPlaced(ArmyHexSprite? armyHexSprite)
+    public void ArmyPlaced(ArmyHexSprite armyHexSprite)
     {
         if (!GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && !armyHexSprite.Owner.GetMagicShieldActive())
         {
@@ -305,7 +305,7 @@ public class PoisonCloud(CustomNode owner) : MultiHexMapObject(owner), IArmyPres
         }
     }
 
-    public new class Resource(CustomNode owner) : MultiHexMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : MultiHexMapObjectResource(owner)
     {
 
         // PoisonC.pas:286

@@ -6,7 +6,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Terrain;
 
-public class CombatImageLibraryTerrainResource(CustomNode owner) : ImageLibraryTerrainMapObjectResource(owner)
+public class CombatImageLibraryTerrainResource(CustomNode? owner) : ImageLibraryTerrainMapObjectResource(owner)
 {
 
     // CombatILTer.pas:175

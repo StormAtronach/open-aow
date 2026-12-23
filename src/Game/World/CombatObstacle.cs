@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatObstacle.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -11,7 +10,7 @@ using Aow.Game.World.Movement;
 
 namespace Aow.Game.World;
 
-public class CombatObstacle(CustomNode owner) : MultiHexMapObject(owner)
+public class CombatObstacle(CustomNode? owner) : MultiHexMapObject(owner)
 {
 
     // CombatObstacle.pas:94
@@ -111,22 +110,23 @@ public class CombatObstacle(CustomNode owner) : MultiHexMapObject(owner)
     public override MapObjectResourceList GetResourceList(GameEngine engine) => engine.GamePack.CombatResources;
 
     // CombatObstacle.pas:104
-    public override bool CanPlace(MapContainer? mapContainer, int hexX, int hexY, int hexLevel) => true;
+    public override bool CanPlace(MapContainer mapContainer, int hexX, int hexY, int hexLevel) => true;
 
     // CombatObstacle.pas:203
-    public override bool PlaceHex(MapContainer? mapContainer, int hexX, int hexY, int hexLevel) => base.PlaceHex(mapContainer, hexX, hexY, hexLevel);
+    public override bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel) => base.PlaceHex(mapContainer, hexX, hexY, hexLevel);
 
     // CombatObstacle.pas:125
     public void CreateShadow()
     {
-        if (base.Resource.ImageSequenceList.GetImageSequence(40) is not null)
+        // The obstacle resources of the game set all have image sequences.
+        if (base.Resource.ImageSequenceList!.GetImageSequence(40) is not null)
         {
             if (_shadow is not null)
             {
                 DestroyShadow();
             }
 
-            StrategicMap? strategicMap = GetEngine()?.StrategicMap;
+            StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
             if (strategicMap is null || strategicMap.ShowUnitShadows)
             {
                 _shadow = new CombatObstacleShadow(null)
@@ -148,7 +148,7 @@ public class CombatObstacle(CustomNode owner) : MultiHexMapObject(owner)
                 _ = GetEngine().CombatMap.DynamicVisibleHexSprite.RemoveChild(_shadow);
             }
 
-            _shadow?.Dispose();
+            _shadow.Dispose();
             _shadow = null;
         }
     }
@@ -156,14 +156,15 @@ public class CombatObstacle(CustomNode owner) : MultiHexMapObject(owner)
     // CombatObstacle.pas:148
     public void CreateOverlay()
     {
-        if (base.Resource.ImageSequenceList.GetImageSequence(41) is not null)
+        // The obstacle resources of the game set all have image sequences.
+        if (base.Resource.ImageSequenceList!.GetImageSequence(41) is not null)
         {
             if (_overlay is not null)
             {
                 DestroyOverlay();
             }
 
-            StrategicMap? strategicMap = GetEngine()?.StrategicMap;
+            StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
             if (strategicMap is null || strategicMap.ShowUnitShadows)
             {
                 _overlay = new CombatObstacleOverlay(null)
@@ -185,7 +186,7 @@ public class CombatObstacle(CustomNode owner) : MultiHexMapObject(owner)
                 _ = GetEngine().CombatMap.DynamicVisibleHexSprite.RemoveChild(_overlay);
             }
 
-            _overlay?.Dispose();
+            _overlay.Dispose();
             _overlay = null;
         }
     }
@@ -212,7 +213,7 @@ public class CombatObstacle(CustomNode owner) : MultiHexMapObject(owner)
         base.Resource.ShowComplexImage(pixelXSurface, pixelYSurface, lockedSurface, index: 41, offset: (uint)(Owner.HexX + (Owner.HexY << 4)));
     }
 
-    public new class Resource(CustomNode owner) : MultiHexMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : MultiHexMapObjectResource(owner)
     {
 
         // CombatObstacle.pas:239

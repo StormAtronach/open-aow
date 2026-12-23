@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatRoad.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -9,7 +8,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.World.Hexes;
 
-public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
+public class CombatRoad(CustomNode? owner) : AbstractRoad(owner)
 {
 
     // CombatRoad.pas:51
@@ -35,7 +34,8 @@ public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
         int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TCombatRoad.Show");
         x = difference2;
         TacticalArithmetic.SubtractFrom(ref y, amount: pixelYSurface, procedure: "TCombatRoad.Show");
-        CustomImageLibrary? images = base.Resource.ImageSequenceList.GetImageSequence(0).ImageLibrary;
+        // The road resources of the game set all have image sequences, and the first slot holds one.
+        CustomImageLibrary? images = base.Resource.ImageSequenceList!.GetImageSequence(0)!.ImageLibrary;
         ImageDraw.Required(images, index: _images[0]).Show(x, y, lockedSurface);
         for (int i = 1; i <= 6; i++)
         {
@@ -63,7 +63,7 @@ public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
     public override bool CanPlace(MapContainer mapContainer, int hexX, int hexY, int hexLevel) => hexX >= 0 && hexY >= 0 && hexLevel >= 0 && hexX < mapContainer.Width && hexY < mapContainer.Height && hexLevel < mapContainer.LevelCount && !(mapContainer.GetField(hexX, hexY, hexLevel).OverlayType == OverlayType.Road || mapContainer.GetField(hexX, hexY, hexLevel).TerrainNumber == TerrainType.Border.ToOriginal());
 
     // CombatRoad.pas:66
-    public override bool PlaceHex(MapContainer? mapContainer, int hexX, int hexY, int hexLevel)
+    public override bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         MapField mapField = mapContainer.GetField(hexX, hexY, hexLevel);
         HexSprite? oldRoad = mapField.FindHexSprite(typeof(AbstractRoad));
@@ -127,7 +127,7 @@ public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
         }
     }
 
-    public new class Resource(CustomNode owner) : AbstractRoadResource(owner)
+    public new class Resource(CustomNode? owner) : AbstractRoadResource(owner)
     {
         // CombatRoad.pas:147
         public override void PlaceOptionsAfterChildren(PlaceOptionsQuery query)
@@ -145,7 +145,9 @@ public class CombatRoad(CustomNode owner) : AbstractRoad(owner)
             LibraryImage? result = null;
             if (ImageSequenceList is not null && ImageSequenceList.Count > 0 && ImageSequenceList.GetImageSequence(0) is not null)
             {
-                result = ImageSequenceList.GetImageSequence(0).ImageLibrary.Get(10);
+                // The test above found the sequence. Its library can be missing here, see issue #636: a library
+                // file that is not there links no library.
+                result = ImageSequenceList.GetImageSequence(0)!.ImageLibrary!.Get(10);
             }
 
             result ??= base.GetCellImage();

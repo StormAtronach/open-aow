@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from Mountain.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -16,7 +15,7 @@ using Aow.Rtl;
 namespace Aow.Game.World.Terrain;
 
 // Mode, Player, Duration, OriginalOverlay
-public class RaisedMountain(CustomNode owner) : ImageLibraryTerrainMapObject(owner), ITurnCycle
+public class RaisedMountain(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), ITurnCycle
 {
 
     // Mountain.pas:178
@@ -128,7 +127,7 @@ public class RaisedMountain(CustomNode owner) : ImageLibraryTerrainMapObject(own
         }
     }
 
-    public new class Resource(CustomNode owner) : ImageLibraryTerrainMapObjectResource(owner)
+    public new class Resource(CustomNode? owner) : ImageLibraryTerrainMapObjectResource(owner)
     {
 
         // Mountain.pas:249

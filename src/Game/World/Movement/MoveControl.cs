@@ -1,6 +1,6 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 
 using Aow.Game.Draw;
 
@@ -31,7 +31,12 @@ public partial class MoveControl(GameMap owner) : IDisposable
     private MapCoordinate Source { get; set; }
 
     public MapCoordinate Destination { get; set; }
-    public MapLevel? MapLevel { get; set; }
+
+    // The level that the move works on. Activate and each submove set it, and Clear drops it. SetupMove
+    // checks it with MapLevelOrNull.
+    [AllowNull]
+    public MapLevel MapLevel { get => field!; set; }
+    public MapLevel? MapLevelOrNull => MapLevel;
 
     private int _processedCount;
 
@@ -39,15 +44,17 @@ public partial class MoveControl(GameMap owner) : IDisposable
 
     public MovePointTable MovePointTable { get; private set; }
 
-    private DelphiList<MapField>? _processedMapFields;
+    // Activate takes it from the settings of the move, and only the steps of an active move read it.
+    private DelphiList<MapField> _processedMapFields = null!;
 
     public ArmyHexSprite? ArmyHexSprite { get; private set; }
     public int Selection { get; private set; }
     public ArmyHexSprite? TransporterArmy { get; private set; }
 
-    private Func<MapField?, int, int> _movePoint;
+    // Activate chooses the cost of a step.
+    private Func<MapField, int, int> _movePoint = null!;
 
-    internal void SetMovePointHandler(Func<MapField?, int, int> handler) => _movePoint = handler;
+    internal void SetMovePointHandler(Func<MapField, int, int> handler) => _movePoint = handler;
 
     private readonly int[][] _fieldOffsets = [new int[8], new int[8]];
     private readonly int[][] _pointOffsets = [new int[8], new int[8]];
@@ -58,14 +65,16 @@ public partial class MoveControl(GameMap owner) : IDisposable
     private readonly MapCoordinateList _directRoute = [];
     private int _exploredMask;
 
-    public MoveControlSettings? Settings { get; set; }
+    // Activate takes them and Deactivate gives them back. Every step of a move runs in between.
+    [AllowNull]
+    public MoveControlSettings Settings { get => field!; set; }
 
     // MoveT.PAS:266
     public virtual void Dispose()
     {
-        GapStarts?.Dispose();
-        GapEnds?.Dispose();
-        _directRoute?.Dispose();
+        GapStarts.Dispose();
+        GapEnds.Dispose();
+        _directRoute.Dispose();
     }
 
     // MoveT.PAS:474
@@ -83,7 +92,7 @@ public partial class MoveControl(GameMap owner) : IDisposable
         }
 
         // The original bounds Y by the width too (deviations.md section 127).
-        if (!(MapLevel is not null && Source.X >= 0 && Source.X < MapLevel.Width && Source.Y >= 0 && Source.Y < (GateSwitches.EmulateOriginalBugs ? MapLevel.Width : MapLevel.Height)))
+        if (!(MapLevelOrNull is not null && Source.X >= 0 && Source.X < MapLevel.Width && Source.Y >= 0 && Source.Y < (GateSwitches.EmulateOriginalBugs ? MapLevel.Width : MapLevel.Height)))
         {
             // { Preserve the original assertion diagnostic. }
             Assert(false, message: "Invalid settings (TMoveControl)", file: "D:\\AoWDev\\AoWE\\inc\\MoveT.PAS", line: 32187);
@@ -176,11 +185,11 @@ public partial class MoveControl(GameMap owner) : IDisposable
         Destination = new MapCoordinate(-1, -1, -1);
         _processedCount = 0;
         _movePoint = DefaultMoveOnMovePointProc;
-        _processedMapFields = null;
+        _processedMapFields = null!;
     }
 
     // MoveT.PAS:299
-    public int DefaultMoveOnMovePointProc(MapField? mapField, int moveOverCode)
+    public int DefaultMoveOnMovePointProc(MapField mapField, int moveOverCode)
     {
         int overlay = mapField.OverlayType.ToOriginal();
         int points = MovePointTable.CostOf(mapField.TerrainNumber, overlayIndex: overlay - MovementTables.FirstOverlay);
@@ -198,7 +207,7 @@ public partial class MoveControl(GameMap owner) : IDisposable
         int best = 16_777_215;
         MapField? result = null;
         int i = 0;
-        MoveControlSettings? settings = Settings;
+        MoveControlSettings settings = Settings;
         while (i < settings.SubMoves.Count)
         {
             PathFindingStep pathFindingStep = settings.SubMoves.GetSubMove(i);
@@ -227,7 +236,7 @@ public partial class MoveControl(GameMap owner) : IDisposable
     }
 
     // MoveT.PAS:437
-    public void ExecuteExternalMove(MapField source, MapField? target, int movePoints)
+    public void ExecuteExternalMove(MapField source, MapField target, int movePoints)
     {
         int canMoveOver = source.CanMoveOver(this);
         int points = _movePoint(target, canMoveOver);
@@ -415,7 +424,7 @@ public partial class MoveControl(GameMap owner) : IDisposable
     }
 
     // MoveT.PAS:1443
-    public int ExploredOnlyMoveOnMovePointProc(MapField? mapField, int moveOverCode)
+    public int ExploredOnlyMoveOnMovePointProc(MapField mapField, int moveOverCode)
     {
         int points;
         if ((mapField.FieldFlags & _exploredMask) != 0)

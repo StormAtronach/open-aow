@@ -39,7 +39,7 @@ public sealed class EngineFixtureTests
         GamePack previousPack = EngineFixture.Engine.GamePack;
         using (EngineFixture.UsePack(null))
         {
-            Assert.Null(EngineFixture.Engine.GamePack);
+            Assert.Null(EngineFixture.Engine.GamePackOrNull);
             Assert.Null(EngineFixture.GlobalPack);
         }
         Assert.Same(previousPack, EngineFixture.Engine.GamePack);
@@ -125,7 +125,7 @@ public sealed class EngineFixtureTests
         {
             using (EngineFixture.UsePack(null))
             {
-                Assert.Null(EngineFixture.Engine.GamePack);
+                Assert.Null(EngineFixture.Engine.GamePackOrNull);
                 Assert.Null(EngineFixture.GlobalPack);
                 throw new InvalidOperationException("pack scope");
             }

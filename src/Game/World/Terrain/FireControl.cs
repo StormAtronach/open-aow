@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Game.World.Map;
 
@@ -15,7 +14,7 @@ public sealed class FireControl(GamePack creator) : IDisposable
     private readonly List<Fire.Resource> _resources = [];
 
     // Structur.PAS:3726
-    public void Dispose() => _resources?.Clear();
+    public void Dispose() => _resources.Clear();
 
     // Structur.PAS:3732
     public Fire.Resource? GetRandomFireResource(FireType fireType)
@@ -24,7 +23,7 @@ public sealed class FireControl(GamePack creator) : IDisposable
         resources.AddRange(_resources.Where(item => item.FireType == fireType));
         Fire.Resource? result = resources.Count != 0 ? resources[Random(resources.Count)] : null;
 
-        resources?.Clear();
+        resources.Clear();
         return result;
     }
 
@@ -40,7 +39,7 @@ public sealed class FireControl(GamePack creator) : IDisposable
             fire.Player = strategicMap.CurrentPlayer;
             if (!strategicMap.PlaceHex(fire, X, Y, L))
             {
-                fire?.Dispose();
+                fire.Dispose();
                 return null;
             }
             else

@@ -1975,7 +1975,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         {
             if (terrainType is (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundIce)
             {
-                FrozenWaterHexSprite ice = mapField.FindOwnedHexSprite<FrozenWaterHexSprite>();
+                FrozenWaterHexSprite? ice = mapField.FindOwnedHexSprite<FrozenWaterHexSprite>();
                 if (ice is not null)
                 {
                     ice.DaysRemaining = 2;
@@ -1997,7 +1997,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
     {
         if (mapField.TerrainNumber is (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundIce && (byte)originalTerrainType is not (6 or 13))
         {
-            FrozenWaterHexSprite ice = mapField.FindOwnedHexSprite<FrozenWaterHexSprite>();
+            FrozenWaterHexSprite? ice = mapField.FindOwnedHexSprite<FrozenWaterHexSprite>();
             if (ice is null)
             {
                 ice = new FrozenWaterHexSprite(null) { Holder = CreationHolder() };
@@ -2021,7 +2021,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             MapField field = GetEngine().StrategicMap.MapContainer.GetField(hexX, hexY, hexLevel);
             if (field.TerrainNumber is (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundIce)
             {
-                FrozenWaterHexSprite ice = field.FindOwnedHexSprite<FrozenWaterHexSprite>();
+                FrozenWaterHexSprite? ice = field.FindOwnedHexSprite<FrozenWaterHexSprite>();
                 if (ice is not null)
                 {
                     ice.DaysRemaining = 2;
@@ -2359,7 +2359,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             sbyte fieldPlayer = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
             if (mode.Contains(UnitPlaceModes.NeglectEmptyPlayerLocation) || fieldPlayer == PlayerIdExtensions.ToOriginal(player) || fieldPlayer == -1 || player is null)
             {
-                ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
+                ArmyHexSprite? armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
                 return armyHexSprite is not null
                     ? !mode.Contains(UnitPlaceModes.CreateNewArmy) && (player is null || armyHexSprite.Army.Player == player) && armyHexSprite.Army.CanAddUnit(this)
                     : ValidTerrain(terrainType: field.TryGetTerrain(out TerrainType terrain) ? terrain.ToOriginal() : -1, overlayType: field.OverlayType.ToOriginal());

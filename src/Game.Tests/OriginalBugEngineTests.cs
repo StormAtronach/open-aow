@@ -119,7 +119,7 @@ public sealed class DayOneLeadershipTests
     // again when the test ends.
     private static IDisposable HoldLeadershipAndVision()
     {
-        GamePack pack = EngineFixture.Engine.GamePack ?? throw new InvalidOperationException("The engine has no pack.");
+        GamePack pack = EngineFixture.Engine.GamePackOrNull ?? throw new InvalidOperationException("The engine has no pack.");
         AbilityControl control = pack.AbilityControl;
         Ability? leadership = null;
         Ability? vision = null;

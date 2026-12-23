@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatILTer.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -79,10 +78,11 @@ public class CombatImageLibraryTerrain(CustomNode? owner) : ImageLibraryTerrainM
         {
             if (Visible)
             {
-                _ = Resource.Engine.HexSpriteMap.DynamicVisibleHexSprite.RemoveChild(_shadow);
+                // A visible terrain stands on the map that the engine runs.
+                _ = Resource.Engine.HexSpriteMap!.DynamicVisibleHexSprite.RemoveChild(_shadow);
             }
 
-            _shadow?.Dispose();
+            _shadow.Dispose();
             _shadow = null;
         }
     }
@@ -90,14 +90,15 @@ public class CombatImageLibraryTerrain(CustomNode? owner) : ImageLibraryTerrainM
     // CombatILTer.pas:128
     public void CreateShadow()
     {
-        if (Resource.ImageSequenceList.GetImageSequence(40) is not null)
+        // The combat terrain resources of the game set all have image sequences.
+        if (Resource.ImageSequenceList!.GetImageSequence(40) is not null)
         {
             if (_shadow is not null)
             {
                 DestroyShadow();
             }
 
-            StrategicMap? strategicMap = GetEngine()?.StrategicMap;
+            StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
             if (strategicMap is null || strategicMap.ShowUnitShadows)
             {
                 _shadow = new CombatImageLibraryTerrainShadow(null)

@@ -145,7 +145,7 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
     public virtual void RemoveFromMap() => Disconnect();
 
     // HXSPRITE.PAS:573
-    public virtual bool MainPlace(MapContainer? map, int pixelX, int pixelY, int hexLevel)
+    public virtual bool MainPlace(MapContainer map, int pixelX, int pixelY, int hexLevel)
     {
         bool result = Place(map, pixelX, pixelY, hexLevel);
         if (result)
@@ -176,7 +176,7 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
     public virtual bool MainLoaded() => Loaded();
 
     // HXSPRITE.PAS:184
-    public virtual bool Place(MapContainer? map, int pixelX, int pixelY, int hexLevel) => PlaceOnMap();
+    public virtual bool Place(MapContainer map, int pixelX, int pixelY, int hexLevel) => PlaceOnMap();
 
     // HXSPRITE.PAS:208
     public virtual void Remove() => RemoveFromMap();
@@ -255,7 +255,7 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
     public virtual string EditName() => "Hexagon Sprite";
 
     // HXSPRITE.PAS:219
-    public bool PlaceOnMap(MapContainer? map, int pixelX, int pixelY, int hexLevel, int width, int height)
+    public bool PlaceOnMap(MapContainer map, int pixelX, int pixelY, int hexLevel, int width, int height)
     {
         HexGeometry.PixelToHex(pixelX - 8, vertical: pixelY, out int minX, out int minYOdd);
         HexGeometry.PixelToHex(pixelX - 8 + 32, vertical: pixelY, out _, out int y);
@@ -475,7 +475,7 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
     }
 
     // HXSPRITE.PAS:362
-    public bool PlaceUserOnMap(MapContainer? map, int pixelX, int pixelY, int hexLevel, int width, int height)
+    public bool PlaceUserOnMap(MapContainer map, int pixelX, int pixelY, int hexLevel, int width, int height)
     {
         HexGeometry.PixelToHex(pixelX - 8, vertical: pixelY, out int minX, out int minYOdd);
         HexGeometry.PixelToHex(pixelX - 8 + 32, vertical: pixelY, out _, out int y);
@@ -584,7 +584,7 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
     }
 
     // HXSPRITE.PAS:431
-    public void RemoveUserFromMap(MapContainer? map, int pixelX, int pixelY, int hexLevel, int width, int height)
+    public void RemoveUserFromMap(MapContainer map, int pixelX, int pixelY, int hexLevel, int width, int height)
     {
         MapLevel mapL = map.GetMapLevel(hexLevel);
         HexGeometry.PixelToHex(pixelX - 8, vertical: pixelY, out int minX, out int minYOdd);
@@ -688,7 +688,7 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
     }
 
     // HXSPRITE.PAS:497
-    public void SortMapField(MapContainer? map, int pixelX, int pixelY, int hexLevel, int width, int height)
+    public void SortMapField(MapContainer map, int pixelX, int pixelY, int hexLevel, int width, int height)
     {
         MapLevel mapL = map.GetMapLevel(hexLevel);
         HexGeometry.PixelToHex(pixelX - 8, vertical: pixelY, out int minX, out int minYOdd);

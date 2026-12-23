@@ -612,12 +612,12 @@ public sealed class InvariantFlowTests
                 ("image path", () => ImageLibraries.BaseImageLibraryPath = _savedImagePath),
                 ("sound path", () => AudioHost.BaseSoundEnginePath = _savedSoundPath),
                 ("localization", () => LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory),
-                ("engine map", () => EngineFixture.Engine.StrategicMap = _savedEngineMap!),
-                ("map", () => StrategicMap.Current = _savedGlobalMap!),
-                ("engine pack", () => EngineFixture.Engine.GamePack = _savedEnginePack!),
-                ("pack", () => GamePack.Current = _savedGlobalPack!),
-                ("engine combat map", () => EngineFixture.Engine.CombatMap = _savedEngineCombatMap!),
-                ("combat map", () => CombatMap.Current = _savedGlobalCombatMap!));
+                ("engine map", () => EngineFixture.Engine.StrategicMap = _savedEngineMap),
+                ("map", () => StrategicMap.Current = _savedGlobalMap),
+                ("engine pack", () => EngineFixture.Engine.GamePack = _savedEnginePack),
+                ("pack", () => GamePack.Current = _savedGlobalPack),
+                ("engine combat map", () => EngineFixture.Engine.CombatMap = _savedEngineCombatMap),
+                ("combat map", () => CombatMap.Current = _savedGlobalCombatMap));
         }
     }
 }

@@ -59,7 +59,7 @@ public sealed class EmptyTerrainReadTests
         try
         {
             MapContainer container = AttachContainer(map, width: 1, height: 1);
-            CombatRoad road = new(null!);
+            CombatRoad road = new(null);
             Assert.True(road.CanPlace(container, hexX: 0, hexY: 0, hexLevel: 0));
         }
         finally

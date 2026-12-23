@@ -5,7 +5,7 @@ using Aow.Game.World.Map;
 namespace Aow.Game.World.Movement;
 
 // inherited FChildren
-public sealed class MoveSettingsList(CustomNode owner) : OwningNode(owner), IChildList<MoveSettings>
+public sealed class MoveSettingsList(CustomNode? owner) : OwningNode(owner), IChildList<MoveSettings>
 {
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only a MoveSettings, so the cast never fails.
@@ -42,7 +42,7 @@ public sealed class MoveSettingsList(CustomNode owner) : OwningNode(owner), IChi
     }
 
     // Structur.PAS:4064
-    public int IndexOfMoveObject(object moveObject)
+    public int IndexOfMoveObject(object? moveObject)
     {
         int result = GetCount();
         while (result != 0)

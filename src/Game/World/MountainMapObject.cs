@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from Mountain.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -6,7 +5,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.World;
 
-public class MountainMapObject(CustomNode owner) : Hexes.Terrain(owner)
+public class MountainMapObject(CustomNode? owner) : Hexes.Terrain(owner)
 {
 
     // Mountain.pas:101
@@ -38,7 +37,7 @@ public class MountainMapObject(CustomNode owner) : Hexes.Terrain(owner)
                 if (x >= 0 && y >= 0 && x < mapContainer.Width && y < mapContainer.Height)
                 {
                     MapField mapField = mapContainer.GetField(x, y, hexLevel);
-                    HexSprite hexSprite = mapField.GetMaxLevelNoneTransparentHexSprite();
+                    HexSprite? hexSprite = mapField.GetMaxLevelNoneTransparentHexSprite();
                     valid = hexSprite is not null && hexSprite.EngineClass.ClassId == ClassId
                         ? ValidMountainOverlap(mapField, overlay: list.Overlay[i].ToOriginal())
                         : hexSprite is null || hexSprite.Level < 10;

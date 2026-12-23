@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from HxBridge.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -9,7 +8,7 @@ using Aow.Game.World.Movement;
 namespace Aow.Game.World.Hexes;
 
 // _terrain, Direction (-1 invalid), SideA, SideB
-public class HexBridge(CustomNode owner) : AbstractRoad(owner)
+public class HexBridge(CustomNode? owner) : AbstractRoad(owner)
 {
 
     // HxBridge.pas:84
@@ -175,10 +174,10 @@ public class HexBridge(CustomNode owner) : AbstractRoad(owner)
     public override bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         MapField mapField = mapContainer.GetField(hexX, hexY, hexLevel);
-        HexSprite road = mapField.FindHexSprite(typeof(AbstractRoad));
+        HexSprite? road = mapField.FindHexSprite(typeof(AbstractRoad));
         road?.Dispose();
 
-        CustomNode previous = Owner;
+        CustomNode? previous = OwnerOrNull;
         Owner = mapField;
         Status |= MapObjectStatuses.PlacedOnMap;
         // A field without a terrain yet gives -1, as the original reads it (HxBridge.pas:209).
@@ -363,7 +362,7 @@ public class HexBridge(CustomNode owner) : AbstractRoad(owner)
 
     public new class Resource : AbstractRoadResource
     {
-        public Resource(CustomNode owner) : base(owner) => Level = 10;
+        public Resource(CustomNode? owner) : base(owner) => Level = 10;
 
         // HxBridge.pas:348
         public new const int ClassId = 133_243;
