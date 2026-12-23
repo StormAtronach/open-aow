@@ -2,7 +2,6 @@
 using Aow.Engine;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
-using Aow.Engine.Storage;
 
 namespace Aow.Game.Tests;
 
@@ -131,7 +130,6 @@ public sealed class EngineLeafConstructionTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(8)]
@@ -141,7 +139,6 @@ public sealed class EngineLeafConstructionTests
         object value = kind switch
         {
             0 => new BitList(),
-            2 => new BufferStream(),
             3 => new EngineObjectList(),
             4 => new PropertyTable(),
             8 => new EngineObjectClassList(),
@@ -153,10 +150,6 @@ public sealed class EngineLeafConstructionTests
             {
                 case BitList list:
                     Assert.Empty(list); Assert.Equal(0, list.Capacity); Assert.True(Field<Memory<byte>>(list, name: "List").IsEmpty);
-                    break;
-                case BufferStream stream:
-                    Assert.Equal(0L, stream.Length); Assert.Equal(0L, stream.Position);
-                    Assert.Equal(0, stream.Capacity); Assert.Empty(stream.Memory);
                     break;
                 case PropertyTable table:
                     Assert.Empty(Field<Array>(table, name: "_items")); Assert.Empty(Field<Array>(table, name: "_stack"));

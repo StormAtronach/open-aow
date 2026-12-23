@@ -97,7 +97,7 @@ stack of (`First`, `NextIndex`, `MaxId`), so one `PropertyTable` instance serves
 | `OpenPropertyStream(id)` | the caller writes raw bytes | always | the caller reads from the property offset |
 
 A property id written twice in one object raises `DoublePriorityIdException` (Delphi `EDoublePrioriyID`). The writer collects an
-object's data in a `BufferStream` (Delphi `TEBufferStream`) and writes the table and the buffer to the outer stream when the
+object's data in a buffer and writes the table and the buffer to the outer stream when the
 object ends, so nested tables appear before their data in the file.
 
 `CustomNode.MainReadWrite` (Delphi `TECustomNode`) calls `Clear` first in read mode, then `ReadWrite`, then

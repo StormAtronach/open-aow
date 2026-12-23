@@ -27,18 +27,4 @@ public sealed class EngineObjectList : DelphiList<EngineObject>
             Delete(index);
         }
     }
-
-    // Engine.pas:7188
-    public bool AllHaveClassId(int classId)
-    {
-        int i = 0;
-        bool ok = true;
-        while (i < Count)
-        {
-            ok = List[i] is null || classId == List[i].EngineClass.ClassId;
-            i += 1;
-        }
-
-        return ok && Count != 0;
-    }
 }

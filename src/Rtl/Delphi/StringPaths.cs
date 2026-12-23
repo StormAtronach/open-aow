@@ -18,6 +18,13 @@ public static class DelphiPaths
         return 0;
     }
 
+    public static string Combine(string? directory, string? name)
+    {
+        directory = RequireString(directory);
+        name = RequireString(name);
+        return directory.Length == 0 || directory[^1] == '\\' ? directory + name : $"{directory}\\{name}";
+    }
+
     public static string ExtractFileName(string? name)
     {
         name = RequireString(name);

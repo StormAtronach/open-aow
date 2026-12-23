@@ -393,6 +393,100 @@ public sealed class AppIconPackagingTests
     }
 
     [Fact]
+    public void ADanglingBundleLinkIsRefused()
+    {
+        InPublish((publish, icons) =>
+        {
+            File.WriteAllText(Path.Combine(publish, ApplicationIdentity.ExecutableName), contents: "game");
+            string bundle = Path.Combine(publish, "OpenAoW.app");
+            _ = File.CreateSymbolicLink(bundle, pathToTarget: Path.Combine(publish, "absent-target"));
+            try
+            {
+                IOException error = Assert.Throws<IOException>(() => PublishedLaunchers.Integrate(
+                    publishDirectory: publish,
+                    runtimeIdentifier: "osx-arm64",
+                    iconDirectory: icons,
+                    version: "1.0.0"));
+                Assert.Contains("Refusing to replace the link", error.Message, comparisonType: StringComparison.Ordinal);
+                Assert.Equal(Path.Combine(publish, "absent-target"), new DirectoryInfo(bundle).LinkTarget);
+            }
+            finally
+            {
+                File.Delete(bundle);
+            }
+        });
+    }
+
+    [SkippableFact]
+    public void ADanglingDirectoryLinkAtTheBundlePathIsRefused()
+    {
+        InPublish((publish, icons) =>
+        {
+            File.WriteAllText(Path.Combine(publish, ApplicationIdentity.ExecutableName), contents: "game");
+            string bundle = Path.Combine(publish, "OpenAoW.app");
+            string missing = Path.Combine(publish, "missing-bundle-target");
+            bool created = DirectoryLinks.TryCreate(bundle, target: missing);
+            try
+            {
+                Skip.If(!created, reason: DirectoryLinks.SkipReason);
+                IOException error = Assert.Throws<IOException>(() => PublishedLaunchers.Integrate(
+                    publishDirectory: publish,
+                    runtimeIdentifier: "osx-arm64",
+                    iconDirectory: icons,
+                    version: "1.0.0"));
+                Assert.Equal($"Refusing to replace the link {bundle}.", error.Message);
+                Assert.True(DirectoryLinks.IsLink(bundle));
+                Assert.False(Directory.Exists(missing));
+                Assert.False(File.Exists(missing));
+                Assert.False(File.Exists(Path.Combine(bundle, "Contents", "Info.plist")));
+            }
+            finally
+            {
+                Assert.True(DirectoryLinks.Remove(bundle));
+            }
+        });
+    }
+
+    [SkippableFact]
+    public void ALinkInsideTheOldBundleIsRemovedAndItsTargetStays()
+    {
+        InPublish((publish, icons) =>
+        {
+            File.WriteAllText(Path.Combine(publish, ApplicationIdentity.ExecutableName), contents: "game");
+            string root = Path.GetDirectoryName(publish) ?? throw new DirectoryNotFoundException(publish);
+            string kept = Path.Combine(root, "kept-target");
+            _ = Directory.CreateDirectory(kept);
+            File.WriteAllText(Path.Combine(kept, "marker.txt"), contents: "kept");
+            string bundle = Path.Combine(publish, "OpenAoW.app");
+            _ = Directory.CreateDirectory(bundle);
+            File.WriteAllText(Path.Combine(bundle, "old.txt"), contents: "old");
+            string interior = Path.Combine(bundle, "nested");
+            bool created = DirectoryLinks.TryCreate(interior, target: kept);
+            try
+            {
+                Skip.If(!created, reason: DirectoryLinks.SkipReason);
+                PublishedLaunchers.Integrate(
+                    publishDirectory: publish,
+                    runtimeIdentifier: "osx-arm64",
+                    iconDirectory: icons,
+                    version: "1.0.0");
+                Assert.Equal("kept", File.ReadAllText(Path.Combine(kept, "marker.txt")));
+                Assert.True(Directory.Exists(kept));
+                Assert.False(DirectoryLinks.IsLink(kept));
+                Assert.False(File.Exists(Path.Combine(kept, "Contents", "Info.plist")));
+                Assert.False(DirectoryLinks.IsLink(interior));
+                Assert.False(DirectoryLinks.IsLink(bundle));
+                Assert.True(File.Exists(Path.Combine(bundle, "Contents", "Info.plist")));
+                Assert.False(File.Exists(Path.Combine(bundle, "old.txt")));
+            }
+            finally
+            {
+                Assert.True(DirectoryLinks.Remove(interior));
+            }
+        });
+    }
+
+    [Fact]
     public void ALeftoverBundleBackupStaysOutOfTheNewBundle()
     {
         InPublish((publish, icons) =>

@@ -304,6 +304,33 @@ public sealed class FilesAndStreamsTests
         }
     }
 
+    [Fact]
+    public void AnEntryDeletedDuringEnumerationIsSkipped()
+    {
+        using ProbeDirectory directory = new();
+        string[] paths = [Path.Combine(directory.Root, "a"), Path.Combine(directory.Root, "b"), Path.Combine(directory.Root, "c")];
+        foreach (string path in paths)
+        {
+            File.WriteAllText(path, contents: path);
+        }
+
+        PhysicalFileSystem files = new();
+        List<string> names = [];
+        foreach (RtlFileEntry entry in files.Enumerate(directory.Root))
+        {
+            names.Add(entry.Name);
+            if (names.Count == 1)
+            {
+                foreach (string path in paths)
+                {
+                    File.Delete(path);
+                }
+            }
+        }
+
+        _ = Assert.Single(names);
+    }
+
     private sealed class MemoryFiles : IFileSystem
     {
         internal MemoryStream Opened { get; } = new();

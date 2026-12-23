@@ -9,6 +9,7 @@ namespace Aow.Game.Tests;
 
 // A short read in each ReadExactly group raises EndOfStreamException.
 // A short integer-list header is a truncated value of the run codec.
+// CompressStream treats a stream without its complete magic as uncompressed.
 public sealed class StreamReadTests
 {
     [Fact]
@@ -18,10 +19,28 @@ public sealed class StreamReadTests
         using MemoryStream textStream = new([1, 2]);
         _ = Assert.Throws<EndOfStreamException>(() => GameEngine.StringFromStream(ref text, stream: textStream));
         Assert.Equal("old", text);
+    }
 
+    [Fact]
+    public void ShortUncompressedStreamReadsAsPayload()
+    {
         using CompressStream compressed = new();
-        using MemoryStream header = new([1, 2, 3]);
-        _ = Assert.Throws<EndOfStreamException>(() => compressed.LoadFromStream(header));
+        using MemoryStream input = new([1, 2, 3]);
+        compressed.LoadFromStream(input);
+        Assert.Equal(0, compressed.Position);
+        Assert.Equal([1, 2, 3], compressed.ToArray());
+    }
+
+    [Fact]
+    public void ChunkedCompressedStreamReadsAsPayload()
+    {
+        string line = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Probes", "issue-527.txt")).Single(line => line.StartsWith("stored_hex ", comparisonType: StringComparison.Ordinal));
+        using CompressStream compressed = new();
+        using ChunkedReadStream input = new(Convert.FromHexString(line.Split(' ', count: 2)[1]));
+        compressed.LoadFromStream(input);
+        Assert.Equal(256, compressed.Length);
+        Assert.Equal(0, compressed.Position);
+        Assert.All(compressed.ToArray(), (value, index) => Assert.Equal(index, value));
     }
 
     [Fact]
