@@ -20,7 +20,7 @@ public class AirMastery : GlobalEnchantmentSpell
         SpellType = SpellType.Global;
         BaseManaCost = 1;
         SpellLevel = 3;
-        // { Original also assigns Earth to Air Mastery. }
+        // A default, as in the original. Release/Spells.pfs replaces it with Air when the game pack loads.
         MagicSphere = MagicSphere.Earth;
         CastDuration = 40;
         AIBasePriority = 750;

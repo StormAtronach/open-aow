@@ -3,10 +3,12 @@
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
+using Aow.Game.Session;
 
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.World.Terrain;
 
@@ -238,4 +240,9 @@ public class ImageLibraryTerrainMapObject(CustomNode owner) : MultiHexMapObject(
     public int TerrainType { get; protected set; } = -1;
 
     public virtual void RestoreTerrain(MapFieldVisit visit) { }
+
+    // True for a ground effect that a caster laid and that still runs, so a later change of the ground
+    // ends it early. Player 0, the independents, is a caster as well (deviations.md section 125).
+    protected static bool EndsEarly(PlayerId? caster, int daysRemaining)
+        => caster.NormalizeOptional() is { } player && daysRemaining > 0 && (player != PlayerId.Independent || !GateSwitches.EmulateOriginalBugs);
 }

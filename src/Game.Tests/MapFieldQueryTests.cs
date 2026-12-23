@@ -210,10 +210,13 @@ public sealed class MapFieldQueryTests
     // Entry condition 1 (Opus 2-1): paired test over an in-radius owner field followed by an
     // out-of-radius concealed army.
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void UpdatePlayerSeenCarriesSeenAlwaysAcrossRadius(bool includeInRadiusOwner)
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void UpdatePlayerSeenCarriesSeenAlwaysAcrossRadiusOnlyInTheOriginal(bool includeInRadiusOwner, bool emulatesOriginalBugs)
     {
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         using StrategicMap map = new(null, holder: EngineFixture.Engine) { Day = 5 };
         using IDisposable scope = EngineFixture.UseMap(map);
 
@@ -270,7 +273,8 @@ public sealed class MapFieldQueryTests
 
         // The original SendMapFieldMessage loop never reset its in-radius flag, so the concealed
         // army beyond the radius is seen exactly when an owner field inside the radius came first.
-        Assert.Equal(includeInRadiusOwner, actual: actualSawPlayer2);
+        // The port decides the flag for each hex (deviations.md section 126).
+        Assert.Equal(includeInRadiusOwner && emulatesOriginalBugs, actual: actualSawPlayer2);
     }
 
     // M2 0x1100 preset -1 pin: unclaimed independent PlayerStructure returns null so walk continues.

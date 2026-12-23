@@ -232,6 +232,7 @@ public partial class ExplorationSite : Structure
                             () => new CombatEventLog(null, holder: CreationHolder()),
                             initialize: built =>
                             {
+                                strategicMap = GetEngine().StrategicMap;
                                 built.SetCombatLogbook(combat.Logbook);
                                 // The log reads the day and player of its creator engine, so it lands on that engine's map too.
                                 eventValueControl = strategicMap!.Players.GetPlayers(player).EventLogbook;

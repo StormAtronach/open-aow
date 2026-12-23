@@ -609,7 +609,10 @@ public sealed class MapFieldNotificationTests
         _ = field.AddHexSprite(holyGround, hexNumber: 0);
         _ = field.AddHexSprite(poisonPlant, hexNumber: 0);
 
-        // Player <= 0 fails the player guard on both real receivers.
+        // No player fails the player guard on both real receivers. The guard on player 0 is in
+        // OriginalBugs521Tests.
+        holyGround.Player = null;
+        poisonPlant.CasterPlayer = null;
         field.RestoreTerrain();
         Assert.False(holyGround.IsDisposed);
         Assert.False(poisonPlant.IsDisposed);

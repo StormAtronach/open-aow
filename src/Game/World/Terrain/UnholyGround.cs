@@ -105,7 +105,8 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
 
     public override void RestoreTerrain(MapFieldVisit visit)
     {
-        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && PlayerIdExtensions.ToOriginal(Player) > 0 && Duration > 0)
+        // The original leaves out player 0 (deviations.md section 125).
+        if (base.Resource.TerrainList.Terrain[visit.HexNumber].Value is not null && EndsEarly(Player, daysRemaining: Duration))
         {
             RestoreTerrain();
         }

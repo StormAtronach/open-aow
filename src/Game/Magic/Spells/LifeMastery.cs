@@ -20,7 +20,7 @@ public class LifeMastery : GlobalEnchantmentSpell
         SpellName = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.LifeMasteryText);
         BaseManaCost = 1;
         SpellLevel = 4;
-        // { Original assigns Cosmos to Life Mastery. }
+        // A default, as in the original. Release/Spells.pfs replaces it with Life when the game pack loads.
         MagicSphere = MagicSphere.Cosmos;
         CastDuration = 40;
         AIBasePriority = 1_000;

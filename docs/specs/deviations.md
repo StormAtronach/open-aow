@@ -942,11 +942,12 @@ configured number. Under the gate's emulation switch it leaves limit plus one.
 (`AGCPlugins.pas:358-364`). A reachable target in column zero is redrawn every turn.
 
 **Port.** The resume test accepts X equal to zero. Under the gate's emulation switch column zero is
-redrawn as in the original.
+redrawn as in the original. `StrategicMap.CenterOnLeader` (`AoWHSMap.PAS` 3103) uses the same test,
+so a leader in column zero centers the view (`OriginalBugs521Tests.ALeaderInColumnZeroCentersTheView`).
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalAIBugTests.WanderResumeAcceptsColumnZero` drives the wander `Process` state selection for columns zero and one under both switch states |
+| product tests | `OriginalAIBugTests.WanderResumeAcceptsColumnZero` drives the wander `Process` state selection for columns zero and one under both switch states. `OriginalBugs521Tests.ALeaderInColumnZeroCentersTheView` pins the view for columns zero and one under both switch states |
 | oracle, scenarios, frames | emulated. Redrawing a target consumes the random stream and changes independent-group movement |
 | persistence | unaffected. The change adds no stored state |
 
@@ -1978,3 +1979,136 @@ Restoring a saved song seeks its order but does not restore a tempo change made 
 | product tests | `SoundStreamTests.TheStreamFollowsTheMusicVolumeWhileItPlays` changes the volume and the music switch between blocks and checks the output and the position |
 | oracle, scenarios, frames | unaffected. No compared run plays the film, and none compares sound, so the switch `AOW_EMULATE_ORIGINAL_BUGS` has no part in it |
 | persistence | unaffected. The film stores nothing |
+
+
+## 119. A bridge at the edge of the map connects (issue 521)
+
+**Original.** `THexagonBridge.Connect` and `Disconnect` (`HxBridge.pas` 117 and 135) step their walk over the six neighbours inside the bounds test, so a neighbour off the map holds the walk for ever. `UpdateExclusiveMoves` (`HxBridge.pas` 246) reads the terrain of its neighbours with no bounds test. `DirectionValid` accepts a bridge that leads north to south in column 0, so a bridge can stand there. The map editor of the original lays a border six hexes wide around every level (`TAoWHSMap.InitializeMapLevel`, `AoWHSMap.PAS` 2261), and no piece stands on the border, so its own maps never meet the case.
+
+**Port.** `HexBridge.Connect` and `Disconnect` step the walk after the test, and a neighbour off the map is no side of the bridge. There is no emulation switch, because the original computes no result here.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalBugs521Tests.ABridgeOnTheEdgeOfTheMapConnectsAndDisconnects` places a bridge in column 0 and fails after a bound of 20 seconds without the fix |
+| oracle, scenarios, frames | unaffected. The border keeps a bridge off the edge of a compared map |
+| persistence | unaffected. No stored field changes |
+
+## 120. A cave that leads nowhere is no way (issue 521)
+
+**Original.** `TCave.MoveExclusive` (`Cave.pas` 214) reads the terrain of its destination when the entrance is idle and there is no destination. The other members of the cave (`Destroy`, `EnterMovePoints`, `CanEnterSelection` and `ArmyPlaced`) step one level up or down with no bounds test, so an upward cave on level 0 (section 121) reads level -1.
+
+**Port.** `Cave.DestinationLevel` gives the level an entrance leads to, or null for an idle entrance and for one that leads off the map. Without a destination the cave offers no move, no unit enters, the enter cost is -1, and an army on it explores nothing. There is no emulation switch, because the original fails here.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalBugs521Tests.ACaveThatLeadsNowhereIsNoWayAndNoError` covers an idle entrance, an upward cave on level 0 and a downward cave on the last level |
+| oracle, scenarios, frames | unaffected. A cave with a destination gives the same answers as before |
+| persistence | unaffected. No stored field changes |
+
+## 121. An upward cave needs a level above it (issue 521)
+
+**Original.** `TCave.CanPlace` (`Cave.pas` 161) tests the level below a downward cave and accepts an upward cave on every level. Outside the edit mode the placement of an upward cave on level 0 then reads level -1.
+
+**Port.** With the switch off, `Cave.CanPlace` rejects an upward cave on level 0. With the switch on, it accepts one as the original does.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalBugs521Tests.ACaveNeedsALevelToLeadTo` pins both directions on both levels and the emulated answer |
+| oracle, scenarios, frames | emulated. The hosts set the switch |
+| persistence | unaffected. A load does not ask `CanPlace` |
+
+## 122. An idle hero has no casting to cancel (issue 519)
+
+**Original.** `THero.CancelCasting` (`Hero.PAS` 2264) compares the spell in progress with -1, but the idle spell id is 0, so the test is always true. A cancel for an idle hero queues a `THeroUpdateTE` that fails and stops the token run of that turn (`erDoneHalt`). The spell book shows its cancel button only while the hero casts.
+
+**Port.** With the switch off, `Hero.CancelCasting` queues a token only for a hero with a casting in progress. With the switch on, an idle hero queues one too.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalBugs521Tests.OnlyAHeroWhoCastsHasACastingToCancel` counts the queued tokens of an idle and of a casting hero under both switch states |
+| oracle, scenarios, frames | emulated. The hosts set the switch |
+| persistence | unaffected. No stored field changes |
+
+## 123. A mana deficit ends the player's own global enchantments (issue 519)
+
+**Original.** `TGlobalMagicControl.OutOfMana` (`Spells.PAS` 2747) starts its search with the last global enchantment of the world, whoever owns it, and replaces it only by a cheaper one of the player. A player without global enchantments ends those of the others, city enchantments included, one after another, until their upkeep covers the deficit. Every playing player gets the removed log (`EventLog.DistributeEventLog`). A player whose own enchantments all cost more than the last one ends that one too. A flood that ends stays in the list without upkeep until its water has gone (`TFloodEnchantment.Deactivate`, `GlobalEnchantmentSpells.pas` 1322). Any later deficit that reaches this step freezes while a receding flood is the last enchantment of the world, or belongs to the player in deficit. An upkeep of 0 is below every other, so the search picks that flood again and again, the deficit never shrinks, and the game hangs.
+
+**Port.** With the switch off, `GlobalMagicControl.OutOfMana` ends the player's own global enchantments, the cheapest first and the last one among equals, until the deficit is covered or none is left. An enchantment without upkeep covers nothing and stays. Each step covers at least one point, so the loop ends. With the switch on, the original search remains. The freeze is not emulated. The loop stops when the picked enchantment has no upkeep and `Deactivate` returned false. The unit enchantments of the player go first in both cases (`PlayerMagicControl.OutOfMana`), as in the original. The city, watcher and smoke cloud enchantments stand in the global list and follow the same order.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalBugs521Tests.AManaDeficitLeavesTheEnchantmentsOfOthersAlone` pins both switch states. `AManaDeficitTakesTheOwnCheapestEnchantmentsUntilItIsCovered` checks the order and the end. `AManaDeficitThatEndsAFloodComesToAnEnd` runs in both switch states and has a bound of 20 seconds |
+| oracle, scenarios, frames | emulated. The hosts set the switch, so a compared run ends the enchantments the original ends |
+| persistence | a save after a deficit holds the enchantments that remain. The format is unchanged |
+
+## 124. Fire spreads into row 0 (issue 521)
+
+**Original.** `TFire.NewTurnDone` (`Structur.PAS` 3561) accepts a neighbour with X of 0 or more and Y of more than 0, so a fire never spreads into the top row of a map. On a map of the original editor that row is border, which does not burn.
+
+**Port.** With the switch off, `Fire.NewTurnDone` accepts row 0. With the switch on, it leaves the row out. The random calls differ only for a fire in row 0 or 1, and both rows are border on a map of the original editor.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalBugs521Tests.AFireSpreadsIntoRowZero` pins both switch states |
+| oracle, scenarios, frames | emulated. The hosts set the switch, and rows 0 and 1 of a compared map are border |
+| persistence | unaffected. No stored field changes |
+
+## 125. A ground effect of the independents ends early too (issue 521)
+
+**Original.** `TPoisonPlant`, `THolyGround` and `TUnHolyGround` give back the ground under them when a new ground spell takes the hex, but only when their caster is a player above 0 (`PoisonP.pas` 236, `HolyG.pas` 240, `UnHolyG.pas` 238). Player 0 is the independents. An effect without a caster, which a map maker placed, has the player -1. The turn count of the same effects does include player 0.
+
+**Port.** With the switch off, an effect of any caster with days left ends early. With the switch on, one of player 0 stays. An effect without a caster stays in both cases.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalBugs521Tests.AGroundEffectOfTheIndependentsEndsEarlyToo` covers the three effects under both switch states. `MapFieldNotificationTests.RestoreTerrainRunsRealHolyGroundAndPoisonPlantWithGuardsInBothStates` keeps the effects without a caster |
+| oracle, scenarios, frames | emulated. The hosts set the switch |
+| persistence | unaffected. No stored field changes |
+
+## 126. A hidden army is noticed inside true vision only (issue 521)
+
+**Original.** `TAoWHSMap.UpdatePlayerSeen` (`AoWHSMap.PAS` 2359) sets the flag that shows hidden armies at the first owned hex inside the true vision radius and never clears it. The walk of an army or a structure starts on its own hex, so the flag is set for the whole sight range, and every hidden army in sight counts as seen. The flag has no defined value when no owned hex is inside the radius. The result is the day a player first and last saw another, which decides whom diplomacy knows.
+
+**Port.** With the switch off, each hex decides the flag by its own distance. With the switch on, the flag stays set. The port starts it at false in both cases.
+
+| layer | handling |
+|---|---|
+| product tests | `MapFieldQueryTests.UpdatePlayerSeenCarriesSeenAlwaysAcrossRadiusOnlyInTheOriginal` places a hidden army outside the radius, with and without an owned hex inside it, under both switch states |
+| oracle, scenarios, frames | emulated. The hosts set the switch, so the compared first and last days are those of the original |
+| persistence | a save holds the first and last days. The format is unchanged |
+
+## 127. A move starts in every row of a high map (issue 521)
+
+**Original.** `TMoveControl.SetupMove` (`MoveT.PAS` 1208) tests the row of the start against the width of the level. On a map higher than wide, a move from a row past the width fails the assertion `Invalid settings (TMoveControl)`. The editor of the original makes square maps only (`NewMapDialog.pas` 56 to 72).
+
+**Port.** With the switch off, `MoveControl.SetupMove` tests the row against the height. With the switch on, it tests the width.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalBugs521Tests.AMoveStartsInARowPastTheMapWidth` pins both switch states on a map of 3 by 6 |
+| oracle, scenarios, frames | emulated. Every compared map is square, where both tests agree |
+| persistence | unaffected. No stored field changes |
+
+## 128. A terrain change at the right edge reports its hexes (issue 521)
+
+**Original.** `THSMap.ChangeTerrain`, `ChangeTerrainEx` and `ClearTerrain` (`HSMAP.PAS` 284, 357 and 459) write the clipped right edge of the changed rectangle into its left edge. The reported rectangle then starts at the width of the map and holds no hex of it, and the overview map, which redraws from it, does not show the change. The view of the map redraws by its own mark. `TerrainChangedRad` (`HSMAP.PAS` 157) clips the same rectangle into the right edge.
+
+**Port.** With the switch off, `GameMap.ChangedRectangle` clips the right edge. With the switch on, it keeps the original edges.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalBugs521Tests.ATerrainChangeAtTheRightEdgeReportsItsHexes` pins the rectangle of all three routines under both switch states |
+| oracle, scenarios, frames | emulated. The hosts set the switch, so the compared redraws use the original edges |
+| persistence | unaffected. The rectangle is not saved |
+
+## 129. A walk over neighbours stays on the map (issue 521)
+
+**Original.** `TGroupDefenseSelector.Execute` (`AIGroup.pas` 1728) reads the field and the six neighbours of a group's location with no bounds test. `TMultiHexMO.OverrideTerrain` and `SortMapFields` (`MAPOBJ.PAS` 1067 and 1102) test the bounds only for a hex of the piece that has an overlay and no terrain, because the `or` in the condition has no parentheses around it. Beside an edge they read memory outside the field table.
+
+**Port.** The three walks skip a hex off the map. There is no emulation switch, because the original reads undefined memory. Section 25 is the same rule for the flood.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalBugs521Tests.TheDefendersOfACornerAreSoughtOnTheMapOnly` and `AWidePieceOverTheEdgeSortsAndChangesTheFieldsOnTheMapOnly` |
+| oracle, scenarios, frames | unaffected. The border keeps a group and a piece off the edge of a compared map |
+| persistence | unaffected. No stored field changes |

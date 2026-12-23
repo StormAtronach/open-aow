@@ -13,6 +13,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Terrain;
@@ -335,8 +336,9 @@ public class Fire(CustomNode owner) : ImageLibraryTerrainMapObject(owner), IArmy
             HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, hexX, hexY, radius: 1);
             while (walk.Radius == 1)
             {
-                // { Original excludes the top row when spreading fire. }
-                if (walk.X >= 0 && walk.X < mapLevel.Width && walk.Y > 0 && walk.Y < mapLevel.Height)
+                // The original asks for Y > 0, so its fire never spreads into row 0 (deviations.md section 124).
+                int firstRow = GateSwitches.EmulateOriginalBugs ? 1 : 0;
+                if (walk.X >= 0 && walk.X < mapLevel.Width && walk.Y >= firstRow && walk.Y < mapLevel.Height)
                 {
                     int chance = MapField.IgnitionChance(mapLevel.GetField(walk.X, walk.Y));
                     if (chance > GetEngine().StrategicMap.Random(1_000))

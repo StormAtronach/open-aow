@@ -1912,11 +1912,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 MapField field = mapLevel.GetField(walk.X, walk.Y);
                 if (field.HasOwner)
                 {
-                    if (walk.Radius <= radius)
-                    {
-                        // { Original leaves the flag uninitialized outside Radius and keeps it set across later iterations once set. }
-                        seenAlways = true;
-                    }
+                    // The original sets the flag inside the radius and never clears it (deviations.md section 126).
+                    seenAlways = walk.Radius <= radius || (seenAlways && GateSwitches.EmulateOriginalBugs);
 
                     PlayerId? seenPlayer = field.Ask<IFieldOwner, PlayerId>((owner, visit) => owner.GetPlayerSeen(visit, seenAlways: seenAlways));
                     if (seenPlayer is { } otherPlayer && otherPlayer != player)
@@ -2625,8 +2622,9 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             int x = coordinate32.X;
             int y = coordinate32.Y;
             int l = coordinate32.MapLevel;
-            // { Original excludes X = 0. }
-            if (x > 0)
+            // The original asks for X above 0, so a leader in column 0 leaves the view where it is
+            // (deviations.md section 40).
+            if (GateSwitches.EmulateOriginalBugs ? x > 0 : x >= 0)
             {
                 strategicMap.CenterViewTo(x, y, l);
                 if (animate)
