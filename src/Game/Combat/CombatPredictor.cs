@@ -28,10 +28,10 @@ public sealed class CombatPredictor : IDisposable
         Creator = creator;
         _allUnits = [];
         _activeUnits = [];
-        CombatPredictorSide combatPredictorSide = [];
-        Sides[0] = combatPredictorSide;
-        CombatPredictorSide combatPredictorSide2 = [];
-        Sides[1] = combatPredictorSide2;
+        CombatPredictorSide attackingSide = [];
+        Sides[0] = attackingSide;
+        CombatPredictorSide defendingSide = [];
+        Sides[1] = defendingSide;
     }
 
     // The node that created this predictor. It and the nodes it creates reach the engine through it.
@@ -129,24 +129,24 @@ public sealed class CombatPredictor : IDisposable
     {
         PruneDepartedUnits();
         _activeUnits.Clear();
-        if (Sides[0].UnitRemovedFlags[0] != 0)
+        if (Sides[0].UnitsChangedFlags[0] != 0)
         {
             for (int i = Sides[1].Count - 1; i >= 0; i--)
             {
                 Sides[1].List[i].InvalidateTargets();
             }
 
-            Sides[0].UnitRemovedFlags[0] = 0;
+            Sides[0].UnitsChangedFlags[0] = 0;
         }
 
-        if (Sides[1].UnitRemovedFlags[0] != 0)
+        if (Sides[1].UnitsChangedFlags[0] != 0)
         {
             for (int i = Sides[0].Count - 1; i >= 0; i--)
             {
                 Sides[0].List[i].InvalidateTargets();
             }
 
-            Sides[1].UnitRemovedFlags[0] = 0;
+            Sides[1].UnitsChangedFlags[0] = 0;
         }
 
         for (int i = _allUnits.Count - 1; i >= 0; i--)
@@ -166,11 +166,11 @@ public sealed class CombatPredictor : IDisposable
 
         for (int i = _allUnits.Count - 1; i >= 0; i--)
         {
-            CombatPredictorUnit? u = _allUnits.List[i];
-            if (u.Enabled != 0 && u.RoundTargets.Count != 0)
+            CombatPredictorUnit? unit = _allUnits.List[i];
+            if (unit.Enabled != 0 && unit.RoundTargets.Count != 0)
             {
-                u.SortRoundTargets();
-                _ = _activeUnits.Add(u);
+                unit.SortRoundTargets();
+                _ = _activeUnits.Add(unit);
             }
         }
     }
@@ -179,12 +179,12 @@ public sealed class CombatPredictor : IDisposable
     public bool ExecuteCombatRound()
     {
         PruneDepartedUnits();
-        CombatPredictorUnit? u;
+        CombatPredictorUnit? unit;
         bool result = false;
         for (int i = _activeUnits.Count - 1; i >= 0; i--)
         {
-            u = _activeUnits.List[i];
-            if (!u.ExecuteRound())
+            unit = _activeUnits.List[i];
+            if (!unit.ExecuteRound())
             {
                 _activeUnits.Delete(i);
             }
@@ -196,8 +196,8 @@ public sealed class CombatPredictor : IDisposable
 
         for (int i = _activeUnits.Count - 1; i >= 0; i--)
         {
-            u = _activeUnits.List[i];
-            if (u.HitPoints <= 0)
+            unit = _activeUnits.List[i];
+            if (unit.HitPoints <= 0)
             {
                 _activeUnits.Delete(i);
             }
@@ -256,14 +256,14 @@ public sealed class CombatPredictor : IDisposable
         Span<int> hits = stackalloc int[2];
         for (int i = _allUnits.Count - 1; i >= 0; i--)
         {
-            CombatPredictorUnit? u = _allUnits.List[i];
-            u.FinishCombat();
-            if (!u.Status.Contains(CombatPredictorUnitStatuses.Destroyed))
+            CombatPredictorUnit? unit = _allUnits.List[i];
+            unit.FinishCombat();
+            if (!unit.Status.Contains(CombatPredictorUnitStatuses.Destroyed))
             {
-                surviving[u.Side] += 1;
+                surviving[unit.Side] += 1;
             }
 
-            hits[u.Side] += u.HitPoints;
+            hits[unit.Side] += unit.HitPoints;
         }
 
         if (surviving[1] == 0 && surviving[0] == 0)
@@ -337,35 +337,35 @@ public sealed class CombatPredictor : IDisposable
     // CombatPredictor.pas:466
     public void DeleteUnit(Troop? troop)
     {
-        int i = _allUnits.IndexOfUnit(troop);
-        if (i != -1)
+        int unitIndex = _allUnits.IndexOfUnit(troop);
+        if (unitIndex != -1)
         {
-            CombatPredictorUnit? u = _allUnits.GetUnits(i);
-            int j = Sides[u.Side].IndexOfUnit(troop);
-            if (j != -1)
+            CombatPredictorUnit? unit = _allUnits.GetUnits(unitIndex);
+            int sideUnitIndex = Sides[unit.Side].IndexOfUnit(troop);
+            if (sideUnitIndex != -1)
             {
-                if (Sides[u.Side].GetUnits(j) == _wall)
+                if (Sides[unit.Side].GetUnits(sideUnitIndex) == _wall)
                 {
                     _wall = null;
                 }
 
-                Sides[u.Side].Delete(j);
-                Sides[u.Side].UnitRemovedFlags[0] = 1;
+                Sides[unit.Side].Delete(sideUnitIndex);
+                Sides[unit.Side].UnitsChangedFlags[0] = 1;
                 if (!troop.IsDisposed && !troop.IsRetired)
                 {
-                    for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+                    for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
                     {
-                        DamageType d = (DamageType)dOrdinal;
-                        int strength = troop.GetStrength(d);
+                        DamageType damageType = (DamageType)damageTypeOrdinal;
+                        int strength = troop.GetStrength(damageType);
                         // deviations.md section 95. The original adds strength when deleting a unit.
-                        Sides[u.Side].Strength[(int)d] += GateSwitches.EmulateOriginalBugs ? strength : -strength;
+                        Sides[unit.Side].Strength[(int)damageType] += GateSwitches.EmulateOriginalBugs ? strength : -strength;
                     }
                 }
             }
 
             Invalid = 1;
-            _allUnits.Delete(i);
-            u?.Dispose();
+            _allUnits.Delete(unitIndex);
+            unit?.Dispose();
         }
     }
 
@@ -378,8 +378,8 @@ public sealed class CombatPredictor : IDisposable
         for (int i = _allUnits.Count - 1; i >= 0; i--)
         {
             CombatPredictorUnit? unit = _allUnits.GetUnits(i);
-            Troop? cached = unit?.Troop;
-            if (cached is { IsDisposed: true } or { IsRetired: true })
+            Troop? cachedTroop = unit?.Troop;
+            if (cachedTroop is { IsDisposed: true } or { IsRetired: true })
             {
                 int sideIndex = Sides[unit.Side].IndexOfCpuId(unit.CpuId);
                 if (sideIndex != -1)
@@ -390,7 +390,7 @@ public sealed class CombatPredictor : IDisposable
                     }
 
                     Sides[unit.Side].Delete(sideIndex);
-                    Sides[unit.Side].UnitRemovedFlags[0] = 1;
+                    Sides[unit.Side].UnitsChangedFlags[0] = 1;
                 }
 
                 Invalid = 1;
@@ -448,21 +448,21 @@ public sealed class CombatPredictor : IDisposable
             return null;
         }
 
-        CombatPredictorUnit u = new();
-        u.Setup(troop, predictor: (CombatPredictor)(object)this, side);
-        u.BehindWall = behindWall;
-        _ = _allUnits.Add(u);
-        _ = Sides[side].Add(u);
-        Sides[side].UnitRemovedFlags[0] = 1;
-        for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+        CombatPredictorUnit unit = new();
+        unit.Setup(troop, predictor: (CombatPredictor)(object)this, side);
+        unit.BehindWall = behindWall;
+        _ = _allUnits.Add(unit);
+        _ = Sides[side].Add(unit);
+        Sides[side].UnitsChangedFlags[0] = 1;
+        for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
         {
-            DamageType d = (DamageType)dOrdinal;
-            int strength = troop.GetStrength(d);
-            Sides[side].Strength[(int)d] += strength;
+            DamageType damageType = (DamageType)damageTypeOrdinal;
+            int strength = troop.GetStrength(damageType);
+            Sides[side].Strength[(int)damageType] += strength;
         }
 
         Invalid = 1;
-        return u;
+        return unit;
     }
 
     // CombatPredictor.pas:504
@@ -498,8 +498,8 @@ public sealed class CombatPredictor : IDisposable
             Assert(false, message: "Use DeleteWall instead!", file: "D:\\AoWDev\\AoWE\\inc\\CombatPredictor.pas", line: 18391);
         }
 
-        CombatPredictorUnit? unitObject = _wall;
-        if (unitObject is null)
+        CombatPredictorUnit? wallUnit = _wall;
+        if (wallUnit is null)
         {
             WallCombatant wall = new(null) { Holder = Creator.CreationHolder() };
             wall.MarkPredictorOwned();
@@ -511,7 +511,7 @@ public sealed class CombatPredictor : IDisposable
         else
         {
             // AddWall is the only writer of a non-null _wall, and it always wraps a WallCombatant it created.
-            ((WallCombatant)unitObject.Troop).SetWallType(wallType);
+            ((WallCombatant)wallUnit.Troop).SetWallType(wallType);
         }
     }
 
@@ -545,46 +545,46 @@ public sealed class CombatPredictor : IDisposable
     }
 
     // CombatPredictor.pas:739
-    public void InitializeAdjacentArmies(ArmyHexSprite army, int X, int Y, int L)
+    public void InitializeAdjacentArmies(ArmyHexSprite ownArmyHexSprite, int x, int y, int mapLevel)
     {
         GameEngine engine = Creator.GetEngine()!;
-        AddUnits(army.Army.Units);
-        MapLevel level = engine.StrategicMap.MapContainer.GetMapLevel(L);
-        Army armyLocal = army.Army;
-        byte player = (byte)PlayerIdExtensions.ToOriginal(armyLocal.Player);
-        int relation = armyLocal.IndependentRelation.TruncateToByte();
+        AddUnits(ownArmyHexSprite.Army.Units);
+        MapLevel level = engine.StrategicMap.MapContainer.GetMapLevel(mapLevel);
+        Army ownArmy = ownArmyHexSprite.Army;
+        byte playerNumber = (byte)PlayerIdExtensions.ToOriginal(ownArmy.Player);
+        int relation = ownArmy.IndependentRelation.TruncateToByte();
 
-        int defender = PlayerIdExtensions.ToOriginal(level.GetField(X, Y).GetPlayer()).TruncateToByte();
-        int defenderRelation = level.GetField(X, Y).GetIndependentRelation();
-        if (defender != 255)
+        int defendingPlayerNumber = PlayerIdExtensions.ToOriginal(level.GetField(x, y).GetPlayer()).TruncateToByte();
+        int defenderRelation = level.GetField(x, y).GetIndependentRelation();
+        if (defendingPlayerNumber != 255)
         {
-            MapField fieldValue = level.GetField(X, Y);
-            WallType wallType = (WallType)(level.GetField(X, Y).Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(fieldValue, visit: visit)) ?? 0);
+            MapField targetField = level.GetField(x, y);
+            WallType wallType = (WallType)(level.GetField(x, y).Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(targetField, visit: visit)) ?? 0);
             if (wallType != WallType.None)
             {
                 AddWall(wallType);
-                WallTerrain = fieldValue.TerrainNumber;
+                WallTerrain = targetField.TerrainNumber;
             }
-            HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
+            HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
             while (walk.Radius <= 1)
             {
                 if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
                 {
                     ArmyHexSprite armyHexSprite = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
-                    if (armyHexSprite is not null && armyHexSprite != army)
+                    if (armyHexSprite is not null && armyHexSprite != ownArmyHexSprite)
                     {
-                        CombatSideIndex side = CombatAbilityTables.GetCombatSide(player.TruncateToSByte(), attackerRelation: ((byte)relation).TruncateToSByte(), defender: PlayerId.FromOriginal(defender.TruncateToSByte()), defenderRelation: defenderRelation.TruncateToSByte(), player: (sbyte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player), relation: armyHexSprite.Army.IndependentRelation, engine: engine);
+                        CombatSideIndex side = CombatAbilityTables.GetCombatSide(playerNumber.TruncateToSByte(), attackerRelation: ((byte)relation).TruncateToSByte(), defender: PlayerId.FromOriginal(defendingPlayerNumber.TruncateToSByte()), defenderRelation: defenderRelation.TruncateToSByte(), player: (sbyte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player), relation: armyHexSprite.Army.IndependentRelation, engine: engine);
                         if (side != CombatSideIndex.Neutral)
                         {
-                            MapField field = level.GetField(X, Y);
-                            MapField levelField = level.GetField(walk.X, walk.Y);
-                            WallType adjacentWallType = (WallType)(field.Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(levelField, visit: visit)) ?? 0);
+                            MapField field = level.GetField(x, y);
+                            MapField walkedField = level.GetField(walk.X, walk.Y);
+                            WallType adjacentWallType = (WallType)(field.Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(walkedField, visit: visit)) ?? 0);
                             for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
                             {
-                                Troop? u = armyHexSprite.Army.Units.GetUnit(i);
-                                if (u.ValidTerrain(terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()))
+                                Troop? troop = armyHexSprite.Army.Units.GetUnit(i);
+                                if (troop.ValidTerrain(terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()))
                                 {
-                                    _ = AddUnit(u, side: ((int)side).TruncateToByte(), behindWall: adjacentWallType != WallType.None ? 1 : 0);
+                                    _ = AddUnit(troop, side: ((int)side).TruncateToByte(), behindWall: adjacentWallType != WallType.None ? 1 : 0);
                                 }
                             }
                         }
@@ -597,22 +597,22 @@ public sealed class CombatPredictor : IDisposable
     }
 
     // CombatPredictor.pas:790
-    public void InitializeAdjacentOpponents(byte player, int relation, int X, int Y, int L)
+    public void InitializeAdjacentOpponents(byte playerNumber, int relation, int x, int y, int mapLevel)
     {
         GameEngine engine = Creator.GetEngine()!;
-        MapLevel level = engine.StrategicMap.MapContainer.GetMapLevel(L);
-        int defender = PlayerIdExtensions.ToOriginal(level.GetField(X, Y).GetPlayer()).TruncateToByte();
-        int defenderRelation = level.GetField(X, Y).GetIndependentRelation();
-        if (defender != 255)
+        MapLevel level = engine.StrategicMap.MapContainer.GetMapLevel(mapLevel);
+        int defendingPlayerNumber = PlayerIdExtensions.ToOriginal(level.GetField(x, y).GetPlayer()).TruncateToByte();
+        int defenderRelation = level.GetField(x, y).GetIndependentRelation();
+        if (defendingPlayerNumber != 255)
         {
-            MapField fieldValue = level.GetField(X, Y);
-            WallType wallType = (WallType)(level.GetField(X, Y).Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(fieldValue, visit: visit)) ?? 0);
+            MapField targetField = level.GetField(x, y);
+            WallType wallType = (WallType)(level.GetField(x, y).Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(targetField, visit: visit)) ?? 0);
             if (wallType != WallType.None)
             {
                 AddWall(wallType);
-                WallTerrain = fieldValue.TerrainNumber;
+                WallTerrain = targetField.TerrainNumber;
             }
-            HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
+            HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
             while (walk.Radius <= 1)
             {
                 if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
@@ -620,18 +620,18 @@ public sealed class CombatPredictor : IDisposable
                     ArmyHexSprite armyHexSprite = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
                     if (armyHexSprite is not null)
                     {
-                        CombatSideIndex side = CombatAbilityTables.GetCombatSide(player.TruncateToSByte(), attackerRelation: ((byte)relation).TruncateToSByte(), defender: PlayerId.FromOriginal(defender.TruncateToSByte()), defenderRelation: defenderRelation.TruncateToSByte(), player: (sbyte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player), relation: armyHexSprite.Army.IndependentRelation, engine: engine);
+                        CombatSideIndex side = CombatAbilityTables.GetCombatSide(playerNumber.TruncateToSByte(), attackerRelation: ((byte)relation).TruncateToSByte(), defender: PlayerId.FromOriginal(defendingPlayerNumber.TruncateToSByte()), defenderRelation: defenderRelation.TruncateToSByte(), player: (sbyte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player), relation: armyHexSprite.Army.IndependentRelation, engine: engine);
                         if (side == CombatSideIndex.Defender)
                         {
-                            MapField field = level.GetField(X, Y);
-                            MapField levelField = level.GetField(walk.X, walk.Y);
-                            WallType adjacentWallType = (WallType)(field.Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(levelField, visit: visit)) ?? 0);
+                            MapField field = level.GetField(x, y);
+                            MapField walkedField = level.GetField(walk.X, walk.Y);
+                            WallType adjacentWallType = (WallType)(field.Ask<PlayerStructure, int>((structure, visit) => structure.GetWallType(walkedField, visit: visit)) ?? 0);
                             for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
                             {
-                                Troop? u = armyHexSprite.Army.Units.GetUnit(i);
-                                if (u.ValidTerrain(terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()))
+                                Troop? troop = armyHexSprite.Army.Units.GetUnit(i);
+                                if (troop.ValidTerrain(terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal()))
                                 {
-                                    _ = AddUnit(u, side: ((int)side).TruncateToByte(), behindWall: adjacentWallType != WallType.None ? 1 : 0);
+                                    _ = AddUnit(troop, side: ((int)side).TruncateToByte(), behindWall: adjacentWallType != WallType.None ? 1 : 0);
                                 }
                             }
                         }
@@ -649,45 +649,45 @@ public sealed class CombatPredictor : IDisposable
         PruneDepartedUnits();
         if (_superiority == -1)
         {
-            CombatPredictorUnit? u;
-            int total;
-            int left;
-            int value;
+            CombatPredictorUnit? unit;
+            int totalValue;
+            int remainingValue;
+            int combatValue;
             if (Result == 3)
             {
-                total = 0;
-                left = 0;
+                totalValue = 0;
+                remainingValue = 0;
                 for (int i = Sides[0].Count - 1; i >= 0; i--)
                 {
-                    u = Sides[0].List[i];
-                    value = u.CombatValueTotal;
-                    total += value;
-                    if (u.HitPoints > 0)
+                    unit = Sides[0].List[i];
+                    combatValue = unit.CombatValueTotal;
+                    totalValue += combatValue;
+                    if (unit.HitPoints > 0)
                     {
-                        left += u.HitPoints * value / u.InitialHitPoints;
+                        remainingValue += unit.HitPoints * combatValue / unit.InitialHitPoints;
                     }
                 }
 
-                _superiority = total == left ? 999 : left > 0 ? total * 100 / (total - left) : 100;
+                _superiority = totalValue == remainingValue ? 999 : remainingValue > 0 ? totalValue * 100 / (totalValue - remainingValue) : 100;
             }
             else
             {
                 if (Result is 2 or 4 or 8)
                 {
-                    total = 0;
-                    left = 0;
+                    totalValue = 0;
+                    remainingValue = 0;
                     for (int i = Sides[1].Count - 1; i >= 0; i--)
                     {
-                        u = Sides[1].List[i];
-                        value = u.CombatValueTotal;
-                        total += value;
-                        if (u.HitPoints > 0)
+                        unit = Sides[1].List[i];
+                        combatValue = unit.CombatValueTotal;
+                        totalValue += combatValue;
+                        if (unit.HitPoints > 0)
                         {
-                            left += u.HitPoints * value / u.InitialHitPoints;
+                            remainingValue += unit.HitPoints * combatValue / unit.InitialHitPoints;
                         }
                     }
 
-                    _superiority = total == 0 ? 0 : left > 0 ? (total - left) * 100 / total : 100;
+                    _superiority = totalValue == 0 ? 0 : remainingValue > 0 ? (totalValue - remainingValue) * 100 / totalValue : 100;
                 }
                 else
                 {
@@ -712,34 +712,34 @@ public sealed class CombatPredictor : IDisposable
                 lost[side] = 0;
                 for (int i = Sides[side].Count - 1; i >= 0; i--)
                 {
-                    CombatPredictorUnit? u = Sides[side].List[i];
-                    if (u.Troop is null || u.Troop.IsDisposed)
+                    CombatPredictorUnit? unit = Sides[side].List[i];
+                    if (unit.Troop is null || unit.Troop.IsDisposed)
                     {
-                        Debug.Assert(u.Troop is null, message: "CombatPredictor timing gate broke: cached troop was disposed before GetEfficiency.");
+                        Debug.Assert(unit.Troop is null, message: "CombatPredictor timing gate broke: cached troop was disposed before GetEfficiency.");
                         continue;
                     }
 
-                    if (u.Troop.IsRetired)
+                    if (unit.Troop.IsRetired)
                     {
                         continue;
                     }
 
-                    if (u.Status.Contains(CombatPredictorUnitStatuses.Destroyed))
+                    if (unit.Status.Contains(CombatPredictorUnitStatuses.Destroyed))
                     {
-                        int obtainValue = u.Troop.GetObtainValue();
+                        int obtainValue = unit.Troop.GetObtainValue();
                         lost[side] += obtainValue;
                     }
                     else
                     {
-                        if (u.HitPoints < u.InitialHitPoints)
+                        if (unit.HitPoints < unit.InitialHitPoints)
                         {
-                            int obtainValue = u.Troop.GetObtainValue();
+                            int obtainValue = unit.Troop.GetObtainValue();
                             // deviations.md section 91. The original counts hit points left as the loss.
                             // The corrected numerator and denominator use floating point before multiplying, so their
                             // integer operands cannot overflow. A surviving unit has 0 < HitPoints < InitialHitPoints.
                             double loss = GateSwitches.EmulateOriginalBugs
-                                ? (double)(obtainValue * u.HitPoints) / (u.InitialHitPoints * 2)
-                                : (double)obtainValue * (u.InitialHitPoints - u.HitPoints) / ((double)u.InitialHitPoints * 2);
+                                ? (double)(obtainValue * unit.HitPoints) / (unit.InitialHitPoints * 2)
+                                : (double)obtainValue * (unit.InitialHitPoints - unit.HitPoints) / ((double)unit.InitialHitPoints * 2);
                             lost[side] += Round(loss);
                         }
                     }
@@ -768,32 +768,32 @@ public sealed class CombatPredictor : IDisposable
         PruneDepartedUnits();
         EnableAllUnits();
         Validate();
-        CombatPredictorUnit? u;
+        CombatPredictorUnit? unit;
         if (GetSuperiority() > superiority && Sides[0].Count != 0)
         {
-            List<RequiredUnit> list = [];
+            List<RequiredUnit> rankedUnits = [];
             int total = 0;
             for (int i = Sides[0].Count - 1; i >= 0; i--)
             {
-                u = Sides[0].List[i];
-                int score = u.IncomingCombatValue != 0 ? u.CombatValueTotal * 100 / u.IncomingCombatValue : 9_999;
+                unit = Sides[0].List[i];
+                int score = unit.IncomingCombatValue != 0 ? unit.CombatValueTotal * 100 / unit.IncomingCombatValue : 9_999;
 
-                total += u.CombatValueTotal;
-                list.Add(new RequiredUnit(u, Score: score));
+                total += unit.CombatValueTotal;
+                rankedUnits.Add(new RequiredUnit(unit, Score: score));
             }
 
-            list.SortDelphiDescending(key: requiredUnit => requiredUnit.Score);
+            rankedUnits.SortDelphiDescending(key: requiredUnit => requiredUnit.Score);
             int minimum = 1;
-            int maximum = list.Count;
+            int maximum = rankedUnits.Count;
             int count;
             if (superiority != 0 && GetSuperiority() != 0)
             {
                 int budget = Round((double)((double)((double)100 / superiority) - ((double)100 / GetSuperiority())) * (total * 0.65));
-                count = list.Count;
+                count = rankedUnits.Count;
                 while (count > 1 && budget > 0)
                 {
                     count -= 1;
-                    budget -= list[count].Unit.CombatValueTotal;
+                    budget -= rankedUnits[count].Unit.CombatValueTotal;
                 }
 
                 if (count < minimum)
@@ -812,17 +812,17 @@ public sealed class CombatPredictor : IDisposable
             }
 
             int previous = maximum;
-            bool done = list.Count <= 1;
+            bool done = rankedUnits.Count <= 1;
             while (!done)
             {
                 for (int i = count - 1; i >= 0; i--)
                 {
-                    list[i].Unit.SetEnabled(1);
+                    rankedUnits[i].Unit.SetEnabled(1);
                 }
 
-                for (int i = list.Count - 1; i >= count; i--)
+                for (int i = rankedUnits.Count - 1; i >= count; i--)
                 {
-                    list[i].Unit.SetEnabled(0);
+                    rankedUnits[i].Unit.SetEnabled(0);
                 }
 
                 _ = Execute();
@@ -833,12 +833,12 @@ public sealed class CombatPredictor : IDisposable
                     if (!done)
                     {
                         count -= 1;
-                        if (count > minimum && GetSuperiority() - superiority > 300 / list.Count)
+                        if (count > minimum && GetSuperiority() - superiority > 300 / rankedUnits.Count)
                         {
                             count -= 1;
                         }
 
-                        if (count > minimum && GetSuperiority() - superiority > 600 / list.Count)
+                        if (count > minimum && GetSuperiority() - superiority > 600 / rankedUnits.Count)
                         {
                             count -= 1;
                         }
@@ -853,12 +853,12 @@ public sealed class CombatPredictor : IDisposable
                         if (!done)
                         {
                             count += 1;
-                            if (count + 1 != previous && superiority - GetSuperiority() > 300 / list.Count)
+                            if (count + 1 != previous && superiority - GetSuperiority() > 300 / rankedUnits.Count)
                             {
                                 count += 1;
                             }
 
-                            if (count + 1 != previous && superiority - GetSuperiority() > 600 / list.Count)
+                            if (count + 1 != previous && superiority - GetSuperiority() > 600 / rankedUnits.Count)
                             {
                                 count += 1;
                             }
@@ -871,26 +871,26 @@ public sealed class CombatPredictor : IDisposable
             {
                 for (int i = 0; i <= minimum - 1; i++)
                 {
-                    AddLiveUnit(required, troop: list[i].Unit.Troop, caller: nameof(ListRequiredUnits));
+                    AddLiveUnit(required, troop: rankedUnits[i].Unit.Troop, caller: nameof(ListRequiredUnits));
                 }
             }
 
             if (optional is not null)
             {
-                for (int i = list.Count - 1; i >= minimum; i--)
+                for (int i = rankedUnits.Count - 1; i >= minimum; i--)
                 {
-                    AddLiveUnit(optional, troop: list[i].Unit.Troop, caller: nameof(ListRequiredUnits));
+                    AddLiveUnit(optional, troop: rankedUnits[i].Unit.Troop, caller: nameof(ListRequiredUnits));
                 }
             }
 
             if (useless is not null)
             {
-                for (int i = list.Count - 1; i >= minimum; i--)
+                for (int i = rankedUnits.Count - 1; i >= minimum; i--)
                 {
-                    u = list[i].Unit;
-                    if (u.CombatValueTotal <= 0)
+                    unit = rankedUnits[i].Unit;
+                    if (unit.CombatValueTotal <= 0)
                     {
-                        AddLiveUnit(useless, troop: u.Troop, caller: nameof(ListRequiredUnits));
+                        AddLiveUnit(useless, troop: unit.Troop, caller: nameof(ListRequiredUnits));
                     }
                 }
             }
@@ -899,8 +899,8 @@ public sealed class CombatPredictor : IDisposable
         {
             for (int i = Sides[0].Count - 1; i >= 0; i--)
             {
-                u = Sides[0].List[i];
-                AddLiveUnit(u.CombatValueTotal == 0 ? useless : required, troop: u.Troop, caller: nameof(ListRequiredUnits));
+                unit = Sides[0].List[i];
+                AddLiveUnit(unit.CombatValueTotal == 0 ? useless : required, troop: unit.Troop, caller: nameof(ListRequiredUnits));
             }
         }
     }
@@ -917,10 +917,10 @@ public sealed class CombatPredictor : IDisposable
         PruneDepartedUnits();
         for (int i = Sides[0].Count - 1; i >= 0; i--)
         {
-            CombatPredictorUnit? u = Sides[0].List[i];
-            if (u.CombatValueTotal <= 0)
+            CombatPredictorUnit? unit = Sides[0].List[i];
+            if (unit.CombatValueTotal <= 0)
             {
-                AddLiveUnit(useless, troop: u.Troop, caller: nameof(ListUselessUnits));
+                AddLiveUnit(useless, troop: unit.Troop, caller: nameof(ListUselessUnits));
             }
         }
     }
@@ -973,44 +973,44 @@ public sealed class CombatPredictor : IDisposable
         PruneDepartedUnits();
         EnableAllUnits();
         Validate();
-        CombatPredictorUnit u = new();
-        u.Setup(troop, predictor: (CombatPredictor)(object)this, side: 0);
+        CombatPredictorUnit unit = new();
+        unit.Setup(troop, predictor: (CombatPredictor)(object)this, side: 0);
         CombatPredictorUnit? wall = _wall;
         int result;
-        int i;
-        bool useful;
+        int index;
+        bool isUseful;
         if (wall is not null && wall.HitPoints > 0)
         {
-            u.UpdateWallTargets();
-            result = u.WallCombatValue;
-            useful = u.WallTargets.FindLastIndex(_wall, match: static (wall, entry) => entry.CombatValue > 0 && entry.Unit == wall && entry.Unit.HitPoints > 0) != -1;
-            if (useful)
+            unit.UpdateWallTargets();
+            result = unit.WallCombatValue;
+            isUseful = unit.WallTargets.FindLastIndex(_wall, match: static (wall, target) => target.CombatValue > 0 && target.Unit == wall && target.Unit.HitPoints > 0) != -1;
+            if (isUseful)
             {
                 result |= 0b1000_0000_0000_0000_0000_0000;
             }
         }
         else
         {
-            u.UpdateTargets();
-            result = u.CombatValue;
-            i = Sides[0].Count;
-            bool allDead = true;
-            while (i != 0 && allDead)
+            unit.UpdateTargets();
+            result = unit.CombatValue;
+            index = Sides[0].Count;
+            bool areAllDead = true;
+            while (index != 0 && areAllDead)
             {
-                i -= 1;
-                allDead = Sides[0].GetUnits(i).Status.Contains(CombatPredictorUnitStatuses.Destroyed);
+                index -= 1;
+                areAllDead = Sides[0].GetUnits(index).Status.Contains(CombatPredictorUnitStatuses.Destroyed);
             }
 
-            (CombatPredictorUnit soughtWall, int resultCode, bool dead) state = (_wall, Result, allDead);
-            useful = u.Targets.FindLastIndex(state, match: static (sought, entry) => entry.CombatValue > 0 && entry.Unit != sought.soughtWall && (entry.Unit.HitPoints > 0 || sought.resultCode == 3 || sought.dead)) != -1;
+            (CombatPredictorUnit soughtWall, int resultCode, bool dead) state = (_wall, Result, areAllDead);
+            isUseful = unit.Targets.FindLastIndex(state, match: static (sought, target) => target.CombatValue > 0 && target.Unit != sought.soughtWall && (target.Unit.HitPoints > 0 || sought.resultCode == 3 || sought.dead)) != -1;
 
-            if (useful)
+            if (isUseful)
             {
                 result |= 0b1000_0000_0000_0000_0000_0000;
             }
         }
 
-        u?.Dispose();
+        unit?.Dispose();
         return result;
     }
 }

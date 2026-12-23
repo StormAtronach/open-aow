@@ -31,11 +31,11 @@ public static class GraphicsState
 
     internal static void InitializeBlendTables(int bits, int count)
     {
-        _ = AlphaBlendTable.GenerateLookupTables(bits, proc: BlendTable.GenerateAlphaBlendTable, count);
-        _ = IntensityBlendTable.GenerateLookupTables(bits, proc: BlendTable.GenerateIntensityBlendTable, count);
-        _ = BrightenBlendTable.GenerateLookupTables(bits, proc: BlendTable.GenerateBrightenBlendTable, count);
-        _ = ShadowBlendTable.GenerateLookupTables(bits, proc: BlendTable.GenerateShadowBlendTable, count);
-        _ = LinearAlphaBlendTable.GenerateLookupTables(bits, proc: BlendTable.GenerateLinearAlphaBlendTable, count);
+        _ = AlphaBlendTable.GenerateLookupTables(bits, generateTable: BlendTable.GenerateAlphaBlendTable, count);
+        _ = IntensityBlendTable.GenerateLookupTables(bits, generateTable: BlendTable.GenerateIntensityBlendTable, count);
+        _ = BrightenBlendTable.GenerateLookupTables(bits, generateTable: BlendTable.GenerateBrightenBlendTable, count);
+        _ = ShadowBlendTable.GenerateLookupTables(bits, generateTable: BlendTable.GenerateShadowBlendTable, count);
+        _ = LinearAlphaBlendTable.GenerateLookupTables(bits, generateTable: BlendTable.GenerateLinearAlphaBlendTable, count);
     }
 
     public static void Initialize()

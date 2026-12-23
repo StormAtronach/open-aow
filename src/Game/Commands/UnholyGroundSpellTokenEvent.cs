@@ -20,9 +20,9 @@ public class UnholyGroundSpellTokenEvent(CustomNode? owner) : GlobalTargetSpellT
     public new const int ClassId = 135_943;
 
     // UnHolyG.pas:340
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         CreateUnholyGround(source);
         _ = GetEngine().StrategicMap.ValidateTerrainObservation(source.Player, Location.X, Location.Y, L: Location.MapLevel, radius: 1);
         GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);

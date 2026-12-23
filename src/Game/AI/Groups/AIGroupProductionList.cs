@@ -44,10 +44,10 @@ public sealed class AIGroupProductionList(CustomNode owner) : OwningNode(owner),
     // AIGroup.pas:29
     public void DeleteUnit(Troop troop)
     {
-        int i = IndexOfU(troop);
-        if (i != -1)
+        int index = IndexOfU(troop);
+        if (index != -1)
         {
-            GetProductions(i)?.Dispose();
+            GetProductions(index)?.Dispose();
         }
     }
 
@@ -60,5 +60,5 @@ public sealed class AIGroupProductionList(CustomNode owner) : OwningNode(owner),
     }
 
     // AIGroup.pas:46
-    public int IndexOfU(Troop troop) => this.FindLastIndex(item => troop == item.Troop);
+    public int IndexOfU(Troop troop) => this.FindLastIndex(production => troop == production.Troop);
 }

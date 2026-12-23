@@ -16,9 +16,9 @@ public class FreezeWaterTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEv
     public new const int ClassId = 135_939;
 
     // GlobalTargetSpells.pas:679
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         _ = GetEngine().StrategicMap.ValidateTerrainObservation(source.Player, Location.X, Location.Y, L: Location.MapLevel, radius: 2);
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.TerrainVisible(Location.X, Location.Y, L: Location.MapLevel, radius: 2))

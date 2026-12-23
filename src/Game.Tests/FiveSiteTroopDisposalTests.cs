@@ -438,15 +438,15 @@ public sealed class FiveSiteTroopDisposalTests
             ? new TacticalBattle(null!) { Holder = EngineFixture.Engine }
             : new FastBattle(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -1106,15 +1106,15 @@ public sealed class FiveSiteTroopDisposalTests
             : new FastBattle(null!) { Holder = EngineFixture.Engine };
 
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -1343,15 +1343,15 @@ public sealed class FiveSiteTroopDisposalTests
             ? new TacticalBattle(null!) { Holder = EngineFixture.Engine }
             : new FastBattle(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -1424,15 +1424,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -1474,15 +1474,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -1531,15 +1531,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -1592,15 +1592,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -1674,15 +1674,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -1753,15 +1753,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -1868,15 +1868,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -1951,15 +1951,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -2021,15 +2021,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -2151,15 +2151,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -2308,15 +2308,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: true));
         battle.AddAdjacentArmies();
@@ -2454,15 +2454,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -2519,15 +2519,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -2739,15 +2739,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: false));
         battle.AddAdjacentArmies();
@@ -3947,15 +3947,15 @@ public sealed class FiveSiteTroopDisposalTests
 
         using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: true));
         battle.AddAdjacentArmies();
@@ -5146,7 +5146,7 @@ public sealed class FiveSiteTroopDisposalTests
         spell.UnitIndices.Items.Add(0);
         try
         {
-            _ = spell.Process(caster, value: 0);
+            _ = spell.Process(caster, executeCount: 0);
         }
         finally
         {
@@ -5202,7 +5202,7 @@ public sealed class FiveSiteTroopDisposalTests
         spell.UnitIndices.Items.Add(0);
         try
         {
-            _ = spell.Process(caster, value: 0);
+            _ = spell.Process(caster, executeCount: 0);
         }
         finally
         {
@@ -5854,15 +5854,15 @@ public sealed class FiveSiteTroopDisposalTests
 
             Battle battle = world.Map.CreateCombat(FastBattle.ClassId);
             Assert.True(battle.Setup(
-                attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+                attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
                 attackerRelation: 0,
                 attackerX: 1,
                 attackerY: 1,
                 attackerL: 0,
                 defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
                 defenderRelation: 0,
-                X: 2,
-                Y: 1,
+                x: 2,
+                y: 1,
                 L: 0,
                 logActions: true));
             battle.AddAdjacentArmies();
@@ -6428,15 +6428,15 @@ public sealed class FiveSiteTroopDisposalTests
     {
         FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
-            attackerPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
+            attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
             attackerX: 1,
             attackerY: 1,
             attackerL: 0,
             defenderPlayer: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player2),
             defenderRelation: 0,
-            X: 2,
-            Y: 1,
+            x: 2,
+            y: 1,
             L: 0,
             logActions: logActions));
         battle.AddAdjacentArmies();

@@ -18,17 +18,17 @@ public enum AIMoveExecutorUnitStatuses : byte
 /// <summary>The conversions between a single <see cref="AIMoveExecutorUnitStatus"/> and its flag in <see cref="AIMoveExecutorUnitStatuses"/>.</summary>
 public static class AIMoveExecutorUnitStatusConversions
 {
-    extension(AIMoveExecutorUnitStatus value)
+    extension(AIMoveExecutorUnitStatus status)
     {
         /// <summary>The flag of the value. A value outside the members' ordinals has no flag, as it is in no Delphi set.</summary>
-        public AIMoveExecutorUnitStatuses ToFlag() => (int)value is >= 0 and <= 6 ? (AIMoveExecutorUnitStatuses)(1U << (int)value) : AIMoveExecutorUnitStatuses.None;
+        public AIMoveExecutorUnitStatuses ToFlag() => (int)status is >= 0 and <= 6 ? (AIMoveExecutorUnitStatuses)(1U << (int)status) : AIMoveExecutorUnitStatuses.None;
     }
 
-    extension(AIMoveExecutorUnitStatuses flags)
+    extension(AIMoveExecutorUnitStatuses statuses)
     {
         /// <summary>The member of a value that holds exactly one member.</summary>
-        public AIMoveExecutorUnitStatus ToAIMoveExecutorUnitStatus() => System.Numerics.BitOperations.IsPow2((uint)flags)
-            ? (AIMoveExecutorUnitStatus)System.Numerics.BitOperations.TrailingZeroCount((uint)flags)
-            : throw new ArgumentOutOfRangeException(paramName: nameof(flags), message: "The value does not hold exactly one member.");
+        public AIMoveExecutorUnitStatus ToAIMoveExecutorUnitStatus() => System.Numerics.BitOperations.IsPow2((uint)statuses)
+            ? (AIMoveExecutorUnitStatus)System.Numerics.BitOperations.TrailingZeroCount((uint)statuses)
+            : throw new ArgumentOutOfRangeException(paramName: nameof(statuses), message: "The value does not hold exactly one member.");
     }
 }

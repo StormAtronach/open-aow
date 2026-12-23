@@ -43,7 +43,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
     // AIGroup.pas:5239
     public override void CalculateMoves()
     {
-        int i;
+        int armyIndex;
         AIMoveExecutorArmyList aiMoveExecutorArmyList;
         AIMoveExecutorMove? move;
         byte moveResult;
@@ -51,25 +51,25 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
         {
             case 0:
                 aiMoveExecutorArmyList = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready);
-                i = 0;
+                armyIndex = 0;
                 while (true)
                 {
-                    bool condition = aiMoveExecutorArmyList.Count != i;
-                    if (condition)
+                    bool isAdjacentArmy = aiMoveExecutorArmyList.Count != armyIndex;
+                    if (isAdjacentArmy)
                     {
-                        AIMoveExecutorArmy armies = aiMoveExecutorArmyList.GetArmies(i);
-                        condition = _adjacentArmies.IndexOfLocation(armies.Location) != -1;
+                        AIMoveExecutorArmy army = aiMoveExecutorArmyList.GetArmies(armyIndex);
+                        isAdjacentArmy = _adjacentArmies.IndexOfLocation(army.Location) != -1;
                     }
 
-                    if (!condition)
+                    if (!isAdjacentArmy)
                     {
                         break;
                     }
 
-                    i += 1;
+                    armyIndex += 1;
                 }
 
-                if (i < aiMoveExecutorArmyList.Count)
+                if (armyIndex < aiMoveExecutorArmyList.Count)
                 {
                     MoveControlSettings settings = RefCountedInitialization.Run(
                         () => new MoveControlSettings(null),
@@ -80,7 +80,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                         ArmyHexSprite? armyHexSprite = default;
                         try
                         {
-                            aiMoveExecutorArmyList.GetArmies(i).RetrieveArmy(255, army: out armyHexSprite, out armySelection);
+                            aiMoveExecutorArmyList.GetArmies(armyIndex).RetrieveArmy(255, army: out armyHexSprite, out armySelection);
                         }
                         catch (Exception error)
                         {
@@ -89,7 +89,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
 
                         // { Original suppresses a RetrieveArmy exception. }
                         // { Original uses transporter IDs as visited markers during adjacent moves. }
-                        foreach (AIMoveExecutorUnit unit in aiMoveExecutorArmyList.GetArmies(i).Reverse())
+                        foreach (AIMoveExecutorUnit unit in aiMoveExecutorArmyList.GetArmies(armyIndex).Reverse())
                         {
                             unit.TransporterId = 0;
                         }
@@ -103,14 +103,14 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                         adjacent.Path.Assign(settings.Path);
                         adjacent.Moves = armyHexSprite.Army.Moves(armySelection);
                         adjacent.MovePoints = armyHexSprite.Army.MovePoints(armySelection);
-                        adjacent.Location = aiMoveExecutorArmyList.GetArmies(i).Location;
+                        adjacent.Location = aiMoveExecutorArmyList.GetArmies(armyIndex).Location;
                     });
                 }
                 else
                 {
                     // Path.Count is a field. FindLastIndex stops at the first empty path from the end.
-                    i = _adjacentArmies.FindLastIndex(static army => army.Path.Count == 0);
-                    if (i < 0)
+                    armyIndex = _adjacentArmies.FindLastIndex(static army => army.Path.Count == 0);
+                    if (armyIndex < 0)
                     {
                         State += 1;
                     }
@@ -288,8 +288,8 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                 if (Executor.Mode.Contains(AIMoveExecutorModes.Attack))
                 {
                     // Path.Count is a field. FindLastIndex stops at the first path of length 2 from the end.
-                    i = _adjacentArmies.FindLastIndex(static army => army.Path.Count == 2);
-                    if (i >= 0)
+                    armyIndex = _adjacentArmies.FindLastIndex(static army => army.Path.Count == 2);
+                    if (armyIndex >= 0)
                     {
                         State = 5;
                     }
@@ -307,22 +307,22 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
 
                 break;
             case 5:
-                i = 0;
+                armyIndex = 0;
                 int ready = 0;
                 int failed = 0;
                 aiMoveExecutorArmyList = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready | AIMoveExecutorUnitStatuses.Done);
-                while (aiMoveExecutorArmyList.Count != i)
+                while (aiMoveExecutorArmyList.Count != armyIndex)
                 {
-                    (move, moveResult) = CreateMove(aiMoveExecutorArmyList.GetArmies(i), selection: 255, Executor.Destination.X, Executor.Destination.Y, Executor.Destination.MapLevel, mode: CreateMoveModes.DoNotQueue | CreateMoveModes.Surround);
-                    bool condition = moveResult != 0;
-                    if (!condition)
+                    (move, moveResult) = CreateMove(aiMoveExecutorArmyList.GetArmies(armyIndex), selection: 255, Executor.Destination.X, Executor.Destination.Y, Executor.Destination.MapLevel, mode: CreateMoveModes.DoNotQueue | CreateMoveModes.Surround);
+                    bool isNearDestination = moveResult != 0;
+                    if (!isNearDestination)
                     {
-                        AIMoveExecutorArmy armies = aiMoveExecutorArmyList.GetArmies(i);
-                        AIMoveExecutorArmy armiesArmies = aiMoveExecutorArmyList.GetArmies(i);
-                        condition = HexGeometry.DeltaHexToRadius(Executor.Destination.X, Executor.Destination.Y, armiesArmies.Location.X, armies.Location.Y) == 1 && aiMoveExecutorArmyList.GetArmies(i).Location.MapLevel == Executor.Destination.MapLevel;
+                        AIMoveExecutorArmy armyForY = aiMoveExecutorArmyList.GetArmies(armyIndex);
+                        AIMoveExecutorArmy armyForX = aiMoveExecutorArmyList.GetArmies(armyIndex);
+                        isNearDestination = HexGeometry.DeltaHexToRadius(Executor.Destination.X, Executor.Destination.Y, armyForX.Location.X, armyForY.Location.Y) == 1 && aiMoveExecutorArmyList.GetArmies(armyIndex).Location.MapLevel == Executor.Destination.MapLevel;
                     }
 
-                    bool canMove = condition;
+                    bool canMove = isNearDestination;
                     if (canMove)
                     {
                         ready += 1;
@@ -334,24 +334,24 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
 
                     move?.Dispose();
 
-                    i += 1;
+                    armyIndex += 1;
                 }
 
                 aiMoveExecutorArmyList?.Dispose();
                 if (ready > 4 || failed == 0)
                 {
-                    i = 0;
+                    armyIndex = 0;
                     move = null;
                     aiMoveExecutorArmyList = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready | AIMoveExecutorUnitStatuses.Done);
-                    while (move is null && aiMoveExecutorArmyList.Count != i)
+                    while (move is null && aiMoveExecutorArmyList.Count != armyIndex)
                     {
-                        (move, _) = CreateMove(aiMoveExecutorArmyList.GetArmies(i), selection: 255, Executor.Destination.X, Executor.Destination.Y, Executor.Destination.MapLevel, mode: CreateMoveModes.None);
+                        (move, _) = CreateMove(aiMoveExecutorArmyList.GetArmies(armyIndex), selection: 255, Executor.Destination.X, Executor.Destination.Y, Executor.Destination.MapLevel, mode: CreateMoveModes.None);
                         if (move is not null)
                         {
                             Executor.ExecuteMoves();
                         }
 
-                        i += 1;
+                        armyIndex += 1;
                     }
 
                     aiMoveExecutorArmyList?.Dispose();
@@ -370,20 +370,20 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
         bool result = true;
         AIMoveExecutorArmyList armies = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready | AIMoveExecutorUnitStatuses.Done);
         List<AdjacentMove> sorted = [];
-        int i = 0;
+        int moveIndex = 0;
         int last = _adjacentArmies.Count - 1;
-        for (; i <= last; i += 1)
+        for (; moveIndex <= last; moveIndex += 1)
         {
-            float movementDays = _adjacentArmies.GetAdjacentArmies(i).GetMovementDays();
-            sorted.Add(new AdjacentMove(_adjacentArmies.GetAdjacentArmies(i), MovementHundredths: Round((double)movementDays * 100)));
+            float movementDays = _adjacentArmies.GetAdjacentArmies(moveIndex).GetMovementDays();
+            sorted.Add(new AdjacentMove(_adjacentArmies.GetAdjacentArmies(moveIndex), MovementHundredths: Round((double)movementDays * 100)));
         }
 
         sorted.SortDelphiDescending(key: move => move.MovementHundredths);
         _ = sorted[0].Army.Path[1];
-        i = 0;
-        while (result && i < sorted.Count)
+        moveIndex = 0;
+        while (result && moveIndex < sorted.Count)
         {
-            int index = armies.IndexOfLocation(sorted[i].Army.Location);
+            int index = armies.IndexOfLocation(sorted[moveIndex].Army.Location);
             if (index != -1)
             {
                 AIMoveExecutorArmy army = armies.GetArmies(index);
@@ -394,7 +394,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                 }
             }
 
-            i += 1;
+            moveIndex += 1;
         }
 
         if (Executor.Moves.Count != 0)
@@ -417,38 +417,38 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
     {
         AIMoveExecutorArmyList armies = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready | AIMoveExecutorUnitStatuses.Done);
         MapCoordinate result = MapCoordinate.None;
-        AdjacentArmy? i = _adjacentArmies.GetSlowestArmy();
-        if (i != null)
+        AdjacentArmy? slowestArmy = _adjacentArmies.GetSlowestArmy();
+        if (slowestArmy != null)
         {
-            if ((double)i.GetMovementDays() > 1 || !Executor.Mode.Contains(AIMoveExecutorModes.Attack))
+            if ((double)slowestArmy.GetMovementDays() > 1 || !Executor.Mode.Contains(AIMoveExecutorModes.Attack))
             {
-                int points = i.MovePoints;
+                int movePoints = slowestArmy.MovePoints;
                 if (Executor.Mode.Contains(AIMoveExecutorModes.Attack))
                 {
-                    int reserve = Round(points * 0.75);
-                    if (reserve > i.Path.GetMovePoints() - points)
+                    int reserve = Round(movePoints * 0.75);
+                    if (reserve > slowestArmy.Path.GetMovePoints() - movePoints)
                     {
-                        points = i.Path.GetMovePoints() - reserve;
+                        movePoints = slowestArmy.Path.GetMovePoints() - reserve;
                     }
                 }
 
-                AdjacentArmy adjacent = i;
-                int index = armies.IndexOfLocation(i.Location);
+                AdjacentArmy adjacent = slowestArmy;
+                int index = armies.IndexOfLocation(slowestArmy.Location);
                 if (index != -1)
                 {
                     AIMoveExecutorArmy army = armies.GetArmies(index);
-                    int position = adjacent.Path.MovePointsToPosition(points);
+                    int position = adjacent.Path.MovePointsToPosition(movePoints);
                     while (true)
                     {
-                        bool condition = position > 1;
-                        if (condition)
+                        bool isBlocked = position > 1;
+                        if (isBlocked)
                         {
-                            PathStep item = adjacent.Path[position];
-                            PathStep fPathItem = adjacent.Path[position];
-                            condition = CanMoveTo(army, selection: 255, adjacent.Path[position].Location.X, item.Location.Y, fPathItem.Location.MapLevel) != 255;
+                            PathStep stepForY = adjacent.Path[position];
+                            PathStep stepForLevel = adjacent.Path[position];
+                            isBlocked = CanMoveTo(army, selection: 255, adjacent.Path[position].Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel) != 255;
                         }
 
-                        if (!condition)
+                        if (!isBlocked)
                         {
                             break;
                         }
@@ -456,7 +456,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                         position -= 1;
                     }
 
-                    result = i.Path[position].Location;
+                    result = slowestArmy.Path[position].Location;
                 }
             }
         }
@@ -469,11 +469,11 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
     public bool ExecuteMeetingPointMove()
     {
         bool result = true;
-        MapCoordinate mapCoordinate = CalculateMeetingPoint();
-        if (mapCoordinate == MapCoordinate.None)
+        MapCoordinate meetingPoint = CalculateMeetingPoint();
+        if (meetingPoint == MapCoordinate.None)
         {
             MapCoordinate location = Executor.Destination;
-            mapCoordinate = new MapCoordinate(location.X, location.Y, location.MapLevel);
+            meetingPoint = new MapCoordinate(location.X, location.Y, location.MapLevel);
         }
 
         AIMoveExecutorArmyList armies = Executor.CreateArmies(AIMoveExecutorUnitStatuses.Ready);
@@ -490,7 +490,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
             int index = armies.IndexOfLocation(sorted[i].Army.Location);
             if (index != -1)
             {
-                int moveResult = CreateMove(armies.GetArmies(index), selection: 255, mapCoordinate.X, mapCoordinate.Y, mapCoordinate.MapLevel, mode: CreateMoveModes.None).MoveResult;
+                int moveResult = CreateMove(armies.GetArmies(index), selection: 255, meetingPoint.X, meetingPoint.Y, meetingPoint.MapLevel, mode: CreateMoveModes.None).MoveResult;
                 if (moveResult == 0)
                 {
                     result = false;

@@ -193,14 +193,14 @@ public sealed class CombatViewer : IDisposable
 
             while (true)
             {
-                bool condition = Position > 0;
-                if (condition)
+                bool isInRange = Position > 0;
+                if (isInRange)
                 {
                     int count = Logbook.Actions.Count;
-                    condition = Position <= count;
+                    isInRange = Position <= count;
                 }
 
-                if (!(condition && !playing))
+                if (!(isInRange && !playing))
                 {
                     break;
                 }
@@ -223,75 +223,75 @@ public sealed class CombatViewer : IDisposable
     }
 
     // Combat2.pas:667
-    public void ShowObject(CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
-        => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, argument: surface, replay: lockedSurface => ShowObjectCore(objectValue, frame, direction, X, Y, surface: in lockedSurface));
+    public void ShowObject(CombatObject combatObject, int frame, int direction, int x, int y, in LockedSurface surface)
+        => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, argument: surface, replay: lockedSurface => ShowObjectCore(combatObject, frame, direction, x, y, surface: in lockedSurface));
 
-    private void ShowObjectCore(CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
+    private void ShowObjectCore(CombatObject combatObject, int frame, int direction, int x, int y, in LockedSurface surface)
     {
         if (Logbook.Actions.Count >= Position)
         {
-            Logbook.Actions.GetCombatActions(Position - 1).ShowObject(this, objectValue, frame, direction, X, Y, surface);
+            Logbook.Actions.GetCombatActions(Position - 1).ShowObject(this, combatObject, frame, direction, x, y, surface);
         }
         else
         {
-            objectValue.Show(frame, direction, X, Y, surface);
+            combatObject.Show(frame, direction, x, y, surface);
         }
     }
 
     // Combat2.pas:674
-    public void ShowFieldObject(CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
-        => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, argument: surface, replay: lockedSurface => ShowFieldObjectCore(objectValue, frame, direction, X, Y, surface: in lockedSurface));
+    public void ShowFieldObject(CombatObject combatObject, int frame, int direction, int x, int y, in LockedSurface surface)
+        => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, argument: surface, replay: lockedSurface => ShowFieldObjectCore(combatObject, frame, direction, x, y, surface: in lockedSurface));
 
-    private void ShowFieldObjectCore(CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
+    private void ShowFieldObjectCore(CombatObject combatObject, int frame, int direction, int x, int y, in LockedSurface surface)
     {
-        bool condition = Position > 0;
-        if (condition)
+        bool isInRange = Position > 0;
+        if (isInRange)
         {
             int count = Logbook.Actions.Count;
-            condition = Position <= count;
+            isInRange = Position <= count;
         }
 
-        if (condition)
+        if (isInRange)
         {
-            Logbook.Actions.GetCombatActions(Position - 1).ShowFieldObject(this, objectValue, frame, direction, X, Y, surface);
+            Logbook.Actions.GetCombatActions(Position - 1).ShowFieldObject(this, combatObject, frame, direction, x, y, surface);
         }
         else
         {
-            objectValue.Show(frame, direction, X, Y, surface);
+            combatObject.Show(frame, direction, x, y, surface);
         }
     }
 
     // Combat2.pas:681
-    public void ShowFightingObjects(int frame, int X, int Y, in LockedSurface surface)
-        => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, argument: surface, replay: lockedSurface => ShowFightingObjectsCore(frame, X, Y, surface: in lockedSurface));
+    public void ShowFightingObjects(int frame, int x, int y, in LockedSurface surface)
+        => PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, argument: surface, replay: lockedSurface => ShowFightingObjectsCore(frame, x, y, surface: in lockedSurface));
 
-    private void ShowFightingObjectsCore(int frame, int X, int Y, in LockedSurface surface)
+    private void ShowFightingObjectsCore(int frame, int x, int y, in LockedSurface surface)
     {
-        bool condition = Position > 0;
-        if (condition)
+        bool isInRange = Position > 0;
+        if (isInRange)
         {
             int count = Logbook.Actions.Count;
-            condition = Position <= count;
+            isInRange = Position <= count;
         }
 
-        if (condition)
+        if (isInRange)
         {
-            Logbook.Actions.GetCombatActions(Position - 1).ShowFightingObjects(this, frame, X, Y, surface);
+            Logbook.Actions.GetCombatActions(Position - 1).ShowFightingObjects(this, frame, x, y, surface);
         }
     }
 
     // Combat2.pas:688
-    public void DefaultShowFightingObjects(CombatObject? source, CombatObject? target, int frame, int X, int Y, in LockedSurface surface)
+    public void DefaultShowFightingObjects(CombatObject? source, CombatObject? target, int frame, int x, int y, in LockedSurface surface)
     {
         if (target is not null)
         {
             if (target.Side == CombatSideIndex.Attacker)
             {
-                ShowObject(target, frame, direction: 3, X, Y, surface);
+                ShowObject(target, frame, direction: 3, x, y, surface);
             }
             else
             {
-                ShowObject(target, frame, direction: 5, X + 25, Y, surface);
+                ShowObject(target, frame, direction: 5, x + 25, y, surface);
             }
         }
 
@@ -299,11 +299,11 @@ public sealed class CombatViewer : IDisposable
         {
             if (source.Side == CombatSideIndex.Attacker)
             {
-                ShowObject(source, frame, direction: 2, X, Y + 15, surface);
+                ShowObject(source, frame, direction: 2, x, y + 15, surface);
             }
             else
             {
-                ShowObject(source, frame, direction: 6, X + 25, Y + 15, surface);
+                ShowObject(source, frame, direction: 6, x + 25, y + 15, surface);
             }
         }
     }

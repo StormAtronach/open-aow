@@ -55,11 +55,11 @@ public partial class CustomDisplay : Component
     private bool _mouseAboveSurface;
 
     // DisplayC.pas:1397
-    internal void SetBufferingScheme(BufferingScheme value)
+    internal void SetBufferingScheme(BufferingScheme bufferingScheme)
     {
         if (ActiveDisplayController is null)
         {
-            _bufferingScheme = value;
+            _bufferingScheme = bufferingScheme;
         }
         else
         {
@@ -83,11 +83,11 @@ public partial class CustomDisplay : Component
     }
 
     // DisplayC.pas:1410
-    internal void SetUpdateFrameMode(UpdateFrameMode value)
+    internal void SetUpdateFrameMode(UpdateFrameMode updateFrameMode)
     {
         if (!Status.Contains(DisplayStatuses.FrameLoopActive))
         {
-            _updateFrameMode = value;
+            _updateFrameMode = updateFrameMode;
             if (!ComponentState.Contains(ComponentStates.Designing) && Options.Contains(DisplayOptions.AutoStartUpdateFrameLoop) && !ComponentState.Contains(ComponentStates.Loading))
             {
                 StartUpdateFrameLoop();
@@ -100,20 +100,20 @@ public partial class CustomDisplay : Component
     }
 
     // DisplayC.pas:1509
-    internal void SetBackSurfaceWidth(int value)
+    internal void SetBackSurfaceWidth(int width)
     {
-        if (value >= 0)
+        if (width >= 0)
         {
-            ResizeBackSurfaces(value, _backSurfaceHeight);
+            ResizeBackSurfaces(width, _backSurfaceHeight);
         }
     }
 
     // DisplayC.pas:1515
-    internal void SetBackSurfaceHeight(int value)
+    internal void SetBackSurfaceHeight(int height)
     {
-        if (value >= 0)
+        if (height >= 0)
         {
-            ResizeBackSurfaces(_backSurfaceWidth, value);
+            ResizeBackSurfaces(_backSurfaceWidth, height);
         }
     }
 
@@ -158,9 +158,9 @@ public partial class CustomDisplay : Component
     }
 
     // DisplayC.pas:1361
-    public virtual void SetFrameRate(int value)
+    public virtual void SetFrameRate(int frameRate)
     {
-        _frameRate = value;
+        _frameRate = frameRate;
         FrameTime = _frameRate != 0 ? Round((double)1_000 / _frameRate) : 0;
     }
 
@@ -174,9 +174,9 @@ public partial class CustomDisplay : Component
             if (ActiveDisplayController.GetSurface(1).Width != width || ActiveDisplayController.GetSurface(1).Height != height)
             {
                 _ = ActiveDisplayController.ResizeBackSurfaces(_backSurfaceWidth, _backSurfaceHeight);
-                for (int i = 1, last = (int)_bufferingScheme; i <= last; i++)
+                for (int surfaceIndex = 1, last = (int)_bufferingScheme; surfaceIndex <= last; surfaceIndex++)
                 {
-                    SurfaceDataLost(i);
+                    SurfaceDataLost(surfaceIndex);
                 }
             }
         }
@@ -188,7 +188,7 @@ public partial class CustomDisplay : Component
     public virtual void SurfaceDataLost(int surfaceType) => _surfaceDataLost?.Invoke(ActiveDisplayController, surfaceType);
 
     // DisplayC.pas:1469
-    public virtual void GetMousePosition(ref int X, ref int Y) => ActiveDisplayController?.GetMousePosition(ref X, ref Y);
+    public virtual void GetMousePosition(ref int x, ref int y) => ActiveDisplayController?.GetMousePosition(ref x, ref y);
 
     // DisplayC.pas:1630
     public virtual DisplayControllerError ExecuteBlitSurfaceEvent()
@@ -289,11 +289,11 @@ public partial class CustomDisplay : Component
 
     private static GraphicsResult RemapSurface(Surface source, Surface? destination)
     {
-        LockedSurface lockedSurface = default;
-        LockedSurface lockedSurface2 = default;
-        _ = source.Lock(ref lockedSurface);
-        _ = destination.Lock(ref lockedSurface2);
-        GraphicsResult result = LockedSurface.RemapSurfacePart(in lockedSurface, 0, 0, lockedSurface.Width, lockedSurface.Height, destination: in lockedSurface2, 0, 0);
+        LockedSurface lockedSource = default;
+        LockedSurface lockedDestination = default;
+        _ = source.Lock(ref lockedSource);
+        _ = destination.Lock(ref lockedDestination);
+        GraphicsResult result = LockedSurface.RemapSurfacePart(in lockedSource, 0, 0, lockedSource.Width, lockedSource.Height, destination: in lockedDestination, 0, 0);
         _ = source.Unlock();
         _ = destination.Unlock();
         return result;

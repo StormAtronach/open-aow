@@ -80,7 +80,7 @@ public class TransportAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                     SetupME();
                     AIGroupControlTarget targetLocation = Targets.GetTargets(0);
                     AIGroupControlTarget target = Targets.GetTargets(0);
-                    ExecuteME(Targets.GetTargets(0).Location.X, target.Location.Y, L: targetLocation.Location.MapLevel);
+                    ExecuteME(Targets.GetTargets(0).Location.X, target.Location.Y, mapLevel: targetLocation.Location.MapLevel);
                     Targets.Delete(0);
                 }
                 else
@@ -119,14 +119,14 @@ public class TransportAIGroupControl(CustomNode owner) : AIGroupControl(owner)
             Army? army = transporter.ArmyOwner;
             for (int i = 0, last = army.Units.Count - 1; i <= last; i++)
             {
-                bool condition = transporter != army.Units.GetUnit(i);
-                if (condition)
+                bool isMissing = transporter != army.Units.GetUnit(i);
+                if (isMissing)
                 {
                     Troop? troop = army.Units.GetUnit(i);
-                    condition = MoveExecutor.Units.IndexOfUnit(troop) == -1;
+                    isMissing = MoveExecutor.Units.IndexOfUnit(troop) == -1;
                 }
 
-                if (condition)
+                if (isMissing)
                 {
                     Troop? troop = army.Units.GetUnit(i);
                     _ = MoveExecutor.AddUnit(troop);

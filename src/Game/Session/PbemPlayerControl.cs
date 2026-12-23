@@ -41,7 +41,7 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
         else
         {
             StrategicMap setCurrentPlayerStrategicMap = GetEngine().StrategicMap;
-            if (setCurrentPlayerStrategicMap.Players.LocalPlayers.Count > 1 || player != _localPlayer)
+            if (setCurrentPlayerStrategicMap.Players.HumanPlayers.Count > 1 || player != _localPlayer)
             {
                 setCurrentPlayerStrategicMap.SetCurrentPlayer(player);
                 Player? players = setCurrentPlayerStrategicMap.Players.GetPlayers(player);

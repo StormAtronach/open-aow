@@ -29,9 +29,9 @@ public class CombatAction(CustomNode? owner) : EngineObject(owner), IOwned<Comba
     public override int Release()
     {
         RefCount -= 1;
-        int n = RefCount;
-        int result = n;
-        if (n == 0)
+        int refCount = RefCount;
+        int result = refCount;
+        if (refCount == 0)
         {
             Dispose();
         }
@@ -109,13 +109,13 @@ public class CombatAction(CustomNode? owner) : EngineObject(owner), IOwned<Comba
     public virtual bool Play(CombatViewer viewer) => throw AbstractErrorException.Create("Abstract Error");
 
     // Combat2.pas:716
-    public virtual void ShowObject(CombatViewer viewer, CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface) => objectValue.Show(frame, direction, X, Y, surface);
+    public virtual void ShowObject(CombatViewer viewer, CombatObject combatObject, int frame, int direction, int x, int y, in LockedSurface surface) => combatObject.Show(frame, direction, x, y, surface);
 
     // Combat2.pas:721
-    public virtual void ShowFieldObject(CombatViewer viewer, CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface) => objectValue.Show(frame, direction, X, Y, surface);
+    public virtual void ShowFieldObject(CombatViewer viewer, CombatObject combatObject, int frame, int direction, int x, int y, in LockedSurface surface) => combatObject.Show(frame, direction, x, y, surface);
 
     // Combat2.pas:726
-    public virtual void ShowFightingObjects(CombatViewer viewer, int frame, int X, int Y, in LockedSurface surface)
+    public virtual void ShowFightingObjects(CombatViewer viewer, int frame, int x, int y, in LockedSurface surface)
     {
     }
 }

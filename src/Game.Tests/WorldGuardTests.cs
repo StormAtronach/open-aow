@@ -203,7 +203,7 @@ public sealed class WorldGuardTests
     private static ImageSequenceList CreateImageSequences(int index)
     {
         ImageSequenceList sequences = new(null, imageLibrary: null);
-        sequences.SetImageSequence(index, value: new ImageSequence(null));
+        sequences.SetImageSequence(index, sequence: new ImageSequence(null));
         return sequences;
     }
 

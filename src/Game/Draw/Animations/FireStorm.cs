@@ -39,9 +39,9 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
     }
 
     // Storms.pas:603
-    public override StormDamageInfo GetTargetDamageInfo(PlayerId? player, int X, int Y, int L, StormDamageInfo info)
+    public override StormDamageInfo GetTargetDamageInfo(PlayerId? player, int x, int y, int mapLevel, StormDamageInfo info)
     {
-        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Fire, X, Y, L, innerRadius: 0, outerRadius: 2, out info, engine: GetEngine()!);
+        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Fire, x, y, mapLevel, innerRadius: 0, outerRadius: 2, out info, engine: GetEngine()!);
         return info;
     }
 
@@ -57,17 +57,17 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
     }
 
     // Storms.pas:545
-    public override void InitializeStorm(PlayerId? player, int X, int Y, int L)
+    public override void InitializeStorm(PlayerId? player, int x, int y, int L)
     {
-        Rect r = default;
-        base.InitializeStorm(player, X, Y, L);
-        r.Left = -80;
-        r.Right = 96;
-        r.Top = -80;
-        r.Bottom = 96;
-        SetDimensions(r);
-        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, X, Y, L, radius: 2);
-        _ = PlaceHex(StrategicMap.Current.MapContainer, X, Y, L);
+        Rect dimensions = default;
+        base.InitializeStorm(player, x, y, L);
+        dimensions.Left = -80;
+        dimensions.Right = 96;
+        dimensions.Top = -80;
+        dimensions.Bottom = 96;
+        SetDimensions(dimensions);
+        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L, radius: 2);
+        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, L);
     }
 
     // Storms.pas:569
@@ -78,10 +78,10 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
         {
             GameEngine engine = GetEngine()!;
             AbilityRules.TriggerStormDamage(mapLevel: HexLevel, y: HexY, storm: StormType.Fire, x: HexX, innerRadius: 0, outerRadius: 2, player: engine.StrategicMap.CurrentPlayer, engine: engine);
-            int hexLevel2 = HexLevel;
-            int hexY2 = HexY;
+            int hexLevel = HexLevel;
+            int hexY = HexY;
             int hexX = HexX;
-            _ = StrategicMap.Current.ChangeTerrain(this, hexX, hexY2, L: hexLevel2, radius: 2, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: null);
+            _ = StrategicMap.Current.ChangeTerrain(this, hexX, hexY, L: hexLevel, radius: 2, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: null);
         }
 
         ImageSequence? sequence = GamePack.Current.ImageSequences.ImageSequences[0];
@@ -94,16 +94,16 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
 
         if (frame == 1)
         {
-            bool condition = StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer;
-            if (!condition)
+            bool isVisible = StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer;
+            if (!isVisible)
             {
                 int hexLevel = HexLevel;
                 int hexY = HexY;
                 int hexX = HexX;
-                condition = StrategicMap.Current.TerrainVisible(hexX, hexY, L: hexLevel, radius: 2);
+                isVisible = StrategicMap.Current.TerrainVisible(hexX, hexY, L: hexLevel, radius: 2);
             }
 
-            if (condition)
+            if (isVisible)
             {
                 // The sample is presentation: it comes from the sound generator (issue 417).
                 int random = SoundRandom.Pick(2);

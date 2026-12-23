@@ -22,7 +22,7 @@ public class FrameTableList : Persistent
     {
         if (index < 0 || index >= _count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         return List[index];
@@ -37,11 +37,11 @@ public class FrameTableList : Persistent
 
     // ImageLib.pas:9486
     // { Unlike TList.Put, an index past the end grows the list }
-    protected internal void Put(int index, int item)
+    protected internal void Put(int index, int imageIndex)
     {
         if (index < 0)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         if (index >= _count)
@@ -49,7 +49,7 @@ public class FrameTableList : Persistent
             SetCount(index + 1);
         }
 
-        List[index] = item;
+        List[index] = imageIndex;
     }
 
     // ImageLib.pas:9506
@@ -57,7 +57,7 @@ public class FrameTableList : Persistent
     {
         if (newCapacity < _count || newCapacity > 134_217_727)
         {
-            Error("List capacity out of bounds (%d)", data: newCapacity);
+            Error("List capacity out of bounds (%d)", value: newCapacity);
         }
 
         if (newCapacity != _capacity)
@@ -72,7 +72,7 @@ public class FrameTableList : Persistent
     {
         if (newCount is < 0 or > 134_217_727)
         {
-            Error("List count out of bounds (%d)", data: newCount);
+            Error("List count out of bounds (%d)", value: newCount);
         }
 
         if (newCount > _capacity)
@@ -109,7 +109,7 @@ public class FrameTableList : Persistent
     }
 
     // ImageLib.pas:9379
-    public int Add(int item)
+    public int Add(int imageIndex)
     {
         int result = _count;
         if (result == _capacity)
@@ -117,7 +117,7 @@ public class FrameTableList : Persistent
             Grow();
         }
 
-        List[result] = item;
+        List[result] = imageIndex;
         _count += 1;
         return result;
     }
@@ -134,7 +134,7 @@ public class FrameTableList : Persistent
     {
         if (index < 0 || index >= _count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         _count -= 1;
@@ -145,19 +145,19 @@ public class FrameTableList : Persistent
     }
 
     // ImageLib.pas:9412
-    public void Exchange(int index1, int index2)
+    public void Exchange(int index, int otherIndex)
     {
-        if (index1 < 0 || index1 >= _count)
+        if (index < 0 || index >= _count)
         {
-            Error("List index out of bounds (%d)", data: index1);
+            Error("List index out of bounds (%d)", value: index);
         }
 
-        if (index2 < 0 || index2 >= _count)
+        if (otherIndex < 0 || otherIndex >= _count)
         {
-            Error("List index out of bounds (%d)", data: index2);
+            Error("List index out of bounds (%d)", value: otherIndex);
         }
 
-        (List[index2], List[index1]) = (List[index1], List[index2]);
+        (List[otherIndex], List[index]) = (List[index], List[otherIndex]);
     }
 
     // ImageLib.pas:9423
@@ -175,10 +175,10 @@ public class FrameTableList : Persistent
     public int First() => Get(0);
 
     // ImageLib.pas:9450
-    public int IndexOf(int item)
+    public int IndexOf(int imageIndex)
     {
         int result = 0;
-        while (result < _count && List[result] != item)
+        while (result < _count && List[result] != imageIndex)
         {
             result += 1;
         }
@@ -187,11 +187,11 @@ public class FrameTableList : Persistent
     }
 
     // ImageLib.pas:9457
-    public void Insert(int index, int item)
+    public void Insert(int index, int imageIndex)
     {
         if (index < 0 || index > _count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         if (_count == _capacity)
@@ -204,7 +204,7 @@ public class FrameTableList : Persistent
             MoveElements(List, sourceIndex: index, destination: List, destinationIndex: index + 1, count: _count - index);
         }
 
-        List[index] = item;
+        List[index] = imageIndex;
         _count += 1;
     }
 
@@ -218,19 +218,19 @@ public class FrameTableList : Persistent
         {
             if (newIndex < 0 || newIndex >= _count)
             {
-                Error("List index out of bounds (%d)", data: newIndex);
+                Error("List index out of bounds (%d)", value: newIndex);
             }
 
-            int item = Get(currentIndex);
+            int imageIndex = Get(currentIndex);
             Delete(currentIndex);
-            Insert(newIndex, item);
+            Insert(newIndex, imageIndex);
         }
     }
 
     // ImageLib.pas:9493
-    public int Remove(int item)
+    public int Remove(int imageIndex)
     {
-        int result = IndexOf(item);
+        int result = IndexOf(imageIndex);
         if (result != -1)
         {
             Delete(result);
@@ -256,7 +256,7 @@ public class FrameTableList : Persistent
     {
         if (List is not null && Count > 0)
         {
-            FrameTableQuickSort(List, L: 0, R: Count - 1, sCompare: compare);
+            FrameTableQuickSort(List, first: 0, last: Count - 1, comparison: compare);
         }
     }
 
@@ -266,13 +266,13 @@ public class FrameTableList : Persistent
     // ImageLib.pas:9566
     public void LoadFromStream(Stream stream)
     {
-        int n = default;
+        int count = default;
         Clear();
         stream.ReadExactly(Bytes.Of(ref _defaultValue));
-        stream.ReadExactly(Bytes.Of(ref n));
-        SetCapacity(n);
-        stream.ReadExactly(MemoryMarshal.AsBytes(List.AsSpan(0, length: n)));
-        _count = n;
+        stream.ReadExactly(Bytes.Of(ref count));
+        SetCapacity(count);
+        stream.ReadExactly(MemoryMarshal.AsBytes(List.AsSpan(0, length: count)));
+        _count = count;
     }
 
     /// <summary><see cref="LoadFromStream"/> from a stored default and stored items.</summary>
@@ -313,88 +313,88 @@ public class FrameTableList : Persistent
     // ImageLib.pas:9597
     // { Reads items separated by commas; other characters than digits are dropped, an empty item
     //   is 0 }
-    public void SetItemString(string value)
+    public void SetItemString(string text)
     {
-        int i = value.Length;
-        for (; i >= 1; i -= 1)
+        int position = text.Length;
+        for (; position >= 1; position -= 1)
         {
-            if (Cp1252.Byte(value[i - 1]) is not (44 or (>= 48 and <= 57)))
+            if (Cp1252.Byte(text[position - 1]) is not (44 or (>= 48 and <= 57)))
             {
-                value = DelphiStrings.Delete(value, index: i, count: 1);
+                text = DelphiStrings.Delete(text, index: position, count: 1);
             }
         }
 
         Clear();
-        i = Pos(",", haystack: value);
-        while (!IsEmpty(value))
+        position = Pos(",", haystack: text);
+        while (!IsEmpty(text))
         {
-            string s;
-            if (i != 0)
+            string itemText;
+            if (position != 0)
             {
-                s = Copy(value, index: 1, count: i - 1);
-                value = DelphiStrings.Delete(value, index: 1, count: i);
+                itemText = Copy(text, index: 1, count: position - 1);
+                text = DelphiStrings.Delete(text, index: 1, count: position);
             }
             else
             {
-                s = value;
-                value = "";
+                itemText = text;
+                text = "";
             }
 
-            int n = !IsEmpty(s) ? StrToInt(s) : 0;
+            int imageIndex = !IsEmpty(itemText) ? StrToInt(itemText) : 0;
 
-            _ = Add(n);
-            i = Pos(",", haystack: value);
+            _ = Add(imageIndex);
+            position = Pos(",", haystack: text);
         }
     }
 
     public int Capacity { get => _capacity; set => SetCapacity(value); }
     public int Count { get => _count; internal set => SetCount(value); }
 
-    public int this[int index] { get => Get(index); set => Put(index, item: value); }
+    public int this[int index] { get => Get(index); set => Put(index, imageIndex: value); }
 
     public int[]? List { get; private set; }
     public int DefaultValue { get => _defaultValue; init => _defaultValue = value; }
     public string ItemString => GetItemString();
 
     // ImageLib.pas:9401
-    public static void Error(string message, int data) => throw new ArgumentOutOfRangeException(paramName: null, message: Format(message, args: [data]));
+    public static void Error(string message, int value) => throw new ArgumentOutOfRangeException(paramName: null, message: Format(message, args: [value]));
 
-    private static void FrameTableQuickSort(int[] sortList, int L, int R, Comparison<int> sCompare)
+    private static void FrameTableQuickSort(int[] sortList, int first, int last, Comparison<int> comparison)
     {
-        int number2;
+        int left;
         do
         {
-            number2 = L;
-            int number3 = R;
-            int item = sortList[L + R >>> 1];
+            left = first;
+            int right = last;
+            int pivot = sortList[first + last >>> 1];
             while (true)
             {
-                if (sCompare(sortList[number2], item) < 0)
+                if (comparison(sortList[left], pivot) < 0)
                 {
-                    number2++;
+                    left++;
                     continue;
                 }
-                while (sCompare(sortList[number3], item) > 0)
+                while (comparison(sortList[right], pivot) > 0)
                 {
-                    number3--;
+                    right--;
                 }
-                if (number2 <= number3)
+                if (left <= right)
                 {
-                    (sortList[number3], sortList[number2]) = (sortList[number2], sortList[number3]);
-                    number2++;
-                    number3--;
+                    (sortList[right], sortList[left]) = (sortList[left], sortList[right]);
+                    left++;
+                    right--;
                 }
-                if (number2 > number3)
+                if (left > right)
                 {
                     break;
                 }
             }
-            if (L < number3)
+            if (first < right)
             {
-                FrameTableQuickSort(sortList, L, R: number3, sCompare);
+                FrameTableQuickSort(sortList, first, last: right, comparison);
             }
-            L = number2;
+            first = left;
         }
-        while (number2 < R);
+        while (left < last);
     }
 }

@@ -15,19 +15,19 @@ public sealed partial class Dib16Surface
         _ = Resize(width, height);
     }
 
-    internal void SetPixelFormatId(PixelFormat value)
+    internal void SetPixelFormatId(PixelFormat pixelFormat)
     {
-        if (value is not PixelFormat.Rgb555 and not PixelFormat.Rgb565 and not PixelFormat.Argb1555)
+        if (pixelFormat is not PixelFormat.Rgb555 and not PixelFormat.Rgb565 and not PixelFormat.Argb1555)
         {
             throw new NotSupportedException("Pixel format");
         }
 
-        if (_memoryLocked && value != _pixelFormatId)
+        if (_memoryLocked && pixelFormat != _pixelFormatId)
         {
             throw new InvalidOperationException("Pixel format after Lock");
         }
 
-        _pixelFormatId = value;
+        _pixelFormatId = pixelFormat;
     }
 
     public override GraphicsResult Resize(int width, int height)
@@ -37,7 +37,7 @@ public sealed partial class Dib16Surface
             return GraphicsResult.Ok;
         }
 
-        (_pitch, _bits) = MemorySurfaces.Allocate(width, h: height, format: _pixelFormatId, alignment: 4);
+        (_pitch, _bits) = MemorySurfaces.Allocate(width, height: height, format: _pixelFormatId, alignment: 4);
         _width = width;
         _height = height;
         return GraphicsResult.Ok;
@@ -46,12 +46,12 @@ public sealed partial class Dib16Surface
     public override GraphicsResult Lock(ref LockedSurface lockedSurface)
     {
         _memoryLocked = true;
-        lockedSurface = MemorySurfaces.Describe(_width, h: _height, _pitch, format: _pixelFormatId, _bits, palette: null);
+        lockedSurface = MemorySurfaces.Describe(_width, height: _height, _pitch, format: _pixelFormatId, _bits, palette: null);
         return GraphicsResult.Ok;
     }
 
     public override GraphicsResult Unlock() => GraphicsResult.Ok;
-    public override GraphicsResult Blit(Surface? destination, Rect? sourceRectangle, int X, int Y) => base.Blit(destination, sourceRectangle, X, Y);
+    public override GraphicsResult Blit(Surface? destination, Rect? sourceRectangle, int x, int y) => base.Blit(destination, sourceRectangle, x, y);
     public override GraphicsResult Clear(Color color) => base.Clear(color);
     public override int BlitDeviceContext(int deviceContext, Rect? sourceRectangle, Rect? destinationRectangle) => throw new NotSupportedException("Native device context");
 

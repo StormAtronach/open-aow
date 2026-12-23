@@ -18,9 +18,9 @@ public sealed class BmpImageFile : ImageFile, IImageFileClass
     public static new Surface CreateSurface(string fileName) => CreateSurfaceFromBmp(fileName);
 
     // GFXE.pas:9063
-    public static new GraphicsResult LoadToSurfaceDescription(string fileName, ref readonly LockedSurface lockedSurface, int X, int Y) => LoadBmp(fileName, in lockedSurface, X, Y);
+    public static new GraphicsResult LoadToSurfaceDescription(string fileName, ref readonly LockedSurface lockedSurface, int x, int y) => LoadBmp(fileName, in lockedSurface, x, y);
 
-    private static GraphicsResult LoadBmp(string fileName, ref readonly LockedSurface lockedSurface, int X, int Y) => throw new NotImplementedException();
+    private static GraphicsResult LoadBmp(string fileName, ref readonly LockedSurface lockedSurface, int x, int y) => throw new NotImplementedException();
 
     private static Surface CreateSurfaceFromBmp(string fileName) => throw new NotImplementedException();
 

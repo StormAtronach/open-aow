@@ -143,56 +143,56 @@ public sealed class AIMoveControl : EngineObject
     // AIGroup.pas:3993
     public bool CalculateTransportGaps(MovePath path, MovePointTable table)
     {
-        int gaps = 0;
+        int gapCount = 0;
         int firstGap = -1;
         int lastGap = -1;
-        int i = path.Count - 1;
-        bool inGap = false;
-        while (i > 1)
+        int index = path.Count - 1;
+        bool isInGap = false;
+        while (index > 1)
         {
-            i -= 1;
-            PathStep item = path[i];
-            PathStep pathItem = path[i];
-            PathStep item2 = path[i];
-            MapField mapField = GetEngine().StrategicMap.MapContainer.GetField(item2.Location.X, pathItem.Location.Y, item.Location.MapLevel);
+            index -= 1;
+            PathStep stepForLevel = path[index];
+            PathStep stepForY = path[index];
+            PathStep stepForX = path[index];
+            MapField mapField = GetEngine().StrategicMap.MapContainer.GetField(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel);
             if (table.CostOf(mapField.TerrainNumber, overlayIndex: mapField.OverlayType.ToOriginal() - MovementTables.FirstOverlay) == -1)
             {
-                if (!inGap)
+                if (!isInGap)
                 {
                     if (firstGap == -1)
                     {
-                        firstGap = i;
+                        firstGap = index;
                     }
 
-                    gaps += 1;
-                    inGap = true;
+                    gapCount += 1;
+                    isInGap = true;
                 }
             }
             else
             {
-                if (inGap)
+                if (isInGap)
                 {
-                    lastGap = i + 1;
-                    inGap = false;
+                    lastGap = index + 1;
+                    isInGap = false;
                 }
             }
         }
 
-        if (inGap)
+        if (isInGap)
         {
             lastGap = 1;
         }
-        if (gaps != 0)
+        if (gapCount != 0)
         {
-            PathStep item = path[firstGap + 1];
-            Settings.BoardingPoint = item.Location;
-            PathStep pathItem = path[firstGap];
-            Settings.TransportSource = pathItem.Location;
-            PathStep item2 = path[lastGap - 1];
-            Settings.ArrivalPoint = item2.Location;
-            PathStep item3 = path[lastGap];
-            Settings.TransportDestination = item3.Location;
-            _multipleTransportGaps = gaps > 1;
+            PathStep boardingStep = path[firstGap + 1];
+            Settings.BoardingPoint = boardingStep.Location;
+            PathStep sourceStep = path[firstGap];
+            Settings.TransportSource = sourceStep.Location;
+            PathStep arrivalStep = path[lastGap - 1];
+            Settings.ArrivalPoint = arrivalStep.Location;
+            PathStep destinationStep = path[lastGap];
+            Settings.TransportDestination = destinationStep.Location;
+            _multipleTransportGaps = gapCount > 1;
         }
         else
         {
@@ -234,20 +234,20 @@ public sealed class AIMoveControl : EngineObject
                 GetEngine().StrategicMap.MoveControl.ProcessMove(_pathSettings);
                 if (_pathSettings.Path.Count != 0)
                 {
-                    PathStep item = _pathSettings.Path[0];
-                    PathStep fPathItem = _pathSettings.Path[0];
-                    PathStep item2 = _pathSettings.Path[0];
-                    int movePoints = _pathSettings.GetMovePoints(item2.Location.X, fPathItem.Location.Y, item.Location.MapLevel);
+                    PathStep stepForLevel = _pathSettings.Path[0];
+                    PathStep stepForY = _pathSettings.Path[0];
+                    PathStep stepForX = _pathSettings.Path[0];
+                    int movePoints = _pathSettings.GetMovePoints(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel);
                     Settings.MovePoints = movePoints;
                     Settings.TransportPath.Assign(_pathSettings.Path);
                     if (CalculateTransportGaps(_pathSettings.Path, table: _movePointTable))
                     {
                         _state = 2;
                         _pathSettings.MovePointTable = _transportMovePointTable;
-                        MapCoordinate coordinate102 = Settings.Transporter.GetLocation();
-                        int locationX = coordinate102.X;
-                        int locationY = coordinate102.Y;
-                        int locationMapLevel = coordinate102.MapLevel;
+                        MapCoordinate transporterLocation = Settings.Transporter.GetLocation();
+                        int locationX = transporterLocation.X;
+                        int locationY = transporterLocation.Y;
+                        int locationMapLevel = transporterLocation.MapLevel;
                         MapCoordinate mapCoordinate = new((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
                         _pathSettings.SetSourcePosition(mapCoordinate);
                         MapCoordinate location = Settings.TransportSource;
@@ -357,8 +357,8 @@ public sealed class AIMoveControl : EngineObject
             Troop? transporter = Settings.Transporter;
             if (transporter is not null)
             {
-                int moveTypesToInt32 = (byte)transporter.GetMoveTypes();
-                _transportMovePointTable = MovementTables.MovePointTables[moveTypesToInt32];
+                int moveTypesIndex = (byte)transporter.GetMoveTypes();
+                _transportMovePointTable = MovementTables.MovePointTables[moveTypesIndex];
             }
         }
     }

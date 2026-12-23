@@ -73,46 +73,46 @@ public class ExclusiveCombatSpellCombatAction(CustomNode owner) : CombatAction(o
     }
 
     // CombatSpells.pas:532
-    public override void ShowObject(CombatViewer viewer, CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
+    public override void ShowObject(CombatViewer viewer, CombatObject combatObject, int frame, int direction, int x, int y, in LockedSurface surface)
     {
-        if (objectValue.Id == SourceId)
+        if (combatObject.Id == SourceId)
         {
-            _ = objectValue.ShowAttackAnimation(viewer.Time, direction, X, Y, surface);
+            _ = combatObject.ShowAttackAnimation(viewer.Time, direction, x, y, surface);
         }
         else
         {
-            base.ShowObject(viewer, objectValue, frame, direction, X, Y, surface);
+            base.ShowObject(viewer, combatObject, frame, direction, x, y, surface);
         }
 
-        if (objectValue.Id == SourceId)
+        if (combatObject.Id == SourceId)
         {
             Spell spell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))];
-            GetEngine().CombatFont.SetTextCentered(X + 32, Y + 32 + 8, text: spell.SpellName, lockedSurface: surface);
+            GetEngine().CombatFont.SetTextCentered(x + 32, y + 32 + 8, text: spell.SpellName, lockedSurface: surface);
         }
         else
         {
-            if (objectValue.Id == TargetId)
+            if (combatObject.Id == TargetId)
             {
-                _ = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastImages.Show(11, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
+                _ = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastImages.Show(11, x + 32, y + 32, frame: viewer.Time, lockedSurface: surface);
             }
         }
     }
 
     // CombatSpells.pas:545
-    public override void ShowFieldObject(CombatViewer viewer, CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
+    public override void ShowFieldObject(CombatViewer viewer, CombatObject combatObject, int frame, int direction, int x, int y, in LockedSurface surface)
     {
         // { Original calls ShowObject here, bypassing inherited field markers. }
-        base.ShowObject(viewer, objectValue, frame, direction, X, Y, surface);
-        if (objectValue.Id == SourceId)
+        base.ShowObject(viewer, combatObject, frame, direction, x, y, surface);
+        if (combatObject.Id == SourceId)
         {
             Spell spell = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))];
-            GetEngine().CombatFont.SetTextCentered(X + 32, Y + 32 + 8, text: spell.SpellName, lockedSurface: surface);
+            GetEngine().CombatFont.SetTextCentered(x + 32, y + 32 + 8, text: spell.SpellName, lockedSurface: surface);
         }
         else
         {
-            if (objectValue.Id == TargetId)
+            if (combatObject.Id == TargetId)
             {
-                _ = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastImages.Show(11, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
+                _ = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CastImages.Show(11, x + 32, y + 32, frame: viewer.Time, lockedSurface: surface);
             }
         }
     }

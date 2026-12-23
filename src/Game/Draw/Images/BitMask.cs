@@ -28,51 +28,51 @@ public class BitMask(CustomImageLibrary owner) : LibraryImage(owner), ILibraryIm
     internal int MaskHeight { get; private set; }
 
     // ImageLib.pas:4662
-    public override void SetXshift(int value)
+    public override void SetXshift(int xshift)
     {
-        if (value < -MaskLeft)
+        if (xshift < -MaskLeft)
         {
-            value = -MaskLeft;
+            xshift = -MaskLeft;
         }
 
-        base.SetXshift(value);
+        base.SetXshift(xshift);
         SetWidth(Width);
     }
 
     // ImageLib.pas:4669
-    public override void SetYshift(int value)
+    public override void SetYshift(int yshift)
     {
-        if (value < -MaskTop)
+        if (yshift < -MaskTop)
         {
-            value = -MaskTop;
+            yshift = -MaskTop;
         }
 
-        base.SetYshift(value);
+        base.SetYshift(yshift);
         SetHeight(Height);
     }
 
     // ImageLib.pas:4676
-    public override void SetWidth(int value)
+    public override void SetWidth(int width)
     {
-        int w = Xshift + MaskLeft + MaskWidth;
-        if (value < w)
+        int minimumWidth = Xshift + MaskLeft + MaskWidth;
+        if (width < minimumWidth)
         {
-            value = w;
+            width = minimumWidth;
         }
 
-        base.SetWidth(value);
+        base.SetWidth(width);
     }
 
     // ImageLib.pas:4685
-    public override void SetHeight(int value)
+    public override void SetHeight(int height)
     {
-        int h = Yshift + MaskTop + MaskHeight;
-        if (value < h)
+        int minimumHeight = Yshift + MaskTop + MaskHeight;
+        if (height < minimumHeight)
         {
-            value = h;
+            height = minimumHeight;
         }
 
-        base.SetHeight(value);
+        base.SetHeight(height);
     }
 
     // ImageLib.pas:4694
@@ -142,15 +142,15 @@ public class BitMask(CustomImageLibrary owner) : LibraryImage(owner), ILibraryIm
     // ImageLib.pas:4759
     // { GrabImage sets a bit for every pixel that differs from the transparent pixel value. With an
     //   inverse grab info no bit is added at all (an original bug: the mask stays empty). }
-    public override bool GrabImage(in LockedSurface lockedSurface, in Rect R, Images.GrabInfo grabInfo)
+    public override bool GrabImage(in LockedSurface lockedSurface, in Rect rectangle, Images.GrabInfo grabInfo)
     {
         int bits;
         int bitCount;
         int offset;
-        void AddBit(bool bit)
+        void AddBit(bool isSet)
         {
             bits <<= 1;
-            if (bit)
+            if (isSet)
             {
                 bits += 1;
             }
@@ -178,8 +178,8 @@ public class BitMask(CustomImageLibrary owner) : LibraryImage(owner), ILibraryIm
         DataLoaded = true;
         bits = 0;
         bitCount = 0;
-        DataWidth = R.Right - R.Left;
-        DataHeight = R.Bottom - R.Top;
+        DataWidth = rectangle.Right - rectangle.Left;
+        DataHeight = rectangle.Bottom - rectangle.Top;
         SetWidthWithoutOverrides(DataWidth);
         SetHeightWithoutOverrides(DataHeight);
         FileName = ExtractFileName(grabInfo.FileName);
@@ -190,17 +190,17 @@ public class BitMask(CustomImageLibrary owner) : LibraryImage(owner), ILibraryIm
         Rect minRectangle;
         if (!maskGrab.Inverse)
         {
-            LockedSurface.MinimizeTransparentRectangle(lockedSurface, R, transparentColor, result: out minRectangle);
+            LockedSurface.MinimizeTransparentRectangle(lockedSurface, searchRectangle: rectangle, transparentColor, opaqueRectangle: out minRectangle);
         }
         else
         {
-            MinimizeInverseTransparentRectangle(lockedSurface, R, transparentColor, result: out minRectangle);
+            MinimizeInverseTransparentRectangle(lockedSurface, searchRectangle: rectangle, transparentColor, maskRectangle: out minRectangle);
         }
 
         int left = minRectangle.Left;
-        MaskLeft = left - R.Left;
+        MaskLeft = left - rectangle.Left;
         int top = minRectangle.Top;
-        MaskTop = top - R.Top;
+        MaskTop = top - rectangle.Top;
         MaskWidth = minRectangle.Right - left;
         int bottom = minRectangle.Bottom;
         MaskHeight = bottom - top;
@@ -224,19 +224,19 @@ public class BitMask(CustomImageLibrary owner) : LibraryImage(owner), ILibraryIm
 
     // ImageLib.pas:4827
     // { ShowDC clears the surface to gray, not to BkColor. }
-    public override void ShowDeviceContext(Rect? sourceRectangle, Rect? destinationRectangle, int deviceContext, Color bkColor)
+    public override void ShowDeviceContext(Rect? sourceRectangle, Rect? destinationRectangle, int deviceContext, Color backgroundColor)
         /* TODO: Implement Windows.WindowFromDC in the platform or editor service. */
         => throw new NotImplementedException();
 
     // ImageLib.pas:4861
-    public override void ShowOpaque(int X, int Y, in LockedSurface lockedSurface)
+    public override void ShowOpaque(int x, int y, in LockedSurface lockedSurface)
     {
         if (!DataLoaded)
         {
             LoadDiscardableImageData();
         }
 
-        ShowBitMask16(X + Xshift + MaskLeft, Y + Yshift + MaskTop, lockedSurface, data: MaskData, MaskWidth, MaskHeight);
+        ShowBitMask16(x + Xshift + MaskLeft, y + Yshift + MaskTop, lockedSurface, mask: MaskData, MaskWidth, MaskHeight);
     }
 
     public void AllocateMaskData(int width, int height)
@@ -244,116 +244,116 @@ public class BitMask(CustomImageLibrary owner) : LibraryImage(owner), ILibraryIm
         _pitch = checked(((width + 31) >> 5) * 4);
         DataSize = checked(_pitch * MaskHeight);
         // GrabImage flushes one extra zero dword after a full final word.
-        MaskData = MemorySurfaces.Reallocate(MaskData, size: checked(DataSize + 4));
+        MaskData = MemorySurfaces.Reallocate(MaskData, byteCount: checked(DataSize + 4));
     }
 
-    internal static int GetPixelInfo(in LockedSurface lockedSurface, int X, int Y)
+    internal static int GetPixelInfo(in LockedSurface lockedSurface, int x, int y)
     {
-        SurfaceView value;
+        SurfaceView view;
         switch (lockedSurface.BitCount)
         {
             case 8:
-                value = lockedSurface.View();
-                return value.Byte(X + (lockedSurface.Pitch * Y));
+                view = lockedSurface.View();
+                return view.Byte(x + (lockedSurface.Pitch * y));
             case 16:
-                value = lockedSurface.View();
-                return value.UInt16(X + X + (lockedSurface.Pitch * Y));
+                view = lockedSurface.View();
+                return view.UInt16(x + x + (lockedSurface.Pitch * y));
             case 24:
-                value = lockedSurface.View();
-                return (int)(value.Dword((X * 3) + (lockedSurface.Pitch * Y)) & 0xFF_FF_FF);
+                view = lockedSurface.View();
+                return (int)(view.Dword((x * 3) + (lockedSurface.Pitch * y)) & 0xFF_FF_FF);
             case 32:
-                value = lockedSurface.View();
-                return (int)value.Dword((X * 4) + (lockedSurface.Pitch * Y));
+                view = lockedSurface.View();
+                return (int)view.Dword((x * 4) + (lockedSurface.Pitch * y));
             default:
                 throw new NotSupportedException("PixelFormat is not supported");
         }
     }
 
-    internal static void MinimizeInverseTransparentRectangle(in LockedSurface lockedSurface, in Rect R, int transparentColor, out Rect result)
+    internal static void MinimizeInverseTransparentRectangle(in LockedSurface lockedSurface, in Rect searchRectangle, int transparentColor, out Rect maskRectangle)
     {
-        LockedSurface lockedSurfaceValue = lockedSurface;
-        Rect value = R;
-        bool flag = false;
-        while (!flag && value.Top < value.Bottom)
+        LockedSurface surfaceCopy = lockedSurface;
+        Rect rectangle = searchRectangle;
+        bool isFound = false;
+        while (!isFound && rectangle.Top < rectangle.Bottom)
         {
-            int number = value.Left;
-            while (!flag && number != value.Right)
+            int x = rectangle.Left;
+            while (!isFound && x != rectangle.Right)
             {
-                flag = GetPixel(number, value.Top) == transparentColor;
-                number++;
+                isFound = GetPixel(x, rectangle.Top) == transparentColor;
+                x++;
             }
-            if (!flag)
+            if (!isFound)
             {
-                value.Top++;
+                rectangle.Top++;
             }
         }
-        flag = false;
-        while (!flag && value.Bottom > value.Top)
+        isFound = false;
+        while (!isFound && rectangle.Bottom > rectangle.Top)
         {
-            int number = value.Left;
-            while (!flag && number != value.Right)
+            int x = rectangle.Left;
+            while (!isFound && x != rectangle.Right)
             {
-                flag = GetPixel(number, value.Bottom - 1) == transparentColor;
-                number++;
+                isFound = GetPixel(x, rectangle.Bottom - 1) == transparentColor;
+                x++;
             }
-            if (!flag)
+            if (!isFound)
             {
-                value.Bottom--;
+                rectangle.Bottom--;
             }
         }
-        flag = false;
-        while (!flag && value.Left < value.Right)
+        isFound = false;
+        while (!isFound && rectangle.Left < rectangle.Right)
         {
-            int number2 = value.Top;
-            while (!flag && number2 != value.Bottom)
+            int y = rectangle.Top;
+            while (!isFound && y != rectangle.Bottom)
             {
-                flag = GetPixel(value.Left, number2) == transparentColor;
-                number2++;
+                isFound = GetPixel(rectangle.Left, y) == transparentColor;
+                y++;
             }
-            if (!flag)
+            if (!isFound)
             {
-                value.Left++;
+                rectangle.Left++;
             }
         }
-        flag = false;
-        while (!flag && value.Right > value.Left)
+        isFound = false;
+        while (!isFound && rectangle.Right > rectangle.Left)
         {
-            int number2 = value.Top;
-            while (!flag && number2 != value.Bottom)
+            int y = rectangle.Top;
+            while (!isFound && y != rectangle.Bottom)
             {
-                flag = GetPixel(value.Right - 1, number2) == transparentColor;
-                number2++;
+                isFound = GetPixel(rectangle.Right - 1, y) == transparentColor;
+                y++;
             }
-            if (!flag)
+            if (!isFound)
             {
-                value.Right--;
+                rectangle.Right--;
             }
         }
-        result = value;
-        int GetPixel(int X, int Y)
+        maskRectangle = rectangle;
+        int GetPixel(int x, int y)
         {
-            SurfaceView value2;
-            switch (lockedSurfaceValue.BitCount)
+            SurfaceView view;
+            switch (surfaceCopy.BitCount)
             {
                 case 8:
-                    value2 = lockedSurfaceValue.View();
-                    return value2.Byte(X + (lockedSurfaceValue.Pitch * Y));
+                    view = surfaceCopy.View();
+                    return view.Byte(x + (surfaceCopy.Pitch * y));
                 case 16:
-                    value2 = lockedSurfaceValue.View();
-                    return value2.UInt16(X + X + (lockedSurfaceValue.Pitch * Y));
+                    view = surfaceCopy.View();
+                    return view.UInt16(x + x + (surfaceCopy.Pitch * y));
                 case 24:
-                    value2 = lockedSurfaceValue.View();
-                    return (int)(value2.Dword((X * 3) + (lockedSurfaceValue.Pitch * Y)) & 0xFF_FF_FF);
+                    view = surfaceCopy.View();
+                    return (int)(view.Dword((x * 3) + (surfaceCopy.Pitch * y)) & 0xFF_FF_FF);
                 case 32:
-                    value2 = lockedSurfaceValue.View();
-                    return (int)value2.Dword((X * 4) + (lockedSurfaceValue.Pitch * Y));
+                    view = surfaceCopy.View();
+                    return (int)view.Dword((x * 4) + (surfaceCopy.Pitch * y));
                 default:
                     throw new NotSupportedException("PixelFormat is not supported");
             }
         }
     }
 
-    private static void ShowBitMask16(int X, int Y, in LockedSurface lockedSurface, ReadOnlySpan<byte> data, int width, int height) => Blit.ShowBitMask16(X, Y, destination: lockedSurface.View(), data, w: width, h: height);
+    private static void ShowBitMask16(int x, int y, in LockedSurface lockedSurface, ReadOnlySpan<byte> mask, int width, int height) => Blit.ShowBitMask16(x, y, destination: lockedSurface.View(), data: mask, w: width, h: height);
 
     // Inverse (grab the non-transparent rectangle with MinimizeInvTransparentRect)
     public sealed class GrabInfo : Images.GrabInfo
@@ -366,18 +366,18 @@ public class BitMask(CustomImageLibrary owner) : LibraryImage(owner), ILibraryIm
         public override void LoadFromStream(Stream stream)
         {
             base.LoadFromStream(stream);
-            bool inverse = Inverse;
-            stream.ReadExactly(Bytes.Of(ref inverse));
-            Inverse = inverse;
+            bool isInverse = Inverse;
+            stream.ReadExactly(Bytes.Of(ref isInverse));
+            Inverse = isInverse;
         }
 
         // ImageLib.pas:4644
         public override void SaveToStream(Stream stream)
         {
             base.SaveToStream(stream);
-            bool inverse = Inverse;
-            stream.Write(Bytes.Of(ref inverse));
-            Inverse = inverse;
+            bool isInverse = Inverse;
+            stream.Write(Bytes.Of(ref isInverse));
+            Inverse = isInverse;
         }
 
         // ImageLib.pas:4633

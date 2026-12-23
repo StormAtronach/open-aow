@@ -59,9 +59,9 @@ public partial class CustomImageLibrary : Component
     }
 
     // ImageLib.pas:9717
-    internal void SetCount(int value)
+    internal void SetCount(int count)
     {
-        _count = value;
+        _count = count;
         if (_count > Capacity)
         {
             SetCapacity(_count);
@@ -85,13 +85,13 @@ public partial class CustomImageLibrary : Component
     }
 
     // ImageLib.pas:9743
-    internal void SetFileName(string value)
+    internal void SetFileName(string fileName)
     {
         string path = ImageLibraries.BaseImageLibraryPath;
-        value = RtlHost.Files.ExtractRelativePath(path, destination: value);
-        if ((ComponentState.Contains(ComponentStates.Designing) || ComponentState.Contains(ComponentStates.Loading)) && value != _fileName)
+        fileName = RtlHost.Files.ExtractRelativePath(path, destination: fileName);
+        if ((ComponentState.Contains(ComponentStates.Designing) || ComponentState.Contains(ComponentStates.Loading)) && fileName != _fileName)
         {
-            _fileName = value;
+            _fileName = fileName;
             if (!IsEmpty(_fileName))
             {
                 try
@@ -113,7 +113,7 @@ public partial class CustomImageLibrary : Component
         }
         else
         {
-            _fileName = value;
+            _fileName = fileName;
         }
     }
 
@@ -135,15 +135,15 @@ public partial class CustomImageLibrary : Component
     }
 
     // ImageLib.pas:9877
-    internal void SetLoadOnDemand(bool value)
+    internal void SetLoadOnDemand(bool loadOnDemand)
     {
-        if (!value && _loadOnDemand)
+        if (!loadOnDemand && _loadOnDemand)
         {
             DisableReloading();
         }
 
-        _loadOnDemand = value;
-        if (!value)
+        _loadOnDemand = loadOnDemand;
+        if (!loadOnDemand)
         {
             Reloading = false;
         }
@@ -249,7 +249,7 @@ public partial class CustomImageLibrary : Component
                     }
 
                     stream.ReadExactly(Bytes.Of(ref reference));
-                    SetImageReference(index, value: reference);
+                    SetImageReference(index, reference: reference);
                     stream.ReadBuffer(Bytes.Of(ref index));
                 }
             }
@@ -262,7 +262,7 @@ public partial class CustomImageLibrary : Component
                     {
                         SetImage(image: ImageStreams.ReadImageFromStream(stream, owner: this), index: index);
                         stream.ReadExactly(Bytes.Of(ref reference));
-                        SetImageReference(index, value: reference);
+                        SetImageReference(index, reference: reference);
                         stream.ReadBuffer(Bytes.Of(ref index));
                     }
                 }
@@ -282,7 +282,7 @@ public partial class CustomImageLibrary : Component
                 {
                     SetImage(image: ImageStreams.ReadImageFromStream(memoryStream, dataStream: stream, owner: this), index: index);
                     _ = memoryStream.Read(Bytes.Of(ref reference));
-                    SetImageReference(index, value: reference);
+                    SetImageReference(index, reference: reference);
                     memoryStream.ReadBuffer(Bytes.Of(ref index));
                 }
             }
@@ -311,7 +311,7 @@ public partial class CustomImageLibrary : Component
     {
         ImageLibraryHeader header = default;
         int startPosition = (int)stream.Position;
-        Stream swap = new MemoryStream();
+        Stream dataStream = new MemoryStream();
         try
         {
             Status |= ImageLibraryStatuses.Saving;
@@ -320,26 +320,26 @@ public partial class CustomImageLibrary : Component
             header.Version = 4;
             stream.Write(Bytes.Of(ref header));
             PaletteManager.SaveToStream(stream);
-            int i = 0;
+            int index = 0;
             int last = _count - 1;
-            for (; i <= last; i += 1)
+            for (; index <= last; index += 1)
             {
-                if (Images[i].Image is not null || Images[i].Reference != -1)
+                if (Images[index].Image is not null || Images[index].Reference != -1)
                 {
-                    stream.Write(Bytes.Of(ref i));
-                    LibraryImage.WriteImageToStream(Images[i].Image, stream, dataStream: swap);
-                    int reference = Images[i].Reference;
+                    stream.Write(Bytes.Of(ref index));
+                    LibraryImage.WriteImageToStream(Images[index].Image, stream, dataStream: dataStream);
+                    int reference = Images[index].Reference;
                     stream.Write(Bytes.Of(ref reference));
-                    Images[i].Reference = reference;
+                    Images[index].Reference = reference;
                 }
             }
 
-            i = -1;
-            stream.Write(Bytes.Of(ref i));
+            index = -1;
+            stream.Write(Bytes.Of(ref index));
             long position = stream.Position;
             header.IndexEnd = (int)position - startPosition;
-            swap.Position = 0;
-            _ = stream.CopyFrom(swap, count: (int)swap.Length);
+            dataStream.Position = 0;
+            _ = stream.CopyFrom(dataStream, count: (int)dataStream.Length);
             long streamPosition = stream.Position;
             header.Size = (int)streamPosition - startPosition;
             stream.Position = startPosition;
@@ -349,7 +349,7 @@ public partial class CustomImageLibrary : Component
         finally
         {
             Status &= ~ImageLibraryStatuses.Saving;
-            swap?.Dispose();
+            dataStream?.Dispose();
         }
     }
 
@@ -548,8 +548,8 @@ public partial class CustomImageLibrary : Component
             result = Images[index].Image is not null;
             if (!result)
             {
-                int r = Images[index].Reference;
-                return r >= 0 && r < _count && Images[r].Image is not null;
+                int reference = Images[index].Reference;
+                return reference >= 0 && reference < _count && Images[reference].Image is not null;
             }
         }
         else
@@ -564,21 +564,21 @@ public partial class CustomImageLibrary : Component
     public int GetImageReference(int index) => Images[index].Reference;
 
     // ImageLib.pas:9947
-    public void SetImageReference(int index, int value)
+    public void SetImageReference(int index, int reference)
     {
         if (index >= _count)
         {
             SetCount(index + 1);
         }
 
-        if (value != -1)
+        if (reference != -1)
         {
             Images[index].Image?.Dispose();
 
             Images[index].Image = null;
         }
 
-        Images[index].Reference = value;
+        Images[index].Reference = reference;
         UpdateImageItemSettings(index);
         Modified = true;
     }
@@ -750,13 +750,13 @@ public partial class CustomImageLibrary : Component
     // ImageLib.pas:10256
     public bool Empty()
     {
-        int i = 0;
-        while (i != _count && Images[i].Image is null)
+        int index = 0;
+        while (index != _count && Images[index].Image is null)
         {
-            i += 1;
+            index += 1;
         }
 
-        return i == _count;
+        return index == _count;
     }
 
     // ImageLib.pas:10265
@@ -852,14 +852,14 @@ public partial class CustomImageLibrary : Component
     // ImageLib.pas:10367
     public void SetSubImage(int index, int subIndex, LibraryImage image)
     {
-        LibraryImage? old = index < _count ? Images[index].Image : null;
+        LibraryImage? previousImage = index < _count ? Images[index].Image : null;
 
-        if (old is ImageNode node)
+        if (previousImage is ImageNode node)
         {
             if (subIndex >= 0 && subIndex < node.Count)
             {
-                old = node.Images[subIndex];
-                old?.Dispose();
+                previousImage = node.Images[subIndex];
+                previousImage?.Dispose();
 
                 node.Images[subIndex] = image;
                 image.SetOwner(this);
@@ -872,12 +872,12 @@ public partial class CustomImageLibrary : Component
                 Modified = true;
             }
         }
-        else if (old is not null)
+        else if (previousImage is not null)
         {
             if (subIndex != 0)
             {
                 ImageNode imageNode = new(this);
-                _ = imageNode.Add(old);
+                _ = imageNode.Add(previousImage);
                 _ = imageNode.Add(image);
                 Images[index].Image = imageNode;
                 image.SetOwner(this);
@@ -931,9 +931,9 @@ public partial class CustomImageLibrary : Component
     // ImageLib.pas:10439
     public int RemoveSub(int index, LibraryImage image)
     {
-        LibraryImage? old = Images[index].Image;
+        LibraryImage? storedImage = Images[index].Image;
         int result;
-        if (old is ImageNode node)
+        if (storedImage is ImageNode node)
         {
             result = node.IndexOf(image);
             if (result != -1)
@@ -941,11 +941,11 @@ public partial class CustomImageLibrary : Component
                 DeleteSub(index, subIndex: result);
             }
         }
-        else if (old is not null)
+        else if (storedImage is not null)
         {
-            if (old == image)
+            if (storedImage == image)
             {
-                old?.Dispose();
+                storedImage?.Dispose();
                 Images[index].Image = null;
                 Modified = true;
                 return 0;
@@ -966,24 +966,24 @@ public partial class CustomImageLibrary : Component
     // ImageLib.pas:10465
     public int IndexOfSub(int index, LibraryImage image)
     {
-        LibraryImage? old = Images[index].Image;
-        return old is ImageNode node ? node.IndexOf(image) : old is not null && old == image ? 0 : -1;
+        LibraryImage? storedImage = Images[index].Image;
+        return storedImage is ImageNode node ? node.IndexOf(image) : storedImage is not null && storedImage == image ? 0 : -1;
     }
 
     // ImageLib.pas:10483
     public void InsertSub(int index, int subIndex, LibraryImage image)
     {
-        LibraryImage? old = Images[index].Image;
-        if (old is ImageNode node)
+        LibraryImage? storedImage = Images[index].Image;
+        if (storedImage is ImageNode node)
         {
             node.Insert(subIndex, image);
             image.SetOwner(this);
             Modified = true;
         }
-        else if (old is not null)
+        else if (storedImage is not null)
         {
             ImageNode imageNode = new(this);
-            _ = imageNode.Add(old);
+            _ = imageNode.Add(storedImage);
             Images[index].Image = imageNode;
             imageNode.Insert(subIndex, image);
             image.SetOwner(this);
@@ -998,17 +998,17 @@ public partial class CustomImageLibrary : Component
     // ImageLib.pas:10511
     public void AddSub(int index, LibraryImage image)
     {
-        LibraryImage? old = Images[index].Image;
-        if (old is ImageNode node)
+        LibraryImage? storedImage = Images[index].Image;
+        if (storedImage is ImageNode node)
         {
             _ = node.Add(image);
             image.SetOwner(this);
             Modified = true;
         }
-        else if (old is not null)
+        else if (storedImage is not null)
         {
             ImageNode imageNode = new(this);
-            _ = imageNode.Add(old);
+            _ = imageNode.Add(storedImage);
             Images[index].Image = imageNode;
             image.SetOwner(this);
             Modified = true;
@@ -1043,19 +1043,19 @@ public partial class CustomImageLibrary : Component
         int result = 0;
         if (image is not null)
         {
-            for (int i = 0, last = imageLibrary.Count - 1; i <= last; i++)
+            for (int index = 0, lastIndex = imageLibrary.Count - 1; index <= lastIndex; index++)
             {
-                if (!imageLibrary.IsReference(i))
+                if (!imageLibrary.IsReference(index))
                 {
-                    for (int j = 0, lastJ = imageLibrary.GetSubCount(i) - 1; j <= lastJ; j++)
+                    for (int subIndex = 0, lastSubIndex = imageLibrary.GetSubCount(index) - 1; subIndex <= lastSubIndex; subIndex++)
                     {
-                        LibraryImage? sub = imageLibrary.GetSub(i, subIndex: j);
-                        if (sub is not null && CompareText(sub.FileName, image.FileName) == 0 && sub.FileIndex == image.FileIndex)
+                        LibraryImage? subImage = imageLibrary.GetSub(index, subIndex: subIndex);
+                        if (subImage is not null && CompareText(subImage.FileName, image.FileName) == 0 && subImage.FileIndex == image.FileIndex)
                         {
                             LibraryImage newImage = image.Copy();
-                            newImage.Xshift = sub.Xshift;
-                            newImage.Yshift = sub.Yshift;
-                            imageLibrary.SetSubImage(i, subIndex: j, image: newImage);
+                            newImage.Xshift = subImage.Xshift;
+                            newImage.Yshift = subImage.Yshift;
+                            imageLibrary.SetSubImage(index, subIndex: subIndex, image: newImage);
                             result += 1;
                         }
                     }

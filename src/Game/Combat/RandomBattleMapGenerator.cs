@@ -72,26 +72,26 @@ public sealed class RandomBattleMapGenerator : IDisposable
     public CombatMap? BuildGuardedPreview(int hexX, int hexY, int hexLevel)
     {
         CombatMap? preview = null;
-        PresentationSeedGuard.ProtectGameSeed(() => preview = RandomMap(null, X: hexX, Y: hexY, L: hexLevel));
+        PresentationSeedGuard.ProtectGameSeed(() => preview = RandomMap(null, x: hexX, y: hexY, mapLevel: hexLevel));
         return preview;
     }
 
     // AoWTC.pas:4156
-    public CombatMap? RandomMap(TacticalBattle? combat, int X, int Y, int L)
+    public CombatMap? RandomMap(TacticalBattle? combat, int x, int y, int mapLevel)
     {
         byte[]? terrainBuffer = [];
         int j = default;
         int k = default;
         byte[] shapeBuffer = [];
         Span<int> weights = stackalloc int[20];
-        bool Blocked(int X, int Y, int first, int last)
+        bool Blocked(int x, int y, int first, int last)
         {
             int hexX = default;
             int hexY = default;
             bool result = false;
-            for (int i2 = first; i2 <= last; i2++)
+            for (int checkIndex = first; checkIndex <= last; checkIndex++)
             {
-                HexGeometry.CenterHexNumberToHex(X, Y, hexNumber: ClusterCheckBox[i2], ref hexX, ref hexY);
+                HexGeometry.CenterHexNumberToHex(x, y, hexNumber: ClusterCheckBox[checkIndex], ref hexX, ref hexY);
                 int kind = terrainBuffer[(hexY * 65) + hexX];
                 result = result || kind is 1 or 2 or 3 or 5 or 6 or 7 or 11 or 14 or 15 or 16 or 17 or 18 or 252 or 253 or 254;
             }
@@ -100,28 +100,28 @@ public sealed class RandomBattleMapGenerator : IDisposable
         }
 
         Items = null;
-        bool siteCombat = combat is not null && combat.ExplorationSite == 1;
+        bool isSiteCombat = combat is not null && combat.ExplorationSite == 1;
 
-        bool randomTerrain = combat is null || !(siteCombat || combat.ExplorationSite == 2);
+        bool isTerrainRandom = combat is null || !(isSiteCombat || combat.ExplorationSite == 2);
 
-        _randomTerrain = randomTerrain;
-        CombatPlacement.CombatXLocation = X;
-        CombatPlacement.CombatYLocation = Y;
-        CombatPlacement.CombatLLocation = L;
-        int product = TacticalArithmetic.Multiply(Y, right: 128, procedure: "TRndTacHsm.RandomMap");
-        int sum = TacticalArithmetic.Add(product, right: X, procedure: "TRndTacHsm.RandomMap");
-        int product2 = TacticalArithmetic.Multiply(L, right: 16_384, procedure: "TRndTacHsm.RandomMap");
-        int sum2 = TacticalArithmetic.Add(sum, right: product2, procedure: "TRndTacHsm.RandomMap");
-        int sum3 = TacticalArithmetic.Add(sum2, right: Creator.GetEngine().StrategicMap.InitialRandomSeed, procedure: "TRndTacHsm.RandomMap");
-        RandSeed = sum3;
+        _randomTerrain = isTerrainRandom;
+        CombatPlacement.CombatXLocation = x;
+        CombatPlacement.CombatYLocation = y;
+        CombatPlacement.CombatLLocation = mapLevel;
+        int rowSeed = TacticalArithmetic.Multiply(y, right: 128, procedure: "TRndTacHsm.RandomMap");
+        int mapSeed = TacticalArithmetic.Add(rowSeed, right: x, procedure: "TRndTacHsm.RandomMap");
+        int levelSeed = TacticalArithmetic.Multiply(mapLevel, right: 16_384, procedure: "TRndTacHsm.RandomMap");
+        int positionSeed = TacticalArithmetic.Add(mapSeed, right: levelSeed, procedure: "TRndTacHsm.RandomMap");
+        int seed = TacticalArithmetic.Add(positionSeed, right: Creator.GetEngine().StrategicMap.InitialRandomSeed, procedure: "TRndTacHsm.RandomMap");
+        RandSeed = seed;
         int i = 0;
         for (; i <= 6; i += 1)
         {
-            HexGeometry.CenterHexNumberToHex(X, Y, hexNumber: i, ref j, ref k);
+            HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref j, ref k);
             StrategicMap strategicMap = Creator.GetEngine().StrategicMap;
-            MapField mapField = strategicMap.MapContainer.MapLevels[L].Field[j, k];
+            MapField mapField = strategicMap.MapContainer.MapLevels[mapLevel].Field[j, k];
             _terrain[i] = mapField.TerrainNumber;
-            int combatTerrainTag = strategicMap.MapContainer.MapLevels[L].Field[j, k].GetCombatTerrainTag();
+            int combatTerrainTag = strategicMap.MapContainer.MapLevels[mapLevel].Field[j, k].GetCombatTerrainTag();
             _tags[i] = (sbyte)combatTerrainTag;
         }
 
@@ -149,23 +149,23 @@ public sealed class RandomBattleMapGenerator : IDisposable
 
         string fileName = "TCMaps\\";
         StrategicMap engineStrategicMap = Creator.GetEngine().StrategicMap;
-        Structure structure = engineStrategicMap.MapContainer.MapLevels[L].Field[X, Y].FindNoneTransparentHexSprite<Structure>();
+        Structure structure = engineStrategicMap.MapContainer.MapLevels[mapLevel].Field[x, y].FindNoneTransparentHexSprite<Structure>();
         HexBridge? bridge = null;
         if (structure is null)
         {
-            bridge = engineStrategicMap.MapContainer.MapLevels[L].Field[X, Y].FindNoneTransparentHexSprite<HexBridge>();
+            bridge = engineStrategicMap.MapContainer.MapLevels[mapLevel].Field[x, y].FindNoneTransparentHexSprite<HexBridge>();
         }
 
         if (structure is not null)
         {
             // The kind names the map (Structure.Views.cs) and reports what the map takes from the combat.
-            CombatMapSite site = new(siteCombat, randomTerrain, (direction, kind) =>
+            CombatMapSite site = new(isSiteCombat, randomTerrain: isTerrainRandom, (direction, kind) =>
             {
-                HexGeometry.CenterHexNumberToHex(X, Y, hexNumber: direction, ref j, ref k);
-                return Creator.GetEngine().StrategicMap.MapContainer.MapLevels[L].Field[j, k].FindNoneTransparentHexSprite(kind) is not null;
+                HexGeometry.CenterHexNumberToHex(x, y, hexNumber: direction, ref j, ref k);
+                return Creator.GetEngine().StrategicMap.MapContainer.MapLevels[mapLevel].Field[j, k].FindNoneTransparentHexSprite(kind) is not null;
             });
             fileName += structure.CombatMapName(site);
-            randomTerrain = site.RandomTerrain;
+            isTerrainRandom = site.RandomTerrain;
             // Prisoners are an army on the same field. Only an item list is laid out.
             if (site.TakesCombatItems && combat.Items is ItemList items)
             {
@@ -184,7 +184,7 @@ public sealed class RandomBattleMapGenerator : IDisposable
         }
         else if (bridge is not null)
         {
-            randomTerrain = false;
+            isTerrainRandom = false;
             _randomTerrain = false;
             fileName += "Br";
             fileName += _terrain[0] switch
@@ -227,14 +227,14 @@ public sealed class RandomBattleMapGenerator : IDisposable
 
         CombatMap combatMap = Creator.GetEngine().CombatMap;
         combatMap.SetCombat(combat);
-        combatMap.SetExplorationEnabled(siteCombat);
+        combatMap.SetExplorationEnabled(isSiteCombat);
         Creator.GetEngine().CombatMap.SetFogEnabled(false);
         if (combat is not null)
         {
             PlaceCombatUnits();
         }
 
-        if (randomTerrain)
+        if (isTerrainRandom)
         {
             Creator.GetEngine().CombatMap.LockMapChangedEvent();
             shapeBuffer = new byte[3_770];
@@ -245,8 +245,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
             {
                 for (int column = 6; column <= 58; column++)
                 {
-                    int sum4 = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
-                    shape = MapShape[sum4];
+                    int shapeIndex = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
+                    shape = MapShape[shapeIndex];
                     switch (shape)
                     {
                         case 14:
@@ -316,36 +316,36 @@ public sealed class RandomBattleMapGenerator : IDisposable
                         };
                         if (j > -1)
                         {
-                            HexGeometry.CenterHexNumberToHex(X, Y, hexNumber: j, ref k, ref hexX);
-                            if (Creator.GetEngine().StrategicMap.MapContainer.MapLevels[L].Field[k, hexX].FindOwnedChild(World.Terrain.Crop.ClassId) is null)
+                            HexGeometry.CenterHexNumberToHex(x, y, hexNumber: j, ref k, ref hexX);
+                            if (Creator.GetEngine().StrategicMap.MapContainer.MapLevels[mapLevel].Field[k, hexX].FindOwnedChild(World.Terrain.Crop.ClassId) is null)
                             {
                                 Creator.GetEngine().CombatMap.ClearTerrain(column, row, L: 0, radius: 0, terrainType: -1);
                             }
                         }
                     }
 
-                    int sum5 = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
-                    shapeBuffer[sum5] = shape;
+                    int cellIndex = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
+                    shapeBuffer[cellIndex] = shape;
                 }
             }
 
             StrategicMap mapContainerStrategicMap = Creator.GetEngine().StrategicMap;
-            if (mapContainerStrategicMap.MapContainer.MapLevels[L].Field[X, Y].OverlayType == OverlayType.Road)
+            if (mapContainerStrategicMap.MapContainer.MapLevels[mapLevel].Field[x, y].OverlayType == OverlayType.Road)
             {
                 i = 0;
                 for (; i <= 6; i += 1)
                 {
-                    HexGeometry.CenterHexNumberToHex(X, Y, hexNumber: i, ref j, ref k);
-                    MapField item = mapContainerStrategicMap.MapContainer.MapLevels[L].Field[j, k];
-                    weights[i] = item.OverlayType.ToOriginal();
+                    HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref j, ref k);
+                    MapField roadField = mapContainerStrategicMap.MapContainer.MapLevels[mapLevel].Field[j, k];
+                    weights[i] = roadField.OverlayType.ToOriginal();
                 }
 
                 for (int row = 6; row <= 52; row++)
                 {
                     for (int column = 6; column <= 58; column++)
                     {
-                        int sum6 = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
-                        shape = MapRoads[sum6];
+                        int roadIndex = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
+                        shape = MapRoads[roadIndex];
                         switch (shape)
                         {
                             case 21:
@@ -378,13 +378,13 @@ public sealed class RandomBattleMapGenerator : IDisposable
 
                         if (shape is >= 1 and <= 7)
                         {
-                            int difference = TacticalArithmetic.Subtract(shape, right: 1, procedure: "TRndTacHsm.RandomMap");
-                            int difference2 = TacticalArithmetic.Subtract(shape, right: 1, procedure: "TRndTacHsm.RandomMap");
-                            if (_tags[difference] != 127 && weights[difference2] == 4)
+                            int tagIndex = TacticalArithmetic.Subtract(shape, right: 1, procedure: "TRndTacHsm.RandomMap");
+                            int weightIndex = TacticalArithmetic.Subtract(shape, right: 1, procedure: "TRndTacHsm.RandomMap");
+                            if (_tags[tagIndex] != 127 && weights[weightIndex] == 4)
                             {
                                 _ = Creator.GetEngine().GamePack.CombatRoads.Place(Creator.GetEngine().CombatMap.MapContainer, column.TruncateToSByte(), row.TruncateToSByte(), L: 0, terrainType: 1);
-                                int sum7 = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
-                                terrainBuffer[sum7] = 251;
+                                int cellIndex = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
+                                terrainBuffer[cellIndex] = 251;
                             }
                         }
                     }
@@ -398,13 +398,13 @@ public sealed class RandomBattleMapGenerator : IDisposable
                 bool hasUnit;
                 for (int column = 3; column <= 29; column++)
                 {
-                    int sum8 = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
-                    i = shapeBuffer[sum8];
+                    int cellIndex = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
+                    i = shapeBuffer[cellIndex];
                     if (i > 0)
                     {
-                        int difference3 = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
-                        int sum9 = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
-                        if (_tags[difference3] == 127 || terrainBuffer[sum9] == 251)
+                        int neighborIndex = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
+                        int roadCellIndex = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
+                        if (_tags[neighborIndex] == 127 || terrainBuffer[roadCellIndex] == 251)
                         {
                             i = 0;
                         }
@@ -413,10 +413,10 @@ public sealed class RandomBattleMapGenerator : IDisposable
                     // A sample that is still below 0 is a battle field with no terrain. Skip the weight read.
                     if (i > 0)
                     {
-                        int difference4 = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
-                        terrainType = _terrain[difference4];
-                        int difference5 = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
-                        tag = _tags[difference5];
+                        int terrainIndex = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
+                        terrainType = _terrain[terrainIndex];
+                        int tagIndex = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
+                        tag = _tags[tagIndex];
                         if (terrainType < 0)
                         {
                             continue;
@@ -425,14 +425,14 @@ public sealed class RandomBattleMapGenerator : IDisposable
                         i = 0;
                         for (; i <= 18; i += 1)
                         {
-                            int product3 = TacticalArithmetic.Multiply(terrainType, right: 19, procedure: "TRndTacHsm.RandomMap");
-                            int sum10 = TacticalArithmetic.Add(product3, right: i, procedure: "TRndTacHsm.RandomMap");
-                            weights[i] = _terrainWeights[sum10];
+                            int terrainRow = TacticalArithmetic.Multiply(terrainType, right: 19, procedure: "TRndTacHsm.RandomMap");
+                            int terrainWeightIndex = TacticalArithmetic.Add(terrainRow, right: i, procedure: "TRndTacHsm.RandomMap");
+                            weights[i] = _terrainWeights[terrainWeightIndex];
                             if (tag < 14)
                             {
-                                int product4 = TacticalArithmetic.Multiply(tag, right: 19, procedure: "TRndTacHsm.RandomMap");
-                                int sum11 = TacticalArithmetic.Add(product4, right: i, procedure: "TRndTacHsm.RandomMap");
-                                TacticalArithmetic.AddTo(ref weights[i], amount: _tagWeights[sum11], procedure: "TRndTacHsm.RandomMap");
+                                int tagRow = TacticalArithmetic.Multiply(tag, right: 19, procedure: "TRndTacHsm.RandomMap");
+                                int tagWeightIndex = TacticalArithmetic.Add(tagRow, right: i, procedure: "TRndTacHsm.RandomMap");
+                                TacticalArithmetic.AddTo(ref weights[i], amount: _tagWeights[tagWeightIndex], procedure: "TRndTacHsm.RandomMap");
                             }
                         }
 
@@ -440,8 +440,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                         for (; i <= 2; i += 1)
                         {
                             HexGeometry.CenterHexNumberToHex(column * 2, row, hexNumber: ClusterCheckBox[i], ref j, ref k);
-                            int sum12 = TacticalArithmetic.Add(k * 65, right: j, procedure: "TRndTacHsm.RandomMap");
-                            tag = terrainBuffer[sum12];
+                            int neighborCellIndex = TacticalArithmetic.Add(k * 65, right: j, procedure: "TRndTacHsm.RandomMap");
+                            tag = terrainBuffer[neighborCellIndex];
                             if (tag <= 19)
                             {
                                 TacticalArithmetic.AddTo(ref weights[tag], amount: _neighborWeights[tag], procedure: "TRndTacHsm.RandomMap");
@@ -499,8 +499,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                             TacticalArithmetic.AddTo(ref j, amount: weights[i], procedure: "TRndTacHsm.RandomMap");
                         }
 
-                        int difference6 = TacticalArithmetic.Subtract(Random(j), right: weights[0], procedure: "TRndTacHsm.RandomMap");
-                        tag = difference6;
+                        int roll = TacticalArithmetic.Subtract(Random(j), right: weights[0], procedure: "TRndTacHsm.RandomMap");
+                        tag = roll;
                         j = 0;
                         while (tag > 0 && j < 18)
                         {
@@ -540,20 +540,20 @@ public sealed class RandomBattleMapGenerator : IDisposable
                                 break;
                         }
 
-                        int sum18 = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
-                        terrainBuffer[sum18] = (byte)j;
+                        int placedCellIndex = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
+                        terrainBuffer[placedCellIndex] = (byte)j;
                     }
                 }
 
                 for (int column = 3; column <= 29; column++)
                 {
-                    int sum19 = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
-                    i = shapeBuffer[sum19 + 1];
+                    int cellIndex = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
+                    i = shapeBuffer[cellIndex + 1];
                     if (i > 0)
                     {
-                        int difference7 = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
-                        int sum20 = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
-                        if (_tags[difference7] == 127 || terrainBuffer[sum20 + 1] == 251)
+                        int neighborIndex = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
+                        int roadCellIndex = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
+                        if (_tags[neighborIndex] == 127 || terrainBuffer[roadCellIndex + 1] == 251)
                         {
                             i = 0;
                         }
@@ -562,10 +562,10 @@ public sealed class RandomBattleMapGenerator : IDisposable
                     // A sample that is still below 0 is a battle field with no terrain. Skip the weight read.
                     if (i > 0)
                     {
-                        int difference8 = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
-                        terrainType = _terrain[difference8];
-                        int difference9 = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
-                        tag = _tags[difference9];
+                        int terrainIndex = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
+                        terrainType = _terrain[terrainIndex];
+                        int tagIndex = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
+                        tag = _tags[tagIndex];
                         if (terrainType < 0)
                         {
                             continue;
@@ -574,24 +574,24 @@ public sealed class RandomBattleMapGenerator : IDisposable
                         i = 0;
                         for (; i <= 18; i += 1)
                         {
-                            int product5 = TacticalArithmetic.Multiply(terrainType, right: 19, procedure: "TRndTacHsm.RandomMap");
-                            int sum21 = TacticalArithmetic.Add(product5, right: i, procedure: "TRndTacHsm.RandomMap");
-                            weights[i] = _terrainWeights[sum21];
+                            int terrainRow = TacticalArithmetic.Multiply(terrainType, right: 19, procedure: "TRndTacHsm.RandomMap");
+                            int terrainWeightIndex = TacticalArithmetic.Add(terrainRow, right: i, procedure: "TRndTacHsm.RandomMap");
+                            weights[i] = _terrainWeights[terrainWeightIndex];
                             if (tag < 14)
                             {
-                                int product6 = TacticalArithmetic.Multiply(tag, right: 19, procedure: "TRndTacHsm.RandomMap");
-                                int sum22 = TacticalArithmetic.Add(product6, right: i, procedure: "TRndTacHsm.RandomMap");
-                                TacticalArithmetic.AddTo(ref weights[i], amount: _tagWeights[sum22], procedure: "TRndTacHsm.RandomMap");
+                                int tagRow = TacticalArithmetic.Multiply(tag, right: 19, procedure: "TRndTacHsm.RandomMap");
+                                int tagWeightIndex = TacticalArithmetic.Add(tagRow, right: i, procedure: "TRndTacHsm.RandomMap");
+                                TacticalArithmetic.AddTo(ref weights[i], amount: _tagWeights[tagWeightIndex], procedure: "TRndTacHsm.RandomMap");
                             }
                         }
 
                         i = 0;
                         for (; i <= 2; i += 1)
                         {
-                            int sum23 = TacticalArithmetic.Add(column * 2, right: 1, procedure: "TRndTacHsm.RandomMap");
-                            HexGeometry.CenterHexNumberToHex(sum23, row, hexNumber: ClusterCheckBox[i], ref j, ref k);
-                            int sum24 = TacticalArithmetic.Add(k * 65, right: j, procedure: "TRndTacHsm.RandomMap");
-                            tag = terrainBuffer[sum24];
+                            int hexXForCluster = TacticalArithmetic.Add(column * 2, right: 1, procedure: "TRndTacHsm.RandomMap");
+                            HexGeometry.CenterHexNumberToHex(hexXForCluster, row, hexNumber: ClusterCheckBox[i], ref j, ref k);
+                            int neighborCellIndex = TacticalArithmetic.Add(k * 65, right: j, procedure: "TRndTacHsm.RandomMap");
+                            tag = terrainBuffer[neighborCellIndex];
                             if (tag <= 19)
                             {
                                 TacticalArithmetic.AddTo(ref weights[tag], amount: _neighborWeights[tag], procedure: "TRndTacHsm.RandomMap");
@@ -613,10 +613,10 @@ public sealed class RandomBattleMapGenerator : IDisposable
                             }
                         }
 
-                        int sum25 = TacticalArithmetic.Add(column * 2, right: 1, procedure: "TRndTacHsm.RandomMap");
-                        hasUnit = Creator.GetEngine().CombatMap.MapContainer.MapLevels[0].Field[sum25, row].FindChild(TacticalBattleUnitHexSprite.ClassId) is not null;
-                        int sum26 = TacticalArithmetic.Add(column * 2, right: 1, procedure: "TRndTacHsm.RandomMap");
-                        if (hasUnit || Blocked(sum26, row, first: 0, last: 2))
+                        int hexXForUnit = TacticalArithmetic.Add(column * 2, right: 1, procedure: "TRndTacHsm.RandomMap");
+                        hasUnit = Creator.GetEngine().CombatMap.MapContainer.MapLevels[0].Field[hexXForUnit, row].FindChild(TacticalBattleUnitHexSprite.ClassId) is not null;
+                        int hexXForBlocked = TacticalArithmetic.Add(column * 2, right: 1, procedure: "TRndTacHsm.RandomMap");
+                        if (hasUnit || Blocked(hexXForBlocked, row, first: 0, last: 2))
                         {
                             int sum27 = TacticalArithmetic.Add(column * 2, right: 1, procedure: "TRndTacHsm.RandomMap");
                             int sum28 = TacticalArithmetic.Add(column * 2, right: 1, procedure: "TRndTacHsm.RandomMap");
@@ -655,8 +655,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                             TacticalArithmetic.AddTo(ref j, amount: weights[i], procedure: "TRndTacHsm.RandomMap");
                         }
 
-                        int difference10 = TacticalArithmetic.Subtract(Random(j), right: weights[0], procedure: "TRndTacHsm.RandomMap");
-                        tag = difference10;
+                        int roll = TacticalArithmetic.Subtract(Random(j), right: weights[0], procedure: "TRndTacHsm.RandomMap");
+                        tag = roll;
                         j = 0;
                         while (tag > 0 && j < 18)
                         {
@@ -701,8 +701,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                                 break;
                         }
 
-                        int sum41 = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
-                        terrainBuffer[sum41 + 1] = (byte)j;
+                        int placedCellIndex = TacticalArithmetic.Add(row * 65, right: column * 2, procedure: "TRndTacHsm.RandomMap");
+                        terrainBuffer[placedCellIndex + 1] = (byte)j;
                     }
                 }
             }
@@ -711,21 +711,21 @@ public sealed class RandomBattleMapGenerator : IDisposable
             {
                 for (int column = 6; column <= 58; column++)
                 {
-                    int sum42 = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
-                    i = shapeBuffer[sum42];
+                    int shapeIndex = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
+                    i = shapeBuffer[shapeIndex];
                     // A sample that is still below 0 leaves the loaded map terrain in place.
                     if (i > 0)
                     {
-                        int sum43 = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
-                        j = terrainBuffer[sum43];
+                        int cellIndex = TacticalArithmetic.Add(row * 65, right: column, procedure: "TRndTacHsm.RandomMap");
+                        j = terrainBuffer[cellIndex];
                         if (j == 17)
                         {
                             Creator.GetEngine().CombatMap.MapContainer.MapLevels[0].Field[column, row].SetTerrain(TerrainType.Earth);
                         }
                         else
                         {
-                            int difference11 = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
-                            sbyte terrainSample = _terrain[difference11];
+                            int terrainIndex = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
+                            sbyte terrainSample = _terrain[terrainIndex];
                             if (terrainSample < 0)
                             {
                                 continue;
@@ -735,8 +735,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
                             if (j is > 0 and < 19)
                             {
                                 int difference12 = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
-                                int sum44 = TacticalArithmetic.Add(_terrain[difference12] * 19, right: j, procedure: "TRndTacHsm.RandomMap");
-                                if (_resources[sum44].Count > 0)
+                                int resourceIndex = TacticalArithmetic.Add(_terrain[difference12] * 19, right: j, procedure: "TRndTacHsm.RandomMap");
+                                if (_resources[resourceIndex].Count > 0)
                                 {
                                     int difference13 = TacticalArithmetic.Subtract(i, right: 1, procedure: "TRndTacHsm.RandomMap");
                                     int sum45 = TacticalArithmetic.Add(_terrain[difference13] * 19, right: j, procedure: "TRndTacHsm.RandomMap");
@@ -783,7 +783,7 @@ public sealed class RandomBattleMapGenerator : IDisposable
             i = 0;
             CombatMap combatMap = Creator.GetEngine().CombatMap;
             int last = combatMap.Combat.CombatData.GetCount() - 1;
-            TacticalBattleUnit? u;
+            TacticalBattleUnit? unit;
             for (; i <= last; i += 1)
             {
                 if (combatMap.Combat.CombatData.GetObjects(i) is CombatUnit)
@@ -793,22 +793,22 @@ public sealed class RandomBattleMapGenerator : IDisposable
                         if (combatMap.Combat.CombatData.GetObjects(i).Position >>> 4 == position)
                         {
                             _ = units.Add(combatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i));
-                            u = units[^1];
-                            u.PositionIndex = (byte)(u.Position & 0xF);
-                            u.PositionGroup = (byte)(u.Position >>> 4);
-                            if (u.PositionGroup == 7)
+                            unit = units[^1];
+                            unit.PositionIndex = (byte)(unit.Position & 0xF);
+                            unit.PositionGroup = (byte)(unit.Position >>> 4);
+                            if (unit.PositionGroup == 7)
                             {
-                                u.PositionGroup = 1;
+                                unit.PositionGroup = 1;
                             }
 
-                            if (u.PositionGroup == 0)
+                            if (unit.PositionGroup == 0)
                             {
                                 _homePosition = 0;
                             }
 
                             if (_homePosition == -1)
                             {
-                                if (u.Side == CombatSideIndex.Defender)
+                                if (unit.Side == CombatSideIndex.Defender)
                                 {
                                     if (Creator.GetEngine().StrategicMap.MapContainer.MapLevels[combatMap.Combat.CombatData.Location.MapLevel].Field[combatMap.Combat.CombatData.Location.X, combatMap.Combat.CombatData.Location.Y].FindNoneTransparentHexSprite(typeof(City)) is not null)
                                     {
@@ -816,13 +816,13 @@ public sealed class RandomBattleMapGenerator : IDisposable
                                 }
                             }
 
-                            if (_homePosition > 0 && u.PositionGroup == _homePosition)
+                            if (_homePosition > 0 && unit.PositionGroup == _homePosition)
                             {
-                                u.PositionGroup = 0;
+                                unit.PositionGroup = 0;
                             }
 
-                            CombatSideIndex side = u.Side;
-                            combatMap.PositionStatus[u.PositionGroup] = (byte)side;
+                            CombatSideIndex side = unit.Side;
+                            combatMap.PositionStatus[unit.PositionGroup] = (byte)side;
                         }
                     }
                 }
@@ -832,17 +832,17 @@ public sealed class RandomBattleMapGenerator : IDisposable
             int limit = units.Count - 1;
             for (; i <= limit; i += 1)
             {
-                u = units[i];
+                unit = units[i];
                 j = i + 1;
-                int last2 = units.Count - 1;
-                for (; j <= last2; j += 1)
+                int lastUnitIndex = units.Count - 1;
+                for (; j <= lastUnitIndex; j += 1)
                 {
-                    TacticalBattleUnit? other = units[j];
-                    if (u.GetPositionValue() < other.GetPositionValue())
+                    TacticalBattleUnit? otherUnit = units[j];
+                    if (unit.GetPositionValue() < otherUnit.GetPositionValue())
                     {
-                        temporary = u.PositionIndex;
-                        u.PositionIndex = other.PositionIndex;
-                        other.PositionIndex = (byte)temporary;
+                        temporary = unit.PositionIndex;
+                        unit.PositionIndex = otherUnit.PositionIndex;
+                        otherUnit.PositionIndex = (byte)temporary;
                     }
                 }
             }
@@ -875,8 +875,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
         }
 
         position = 0;
-        int last3 = engineCombatMap.Combat.Sides[(int)CombatSideIndex.Attacker].GetCount() - 1;
-        for (; position <= last3; position += 1)
+        int lastAttackerIndex = engineCombatMap.Combat.Sides[(int)CombatSideIndex.Attacker].GetCount() - 1;
+        for (; position <= lastAttackerIndex; position += 1)
         {
             if (Creator.GetEngine().CombatMap.Combat.Sides[(int)CombatSideIndex.Attacker].GetObjects(position).GetEnabled())
             {
@@ -885,8 +885,8 @@ public sealed class RandomBattleMapGenerator : IDisposable
         }
 
         position = 0;
-        int last4 = Creator.GetEngine().CombatMap.Combat.Sides[(int)CombatSideIndex.Defender].GetCount() - 1;
-        for (; position <= last4; position += 1)
+        int lastDefenderIndex = Creator.GetEngine().CombatMap.Combat.Sides[(int)CombatSideIndex.Defender].GetCount() - 1;
+        for (; position <= lastDefenderIndex; position += 1)
         {
             CombatMap getObjectsCombatMap = Creator.GetEngine().CombatMap;
             if (getObjectsCombatMap.Combat.Sides[(int)CombatSideIndex.Defender].GetObjects(position) is CombatUnit)
@@ -1079,10 +1079,10 @@ public sealed class RandomBattleMapGenerator : IDisposable
         CombatMap engineCombatMap = Creator.GetEngine().CombatMap;
         if (HexGeometry.DeltaHexToHexNumber(engineCombatMap.Combat.CombatData.Location.X, engineCombatMap.Combat.CombatData.Location.Y, engineCombatMap.Combat.CombatData.AttackerLocation.X, engineCombatMap.Combat.CombatData.AttackerLocation.Y) == position && engineCombatMap.Players.GetPlayers(unitHexSprite.Unit.CombatPlayer).LastX == 0)
         {
-            int xhx = unitHexSprite.HexX;
-            engineCombatMap.Players.GetPlayers(unitHexSprite.Unit.CombatPlayer).LastX = xhx;
-            int yhx = unitHexSprite.HexY;
-            engineCombatMap.Players.GetPlayers(unitHexSprite.Unit.CombatPlayer).LastY = yhx;
+            int unitHexX = unitHexSprite.HexX;
+            engineCombatMap.Players.GetPlayers(unitHexSprite.Unit.CombatPlayer).LastX = unitHexX;
+            int unitHexY = unitHexSprite.HexY;
+            engineCombatMap.Players.GetPlayers(unitHexSprite.Unit.CombatPlayer).LastY = unitHexY;
         }
         return direction;
     }

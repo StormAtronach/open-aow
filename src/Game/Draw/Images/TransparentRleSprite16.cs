@@ -13,9 +13,9 @@ public sealed class TransparentRleSprite16 : RleSprite16, ILibraryImageClass
     // ImageLib.pas:3592
     public TransparentRleSprite16(CustomImageLibrary owner) : base(owner)
     {
-        ShowInfo showInfoValue = ShowInfoValue;
-        showInfoValue.ShowMode = ShowMode.Transparent;
-        ShowInfoValue = showInfoValue;
+        ShowInfo showInfo = ShowInfoValue;
+        showInfo.ShowMode = ShowMode.Transparent;
+        ShowInfoValue = showInfo;
     }
 
     // ImageLib.pas:3608

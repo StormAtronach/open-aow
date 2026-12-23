@@ -131,7 +131,7 @@ public sealed class OriginalDialogBugTests
         using ResultsWindow dialog = ui.Add(new ResultsWindow(ui));
         DialogControls.Fill(dialog, owner);
         InterfaceImageLibrary endScene = new(owner);
-        endScene.SetImageReference(13, value: -1);
+        endScene.SetImageReference(13, reference: -1);
         SetProperty(graphics, nameof(UIGraphics.EndScene), endScene);
         Player player = scope.Map.Players.GetPlayers(PlayerId.Player1);
         player.PlayerRace = 0;

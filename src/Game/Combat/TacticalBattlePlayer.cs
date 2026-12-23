@@ -17,9 +17,9 @@ public sealed class TacticalBattlePlayer(CustomNode? owner) : CombatPlayer(owner
     public TacticalBattleUnit LastUnit { get; set; }
 
     // AoWTC.pas:6419
-    public void SetAuto(bool value)
+    public void SetAuto(bool auto)
     {
-        Auto = value;
+        Auto = auto;
         CombatMap combatMap = GetEngine().CombatMap;
         if (combatMap.SeatedCombatPlayer == _index && combatMap.SeatedCombatPlayer == combatMap.CurrentCombatPlayer)
         {

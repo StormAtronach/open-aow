@@ -51,9 +51,9 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
     }
 
     // GlobalTargetSpells.pas:1991
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        if (value == 0)
+        if (executeCount == 0)
         {
             _angle = 0;
             GamePack gamePack = GetEngine().GamePack;
@@ -74,7 +74,7 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
             animation.Tag = (engineStrategicMap.ViewWidth & 0xFFFF) | (engineStrategicMap.ViewHeight << 16);
             animation.Activate();
         }
-        if (value == 80)
+        if (executeCount == 80)
         {
             int selection = default;
             ArmyHexSprite? army = default;

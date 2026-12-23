@@ -53,37 +53,37 @@ public sealed class Point3DList : IDisposable
 
     internal static void ScatterPath(Point3DList list)
     {
-        int deltaX = 0;
-        int deltaY = 0;
+        int previousJitterX = 0;
+        int previousJitterY = 0;
         for (int i = 1, last = list.Count - 2; i <= last; i++)
         {
-            Point3D? xYZ = list[i];
-            int rx = PresentationRandom.Draw(3);
-            int ry = PresentationRandom.Draw(3);
-            if (rx - deltaX > 1)
+            Point3D? point = list[i];
+            int jitterX = PresentationRandom.Draw(3);
+            int jitterY = PresentationRandom.Draw(3);
+            if (jitterX - previousJitterX > 1)
             {
-                rx = deltaX + 1;
+                jitterX = previousJitterX + 1;
             }
 
-            if (deltaX - rx > 1)
+            if (previousJitterX - jitterX > 1)
             {
-                rx = deltaX - 1;
+                jitterX = previousJitterX - 1;
             }
 
-            if (ry - deltaY > 1)
+            if (jitterY - previousJitterY > 1)
             {
-                ry = deltaY + 1;
+                jitterY = previousJitterY + 1;
             }
 
-            if (deltaY - ry > 1)
+            if (previousJitterY - jitterY > 1)
             {
-                ry = deltaY - 1;
+                jitterY = previousJitterY - 1;
             }
 
-            xYZ.X = xYZ.X + rx - 1;
-            xYZ.Y = xYZ.Y + ry - 1;
-            deltaX = rx;
-            deltaY = ry;
+            point.X = point.X + jitterX - 1;
+            point.Y = point.Y + jitterY - 1;
+            previousJitterX = jitterX;
+            previousJitterY = jitterY;
         }
     }
 }

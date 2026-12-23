@@ -37,7 +37,7 @@ public sealed class BattleAIOverflowShapeTests
         using CombatObject anchor = new(null);
         target.AddTarget(anchor, combatValue: 0, wallCombatValue: 0, damageValue: 100_000_000);
 
-        OverflowException exception = Assert.ThrowsAny<OverflowException>(() => battleAI.TacticalBattleDamageValueToDamageEvaluation(100, damageValue2: 0, source: source, target: target));
+        OverflowException exception = Assert.ThrowsAny<OverflowException>(() => battleAI.TacticalBattleDamageValueToDamageEvaluation(100, targetDamageValue: 0, source: source, target: target));
 
         Assert.Contains("tcDVtoDEV", actualString: exception.Message, comparisonType: StringComparison.Ordinal);
         Assert.Contains("mul", actualString: exception.Message, comparisonType: StringComparison.Ordinal);
@@ -58,7 +58,7 @@ public sealed class BattleAIOverflowShapeTests
         MovePath path = arena.Path((8, 8), (8, 10));
         int value = 5;
 
-        int result = arena.BattleAI.MakeTerrainPath(arena.Settings, path: path, value: ref value, unit: mover, ignore: null, freeStrikes: true, findWalls: false, cost: 1);
+        int result = arena.BattleAI.MakeTerrainPath(arena.Settings, path: path, terrainValue: ref value, unit: mover, ignore: null, freeStrikes: true, findWalls: false, cost: 1);
 
         Assert.Equal(0, actual: value);
         Assert.Equal(0, actual: result);
@@ -102,7 +102,7 @@ public sealed class BattleAIOverflowShapeTests
         MovePath path = arena.Path(centers);
         int value = 0;
 
-        int result = arena.BattleAI.MakeTerrainPath(arena.Settings, path: path, value: ref value, unit: mover, ignore: null, freeStrikes: true, findWalls: false, cost: 1);
+        int result = arena.BattleAI.MakeTerrainPath(arena.Settings, path: path, terrainValue: ref value, unit: mover, ignore: null, freeStrikes: true, findWalls: false, cost: 1);
 
         // A skip leaves the wrapped eleventh subtraction and only the first point's move cost.
         // A continue goes on to 24 strikes and three move costs.
@@ -123,7 +123,7 @@ public sealed class BattleAIOverflowShapeTests
         target.AddTarget(anchor, combatValue: 0, wallCombatValue: 0, damageValue: 1);
         source.AddTarget(anchor, combatValue: 0, wallCombatValue: 0, damageValue: 1);
 
-        OverflowException exception = Assert.ThrowsAny<OverflowException>(() => battleAI.TacticalBattleDamageValueToDamageEvaluation(-2_000_000_000, damageValue2: 2_000_000_000, source: source, target: target));
+        OverflowException exception = Assert.ThrowsAny<OverflowException>(() => battleAI.TacticalBattleDamageValueToDamageEvaluation(-2_000_000_000, targetDamageValue: 2_000_000_000, source: source, target: target));
 
         Assert.Equal("TCAI.tcDVtoDEV sub -2000000000 2000000000", actual: exception.Message);
     }
@@ -136,7 +136,7 @@ public sealed class BattleAIOverflowShapeTests
         TacticalBattleUnit target = arena.PlaceUnit(hero, strength: 1_500_000_000);
         using CombatObject source = new(null);
 
-        OverflowException exception = Assert.ThrowsAny<OverflowException>(() => arena.BattleAI.TacticalBattleDamageValueToDamageEvaluation(1, damageValue2: 0, source: source, target: target));
+        OverflowException exception = Assert.ThrowsAny<OverflowException>(() => arena.BattleAI.TacticalBattleDamageValueToDamageEvaluation(1, targetDamageValue: 0, source: source, target: target));
 
         Assert.Equal("TCAI.tcDVtoDEV mul 1500000000 2", actual: exception.Message);
     }
@@ -198,7 +198,7 @@ public sealed class BattleAIOverflowShapeTests
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
         DelphiList<CombatAbilityRef> abilities = [];
 
-        arena.BattleAI.CheckUnit(destinationX, y2: destinationY, hits: 10, hitPoints: 10, settings: settings, unit: unit, target: enemy, abilities: abilities, wall: null);
+        arena.BattleAI.CheckUnit(destinationX, targetY: destinationY, hits: 10, hitPoints: 10, settings: settings, unit: unit, target: enemy, abilities: abilities, wall: null);
 
         Assert.Equal(int.MinValue, actual: HeroMoves(arena.BattleAI));
         Assert.Equal(0, actual: MoveCount(arena.BattleAI));
@@ -371,7 +371,7 @@ public sealed class BattleAIOverflowShapeTests
         sequence.FrameTable.SetCount(8_388_608);
         SetMember(sequence, name: "ImageLibrary", value: new CustomImageLibrary(null));
         using ImageSequenceList list = new(null, imageLibrary: null);
-        list.SetImageSequence(5, value: sequence);
+        list.SetImageSequence(5, sequence: sequence);
         GamePack pack = EngineFixture.GamePack;
         FieldInfo sequences = MemberNames.Field(typeof(GamePack), name: "ImageSequences") ?? throw new MissingFieldException("ImageSequences");
         ImageSequenceList original = (ImageSequenceList)sequences.GetValue(pack)!;
@@ -415,7 +415,7 @@ public sealed class BattleAIOverflowShapeTests
         {
             try
             {
-                _ = generator.RandomMap(null, X: 0, Y: 1, L: 0);
+                _ = generator.RandomMap(null, x: 0, y: 1, mapLevel: 0);
             }
             catch (Exception error)
             {
@@ -454,7 +454,7 @@ public sealed class BattleAIOverflowShapeTests
             CustomImageLibrary.ImageItem[] images = [new() { Image = image, Reference = -1 }];
             SetMember(library, name: "Images", value: images);
             SetMember(sequence, name: "ImageLibrary", value: library);
-            resource.Sequences.SetImageSequence(sprite.Direction + 23, value: sequence);
+            resource.Sequences.SetImageSequence(sprite.Direction + 23, sequence: sequence);
             using IDisposable mapScope = EngineFixture.UseMap(map);
 
             sprite.ShowShadow(0, Y: -9, lockedSurface: default);
@@ -576,13 +576,13 @@ public sealed class BattleAIOverflowShapeTests
             sprite.UnitGraphicsResource = resource;
             if (useGamePack)
             {
-                packList!.SetImageSequence(sequenceIndex, value: sequence);
+                packList!.SetImageSequence(sequenceIndex, sequence: sequence);
                 sequences.SetValue(obj: pack, value: packList);
                 GamePack.Current = pack;
             }
             else
             {
-                resource.Sequences.SetImageSequence(sequenceIndex, value: sequence);
+                resource.Sequences.SetImageSequence(sequenceIndex, sequence: sequence);
             }
 
             sprite.SetAction(action);
@@ -662,7 +662,7 @@ public sealed class BattleAIOverflowShapeTests
                 ImageIndex = sequence.ImageIndex,
             };
             SetMember(owned, name: "ImageLibrary", value: sequence.ImageLibrary);
-            ability.ImageSequences.SetImageSequence(0, value: owned);
+            ability.ImageSequences.SetImageSequence(0, sequence: owned);
             sprite.AbilityIndex = ability.AbilityId;
             sprite.Variant = 0;
             show();

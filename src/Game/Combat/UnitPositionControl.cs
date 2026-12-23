@@ -12,16 +12,16 @@ public sealed class UnitPositionControl : EngineObject, IEditorDropTarget
     // AoWTC.pas:4990. The border test reads the stored terrain number, and -1 is not the border.
     public void EditDropAfterChildren(EditorDrop drop)
     {
-        int l = drop.Level;
+        int mapLevel = drop.Level;
         HexGeometry.PixelToHex(drop.PixelX, vertical: drop.PixelY, out int x, out int y);
         CombatMap combatMap = GetEngine().CombatMap;
-        if (combatMap.MapContainer.GetField(x, y, l).TerrainNumber != TerrainType.Border.ToOriginal())
+        if (combatMap.MapContainer.GetField(x, y, mapLevel).TerrainNumber != TerrainType.Border.ToOriginal())
         {
-            UnitPositionHexSprite? hexSprite = combatMap.MapContainer.GetField(x, y, l).FindOwnedChild<UnitPositionHexSprite>(UnitPositionHexSprite.ClassId);
+            UnitPositionHexSprite? hexSprite = combatMap.MapContainer.GetField(x, y, mapLevel).FindOwnedChild<UnitPositionHexSprite>(UnitPositionHexSprite.ClassId);
             if (hexSprite is null)
             {
                 hexSprite = new UnitPositionHexSprite(null) { Holder = CreationHolder() };
-                if (!combatMap.PlaceHex(hexSprite, x, y, l))
+                if (!combatMap.PlaceHex(hexSprite, x, y, L: mapLevel))
                 {
                     hexSprite?.Dispose();
                     hexSprite = null;
@@ -50,16 +50,16 @@ public sealed class UnitPositionControl : EngineObject, IEditorDropTarget
     // AoWTC.pas:4950
     public UnitPosition GetUnitPosition(int position, int index)
     {
-        int i = (position * 8) + index;
-        return i < Positions.Count ? Positions[i] : UnitPosition.None;
+        int slot = (position * 8) + index;
+        return slot < Positions.Count ? Positions[slot] : UnitPosition.None;
     }
 
     // AoWTC.pas:4963
-    public void SetUnitPosition(int position, int index, UnitPosition value)
+    public void SetUnitPosition(int position, int index, UnitPosition unitPosition)
     {
         if (position < 7 && index < 8)
         {
-            Positions[(position * 8) + index] = value;
+            Positions[(position * 8) + index] = unitPosition;
         }
     }
 

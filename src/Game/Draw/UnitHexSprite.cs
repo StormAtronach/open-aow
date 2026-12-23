@@ -326,11 +326,11 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
         MapField field = map.GetField(hexX, hexY, hexLevel);
         SetOwnerWithoutNotify(field);
         CalculateShowPriority();
-        bool success = PlaceOnMap();
+        bool isPlaced = PlaceOnMap();
         _ = field.RemoveChild(this);
         SetOwnerWithoutNotify(null);
         SetOwner(field);
-        return success;
+        return isPlaced;
     }
 
     // UnitHS.PAS:659
@@ -406,32 +406,32 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     public int UnitGraphicsResourceIndex => UnitGraphicsResource is not null ? UnitGraphicsResource.Index : -1;
 
     // UnitHS.PAS:594
-    public void SetUnitGraphicsResourceIndex(int value)
+    public void SetUnitGraphicsResourceIndex(int index)
     {
         // { This eliminated copy preserves the original saved registers. }
         UnitGraphicsResource? resource = UnitGraphicsResource;
-        if (resource is null || value != resource.Index)
+        if (resource is null || index != resource.Index)
         {
-            UnitGraphicsResource? old = UnitGraphicsResource;
-            _ = (old?.Release());
+            UnitGraphicsResource? previousResource = UnitGraphicsResource;
+            _ = (previousResource?.Release());
 
-            resource = GamePack.Current.UnitGraphicsResources.GetUnitGraphicsResource(value);
+            resource = GamePack.Current.UnitGraphicsResources.GetUnitGraphicsResource(index);
             _ = (resource?.AddRef());
             UnitGraphicsResource = resource;
         }
     }
 
     // UnitHS.PAS:902
-    public void SetDirection(int value)
+    public void SetDirection(int direction)
     {
-        if (value != Direction)
+        if (direction != Direction)
         {
             if (Moving())
             {
                 CancelMove();
             }
 
-            Direction = value;
+            Direction = direction;
         }
     }
 
@@ -458,11 +458,11 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     }
 
     // UnitHS.PAS:929
-    public void SetMoveStatus(int value)
+    public void SetMoveStatus(int moveStatus)
     {
-        if (value >= 0)
+        if (moveStatus >= 0)
         {
-            MoveStep = (((GetMoveSteps() * value) + 50) / 100).TruncateToSByte();
+            MoveStep = (((GetMoveSteps() * moveStatus) + 50) / 100).TruncateToSByte();
             int moveSteps = GetMoveSteps();
             if (MoveStep > moveSteps)
             {

@@ -27,17 +27,17 @@ public sealed class AIMoveExecutorArmyList(CustomNode? owner) : OwningNode(owner
     public int IndexOf(ArmyHexSprite army, int selection)
     {
         // { byte local precedes the pointer local }
-        int i = Count;
-        while (i != 0)
+        int index = Count;
+        while (index != 0)
         {
-            i -= 1;
-            AIMoveExecutorArmy entry = this[i];
-            if (army.HexX == entry.Location.X && army.HexY == entry.Location.Y && army.HexLevel == entry.Location.MapLevel)
+            index -= 1;
+            AIMoveExecutorArmy executorArmy = this[index];
+            if (army.HexX == executorArmy.Location.X && army.HexY == executorArmy.Location.Y && army.HexLevel == executorArmy.Location.MapLevel)
             {
-                entry.RetrieveArmy(255, army: out ArmyHexSprite foundArmy, armySelection: out int foundSelection);
+                executorArmy.RetrieveArmy(255, army: out ArmyHexSprite foundArmy, armySelection: out int foundSelection);
                 if (army == foundArmy && foundSelection == selection)
                 {
-                    return i;
+                    return index;
                 }
             }
         }
@@ -46,16 +46,16 @@ public sealed class AIMoveExecutorArmyList(CustomNode? owner) : OwningNode(owner
     }
 
     // AIGroup.pas:4673
-    public int IndexOfMapCoordinate(int X, int Y, int L) => this.FindLastIndex(item => X == item.Location.X && item.Location.Y == Y && item.Location.MapLevel == L);
+    public int IndexOfMapCoordinate(int x, int y, int mapLevel) => this.FindLastIndex(army => x == army.Location.X && army.Location.Y == y && army.Location.MapLevel == mapLevel);
 
     // AIGroup.pas:4693
-    public int IndexOfLocation(MapCoordinate location) => this.FindLastIndex(item => item.Location == location);
+    public int IndexOfLocation(MapCoordinate location) => this.FindLastIndex(army => army.Location == location);
 
     // AIGroup.pas:4704
-    public int IndexOfTransportStatus(AIMoveExecutorTransportStatus status) => this.FindLastIndex(item => item.TransportStatus == status);
+    public int IndexOfTransportStatus(AIMoveExecutorTransportStatus status) => this.FindLastIndex(army => army.TransportStatus == status);
 
     // AIGroup.pas:4721
     public void SortOnMovePoints() => SortChildren<AIMoveExecutorArmy>(CompareExecutorArmies);
 
-    private static int CompareExecutorArmies(AIMoveExecutorArmy item1, AIMoveExecutorArmy item2) => item1.MovePoints(255) - item2.MovePoints(255);
+    private static int CompareExecutorArmies(AIMoveExecutorArmy firstArmy, AIMoveExecutorArmy secondArmy) => firstArmy.MovePoints(255) - secondArmy.MovePoints(255);
 }

@@ -28,10 +28,10 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
     {
         for (int i = Count - 1; i >= 0; i--)
         {
-            ImageLibraryManagerObject? objectValue = Objects[i];
-            if (objectValue is not null && objectValue.ImageLibrary is not null)
+            ImageLibraryManagerObject? managerObject = Objects[i];
+            if (managerObject is not null && managerObject.ImageLibrary is not null)
             {
-                objectValue.ImageLibrary.ReleaseDiscardableImageData();
+                managerObject.ImageLibrary.ReleaseDiscardableImageData();
             }
         }
     }
@@ -39,11 +39,11 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
     // ImageLib.pas:8126
     public ImageLibraryManagerObject AddImageLibraryFile(string fileName)
     {
-        ImageLibraryManagerObject objectValue = new();
+        ImageLibraryManagerObject managerObject = new();
         fileName = UpperCase(fileName);
-        _ = AddObject(fileName, item: objectValue);
-        HashTables.Add(HashTable, key: fileName, value: objectValue);
-        return objectValue;
+        _ = AddObject(fileName, item: managerObject);
+        HashTables.Add(HashTable, key: fileName, value: managerObject);
+        return managerObject;
     }
 
     // ImageLib.pas:8139
@@ -51,24 +51,24 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
     //   finds the owned libraries. }
     public ImageLibraryManagerObject AddImageLibraryManagerObject(string name, CustomImageLibrary imageLibrary)
     {
-        string s = UpperCase(name);
-        ImageLibraryManagerObject objectValue = new()
+        string key = UpperCase(name);
+        ImageLibraryManagerObject managerObject = new()
         {
             ImageLibrary = imageLibrary
         };
-        _ = AddObject(s, item: objectValue);
-        _ = HashTable.Remove(s);
-        return objectValue;
+        _ = AddObject(key, item: managerObject);
+        _ = HashTable.Remove(key);
+        return managerObject;
     }
 
     // ImageLib.pas:8153
     public override void Delete(int index)
     {
-        ImageLibraryManagerObject? objectValue = Objects[index];
-        objectValue?.ImageLibrary?.Dispose();
+        ImageLibraryManagerObject? managerObject = Objects[index];
+        managerObject?.ImageLibrary?.Dispose();
 
-        string item = Strings[index];
-        _ = HashTable.Remove(item);
+        string key = Strings[index];
+        _ = HashTable.Remove(key);
         base.Delete(index);
     }
 
@@ -78,8 +78,8 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
         HashTable.Clear();
         for (int i = Count - 1; i >= 0; i--)
         {
-            ImageLibraryManagerObject? objectValue = Objects[i];
-            objectValue?.ImageLibrary?.Dispose();
+            ImageLibraryManagerObject? managerObject = Objects[i];
+            managerObject?.ImageLibrary?.Dispose();
         }
 
         base.Clear();
@@ -91,19 +91,19 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
     public CustomImageLibrary? LinkToImageLibrary(string fileName)
     {
         fileName = UpperCase(fileName);
-        _ = HashTable.TryGetValue(fileName, out ImageLibraryManagerObject objectValue);
-        if (objectValue is not null)
+        _ = HashTable.TryGetValue(fileName, out ImageLibraryManagerObject managerObject);
+        if (managerObject is not null)
         {
-            objectValue.RefCount += 1;
-            if (objectValue.ImageLibrary is null)
+            managerObject.RefCount += 1;
+            if (managerObject.ImageLibrary is null)
             {
-                objectValue.ImageLibrary = new ImageLibrary(null)
+                managerObject.ImageLibrary = new ImageLibrary(null)
                 {
                     LoadOnDemand = true
                 };
                 try
                 {
-                    objectValue.ImageLibrary.LoadFromFile(_owner.SearchPath + fileName);
+                    managerObject.ImageLibrary.LoadFromFile(_owner.SearchPath + fileName);
                 }
                 catch (Exception error)
                 {
@@ -113,7 +113,7 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
                 }
             }
 
-            return objectValue.ImageLibrary;
+            return managerObject.ImageLibrary;
         }
         else
         {
@@ -125,15 +125,15 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
     public bool ReleaseImageLibrary(string fileName)
     {
         fileName = UpperCase(fileName);
-        _ = HashTable.TryGetValue(fileName, out ImageLibraryManagerObject objectValue);
-        if (objectValue is not null)
+        _ = HashTable.TryGetValue(fileName, out ImageLibraryManagerObject managerObject);
+        if (managerObject is not null)
         {
-            objectValue.RefCount -= 1;
+            managerObject.RefCount -= 1;
             // A face or a flag link lasts for one draw. Dropping the pixels there makes the next
             // frame open the library again. The editor still drops them with the last link.
-            if (objectValue.RefCount == 0 && LibraryImage.MapIsEditing())
+            if (managerObject.RefCount == 0 && LibraryImage.MapIsEditing())
             {
-                objectValue.ImageLibrary.ReleaseDiscardableImageData();
+                managerObject.ImageLibrary.ReleaseDiscardableImageData();
             }
 
             return true;
@@ -147,10 +147,10 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
     // ImageLib.pas:8229
     public override void LoadFromStream(Stream stream)
     {
-        int n = default;
+        int count = default;
         string name = "";
-        stream.ReadExactly(Bytes.Of(ref n));
-        for (int i = 0, last = n - 1; i <= last; i++)
+        stream.ReadExactly(Bytes.Of(ref count));
+        for (int i = 0, last = count - 1; i <= last; i++)
         {
             LibraryDrawing.ReadStringFromStream(ref name, stream);
             CustomImageLibrary imageLibrary = new ImageLibrary(null);
@@ -162,14 +162,14 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
     // ImageLib.pas:8245
     public override void SaveToStream(Stream stream)
     {
-        int i = Count;
-        stream.Write(Bytes.Of(ref i));
-        i = 0;
+        int index = Count;
+        stream.Write(Bytes.Of(ref index));
+        index = 0;
         int last = Count - 1;
-        for (; i <= last; i += 1)
+        for (; index <= last; index += 1)
         {
-            LibraryDrawing.WriteStringToStream(Strings[i], stream);
-            Objects[i].ImageLibrary.SaveToStream(stream);
+            LibraryDrawing.WriteStringToStream(Strings[index], stream);
+            Objects[index].ImageLibrary.SaveToStream(stream);
         }
     }
 }

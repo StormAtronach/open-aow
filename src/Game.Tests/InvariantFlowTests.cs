@@ -156,7 +156,7 @@ public sealed class InvariantFlowTests
         splitTroop.SetMovePoints(splitTroop.Moves);
 
         long checksBeforeSplit = InvariantChecks.CheckCount;
-        Assert.True(ArmyHexSprite.MoveArmyMapCoordinate(originSprite, selection: selectionMask, X: neighbor.X, Y: neighbor.Y, L: neighbor.MapLevel, force: false));
+        Assert.True(ArmyHexSprite.MoveArmyMapCoordinate(originSprite, selection: selectionMask, x: neighbor.X, y: neighbor.Y, mapLevel: neighbor.MapLevel, force: false));
         session.DrainPlayer(playerId);
 
         ArmyHexSprite? remainingSprite = map.MapContainer.GetField(origin.X, origin.Y, origin.MapLevel).GetArmyHexSprite();
@@ -172,7 +172,7 @@ public sealed class InvariantFlowTests
 
         splitTroop.SetMovePoints(splitTroop.Moves);
         long checksBeforeMerge = InvariantChecks.CheckCount;
-        Assert.True(ArmyHexSprite.MoveArmyMapCoordinate(splitSprite, selection: 0xFF, X: origin.X, Y: origin.Y, L: origin.MapLevel, force: false));
+        Assert.True(ArmyHexSprite.MoveArmyMapCoordinate(splitSprite, selection: 0xFF, x: origin.X, y: origin.Y, mapLevel: origin.MapLevel, force: false));
         session.DrainPlayer(playerId);
 
         Assert.Null(map.MapContainer.GetField(neighbor.X, neighbor.Y, neighbor.MapLevel).GetArmyHexSprite());
@@ -414,7 +414,7 @@ public sealed class InvariantFlowTests
         (ArmyHexSprite originSprite, int unitIndex, MapCoordinate neighbor) = FindSplittableArmyAndEmptyNeighbor(map, player: player, isNonLeaderRequired: true);
         Troop splitTroop = originSprite.Army.Units[unitIndex];
         splitTroop.SetMovePoints(splitTroop.Moves);
-        Assert.True(ArmyHexSprite.MoveArmyMapCoordinate(originSprite, selection: 1 << unitIndex, X: neighbor.X, Y: neighbor.Y, L: neighbor.MapLevel, force: false));
+        Assert.True(ArmyHexSprite.MoveArmyMapCoordinate(originSprite, selection: 1 << unitIndex, x: neighbor.X, y: neighbor.Y, mapLevel: neighbor.MapLevel, force: false));
         session.DrainPlayer(playerId);
 
         ArmyHexSprite? singleSprite = map.MapContainer.GetField(neighbor.X, neighbor.Y, neighbor.MapLevel).GetArmyHexSprite();

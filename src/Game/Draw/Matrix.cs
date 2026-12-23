@@ -23,13 +23,13 @@ public sealed class Matrix : IDisposable
     public void Dispose() => Data = null;
 
     // DisplayC.pas:3166
-    // { The value at X, Y, clipped to 2. }
-    public int GetValue(int X, int Y)
+    // { The value at x, y, clipped to 2. }
+    public int GetValue(int x, int y)
     {
         int result;
-        if (X < Width && Y < Height)
+        if (x < Width && y < Height)
         {
-            result = Data[X + (Y * Width)];
+            result = Data[x + (y * Width)];
             if (result > 2)
             {
                 return 2;
@@ -44,11 +44,11 @@ public sealed class Matrix : IDisposable
     }
 
     // DisplayC.pas:3178
-    public void SetValue(int X, int Y, int value)
+    public void SetValue(int x, int y, int value)
     {
-        if (X < Width && Y < Height)
+        if (x < Width && y < Height)
         {
-            Data[X + (Y * Width)] = (byte)value;
+            Data[x + (y * Width)] = (byte)value;
         }
     }
 

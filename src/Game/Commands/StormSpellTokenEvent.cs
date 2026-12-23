@@ -27,10 +27,10 @@ public class StormSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
     }
 
     // Storms.pas:743
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
-        if (value == 0)
+        _ = base.Process(source, executeCount);
+        if (executeCount == 0)
         {
             _storm = GetEngine().GamePack.SpellControl.GetSpell<StormSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).CreateStorm();
             _storm.InitializeStorm(source.Player, Location.X, Location.Y, L: Location.MapLevel);

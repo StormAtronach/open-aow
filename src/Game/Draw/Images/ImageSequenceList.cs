@@ -11,7 +11,7 @@ namespace Aow.Game.Draw.Images;
 // the image sequences of the indices, each the first layer of a chain (nil for none). FLinked
 // (the sequences are linked to their libraries), FILManager, FImageLibrary (the library of the
 // sequences without a library name)
-public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomImageLibrary? imageLibrary) : DelphiList<ImageSequence>
+public sealed class ImageSequenceList(ImageLibraryManager? imageLibraryManager, CustomImageLibrary? imageLibrary) : DelphiList<ImageSequence>
 {
 
     // { HSEngine's TMapObjectResource.MsgProc writes FILManager directly }
@@ -138,7 +138,7 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
     public ImageSequence? GetImageSequence(int index) => index >= 0 && index < Count ? List[index] : null;
 
     // ImageLib.pas:9052
-    public void SetImageSequence(int index, ImageSequence? value)
+    public void SetImageSequence(int index, ImageSequence? sequence)
     {
         while (index >= Count)
         {
@@ -150,7 +150,7 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
             ((List[index] ?? throw new NullReferenceException()) as IDisposable)?.Dispose();
         }
 
-        List[index] = value;
+        List[index] = sequence;
     }
 
     // ImageLib.pas:9059
@@ -173,27 +173,27 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
     public int IndexOfSub(int index, ImageSequence sequence)
     {
         int result = 0;
-        ImageSequence? s = index < Count ? List[index] : null;
+        ImageSequence? currentSequence = index < Count ? List[index] : null;
 
-        while (s != sequence)
+        while (currentSequence != sequence)
         {
-            s = s.Next;
+            currentSequence = currentSequence.Next;
             result += 1;
         }
 
-        return s is null ? -1 : result;
+        return currentSequence is null ? -1 : result;
     }
 
     // ImageLib.pas:9093
     public ImageSequence? GetSubImageSequence(int index, int subIndex)
     {
-        int i = 0;
+        int position = 0;
         ImageSequence? result = index < Count ? List[index] : null;
 
-        while (result is not null && i != subIndex)
+        while (result is not null && position != subIndex)
         {
             result = result.Next;
-            i += 1;
+            position += 1;
         }
 
         return result;
@@ -204,36 +204,36 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
     //   only detected after the first link, not at the head of the chain. }
     public void Add(int index, ImageSequence sequence)
     {
-        ImageSequence? s = index < Count ? List[index] : null;
+        ImageSequence? currentSequence = index < Count ? List[index] : null;
 
-        if (s is not null)
+        if (currentSequence is not null)
         {
             ImageSequence? previous = null;
-            while (s is not null && s.Layer < sequence.Layer)
+            while (currentSequence is not null && currentSequence.Layer < sequence.Layer)
             {
-                previous = s;
-                s = s.Next;
+                previous = currentSequence;
+                currentSequence = currentSequence.Next;
             }
 
             if (previous is not null)
             {
-                if (s is not null && sequence.Layer == s.Layer)
+                if (currentSequence is not null && sequence.Layer == currentSequence.Layer)
                 {
                     throw new InvalidOperationException("Layer does already exist");
                 }
 
                 previous.Next = sequence;
-                sequence.Next = s;
+                sequence.Next = currentSequence;
             }
             else
             {
                 List[index] = sequence;
-                sequence.Next = s;
+                sequence.Next = currentSequence;
             }
         }
         else
         {
-            SetImageSequence(index, value: sequence);
+            SetImageSequence(index, sequence: sequence);
         }
     }
 
@@ -244,25 +244,25 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
         if (index < Count)
         {
             ImageSequence? previous = null;
-            ImageSequence? s = List[index];
-            while (s is not null && s != sequence)
+            ImageSequence? currentSequence = List[index];
+            while (currentSequence is not null && currentSequence != sequence)
             {
-                previous = s;
-                s = s.Next;
+                previous = currentSequence;
+                currentSequence = currentSequence.Next;
             }
 
-            if (s is not null && s == sequence)
+            if (currentSequence is not null && currentSequence == sequence)
             {
                 if (previous is not null)
                 {
-                    previous.Next = s.Next;
+                    previous.Next = currentSequence.Next;
                 }
                 else
                 {
-                    List[index] = s.Next;
+                    List[index] = currentSequence.Next;
                 }
 
-                s.Next = null;
+                currentSequence.Next = null;
             }
         }
     }
@@ -307,17 +307,17 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
     public bool Animating()
     {
         bool result = false;
-        int i = 0;
-        while (i != Count && !result)
+        int index = 0;
+        while (index != Count && !result)
         {
-            ImageSequence? sequence = List[i];
+            ImageSequence? sequence = List[index];
             while (sequence is not null && !result)
             {
                 result = sequence.SequenceMode != SequenceMode.None;
                 sequence = sequence.Next;
             }
 
-            i += 1;
+            index += 1;
         }
 
         return result;
@@ -327,17 +327,17 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
     public LibraryImage? GetPreviewImage()
     {
         LibraryImage? result = null;
-        int i = 0;
-        while (i != Count && result is null)
+        int index = 0;
+        while (index != Count && result is null)
         {
-            ImageSequence? sequence = List[i];
+            ImageSequence? sequence = List[index];
             while (sequence is not null && result is null)
             {
                 result = sequence.GetPreviewImage();
                 sequence = sequence.Next;
             }
 
-            i += 1;
+            index += 1;
         }
 
         return result;
@@ -347,24 +347,24 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
     public Rect GetDimensions(int index)
     {
         // The out value is assigned before its members are written.
-        Rect R = default;
+        Rect dimensions = default;
         if (index < Count && index >= 0)
         {
             ImageSequence? sequence = List[index];
             while (sequence is not null)
             {
-                Rect sr = sequence.GetDimensions();
-                _ = R.Union(right: sr, result: out R);
+                Rect sequenceDimensions = sequence.GetDimensions();
+                _ = dimensions.Union(right: sequenceDimensions, result: out dimensions);
                 sequence = sequence.Next;
             }
         }
-        return R;
+        return dimensions;
     }
 
     // ImageLib.pas:9270
     // { Shows the layers of Index for Frame without looping; returns False when no layer has an
     //   image for Frame }
-    public bool Show(int index, int X, int Y, int frame, in LockedSurface lockedSurface)
+    public bool Show(int index, int x, int y, int frame, in LockedSurface lockedSurface)
     {
         bool result = false;
         if (index < Count)
@@ -372,13 +372,13 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
             ImageSequence? sequence = List[index];
             while (sequence is not null)
             {
-                int i = sequence.GetUnloopedFrameIndex(frame);
-                if (i != -1)
+                int imageIndex = sequence.GetUnloopedFrameIndex(frame);
+                if (imageIndex != -1)
                 {
                     result = true;
-                    if (ImageDraw.Optional(sequence.ImageLibrary, index: i) is { } drawnImage)
+                    if (ImageDraw.Optional(sequence.ImageLibrary, index: imageIndex) is { } drawnImage)
                     {
-                        drawnImage.Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                        drawnImage.Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
                     }
                 }
 
@@ -398,10 +398,10 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
             ImageSequence? sequence = List[index];
             while (sequence is not null)
             {
-                int n = sequence.TotalSequenceFrames;
-                if (n > result)
+                int sequenceFrameCount = sequence.TotalSequenceFrames;
+                if (sequenceFrameCount > result)
                 {
-                    result = n;
+                    result = sequenceFrameCount;
                 }
 
                 sequence = sequence.Next;
@@ -412,19 +412,19 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
     }
 
     // ImageLib.pas:9311
-    public void ShowLooped(int index, int X, int Y, int frame, in LockedSurface lockedSurface)
+    public void ShowLooped(int index, int x, int y, int frame, in LockedSurface lockedSurface)
     {
         if (index < Count)
         {
             ImageSequence? sequence = List[index];
             while (sequence is not null)
             {
-                int i = sequence.GetFrameIndex(frame, offset: 0);
-                if (i != -1)
+                int imageIndex = sequence.GetFrameIndex(frame, offset: 0);
+                if (imageIndex != -1)
                 {
-                    if (ImageDraw.Optional(sequence.ImageLibrary, index: i) is { } drawnImage)
+                    if (ImageDraw.Optional(sequence.ImageLibrary, index: imageIndex) is { } drawnImage)
                     {
-                        drawnImage.Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                        drawnImage.Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
                     }
                 }
 
@@ -434,19 +434,19 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
     }
 
     // ImageLib.pas:9330
-    public void ShowLooped(int index, int X, int Y, int frame, int offset, in LockedSurface lockedSurface)
+    public void ShowLooped(int index, int x, int y, int frame, int offset, in LockedSurface lockedSurface)
     {
         if (index < Count)
         {
             ImageSequence? sequence = List[index];
             while (sequence is not null)
             {
-                int i = sequence.GetFrameIndex(frame, offset);
-                if (i != -1)
+                int imageIndex = sequence.GetFrameIndex(frame, offset);
+                if (imageIndex != -1)
                 {
-                    if (ImageDraw.Optional(sequence.ImageLibrary, index: i) is { } drawnImage)
+                    if (ImageDraw.Optional(sequence.ImageLibrary, index: imageIndex) is { } drawnImage)
                     {
-                        drawnImage.Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                        drawnImage.Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
                     }
                 }
 
@@ -470,12 +470,12 @@ public sealed class ImageSequenceList(ImageLibraryManager? aILManager, CustomIma
         // The image files of the game fill the slots the rules name, so the readers read on. An empty
         // slot still answers null. A reader that tests the slot asks GetImageSequence.
         [AllowNull]
-        public ImageSequence this[int index] { get => target.GetImageSequence(index)!; set => target.SetImageSequence(index, value); }
+        public ImageSequence this[int index] { get => target.GetImageSequence(index)!; set => target.SetImageSequence(index, sequence: value); }
     }
 
     public ImageSequencesAccessor ImageSequences => new(this);
     public bool Linked { get; private set; }
-    public ImageLibraryManager? ImageLibraryManager { get; internal set; } = aILManager;
+    public ImageLibraryManager? ImageLibraryManager { get; internal set; } = imageLibraryManager;
     public CustomImageLibrary? ImageLibrary { get; } = imageLibrary;
 
 }

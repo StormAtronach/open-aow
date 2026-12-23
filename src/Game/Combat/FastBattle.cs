@@ -25,7 +25,7 @@ public sealed class FastBattle(CustomNode owner) : Battle(owner)
     public override CombatUnit CreateCombatUnit() => new FastBattleUnit(null) { Holder = CreationHolder() };
 
     // AIGroup.pas:7203
-    public override bool Setup(byte attackerPlayer, int attackerRelation, int attackerX, int attackerY, int attackerL, byte defenderPlayer, int defenderRelation, int X, int Y, int L, bool logActions) => base.Setup(attackerPlayer, attackerRelation, attackerX, attackerY, attackerL, defenderPlayer, defenderRelation, X, Y, L, logActions);
+    public override bool Setup(byte attackerPlayerNumber, int attackerRelation, int attackerX, int attackerY, int attackerL, byte defenderPlayer, int defenderRelation, int x, int y, int L, bool logActions) => base.Setup(attackerPlayerNumber, attackerRelation, attackerX, attackerY, attackerL, defenderPlayer, defenderRelation, x, y, L, logActions);
 
     // AIGroup.pas:7310
     public override CombatResult Execute()
@@ -93,16 +93,16 @@ public sealed class FastBattle(CustomNode owner) : Battle(owner)
     public int GetRoundDistanceMax()
     {
         int result = 0;
-        int i = CombatData.GetCount();
-        while (i != 0)
+        int index = CombatData.GetCount();
+        while (index != 0)
         {
-            i -= 1;
-            CombatObject objectValue = CombatData.GetObjects(i);
-            if (objectValue.GetEnabled())
+            index -= 1;
+            CombatObject combatObject = CombatData.GetObjects(index);
+            if (combatObject.GetEnabled())
             {
-                if (result < objectValue.FastBattleRoundDistance())
+                if (result < combatObject.FastBattleRoundDistance())
                 {
-                    result = objectValue.FastBattleRoundDistance();
+                    result = combatObject.FastBattleRoundDistance();
                 }
             }
         }
@@ -267,29 +267,29 @@ public sealed class FastBattle(CustomNode owner) : Battle(owner)
         {
             NewTurn(CombatData.TurnOrder[playerIndex]);
             objects.Clear();
-            int i = CombatData.GetCount() - 1;
-            for (; i >= 0; i -= 1)
+            int index = CombatData.GetCount() - 1;
+            for (; index >= 0; index -= 1)
             {
-                CombatObject objectValue = CombatData.GetObjects(i);
-                if (objectValue.CombatPlayer == (sbyte)CombatData.CurrentPlayer && objectValue.GetEnabled() && !objectValue.GetLocked() && !objectValue.Status.Contains(CombatObjectStatuses.TurnDone))
+                CombatObject combatObject = CombatData.GetObjects(index);
+                if (combatObject.CombatPlayer == (sbyte)CombatData.CurrentPlayer && combatObject.GetEnabled() && !combatObject.GetLocked() && !combatObject.Status.Contains(CombatObjectStatuses.TurnDone))
                 {
-                    _ = objects.Add(objectValue);
+                    _ = objects.Add(combatObject);
                 }
             }
 
             int moveCost = 0;
             do
             {
-                i = objects.Count;
-                while (i != 0)
+                index = objects.Count;
+                while (index != 0)
                 {
-                    i -= 1;
-                    if (objects.GetObject(i).GetEnabled())
+                    index -= 1;
+                    if (objects.GetObject(index).GetEnabled())
                     {
-                        if (objects.GetObject(i).FastBattleExecute(moveCost))
+                        if (objects.GetObject(index).FastBattleExecute(moveCost))
                         {
                             idle = false;
-                            objects.Delete(i);
+                            objects.Delete(index);
                         }
                     }
                 }

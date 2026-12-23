@@ -45,8 +45,8 @@ public sealed class CombatParty : EngineObject
     // Combat2.pas:61
     public void Activate(Battle combat)
     {
-        CombatPlayer players = combat.CombatData.Players.GetPlayers((sbyte)PlayerIndex);
-        Army.SetPlayer(PlayerId.FromOriginal(players.Player));
+        CombatPlayer combatPlayer = combat.CombatData.Players.GetPlayers((sbyte)PlayerIndex);
+        Army.SetPlayer(PlayerId.FromOriginal(combatPlayer.Player));
     }
 
     // Combat2.pas:67

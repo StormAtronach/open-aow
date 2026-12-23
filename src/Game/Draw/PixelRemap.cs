@@ -10,12 +10,12 @@ internal static class PixelRemap
     {
         for (int y = 0; y <= height - 1; y++)
         {
-            Span<byte> s = source.Row(y, count: width * 3);
-            Span<ushort> d = PixelFormats.Words(destination.Row(y, count: width * 2));
+            Span<byte> sourceRow = source.Row(y, count: width * 3);
+            Span<ushort> destinationRow = PixelFormats.Words(destination.Row(y, count: width * 2));
             for (int x = 0; x <= width - 1; x++)
             {
-                int i = x * 3;
-                d[x] = (ushort)(((s[i + 2] & 0b1111_1000) << 8) + ((s[i + 1] & 0b1111_1100) << 3) + (s[i] >> 3));
+                int sourceOffset = x * 3;
+                destinationRow[x] = (ushort)(((sourceRow[sourceOffset + 2] & 0b1111_1000) << 8) + ((sourceRow[sourceOffset + 1] & 0b1111_1100) << 3) + (sourceRow[sourceOffset] >> 3));
             }
         }
     }
@@ -24,12 +24,12 @@ internal static class PixelRemap
     {
         for (int y = 0; y <= height - 1; y++)
         {
-            Span<byte> s = source.Row(y, count: width * 3);
-            Span<ushort> d = PixelFormats.Words(destination.Row(y, count: width * 2));
+            Span<byte> sourceRow = source.Row(y, count: width * 3);
+            Span<ushort> destinationRow = PixelFormats.Words(destination.Row(y, count: width * 2));
             for (int x = 0; x <= width - 1; x++)
             {
-                int i = x * 3;
-                d[x] = (ushort)(((s[i + 2] & 0b1111_1000) << 7) + ((s[i + 1] & 0b1111_1000) << 2) + (s[i] >> 3));
+                int sourceOffset = x * 3;
+                destinationRow[x] = (ushort)(((sourceRow[sourceOffset + 2] & 0b1111_1000) << 7) + ((sourceRow[sourceOffset + 1] & 0b1111_1000) << 2) + (sourceRow[sourceOffset] >> 3));
             }
         }
     }
@@ -38,14 +38,14 @@ internal static class PixelRemap
     {
         for (int y = 0; y <= height - 1; y++)
         {
-            Span<ushort> s = PixelFormats.Words(source.Row(y, count: width * 2));
-            Span<byte> d = destination.Row(y, count: width * 3);
+            Span<ushort> sourceRow = PixelFormats.Words(source.Row(y, count: width * 2));
+            Span<byte> destinationRow = destination.Row(y, count: width * 3);
             for (int x = 0; x <= width - 1; x++)
             {
-                int i = x * 3;
-                d[i + 2] = (byte)((s[x] & 0b0111_1100_0000_0000) >> 7);
-                d[i + 1] = (byte)((s[x] & 0b0011_1110_0000) >> 2);
-                d[i] = (byte)((s[x] & 0b0001_1111) << 3);
+                int destinationOffset = x * 3;
+                destinationRow[destinationOffset + 2] = (byte)((sourceRow[x] & 0b0111_1100_0000_0000) >> 7);
+                destinationRow[destinationOffset + 1] = (byte)((sourceRow[x] & 0b0011_1110_0000) >> 2);
+                destinationRow[destinationOffset] = (byte)((sourceRow[x] & 0b0001_1111) << 3);
             }
         }
     }
@@ -54,14 +54,14 @@ internal static class PixelRemap
     {
         for (int y = 0; y <= height - 1; y++)
         {
-            Span<ushort> s = PixelFormats.Words(source.Row(y, count: width * 2));
-            Span<byte> d = destination.Row(y, count: width * 3);
+            Span<ushort> sourceRow = PixelFormats.Words(source.Row(y, count: width * 2));
+            Span<byte> destinationRow = destination.Row(y, count: width * 3);
             for (int x = 0; x <= width - 1; x++)
             {
-                int i = x * 3;
-                d[i + 2] = (byte)((s[x] & 0b1111_1000_0000_0000) >> 8);
-                d[i + 1] = (byte)((s[x] & 0b0111_1110_0000) >> 3);
-                d[i] = (byte)((s[x] & 0b0001_1111) << 3);
+                int destinationOffset = x * 3;
+                destinationRow[destinationOffset + 2] = (byte)((sourceRow[x] & 0b1111_1000_0000_0000) >> 8);
+                destinationRow[destinationOffset + 1] = (byte)((sourceRow[x] & 0b0111_1110_0000) >> 3);
+                destinationRow[destinationOffset] = (byte)((sourceRow[x] & 0b0001_1111) << 3);
             }
         }
     }
@@ -72,12 +72,12 @@ internal static class PixelRemap
     {
         for (int y = 0; y <= height - 1; y++)
         {
-            Span<byte> s = source.Row(y, count: width * 4);
-            Span<ushort> d = PixelFormats.Words(destination.Row(y, count: width * 2));
+            Span<byte> sourceRow = source.Row(y, count: width * 4);
+            Span<ushort> destinationRow = PixelFormats.Words(destination.Row(y, count: width * 2));
             for (int x = 0; x <= width - 1; x++)
             {
-                int i = x * 4;
-                d[x] = (ushort)(((s[i + 1] & 0b1111_1000) << 7) + ((s[i + 2] & 0b1111_1000) << 2) + (s[i + 3] >> 3));
+                int sourceOffset = x * 4;
+                destinationRow[x] = (ushort)(((sourceRow[sourceOffset + 1] & 0b1111_1000) << 7) + ((sourceRow[sourceOffset + 2] & 0b1111_1000) << 2) + (sourceRow[sourceOffset + 3] >> 3));
             }
         }
     }
@@ -86,32 +86,32 @@ internal static class PixelRemap
     {
         for (int y = 0; y <= height - 1; y++)
         {
-            Span<byte> s = source.Row(y, count: width);
-            Span<byte> d = destination.Row(y, count: width * 3);
+            Span<byte> sourceRow = source.Row(y, count: width);
+            Span<byte> destinationRow = destination.Row(y, count: width * 3);
             for (int x = 0; x <= width - 1; x++)
             {
-                Palette.Entry e = palette[s[x]];
-                int i = x * 3;
-                d[i + 2] = e.Red;
-                d[i + 1] = e.Green;
-                d[i] = e.Blue;
+                Palette.Entry entry = palette[sourceRow[x]];
+                int destinationOffset = x * 3;
+                destinationRow[destinationOffset + 2] = entry.Red;
+                destinationRow[destinationOffset + 1] = entry.Green;
+                destinationRow[destinationOffset] = entry.Blue;
             }
         }
     }
 
     internal static int RemapPixelInfo(int pixelInfo, PixelFormat sourcePixelFormatId, Palette sourcePalette, PixelFormat destinationPixelFormatId, Palette destinationPalette)
     {
-        byte r;
-        byte g;
-        byte b;
-        int a;
+        byte red;
+        byte green;
+        byte blue;
+        int alpha;
         switch (sourcePixelFormatId)
         {
             case PixelFormat.Pal8:
                 if (sourcePalette is not null)
                 {
-                    (r, g, b) = (sourcePalette[pixelInfo].Red, sourcePalette[pixelInfo].Green, sourcePalette[pixelInfo].Blue);
-                    a = 0;
+                    (red, green, blue) = (sourcePalette[pixelInfo].Red, sourcePalette[pixelInfo].Green, sourcePalette[pixelInfo].Blue);
+                    alpha = 0;
                 }
                 else
                 {
@@ -120,40 +120,40 @@ internal static class PixelRemap
 
                 break;
             case PixelFormat.Rgb565:
-                r = (byte)((pixelInfo >>> 8) & 0b1111_1000);
-                g = (byte)((pixelInfo >>> 3) & 0b1111_1100);
-                b = (byte)((pixelInfo << 3) & 0b1111_1000);
-                a = 0;
+                red = (byte)((pixelInfo >>> 8) & 0b1111_1000);
+                green = (byte)((pixelInfo >>> 3) & 0b1111_1100);
+                blue = (byte)((pixelInfo << 3) & 0b1111_1000);
+                alpha = 0;
                 break;
             case PixelFormat.Rgb555:
-                r = (byte)((pixelInfo >>> 7) & 0b1111_1000);
-                g = (byte)((pixelInfo >>> 2) & 0b1111_1000);
-                b = (byte)((pixelInfo << 3) & 0b1111_1000);
-                a = 0;
+                red = (byte)((pixelInfo >>> 7) & 0b1111_1000);
+                green = (byte)((pixelInfo >>> 2) & 0b1111_1000);
+                blue = (byte)((pixelInfo << 3) & 0b1111_1000);
+                alpha = 0;
                 break;
             case PixelFormat.Argb1555:
-                r = (byte)((pixelInfo >>> 7) & 0b1111_1000);
-                g = (byte)((pixelInfo >>> 2) & 0b1111_1000);
-                b = (byte)((pixelInfo << 3) & 0b1111_1000);
-                a = (pixelInfo >>> 8) & 1;
+                red = (byte)((pixelInfo >>> 7) & 0b1111_1000);
+                green = (byte)((pixelInfo >>> 2) & 0b1111_1000);
+                blue = (byte)((pixelInfo << 3) & 0b1111_1000);
+                alpha = (pixelInfo >>> 8) & 1;
                 break;
             case PixelFormat.Rgb24:
-                r = (byte)((pixelInfo >>> 16) & 0xFF);
-                g = (byte)((pixelInfo >>> 8) & 0xFF);
-                b = (byte)(pixelInfo & 0xFF);
-                a = 0;
+                red = (byte)((pixelInfo >>> 16) & 0xFF);
+                green = (byte)((pixelInfo >>> 8) & 0xFF);
+                blue = (byte)(pixelInfo & 0xFF);
+                alpha = 0;
                 break;
             case PixelFormat.Bgr24:
-                r = (byte)(pixelInfo & 0xFF);
-                g = (byte)((pixelInfo >>> 8) & 0xFF);
-                b = (byte)((pixelInfo >>> 16) & 0xFF);
-                a = 0;
+                red = (byte)(pixelInfo & 0xFF);
+                green = (byte)((pixelInfo >>> 8) & 0xFF);
+                blue = (byte)((pixelInfo >>> 16) & 0xFF);
+                alpha = 0;
                 break;
             case PixelFormat.Rgb32:
-                a = (pixelInfo >>> 24) & 0xFF;
-                r = (byte)((pixelInfo >>> 16) & 0xFF);
-                g = (byte)((pixelInfo >>> 8) & 0xFF);
-                b = (byte)(pixelInfo & 0xFF);
+                alpha = (pixelInfo >>> 24) & 0xFF;
+                red = (byte)((pixelInfo >>> 16) & 0xFF);
+                green = (byte)((pixelInfo >>> 8) & 0xFF);
+                blue = (byte)(pixelInfo & 0xFF);
                 break;
             case PixelFormat.None:
             case PixelFormat.Xrgb32:
@@ -164,14 +164,14 @@ internal static class PixelRemap
         return destinationPixelFormatId switch
         {
             PixelFormat.Pal8 => destinationPalette is not null
-                                ? destinationPalette.GetNearestColor(Color.FromPacked(r + (g << 8) + (b << 16)))
+                                ? destinationPalette.GetNearestColor(Color.FromPacked(red + (green << 8) + (blue << 16)))
                                 : throw new InvalidOperationException("Destination Palette needed"),
-            PixelFormat.Rgb565 => ((r & 0b1111_1000) << 8) + ((g & 0b1111_1100) << 3) + ((b & 0b1111_1000) >>> 3),
-            PixelFormat.Rgb555 => ((r & 0b1111_1000) << 7) + ((g & 0b1111_1000) << 2) + ((b & 0b1111_1000) >>> 3),
-            PixelFormat.Argb1555 => ((a & 0b1000_0000) << 8) + ((r & 0b1111_1000) << 7) + ((g & 0b1111_1000) << 2) + ((b & 0b1111_1000) >>> 3),
-            PixelFormat.Rgb24 => (r << 16) + (g << 8) + b,
-            PixelFormat.Bgr24 => r + (g << 8) + (b << 16),
-            PixelFormat.Rgb32 => (a << 24) + (r << 16) + (g << 8) + b,
+            PixelFormat.Rgb565 => ((red & 0b1111_1000) << 8) + ((green & 0b1111_1100) << 3) + ((blue & 0b1111_1000) >>> 3),
+            PixelFormat.Rgb555 => ((red & 0b1111_1000) << 7) + ((green & 0b1111_1000) << 2) + ((blue & 0b1111_1000) >>> 3),
+            PixelFormat.Argb1555 => ((alpha & 0b1000_0000) << 8) + ((red & 0b1111_1000) << 7) + ((green & 0b1111_1000) << 2) + ((blue & 0b1111_1000) >>> 3),
+            PixelFormat.Rgb24 => (red << 16) + (green << 8) + blue,
+            PixelFormat.Bgr24 => red + (green << 8) + (blue << 16),
+            PixelFormat.Rgb32 => (alpha << 24) + (red << 16) + (green << 8) + blue,
             PixelFormat.None => throw new NotSupportedException("Destination PixelFormat not supported"),
             PixelFormat.Xrgb32 => throw new NotSupportedException("Destination PixelFormat not supported"),
             _ => throw new NotSupportedException("Destination PixelFormat not supported"),
@@ -179,21 +179,21 @@ internal static class PixelRemap
     }
 
     internal static void RemapSurface08To555(SurfaceView source, SurfaceView destination, int width, int height, Palette palette)
-            => RemapIndexedSurface(source, destination, width, height, palette, rgb565: false);
+            => RemapIndexedSurface(source, destination, width, height, palette, isRgb565: false);
 
     internal static void RemapSurface08To565(SurfaceView source, SurfaceView destination, int width, int height, Palette palette)
-            => RemapIndexedSurface(source, destination, width, height, palette, rgb565: true);
+            => RemapIndexedSurface(source, destination, width, height, palette, isRgb565: true);
 
-    internal static void RemapIndexedSurface(SurfaceView source, SurfaceView destination, int width, int height, Palette palette, bool rgb565)
+    internal static void RemapIndexedSurface(SurfaceView source, SurfaceView destination, int width, int height, Palette palette, bool isRgb565)
     {
         for (int y = 0; y < height; y++)
         {
-            Span<byte> sourceLocal = source.Row(y, count: width);
-            Span<ushort> destinationLocal = MemoryMarshal.Cast<byte, ushort>(destination.Row(y, count: width * 2));
+            Span<byte> sourceRow = source.Row(y, count: width);
+            Span<ushort> destinationRow = MemoryMarshal.Cast<byte, ushort>(destination.Row(y, count: width * 2));
             for (int x = 0; x < width; x++)
             {
-                Palette.Entry entry = palette[sourceLocal[x]];
-                destinationLocal[x] = (ushort)(rgb565
+                Palette.Entry entry = palette[sourceRow[x]];
+                destinationRow[x] = (ushort)(isRgb565
                     ? ((entry.Red & 0b1111_1000) << 8) + ((entry.Green & 0b1111_1100) << 3) + (entry.Blue >> 3)
                     : ((entry.Red & 0b1111_1000) << 7) + ((entry.Green & 0b1111_1000) << 2) + (entry.Blue >> 3));
             }

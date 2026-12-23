@@ -34,14 +34,14 @@ public sealed class BirdsViewHexSprite(CustomNode? owner) : FixedVisibleHexSprit
             HexGeometry.HexToPixel(_x, _y, out int pixelX, out int pixelY);
             pixelX = pixelX - pixelXSurface - 8;
             pixelY -= pixelYSurface;
-            int hex = default;
-            int hy = default;
+            int imageX = default;
+            int imageY = default;
             for (int i = 0, last = _hexes.Count - 1; i <= last; i++)
             {
-                HexGeometry.HexNumberToPixel(_hexes[i], ref hex, ref hy);
-                hex += pixelX;
-                hy += pixelY;
-                ImageDraw.Required(GamePack.Current.GeneralImages, index: 5).ShowBlended(hex, hy, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
+                HexGeometry.HexNumberToPixel(_hexes[i], ref imageX, ref imageY);
+                imageX += pixelX;
+                imageY += pixelY;
+                ImageDraw.Required(GamePack.Current.GeneralImages, index: 5).ShowBlended(imageX, imageY, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
             }
 
             PresentationRandom.Seed = StrategicMap.Current.InitialRandomSeed;
@@ -65,14 +65,14 @@ public sealed class BirdsViewHexSprite(CustomNode? owner) : FixedVisibleHexSprit
     }
 
     // GlobalSpells.pas:421
-    public void StartAnimation(int X, int Y, int layer, int radius)
+    public void StartAnimation(int x, int y, int layer, int radius)
     {
-        _x = X;
-        _y = Y;
+        _x = x;
+        _y = y;
         _layer = layer;
         _frame = 0;
         _ = GamePack.Current.SpellControl[SpellId.BirdsView].CastSounds.Play(0);
-        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
+        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
         MapLevel level = StrategicMap.Current.MapContainer.MapLevels[layer];
         while (walk.Radius <= radius)
         {

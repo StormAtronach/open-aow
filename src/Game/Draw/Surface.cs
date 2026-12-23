@@ -10,35 +10,35 @@ namespace Aow.Game.Draw;
 public partial class Surface : IDisposable
 {
     // GFXE.pas:11964
-    public virtual Color? GetColor(int X, int Y)
+    public virtual Color? GetColor(int x, int y)
     {
         LockedSurface lockedSurface = default;
         if (Lock(ref lockedSurface).IsSuccess())
         {
             try
             {
-                Assert(X >= 0 && X < lockedSurface.Width && Y >= 0 && Y < lockedSurface.Height, message: "Coordinates out of bounds!", file: "GFXE.pas", line: 11974);
+                Assert(x >= 0 && x < lockedSurface.Width && y >= 0 && y < lockedSurface.Height, message: "Coordinates out of bounds!", file: "GFXE.pas", line: 11974);
                 // { 8 bit pixels need the palette; 1555 and the TColor ordered 24 bit layout are not handled }
-                ushort w;
+                ushort pixel;
                 switch (lockedSurface.PixelFormatId)
                 {
                     case PixelFormat.Rgb555:
-                        w = lockedSurface.View().UInt16(X + X + (Y * lockedSurface.Pitch));
-                        return Color.FromPacked(((w & 0b0111_1100_0000_0000) >>> 7) + ((w & 0b0011_1110_0000) << 6) + ((w & 0b0001_1111) << 19));
+                        pixel = lockedSurface.View().UInt16(x + x + (y * lockedSurface.Pitch));
+                        return Color.FromPacked(((pixel & 0b0111_1100_0000_0000) >>> 7) + ((pixel & 0b0011_1110_0000) << 6) + ((pixel & 0b0001_1111) << 19));
                     case PixelFormat.Rgb565:
-                        w = lockedSurface.View().UInt16(X + X + (Y * lockedSurface.Pitch));
-                        return Color.FromPacked(((w & 0b1111_1000_0000_0000) >>> 8) + ((w & 0b0111_1110_0000) << 5) + ((w & 0b0001_1111) << 19));
+                        pixel = lockedSurface.View().UInt16(x + x + (y * lockedSurface.Pitch));
+                        return Color.FromPacked(((pixel & 0b1111_1000_0000_0000) >>> 8) + ((pixel & 0b0111_1110_0000) << 5) + ((pixel & 0b0001_1111) << 19));
                     case PixelFormat.Pal8:
                         Assert(lockedSurface.Palette is not null, message: "Palette not found, cannot retrieve color (GetColor)", file: "GFXE.pas", line: 11986);
-                        byte index = lockedSurface.View().Byte(X + (Y * lockedSurface.Pitch));
-                        Palette.Entry e = lockedSurface.Palette[index];
-                        return Color.FromPacked(e.Red + (e.Green << 8) + (e.Blue << 16));
+                        byte index = lockedSurface.View().Byte(x + (y * lockedSurface.Pitch));
+                        Palette.Entry entry = lockedSurface.Palette[index];
+                        return Color.FromPacked(entry.Red + (entry.Green << 8) + (entry.Blue << 16));
                     case PixelFormat.Rgb24:
-                        SurfaceView p = lockedSurface.View(X + X + X + (Y * lockedSurface.Pitch));
-                        return Color.FromPacked(p[2] + (p[1] << 8) + (p[0] << 16));
+                        SurfaceView pixelView = lockedSurface.View(x + x + x + (y * lockedSurface.Pitch));
+                        return Color.FromPacked(pixelView[2] + (pixelView[1] << 8) + (pixelView[0] << 16));
                     case PixelFormat.Rgb32:
-                        int v = (int)lockedSurface.View().Dword((X << 2) + (Y * lockedSurface.Pitch));
-                        return Color.FromPacked(((v & 0xFF_00_00) >>> 16) + (v & 0xFF00) + ((v & 0xFF) << 16));
+                        int widePixel = (int)lockedSurface.View().Dword((x << 2) + (y * lockedSurface.Pitch));
+                        return Color.FromPacked(((widePixel & 0xFF_00_00) >>> 16) + (widePixel & 0xFF00) + ((widePixel & 0xFF) << 16));
                     case PixelFormat.None:
                     case PixelFormat.Argb1555:
                     case PixelFormat.Bgr24:
@@ -62,32 +62,32 @@ public partial class Surface : IDisposable
 
     // GFXE.pas:11924
     // { The original unit was longer: the line numbers compiled into the Assert calls (11932 for the next Assert below) prove that 737 more lines preceded this point. Their content is unknown; the blank lines below keep the Assert line numbers identical. }
-    public virtual int GetPixelInfo(int X, int Y)
+    public virtual int GetPixelInfo(int x, int y)
     {
         LockedSurface lockedSurface = default;
         if (Lock(ref lockedSurface).IsSuccess())
         {
             try
             {
-                Assert(X >= 0 && X < lockedSurface.Width && Y >= 0 && Y < lockedSurface.Height, message: "Coordinates out of bounds!", file: "GFXE.pas", line: 11932);
+                Assert(x >= 0 && x < lockedSurface.Width && y >= 0 && y < lockedSurface.Height, message: "Coordinates out of bounds!", file: "GFXE.pas", line: 11932);
                 switch (lockedSurface.BitCount)
                 {
                     case 8:
-                        return lockedSurface.View().Byte(X + (Y * lockedSurface.Pitch));
+                        return lockedSurface.View().Byte(x + (y * lockedSurface.Pitch));
                     case 16:
-                        return lockedSurface.View().UInt16(X + X + (Y * lockedSurface.Pitch));
+                        return lockedSurface.View().UInt16(x + x + (y * lockedSurface.Pitch));
                     case 24:
-                        if (X + 1 < lockedSurface.Width)
+                        if (x + 1 < lockedSurface.Width)
                         {
-                            return (int)lockedSurface.View().Dword(X + X + X + (Y * lockedSurface.Pitch)) & 0xFF_FF_FF;
+                            return (int)lockedSurface.View().Dword(x + x + x + (y * lockedSurface.Pitch)) & 0xFF_FF_FF;
                         }
                         else
                         {
-                            int p = X + X + X + (Y * lockedSurface.Pitch);
-                            return lockedSurface.View().UInt16(p) + (lockedSurface.View().Byte(p + 2) << 16);
+                            int offset = x + x + x + (y * lockedSurface.Pitch);
+                            return lockedSurface.View().UInt16(offset) + (lockedSurface.View().Byte(offset + 2) << 16);
                         }
                     case 32:
-                        return (int)lockedSurface.View().Dword((X << 2) + (Y * lockedSurface.Pitch));
+                        return (int)lockedSurface.View().Dword((x << 2) + (y * lockedSurface.Pitch));
                     default:
                         Assert(false, message: "Pixel format not supported (GetColor)", file: "GFXE.pas", line: 11946);
                         return 0;
@@ -130,10 +130,10 @@ public partial class Surface : IDisposable
     }
 
     // GFXE.pas:12007
-    public virtual GraphicsResult Blit(Surface? destination, Rect? sourceRectangle, int X, int Y)
+    public virtual GraphicsResult Blit(Surface? destination, Rect? sourceRectangle, int x, int y)
     {
         GraphicsResult result;
-        Rect r = default;
+        Rect wholeRectangle = default;
         if (destination.PixelFormatId == PixelFormatId)
         {
             LockedSurface destinationSurface = default;
@@ -144,16 +144,16 @@ public partial class Surface : IDisposable
                 {
                     if (sourceRectangle is null)
                     {
-                        r.Left = 0;
-                        r.Right = sourceSurface.Width;
-                        r.Top = 0;
-                        r.Bottom = sourceSurface.Height;
-                        sourceRectangle = r;
+                        wholeRectangle.Left = 0;
+                        wholeRectangle.Right = sourceSurface.Width;
+                        wholeRectangle.Top = 0;
+                        wholeRectangle.Bottom = sourceSurface.Height;
+                        sourceRectangle = wholeRectangle;
                     }
 
-                    SurfaceView s = sourceSurface.View((sourceRectangle.Value.Left * sourceSurface.BitCount / 8) + (sourceRectangle.Value.Top * sourceSurface.Pitch));
-                    SurfaceView d = destinationSurface.View((X * destinationSurface.BitCount / 8) + (Y * destinationSurface.Pitch));
-                    Graphics.Blit.BlitRectangle(s, d: d, w: (sourceRectangle.Value.Right - sourceRectangle.Value.Left) * destinationSurface.BitCount / 8, h: sourceRectangle.Value.Bottom - sourceRectangle.Value.Top);
+                    SurfaceView sourceView = sourceSurface.View((sourceRectangle.Value.Left * sourceSurface.BitCount / 8) + (sourceRectangle.Value.Top * sourceSurface.Pitch));
+                    SurfaceView destinationView = destinationSurface.View((x * destinationSurface.BitCount / 8) + (y * destinationSurface.Pitch));
+                    Graphics.Blit.BlitRectangle(sourceView, d: destinationView, w: (sourceRectangle.Value.Right - sourceRectangle.Value.Left) * destinationSurface.BitCount / 8, h: sourceRectangle.Value.Bottom - sourceRectangle.Value.Top);
                     _ = Unlock();
                     result = GraphicsResult.Ok;
                 }
@@ -178,76 +178,76 @@ public partial class Surface : IDisposable
     }
 
     // GFXE.pas:12045
-    public virtual GraphicsResult BlitClipped(Surface destination, Rect? sourceRectangle, int X, int Y)
+    public virtual GraphicsResult BlitClipped(Surface destination, Rect? sourceRectangle, int x, int y)
     {
-        Rect r = default;
+        Rect clippedRectangle = default;
         if (sourceRectangle is null)
         {
-            r.Left = 0;
+            clippedRectangle.Left = 0;
             int width = Width;
-            r.Right = width;
-            r.Top = 0;
+            clippedRectangle.Right = width;
+            clippedRectangle.Top = 0;
             int height = Height;
-            r.Bottom = height;
+            clippedRectangle.Bottom = height;
         }
         else
         {
-            r = sourceRectangle.Value;
+            clippedRectangle = sourceRectangle.Value;
             int width = Width;
-            if (r.Right > width)
+            if (clippedRectangle.Right > width)
             {
                 int width2 = Width;
-                r.Right = width2;
+                clippedRectangle.Right = width2;
             }
 
-            if (r.Left < 0)
+            if (clippedRectangle.Left < 0)
             {
-                X -= r.Left;
-                r.Left = 0;
+                x -= clippedRectangle.Left;
+                clippedRectangle.Left = 0;
             }
         }
 
-        if (X < 0)
+        if (x < 0)
         {
-            r.Left -= X;
-            X = 0;
+            clippedRectangle.Left -= x;
+            x = 0;
         }
 
-        int w = r.Right - r.Left;
-        if (destination.Width < X + w)
+        int blitWidth = clippedRectangle.Right - clippedRectangle.Left;
+        if (destination.Width < x + blitWidth)
         {
-            w -= X + w - destination.Width;
+            blitWidth -= x + blitWidth - destination.Width;
         }
 
         int height2 = Height;
-        if (r.Bottom > height2)
+        if (clippedRectangle.Bottom > height2)
         {
             int height = Height;
-            r.Bottom = height;
+            clippedRectangle.Bottom = height;
         }
 
-        if (r.Top < 0)
+        if (clippedRectangle.Top < 0)
         {
-            Y -= r.Top;
-            r.Top = 0;
+            y -= clippedRectangle.Top;
+            clippedRectangle.Top = 0;
         }
 
-        if (Y < 0)
+        if (y < 0)
         {
-            r.Top -= Y;
-            Y = 0;
+            clippedRectangle.Top -= y;
+            y = 0;
         }
 
-        int h = r.Bottom - r.Top;
-        if (destination.Height < h + Y)
+        int blitHeight = clippedRectangle.Bottom - clippedRectangle.Top;
+        if (destination.Height < blitHeight + y)
         {
-            h -= h + Y - destination.Height;
+            blitHeight -= blitHeight + y - destination.Height;
         }
-        if (w > 0 && h > 0)
+        if (blitWidth > 0 && blitHeight > 0)
         {
-            r.Right = w + r.Left;
-            r.Bottom = r.Top + h;
-            return Blit(destination, sourceRectangle: r, X, Y);
+            clippedRectangle.Right = blitWidth + clippedRectangle.Left;
+            clippedRectangle.Bottom = clippedRectangle.Top + blitHeight;
+            return Blit(destination, sourceRectangle: clippedRectangle, x, y);
         }
         else
         {
@@ -256,10 +256,10 @@ public partial class Surface : IDisposable
     }
 
     // GFXE.pas:12130
-    public virtual GraphicsResult BlitColorKey(Surface destination, Rect? sourceRectangle, int X, int Y, int colorKey)
+    public virtual GraphicsResult BlitColorKey(Surface destination, Rect? sourceRectangle, int x, int y, int colorKey)
     {
         GraphicsResult result;
-        Rect r = default;
+        Rect wholeRectangle = default;
         if (destination.PixelFormatId == PixelFormatId && PixelFormatId.BitCount() == 16)
         {
             LockedSurface destinationSurface = default;
@@ -270,16 +270,16 @@ public partial class Surface : IDisposable
                 {
                     if (sourceRectangle is null)
                     {
-                        r.Left = 0;
-                        r.Right = sourceSurface.Width;
-                        r.Top = 0;
-                        r.Bottom = sourceSurface.Height;
-                        sourceRectangle = r;
+                        wholeRectangle.Left = 0;
+                        wholeRectangle.Right = sourceSurface.Width;
+                        wholeRectangle.Top = 0;
+                        wholeRectangle.Bottom = sourceSurface.Height;
+                        sourceRectangle = wholeRectangle;
                     }
 
-                    SurfaceView s = sourceSurface.View((sourceRectangle.Value.Left * sourceSurface.BitCount / 8) + (sourceRectangle.Value.Top * sourceSurface.Pitch));
-                    SurfaceView d = destinationSurface.View((X * destinationSurface.BitCount / 8) + (Y * destinationSurface.Pitch));
-                    Graphics.Blit.BlitColorKey16(s, d: d, w: sourceRectangle.Value.Right - sourceRectangle.Value.Left, h: sourceRectangle.Value.Bottom - sourceRectangle.Value.Top, key: colorKey);
+                    SurfaceView sourceView = sourceSurface.View((sourceRectangle.Value.Left * sourceSurface.BitCount / 8) + (sourceRectangle.Value.Top * sourceSurface.Pitch));
+                    SurfaceView destinationView = destinationSurface.View((x * destinationSurface.BitCount / 8) + (y * destinationSurface.Pitch));
+                    Graphics.Blit.BlitColorKey16(sourceView, d: destinationView, w: sourceRectangle.Value.Right - sourceRectangle.Value.Left, h: sourceRectangle.Value.Bottom - sourceRectangle.Value.Top, key: colorKey);
                     result = GraphicsResult.Ok;
                     _ = Unlock();
                 }
@@ -304,76 +304,76 @@ public partial class Surface : IDisposable
     }
 
     // GFXE.pas:12168
-    public virtual GraphicsResult BlitColorKeyClipped(Surface destination, Rect? sourceRectangle, int X, int Y, int colorKey)
+    public virtual GraphicsResult BlitColorKeyClipped(Surface destination, Rect? sourceRectangle, int x, int y, int colorKey)
     {
-        Rect r = default;
+        Rect clippedRectangle = default;
         if (sourceRectangle is null)
         {
-            r.Left = 0;
+            clippedRectangle.Left = 0;
             int width = Width;
-            r.Right = width;
-            r.Top = 0;
+            clippedRectangle.Right = width;
+            clippedRectangle.Top = 0;
             int height = Height;
-            r.Bottom = height;
+            clippedRectangle.Bottom = height;
         }
         else
         {
-            r = sourceRectangle.Value;
+            clippedRectangle = sourceRectangle.Value;
             int width = Width;
-            if (r.Right > width)
+            if (clippedRectangle.Right > width)
             {
                 int width2 = Width;
-                r.Right = width2;
+                clippedRectangle.Right = width2;
             }
 
-            if (r.Left < 0)
+            if (clippedRectangle.Left < 0)
             {
-                X -= r.Left;
-                r.Left = 0;
+                x -= clippedRectangle.Left;
+                clippedRectangle.Left = 0;
             }
         }
 
-        if (X < 0)
+        if (x < 0)
         {
-            r.Left -= X;
-            X = 0;
+            clippedRectangle.Left -= x;
+            x = 0;
         }
 
-        int w = r.Right - r.Left;
-        if (destination.Width < X + w)
+        int blitWidth = clippedRectangle.Right - clippedRectangle.Left;
+        if (destination.Width < x + blitWidth)
         {
-            w -= X + w - destination.Width;
+            blitWidth -= x + blitWidth - destination.Width;
         }
 
         int height2 = Height;
-        if (r.Bottom > height2)
+        if (clippedRectangle.Bottom > height2)
         {
             int height = Height;
-            r.Bottom = height;
+            clippedRectangle.Bottom = height;
         }
 
-        if (r.Top < 0)
+        if (clippedRectangle.Top < 0)
         {
-            Y -= r.Top;
-            r.Top = 0;
+            y -= clippedRectangle.Top;
+            clippedRectangle.Top = 0;
         }
 
-        if (Y < 0)
+        if (y < 0)
         {
-            r.Top -= Y;
-            Y = 0;
+            clippedRectangle.Top -= y;
+            y = 0;
         }
 
-        int h = r.Bottom - r.Top;
-        if (destination.Height < h + Y)
+        int blitHeight = clippedRectangle.Bottom - clippedRectangle.Top;
+        if (destination.Height < blitHeight + y)
         {
-            h -= h + Y - destination.Height;
+            blitHeight -= blitHeight + y - destination.Height;
         }
-        if (w > 0 && h > 0)
+        if (blitWidth > 0 && blitHeight > 0)
         {
-            r.Right = w + r.Left;
-            r.Bottom = r.Top + h;
-            return BlitColorKey(destination, sourceRectangle: r, X, Y, colorKey);
+            clippedRectangle.Right = blitWidth + clippedRectangle.Left;
+            clippedRectangle.Bottom = clippedRectangle.Top + blitHeight;
+            return BlitColorKey(destination, sourceRectangle: clippedRectangle, x, y, colorKey);
         }
         else
         {
@@ -384,28 +384,28 @@ public partial class Surface : IDisposable
     // GFXE.pas:12102
     public virtual GraphicsResult BlitStretch(Surface? destination, Rect? sourceRectangle, Rect? destinationRectangle)
     {
-        Rect r = default;
-        Rect dr = default;
+        Rect wholeSource = default;
+        Rect wholeDestination = default;
         if (sourceRectangle is null)
         {
-            r.Left = 0;
+            wholeSource.Left = 0;
             int width = Width;
-            r.Right = width;
-            r.Top = 0;
+            wholeSource.Right = width;
+            wholeSource.Top = 0;
             int height = Height;
-            r.Bottom = height;
-            sourceRectangle = r;
+            wholeSource.Bottom = height;
+            sourceRectangle = wholeSource;
         }
 
         if (destinationRectangle is null)
         {
-            dr.Left = 0;
+            wholeDestination.Left = 0;
             int width = destination.Width;
-            dr.Right = width;
-            dr.Top = 0;
+            wholeDestination.Right = width;
+            wholeDestination.Top = 0;
             int height = destination.Height;
-            dr.Bottom = height;
-            destinationRectangle = dr;
+            wholeDestination.Bottom = height;
+            destinationRectangle = wholeDestination;
         }
 
         return sourceRectangle.Value.Right - sourceRectangle.Value.Left == destinationRectangle.Value.Right - destinationRectangle.Value.Left && sourceRectangle.Value.Bottom - sourceRectangle.Value.Top == destinationRectangle.Value.Bottom - destinationRectangle.Value.Top
@@ -422,22 +422,22 @@ public partial class Surface : IDisposable
     // GFXE.pas:12230
     public virtual GraphicsResult Lock(ref LockedSurface lockedSurface, in Rect R)
     {
-        bool condition = R.Left >= 0 && R.Top >= 0;
-        if (condition)
+        bool fitsVertically = R.Left >= 0 && R.Top >= 0;
+        if (fitsVertically)
         {
             int height = Height;
-            condition = R.Bottom <= height;
+            fitsVertically = R.Bottom <= height;
         }
 
-        bool test = condition;
-        if (test)
+        bool isInside = fitsVertically;
+        if (isInside)
         {
             int width = Width;
-            test = R.Right <= width;
+            isInside = R.Right <= width;
         }
 
         GraphicsResult result;
-        if (test)
+        if (isInside)
         {
             result = Lock(ref lockedSurface);
             if (result.IsSuccess())

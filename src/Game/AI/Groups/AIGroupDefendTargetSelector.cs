@@ -98,16 +98,16 @@ public class AIGroupDefendTargetSelector : AIGroupTask
                 {
                     _ = _control.Group.SetupTarget(null, targetType: AIGroupTargetStatus.Idle, mode: 0);
                     _control.SetupME();
-                    AIGroupControlTarget targetLocation = _targets.GetTargets(0);
-                    if (targetLocation.Location == _control.Location)
+                    AIGroupControlTarget firstTarget = _targets.GetTargets(0);
+                    if (firstTarget.Location == _control.Location)
                     {
                         _control.MoveExecutor.Mode &= ~AIMoveExecutorModes.Adjacent;
                     }
 
-                    AIGroupControlTarget target = _targets.GetTargets(0);
-                    AIGroupControlTarget target2 = _targets.GetTargets(0);
-                    AIGroupControlTarget target3 = _targets.GetTargets(0);
-                    _control.ExecuteME(target3.Location.X, target2.Location.Y, L: target.Location.MapLevel);
+                    AIGroupControlTarget targetForLevel = _targets.GetTargets(0);
+                    AIGroupControlTarget targetForY = _targets.GetTargets(0);
+                    AIGroupControlTarget targetForX = _targets.GetTargets(0);
+                    _control.ExecuteME(targetForX.Location.X, targetForY.Location.Y, mapLevel: targetForLevel.Location.MapLevel);
                     State = 2;
                 }
                 else
@@ -117,7 +117,7 @@ public class AIGroupDefendTargetSelector : AIGroupTask
                     aiMoveExecutor.Mode &= ~AIMoveExecutorModes.Adjacent;
 
                     AIGroupControl aiGroupControl = _control;
-                    aiGroupControl.ExecuteME(aiGroupControl.Location.X, aiGroupControl.Location.Y, L: aiGroupControl.Location.MapLevel);
+                    aiGroupControl.ExecuteME(aiGroupControl.Location.X, aiGroupControl.Location.Y, mapLevel: aiGroupControl.Location.MapLevel);
 
                     _ = _control.Group.SetupTarget(null, targetType: AIGroupTargetStatus.Idle, mode: 0);
                     Done();
@@ -159,23 +159,23 @@ public class AIGroupDefendTargetSelector : AIGroupTask
         if (path is not null && _pathStep < path.Count)
         {
             result = 0;
-            int i = _pathStep;
+            int index = _pathStep;
             BattleFieldInfo.SetupBattleFieldInfo(out BattleFieldInfo info, _control.Group.Player, relation: _control.Group.IndependentRelation, requests: BattleFieldInfoRequests.None, _damageTypes);
             info.FriendlyRelations = DiplomaticRelations.None;
             info.Requests |= BattleFieldInfoRequests.IgnorePassiveIndependents;
-            while (i < path.Count)
+            while (index < path.Count)
             {
                 info.Strength = 0;
-                PathStep pathL = path[i];
-                PathStep pathY = path[i];
-                PathStep pathX = path[i];
-                GetEngine().StrategicMap.RetrieveBattleFieldInfo(pathX.Location.X, pathY.Location.Y, pathL.Location.MapLevel, radius: _battleFieldRadius, ref info);
+                PathStep stepForLevel = path[index];
+                PathStep stepForY = path[index];
+                PathStep stepForX = path[index];
+                GetEngine().StrategicMap.RetrieveBattleFieldInfo(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel, radius: _battleFieldRadius, ref info);
                 if (result < info.Strength)
                 {
                     result = info.Strength;
                 }
 
-                i += _pathStep;
+                index += _pathStep;
             }
         }
         else

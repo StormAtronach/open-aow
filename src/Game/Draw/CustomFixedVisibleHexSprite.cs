@@ -19,10 +19,10 @@ public sealed class CustomFixedVisibleHexSprite(CustomNode? owner, CustomFixedVi
     public override int GetShowPriority() => _showPriority;
 
     // HXSPRITE.PAS:805
-    public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface) => _show?.Invoke(pixelXSurface, pixelYSurface, SurfaceDesc: lockedSurface);
+    public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface) => _show?.Invoke(pixelXSurface, pixelYSurface, lockedSurface: lockedSurface);
 
     public new int ShowPriority { get => GetShowPriority(); set => _showPriority = value; }
 
-    public delegate void OnShowHSEvent(int XhpSurf, int YhpSurf, in LockedSurface SurfaceDesc);
+    public delegate void OnShowHSEvent(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface);
 
 }

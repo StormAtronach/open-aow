@@ -55,11 +55,11 @@ public class WarpPartyTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
     }
 
     // GlobalSpells.pas:590
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
         int selection = default;
         ArmyHexSprite? army = default;
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         MapCoordinate coordinate15 = source.GetLocation();
         int x = coordinate15.X;
         int y = coordinate15.Y;

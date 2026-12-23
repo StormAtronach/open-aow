@@ -421,7 +421,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         if (strategicMap.Combat is null)
         {
             MessageEventLog log;
-            if (strategicMap.ConnectionType == PlayerConnectionType.Network && strategicMap.GameStatus != StrategicMapGameStatus.Terminated && strategicMap.GameType != GameType.Tutorial && strategicMap.Players.LocalPlayers.Count > 1)
+            if (strategicMap.ConnectionType == PlayerConnectionType.Network && strategicMap.GameStatus != StrategicMapGameStatus.Terminated && strategicMap.GameType != GameType.Tutorial && strategicMap.Players.HumanPlayers.Count > 1)
             {
                 if (strategicMap.PlayMode == PlayMode.Simultaneous || strategicMap.CurrentPlayer == strategicMap.SeatedPlayer)
                 {

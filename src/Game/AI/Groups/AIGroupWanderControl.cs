@@ -98,15 +98,15 @@ public class AIGroupWanderControl : AIGroupTask
                 MoveControlSettings settings = _moveSettings;
                 List<WanderField> fields = [];
                 MapField? field;
-                int i;
+                int index;
                 if (settings.ProcessedMapFields.Count > 40)
                 {
-                    i = settings.ProcessedMapFields.Count - 1;
-                    for (; i >= 0; i -= 1)
+                    index = settings.ProcessedMapFields.Count - 1;
+                    for (; index >= 0; index -= 1)
                     {
-                        if ((i & 0b0011) == 0b0011)
+                        if ((index & 0b0011) == 0b0011)
                         {
-                            field = settings.ProcessedMapFields[i];
+                            field = settings.ProcessedMapFields[index];
                             if (_moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel) != 16777215)
                             {
                                 fields.Add(new WanderField(field, MovePoints: _moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel)));
@@ -116,10 +116,10 @@ public class AIGroupWanderControl : AIGroupTask
                 }
                 else
                 {
-                    i = settings.ProcessedMapFields.Count - 1;
-                    for (; i >= 0; i -= 1)
+                    index = settings.ProcessedMapFields.Count - 1;
+                    for (; index >= 0; index -= 1)
                     {
-                        field = settings.ProcessedMapFields[i];
+                        field = settings.ProcessedMapFields[index];
                         if (_moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel) != 16777215)
                         {
                             fields.Add(new WanderField(field, MovePoints: _moveSettings.GetMovePoints(field.HexX, field.HexY, field.HexLevel)));
@@ -131,14 +131,14 @@ public class AIGroupWanderControl : AIGroupTask
                 {
                     fields.SortDelphiDescending(key: wanderField => wanderField.MovePoints);
                     field = null;
-                    i = 0;
+                    index = 0;
                     while (fields.Count != 0 && field is null)
                     {
-                        i = GetEngine().StrategicMap.Random(Round(fields.Count * 0.1) + 1);
-                        field = fields[i].Field;
+                        index = GetEngine().StrategicMap.Random(Round(fields.Count * 0.1) + 1);
+                        field = fields[index].Field;
                         if (field.GetPlayer() is not null)
                         {
-                            fields.RemoveAt(i);
+                            fields.RemoveAt(index);
                             field = null;
                         }
                     }
@@ -146,7 +146,7 @@ public class AIGroupWanderControl : AIGroupTask
                     if (field is not null)
                     {
                         // { Original reads the list item before GetXYL. }
-                        int targetWeight = fields[i].MovePoints;
+                        int targetWeight = fields[index].MovePoints;
                         MapCoordinate location = field.MapCoordinate;
                         _ = _control.Group.SetupTarget(location, movePoints: targetWeight, targetType: AIGroupTargetStatus.Execute, mode: 1, transporterId: -1, gold: 0, mana: 0);
                         State += 1;
@@ -168,7 +168,7 @@ public class AIGroupWanderControl : AIGroupTask
                     AIGroupControl aiGroupControl = _control;
                     aiGroupControl.SetupME();
                     MapCoordinate aimed = aiGroupControl.Group.TargetLocation ?? MapCoordinate.None;
-                    aiGroupControl.ExecuteME(aimed.X, aimed.Y, L: aimed.MapLevel);
+                    aiGroupControl.ExecuteME(aimed.X, aimed.Y, mapLevel: aimed.MapLevel);
                 }
 
                 State += 1;

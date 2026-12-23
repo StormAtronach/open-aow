@@ -146,7 +146,7 @@ public sealed class SelectionNoCurrentUnitTests
             HexGeometry.HexToPixel(2, 2, out int pixelX, out int pixelY);
             selection.RangedPath.Add(new Point3D { X = pixelX + 12, Y = pixelY + 12 });
             _ = selection.Obstacles.Add(new RangedObstacle { PathIndex = 1, Chance = 50 });
-            Exception? error = Record.Exception(() => selection.CalculateRangedPath(X: 3, Y: 3));
+            Exception? error = Record.Exception(() => selection.CalculateRangedPath(x: 3, y: 3));
             Assert.Null(error);
             Assert.True(selection.RangedPath.Count == 0);
             Assert.True(selection.Obstacles.Count == 0);
@@ -512,10 +512,10 @@ public sealed class SelectionNoCurrentUnitTests
 
     private sealed class QuietLibraryImage(CustomImageLibrary? owner) : LibraryImage(owner)
     {
-        public override void Show(int X, int Y, in LockedSurface lockedSurface)
+        public override void Show(int x, int y, in LockedSurface lockedSurface)
         {
-            _ = X;
-            _ = Y;
+            _ = x;
+            _ = y;
             _ = lockedSurface;
         }
     }

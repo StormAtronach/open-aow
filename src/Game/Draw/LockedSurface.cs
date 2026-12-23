@@ -34,14 +34,14 @@ public struct LockedSurface
     // the descriptor's clip rectangle.
     public readonly SurfaceView View(int offset = 0) => new(Data, start: DataIndex + offset, Pitch, clip: ClipRectangle);
 
-    internal static GraphicsResult BlitSprite16(in LockedSurface source, Rect sourceRectangle, in LockedSurface destination, int X, int Y, Color colorKey)
+    internal static GraphicsResult BlitSprite16(in LockedSurface source, Rect sourceRectangle, in LockedSurface destination, int x, int y, Color colorKey)
     {
         if (source.BitCount == 16 && destination.PixelFormatId == source.PixelFormatId)
         {
             int key = PixelFormats.Color2PixelInfo(colorKey, source.PixelFormatId, palette: null);
-            SurfaceView s = source.View((source.Pitch * sourceRectangle.Top) + (sourceRectangle.Left * 2));
-            SurfaceView d = destination.View((destination.Pitch * Y) + (X * 2));
-            Blit.BlitColorKey16(s, d: d, w: sourceRectangle.Right - sourceRectangle.Left, h: sourceRectangle.Bottom - sourceRectangle.Top, key: key);
+            SurfaceView sourceView = source.View((source.Pitch * sourceRectangle.Top) + (sourceRectangle.Left * 2));
+            SurfaceView destinationView = destination.View((destination.Pitch * y) + (x * 2));
+            Blit.BlitColorKey16(sourceView, d: destinationView, w: sourceRectangle.Right - sourceRectangle.Left, h: sourceRectangle.Bottom - sourceRectangle.Top, key: key);
             return GraphicsResult.Ok;
         }
         else
@@ -50,7 +50,7 @@ public struct LockedSurface
         }
     }
 
-    internal static GraphicsResult BlitSurfaceDescriptionRectangleClipped(in LockedSurface source, Rect sourceRectangle, in LockedSurface destination, int X, int Y)
+    internal static GraphicsResult BlitSurfaceDescriptionRectangleClipped(in LockedSurface source, Rect sourceRectangle, in LockedSurface destination, int x, int y)
     {
         if (sourceRectangle.Right > source.ClipRectangle.Right)
         {
@@ -59,20 +59,20 @@ public struct LockedSurface
 
         if (sourceRectangle.Left < source.ClipRectangle.Left)
         {
-            X += source.ClipRectangle.Left - sourceRectangle.Left;
+            x += source.ClipRectangle.Left - sourceRectangle.Left;
             sourceRectangle.Left = source.ClipRectangle.Left;
         }
 
-        if (X < destination.ClipRectangle.Left)
+        if (x < destination.ClipRectangle.Left)
         {
-            sourceRectangle.Left += destination.ClipRectangle.Left - X;
-            X = destination.ClipRectangle.Left;
+            sourceRectangle.Left += destination.ClipRectangle.Left - x;
+            x = destination.ClipRectangle.Left;
         }
 
-        int w = sourceRectangle.Right - sourceRectangle.Left;
-        if (X + w > destination.ClipRectangle.Right)
+        int width = sourceRectangle.Right - sourceRectangle.Left;
+        if (x + width > destination.ClipRectangle.Right)
         {
-            w -= X + w - destination.ClipRectangle.Right;
+            width -= x + width - destination.ClipRectangle.Right;
         }
 
         if (sourceRectangle.Bottom > source.ClipRectangle.Bottom)
@@ -82,29 +82,29 @@ public struct LockedSurface
 
         if (sourceRectangle.Top < source.ClipRectangle.Top)
         {
-            Y += source.ClipRectangle.Top - sourceRectangle.Top;
+            y += source.ClipRectangle.Top - sourceRectangle.Top;
             sourceRectangle.Top = source.ClipRectangle.Top;
         }
 
-        if (destination.ClipRectangle.Top > Y)
+        if (destination.ClipRectangle.Top > y)
         {
-            sourceRectangle.Top += destination.ClipRectangle.Top - Y;
-            Y = destination.ClipRectangle.Top;
+            sourceRectangle.Top += destination.ClipRectangle.Top - y;
+            y = destination.ClipRectangle.Top;
         }
 
-        int h = sourceRectangle.Bottom - sourceRectangle.Top;
-        if (Y + h > destination.ClipRectangle.Bottom)
+        int height = sourceRectangle.Bottom - sourceRectangle.Top;
+        if (y + height > destination.ClipRectangle.Bottom)
         {
-            h -= Y + h - destination.ClipRectangle.Bottom;
+            height -= y + height - destination.ClipRectangle.Bottom;
         }
         if (source.PixelFormatId == destination.PixelFormatId)
         {
-            if (w > 0 && h > 0)
+            if (width > 0 && height > 0)
             {
-                w = (source.BitCount * w) >>> 3;
-                SurfaceView s = source.View((source.Pitch * sourceRectangle.Top) + ((source.BitCount * sourceRectangle.Left) >>> 3));
-                SurfaceView d = destination.View((destination.Pitch * Y) + ((destination.BitCount * X) >>> 3));
-                Blit.BlitRectangle(s, d: d, w: w, h: h);
+                width = (source.BitCount * width) >>> 3;
+                SurfaceView sourceView = source.View((source.Pitch * sourceRectangle.Top) + ((source.BitCount * sourceRectangle.Left) >>> 3));
+                SurfaceView destinationView = destination.View((destination.Pitch * y) + ((destination.BitCount * x) >>> 3));
+                Blit.BlitRectangle(sourceView, d: destinationView, w: width, h: height);
             }
 
             return GraphicsResult.Ok;
@@ -115,7 +115,7 @@ public struct LockedSurface
         }
     }
 
-    internal static GraphicsResult BlitSpriteClipped16(in LockedSurface source, Rect sourceRectangle, in LockedSurface destination, int X, int Y, Color colorKey)
+    internal static GraphicsResult BlitSpriteClipped16(in LockedSurface source, Rect sourceRectangle, in LockedSurface destination, int x, int y, Color colorKey)
     {
         if (source.BitCount == 16 && destination.BitCount == 16)
         {
@@ -126,20 +126,20 @@ public struct LockedSurface
 
             if (sourceRectangle.Left < source.ClipRectangle.Left)
             {
-                X += source.ClipRectangle.Left - sourceRectangle.Left;
+                x += source.ClipRectangle.Left - sourceRectangle.Left;
                 sourceRectangle.Left = source.ClipRectangle.Left;
             }
 
-            if (X < destination.ClipRectangle.Left)
+            if (x < destination.ClipRectangle.Left)
             {
-                sourceRectangle.Left += destination.ClipRectangle.Left - X;
-                X = destination.ClipRectangle.Left;
+                sourceRectangle.Left += destination.ClipRectangle.Left - x;
+                x = destination.ClipRectangle.Left;
             }
 
-            int w = sourceRectangle.Right - sourceRectangle.Left;
-            if (w + X > destination.ClipRectangle.Right)
+            int width = sourceRectangle.Right - sourceRectangle.Left;
+            if (width + x > destination.ClipRectangle.Right)
             {
-                w -= w + X - destination.ClipRectangle.Right;
+                width -= width + x - destination.ClipRectangle.Right;
             }
 
             if (sourceRectangle.Bottom > source.ClipRectangle.Bottom)
@@ -149,30 +149,30 @@ public struct LockedSurface
 
             if (sourceRectangle.Top < source.ClipRectangle.Top)
             {
-                Y += source.ClipRectangle.Top - sourceRectangle.Top;
+                y += source.ClipRectangle.Top - sourceRectangle.Top;
                 sourceRectangle.Top = source.ClipRectangle.Top;
             }
 
-            if (Y < destination.ClipRectangle.Top)
+            if (y < destination.ClipRectangle.Top)
             {
-                sourceRectangle.Top += destination.ClipRectangle.Top - Y;
-                Y = destination.ClipRectangle.Top;
+                sourceRectangle.Top += destination.ClipRectangle.Top - y;
+                y = destination.ClipRectangle.Top;
             }
 
-            int h = sourceRectangle.Bottom - sourceRectangle.Top;
-            if (Y + h > destination.ClipRectangle.Bottom)
+            int height = sourceRectangle.Bottom - sourceRectangle.Top;
+            if (y + height > destination.ClipRectangle.Bottom)
             {
-                h -= Y + h - destination.ClipRectangle.Bottom;
+                height -= y + height - destination.ClipRectangle.Bottom;
             }
 
-            if (w > 0 && h > 0)
+            if (width > 0 && height > 0)
             {
                 int key = PixelFormats.Color2PixelInfo(colorKey, source.PixelFormatId, palette: null);
-                SurfaceView s = source.View((source.Pitch * sourceRectangle.Top) + (sourceRectangle.Left * 2));
-                SurfaceView d = destination.View(destination.Pitch * Y);
-                X += X;
-                d = d.At(X);
-                Blit.BlitColorKey16(s, d: d, w: w, h: h, key: key);
+                SurfaceView sourceView = source.View((source.Pitch * sourceRectangle.Top) + (sourceRectangle.Left * 2));
+                SurfaceView destinationView = destination.View(destination.Pitch * y);
+                x += x;
+                destinationView = destinationView.At(x);
+                Blit.BlitColorKey16(sourceView, d: destinationView, w: width, h: height, key: key);
             }
 
             return GraphicsResult.Ok;
@@ -183,45 +183,45 @@ public struct LockedSurface
         }
     }
 
-    public static LockedSurface CreateFrom(in LockedSurface source, in Rect R)
+    public static LockedSurface CreateFrom(in LockedSurface source, in Rect region)
     {
         LockedSurface destination = source;
         _ = destination.ClipRectangle;
-        _ = source.ClipRectangle.Intersect(right: R, result: out Rect clipRectangle);
+        _ = source.ClipRectangle.Intersect(right: region, result: out Rect clipRectangle);
         destination.ClipRectangle = clipRectangle;
-        destination.DataIndex = source.DataIndex + (R.Top * source.Pitch) + ((source.BitCount >>> 3) * R.Left);
+        destination.DataIndex = source.DataIndex + (region.Top * source.Pitch) + ((source.BitCount >>> 3) * region.Left);
         Rect clipRectangle2 = destination.ClipRectangle;
-        clipRectangle2.Left -= R.Left;
+        clipRectangle2.Left -= region.Left;
         destination.ClipRectangle = clipRectangle2;
         Rect clipRectangle3 = destination.ClipRectangle;
-        clipRectangle3.Right -= R.Left;
+        clipRectangle3.Right -= region.Left;
         destination.ClipRectangle = clipRectangle3;
         Rect clipRectangle4 = destination.ClipRectangle;
-        clipRectangle4.Top -= R.Top;
+        clipRectangle4.Top -= region.Top;
         destination.ClipRectangle = clipRectangle4;
         Rect clipRectangle5 = destination.ClipRectangle;
-        clipRectangle5.Bottom -= R.Top;
+        clipRectangle5.Bottom -= region.Top;
         destination.ClipRectangle = clipRectangle5;
         return destination;
     }
 
-    internal static void MinimizeTransparentRectangle(in LockedSurface lockedSurface, in Rect R, int transparentColor, out Rect result)
+    internal static void MinimizeTransparentRectangle(in LockedSurface lockedSurface, in Rect searchRectangle, int transparentColor, out Rect opaqueRectangle)
     {
-        LockedSurface lockedSurfaceValue = lockedSurface;
+        LockedSurface surfaceCopy = lockedSurface;
         Rect rectangle;
-        int GetPixel(int X, int Y)
+        int GetPixel(int pixelX, int pixelY)
         {
-            return lockedSurfaceValue.BitCount switch
+            return surfaceCopy.BitCount switch
             {
-                8 => lockedSurfaceValue.View().Byte(X + (lockedSurfaceValue.Pitch * Y)),
-                16 => lockedSurfaceValue.View().UInt16(X + X + (lockedSurfaceValue.Pitch * Y)),
-                24 => (int)lockedSurfaceValue.View().Dword((X * 3) + (lockedSurfaceValue.Pitch * Y)) & 0xFF_FF_FF,// Four bytes at the last pixel of a row too, as GFXEUnit.GetPixelInfo.
-                32 => (int)lockedSurfaceValue.View().Dword((X * 4) + (lockedSurfaceValue.Pitch * Y)),
+                8 => surfaceCopy.View().Byte(pixelX + (surfaceCopy.Pitch * pixelY)),
+                16 => surfaceCopy.View().UInt16(pixelX + pixelX + (surfaceCopy.Pitch * pixelY)),
+                24 => (int)surfaceCopy.View().Dword((pixelX * 3) + (surfaceCopy.Pitch * pixelY)) & 0xFF_FF_FF,// Four bytes at the last pixel of a row too, as GFXEUnit.GetPixelInfo.
+                32 => (int)surfaceCopy.View().Dword((pixelX * 4) + (surfaceCopy.Pitch * pixelY)),
                 _ => throw new NotSupportedException("PixelFormat is not supported"),
             };
         }
 
-        rectangle = R;
+        rectangle = searchRectangle;
         bool found = false;
         int x;
         while (!found && rectangle.Top < rectangle.Bottom)
@@ -288,7 +288,7 @@ public struct LockedSurface
             }
         }
 
-        result = rectangle;
+        opaqueRectangle = rectangle;
     }
 
     internal static GraphicsResult RemapSurfacePart(in LockedSurface source, int sourceX, int sourceY, int width, int height, in LockedSurface destination, int destinationX, int destinationY)
@@ -343,24 +343,24 @@ public struct LockedSurface
 
         if (width > 0 && height > 0)
         {
-            SurfaceView s = source.View((source.Pitch * sourceY) + (((source.BitCount + 7) >>> 3) * sourceX));
-            SurfaceView d = destination.View((destination.Pitch * destinationY) + (((destination.BitCount + 7) >>> 3) * destinationX));
+            SurfaceView sourceView = source.View((source.Pitch * sourceY) + (((source.BitCount + 7) >>> 3) * sourceX));
+            SurfaceView destinationView = destination.View((destination.Pitch * destinationY) + (((destination.BitCount + 7) >>> 3) * destinationX));
             switch (source.PixelFormatId)
             {
                 case PixelFormat.Pal8:
                     switch (destination.PixelFormatId)
                     {
                         case PixelFormat.Rgb565:
-                            PixelRemap.RemapSurface08To565(s, destination: d, width, height, source.Palette);
+                            PixelRemap.RemapSurface08To565(sourceView, destination: destinationView, width, height, source.Palette);
                             break;
                         case PixelFormat.Rgb555:
-                            PixelRemap.RemapSurface08To555(s, destination: d, width, height, source.Palette);
+                            PixelRemap.RemapSurface08To555(sourceView, destination: destinationView, width, height, source.Palette);
                             break;
                         case PixelFormat.Rgb24:
-                            PixelRemap.RemapSurface08To24(s, destination: d, width, height, source.Palette);
+                            PixelRemap.RemapSurface08To24(sourceView, destination: destinationView, width, height, source.Palette);
                             break;
                         case PixelFormat.Pal8:
-                            Blit.BlitRectangle(s, d: d, w: width, h: height);
+                            Blit.BlitRectangle(sourceView, d: destinationView, w: width, h: height);
                             break;
                         case PixelFormat.None:
                         case PixelFormat.Argb1555:
@@ -377,16 +377,16 @@ public struct LockedSurface
                     switch (destination.PixelFormatId)
                     {
                         case PixelFormat.Rgb24:
-                            PixelRemap.RemapSurface555To24(s, destination: d, width, height);
+                            PixelRemap.RemapSurface555To24(sourceView, destination: destinationView, width, height);
                             break;
                         case PixelFormat.Rgb32:
-                            Blit.RemapSurface555To32(s, d: d, w: width, h: height);
+                            Blit.RemapSurface555To32(sourceView, d: destinationView, w: width, h: height);
                             break;
                         case PixelFormat.Rgb565:
-                            Blit.RemapSurface555To565(s, d: d, w: width, h: height);
+                            Blit.RemapSurface555To565(sourceView, d: destinationView, w: width, h: height);
                             break;
                         case PixelFormat.Rgb555:
-                            Blit.BlitRectangle(s, d: d, w: width * 2, h: height);
+                            Blit.BlitRectangle(sourceView, d: destinationView, w: width * 2, h: height);
                             break;
                         case PixelFormat.None:
                         case PixelFormat.Pal8:
@@ -402,16 +402,16 @@ public struct LockedSurface
                     switch (destination.PixelFormatId)
                     {
                         case PixelFormat.Rgb24:
-                            PixelRemap.RemapSurface565To24(s, destination: d, width, height);
+                            PixelRemap.RemapSurface565To24(sourceView, destination: destinationView, width, height);
                             break;
                         case PixelFormat.Rgb32:
-                            Blit.RemapSurface565To32(s, d: d, w: width, h: height);
+                            Blit.RemapSurface565To32(sourceView, d: destinationView, w: width, h: height);
                             break;
                         case PixelFormat.Rgb555:
-                            Blit.RemapSurface565To555(s, d: d, w: width, h: height);
+                            Blit.RemapSurface565To555(sourceView, d: destinationView, w: width, h: height);
                             break;
                         case PixelFormat.Rgb565:
-                            Blit.BlitRectangle(s, d: d, w: width * 2, h: height);
+                            Blit.BlitRectangle(sourceView, d: destinationView, w: width * 2, h: height);
                             break;
                         case PixelFormat.None:
                         case PixelFormat.Pal8:
@@ -427,13 +427,13 @@ public struct LockedSurface
                     switch (destination.PixelFormatId)
                     {
                         case PixelFormat.Rgb565:
-                            PixelRemap.RemapSurface24To565(s, destination: d, width, height);
+                            PixelRemap.RemapSurface24To565(sourceView, destination: destinationView, width, height);
                             break;
                         case PixelFormat.Rgb555:
-                            PixelRemap.RemapSurface24To555(s, destination: d, width, height);
+                            PixelRemap.RemapSurface24To555(sourceView, destination: destinationView, width, height);
                             break;
                         case PixelFormat.Rgb24:
-                            Blit.BlitRectangle(s, d: d, w: width * 3, h: height);
+                            Blit.BlitRectangle(sourceView, d: destinationView, w: width * 3, h: height);
                             break;
                         case PixelFormat.None:
                         case PixelFormat.Pal8:
@@ -450,13 +450,13 @@ public struct LockedSurface
                     switch (destination.PixelFormatId)
                     {
                         case PixelFormat.Rgb565:
-                            PixelRemap.RemapSurface32To555(s, destination: d, width, height);
+                            PixelRemap.RemapSurface32To555(sourceView, destination: destinationView, width, height);
                             break;
                         case PixelFormat.Rgb555:
-                            PixelRemap.RemapSurface32To555(s, destination: d, width, height);
+                            PixelRemap.RemapSurface32To555(sourceView, destination: destinationView, width, height);
                             break;
                         case PixelFormat.Rgb32:
-                            Blit.BlitRectangle(s, d: d, w: width * 4, h: height);
+                            Blit.BlitRectangle(sourceView, d: destinationView, w: width * 4, h: height);
                             break;
                         case PixelFormat.None:
                         case PixelFormat.Pal8:

@@ -124,15 +124,15 @@ public partial class AIMoveExecutorControl : EngineObject
                 {
                     while (true)
                     {
-                        bool condition = position != settings.Path.Count - 1;
-                        if (condition)
+                        bool isBlocked = position != settings.Path.Count - 1;
+                        if (isBlocked)
                         {
-                            PathStep item = settings.Path[position];
-                            PathStep fPathItem = settings.Path[position];
-                            condition = CanMoveTo(army, selection, settings.Path[position].Location.X, item.Location.Y, fPathItem.Location.MapLevel) != selection;
+                            PathStep stepForY = settings.Path[position];
+                            PathStep stepForLevel = settings.Path[position];
+                            isBlocked = CanMoveTo(army, selection, settings.Path[position].Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel) != selection;
                         }
 
-                        if (!condition)
+                        if (!isBlocked)
                         {
                             break;
                         }
@@ -150,8 +150,8 @@ public partial class AIMoveExecutorControl : EngineObject
                         move.AddUnits(army, selection);
                         for (int i = position, last = settings.Path.Count - 1; i <= last; i++)
                         {
-                            PathStep item = settings.Path[i];
-                            _ = move.Path.Add(item);
+                            PathStep step = settings.Path[i];
+                            _ = move.Path.Add(step);
                         }
 
                         move.MovePoints = points;
@@ -186,19 +186,19 @@ public partial class AIMoveExecutorControl : EngineObject
         int unitCount = 0;
         int transporterCount = 0;
         int capacity = 8;
-        bool allowed = true;
+        bool isAllowed = true;
         MapField mapField = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel);
         ArmyHexSprite armyHexSprite = mapField.GetArmyHexSprite();
         int result = 0;
-        int i;
+        int position;
         if (armyHexSprite is not null && armyHexSprite.Army.Player == army.Player)
         {
             Army existingArmy = armyHexSprite.Army;
-            i = 0;
+            position = 0;
             int last = existingArmy.Units.Count - 1;
-            for (; i <= last; i += 1)
+            for (; position <= last; position += 1)
             {
-                Troop? troop = armyHexSprite.Army.Units.GetUnit(i);
+                Troop? troop = armyHexSprite.Army.Units.GetUnit(position);
                 int index = Executor.Units.IndexOfUnitId(troop.UnitId);
                 if (index == -1 || Executor.Units.GetUnits(index).Status != AIMoveExecutorUnitStatus.Queued)
                 {
@@ -218,18 +218,18 @@ public partial class AIMoveExecutorControl : EngineObject
         {
             if ((Executor.Destination.X != x || Executor.Destination.Y != y || Executor.Destination.MapLevel != mapLevel) && mapField.GetPlayer() is not null && mapField.GetPlayer() != army.Player)
             {
-                allowed = false;
+                isAllowed = false;
             }
         }
 
-        if (allowed)
+        if (isAllowed)
         {
-            i = 0;
+            position = 0;
             int last = Executor.Moves.Count - 1;
             AIMoveExecutorUnit? transporter;
-            for (; i <= last; i += 1)
+            for (; position <= last; position += 1)
             {
-                AIMoveExecutorMove move = Executor.Moves.GetMoves(i);
+                AIMoveExecutorMove move = Executor.Moves.GetMoves(position);
                 if (move.Path[0].Location.X == x && move.Path[0].Location.Y == y && move.Path[0].Location.MapLevel == mapLevel)
                 {
                     unitCount += move.Count;
@@ -261,15 +261,15 @@ public partial class AIMoveExecutorControl : EngineObject
                 {
                     if (transporter is null)
                     {
-                        i = 8;
+                        position = 8;
                         selection = army.ValidateSelection(selection);
                         result = selection;
                         while (excess != 0 && result != 0)
                         {
-                            i -= 1;
+                            position -= 1;
                             if ((selection & 0b1000_0000) != 0)
                             {
-                                result &= ~(1 << i);
+                                result &= ~(1 << position);
                                 excess -= 1;
                             }
 
@@ -292,7 +292,7 @@ public partial class AIMoveExecutorControl : EngineObject
             }
         }
 
-        return !allowed ? 0 : result;
+        return !isAllowed ? 0 : result;
     }
 
     // AIGroup.pas:4952

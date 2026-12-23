@@ -42,25 +42,25 @@ public sealed class LibraryImageClass
 
         Progress(10, message: "Analyzing Image..");
         LibraryImageClass? imageClass = LibraryCatalog.FindLibraryImageClass(ClassId);
-        RectangleList? rects;
+        RectangleList? rectangles;
         if (grabInfo.FindRectangles)
         {
-            rects = GetSurfaceRectangles(lockedSurface, grabInfo.TransparentColor, onProgress: null);
+            rectangles = GetSurfaceRectangles(lockedSurface, grabInfo.TransparentColor, onProgress: null);
         }
         else
         {
-            rects = [];
-            _ = rects.Add(new Rectangle(0, 0, lockedSurface.Width, lockedSurface.Height));
+            rectangles = [];
+            _ = rectangles.Add(new Rectangle(0, 0, lockedSurface.Width, lockedSurface.Height));
         }
 
         GraphicsResult result;
-        if (rects is not null && imageClass is not null)
+        if (rectangles is not null && imageClass is not null)
         {
-            for (int i = 0, last = rects.Count - 1; i <= last; i++)
+            for (int rectangleIndex = 0, last = rectangles.Count - 1; rectangleIndex <= last; rectangleIndex++)
             {
-                if (rects.Count > 1)
+                if (rectangles.Count > 1)
                 {
-                    Progress(DelphiRounding.Round((double)(i * 90) / (rects.Count - 1)) + 10, message: $"Grabbing Image {(i + 1).ToString(CultureInfo.InvariantCulture)}");
+                    Progress(DelphiRounding.Round((double)(rectangleIndex * 90) / (rectangles.Count - 1)) + 10, message: $"Grabbing Image {(rectangleIndex + 1).ToString(CultureInfo.InvariantCulture)}");
                 }
                 else
                 {
@@ -68,9 +68,9 @@ public sealed class LibraryImageClass
                 }
 
                 LibraryImage image = imageClass.CreateInstance(null);
-                grabInfo.FileIndex = i;
-                Rectangle? rectangle = rects.Rectangles[i];
-                if (image.GrabImage(lockedSurface, R: rectangle.Bounds, grabInfo))
+                grabInfo.FileIndex = rectangleIndex;
+                Rectangle? rectangle = rectangles.Rectangles[rectangleIndex];
+                if (image.GrabImage(lockedSurface, rectangle: rectangle.Bounds, grabInfo))
                 {
                     imageLibrary.Add(image);
                 }
@@ -92,26 +92,26 @@ public sealed class LibraryImageClass
     internal static RectangleList? GetSurfaceRectangles(LockedSurface lockedSurface, int transparentColor, Action<object?, int, int>? onProgress)
     {
         RectangleList rectangleList = [];
-        int i = 0;
-        for (int number = lockedSurface.Height - 1; i <= number; i++)
+        int row = 0;
+        for (int lastRow = lockedSurface.Height - 1; row <= lastRow; row++)
         {
-            int number2 = i.TruncateToUInt16();
-            int j = 0;
-            for (int number3 = lockedSurface.Width - 1; j <= number3; j++)
+            int y = row.TruncateToUInt16();
+            int column = 0;
+            for (int lastColumn = lockedSurface.Width - 1; column <= lastColumn; column++)
             {
-                int x = j.TruncateToUInt16();
-                if (GetPixel(x, number2) == transparentColor)
+                int x = column.TruncateToUInt16();
+                if (GetPixel(x, y) == transparentColor)
                 {
-                    Rectangle? rectangle = FindRectangle(x, number2);
+                    Rectangle? rectangle = FindRectangle(x, y);
                     if (rectangle is not null)
                     {
                         _ = rectangleList.Add(rectangle);
                     }
                 }
             }
-            if (onProgress is not null && (number2 % 20 == 0 || number2 == lockedSurface.Height - 1))
+            if (onProgress is not null && (y % 20 == 0 || y == lockedSurface.Height - 1))
             {
-                onProgress(null, DelphiRounding.Round(number2 * 100 / (double)(lockedSurface.Height - 1)), 0);
+                onProgress(null, DelphiRounding.Round(y * 100 / (double)(lockedSurface.Height - 1)), 0);
             }
         }
         if (rectangleList.Count == 0)
@@ -120,62 +120,62 @@ public sealed class LibraryImageClass
             return null;
         }
         return rectangleList;
-        Rectangle? FindRectangle(int X, int Y)
+        Rectangle? FindRectangle(int x, int y)
         {
-            int k = 1;
-            for (; GetPixel(X + k, Y) == transparentColor && GetPixel(X + k, Y + 1) != transparentColor && X + k < lockedSurface.Width - 1; k++)
+            int width = 1;
+            for (; GetPixel(x + width, y) == transparentColor && GetPixel(x + width, y + 1) != transparentColor && x + width < lockedSurface.Width - 1; width++)
             {
             }
-            if (GetPixel(X + k, Y) == transparentColor && GetPixel(X + k, Y + 1) == transparentColor && X + k < lockedSurface.Width - 1 && k > 1)
+            if (GetPixel(x + width, y) == transparentColor && GetPixel(x + width, y + 1) == transparentColor && x + width < lockedSurface.Width - 1 && width > 1)
             {
-                int l = 1;
-                for (; GetPixel(X, Y + l) == transparentColor && GetPixel(X + k, Y + l) == transparentColor && GetPixel(X + 1, Y + l) != transparentColor && GetPixel(X + k - 1, Y + l) != transparentColor && Y + l < lockedSurface.Height; l++)
+                int height = 1;
+                for (; GetPixel(x, y + height) == transparentColor && GetPixel(x + width, y + height) == transparentColor && GetPixel(x + 1, y + height) != transparentColor && GetPixel(x + width - 1, y + height) != transparentColor && y + height < lockedSurface.Height; height++)
                 {
                 }
-                if (GetPixel(X, Y + l) == transparentColor && GetPixel(X + 1, Y + l) == transparentColor && GetPixel(X + k, Y + l) == transparentColor && GetPixel(X + k - 1, Y + l) == transparentColor && Y + l < lockedSurface.Height && l > 1)
+                if (GetPixel(x, y + height) == transparentColor && GetPixel(x + 1, y + height) == transparentColor && GetPixel(x + width, y + height) == transparentColor && GetPixel(x + width - 1, y + height) == transparentColor && y + height < lockedSurface.Height && height > 1)
                 {
-                    bool flag = true;
-                    int number4 = 1;
-                    while (flag && number4 != k)
+                    bool isClosed = true;
+                    int offset = 1;
+                    while (isClosed && offset != width)
                     {
-                        flag = GetPixel(X + number4, Y + l) == transparentColor;
-                        number4++;
+                        isClosed = GetPixel(x + offset, y + height) == transparentColor;
+                        offset++;
                     }
-                    if (flag)
+                    if (isClosed)
                     {
-                        return new Rectangle(X + 1, Y + 1, X + k, Y + l);
+                        return new Rectangle(x + 1, y + 1, x + width, y + height);
                     }
                 }
             }
             return null;
         }
-        int GetPixel(int X, int Y)
+        int GetPixel(int x, int y)
         {
-            SurfaceView value;
+            SurfaceView view;
             switch (lockedSurface.BitCount)
             {
                 case 8:
-                    value = lockedSurface.View();
-                    return value.Byte(X + (lockedSurface.Pitch * Y));
+                    view = lockedSurface.View();
+                    return view.Byte(x + (lockedSurface.Pitch * y));
                 case 16:
-                    value = lockedSurface.View();
-                    return value.UInt16(X + X + (lockedSurface.Pitch * Y));
+                    view = lockedSurface.View();
+                    return view.UInt16(x + x + (lockedSurface.Pitch * y));
                 case 24:
                     {
-                        if (X + 1 < lockedSurface.Width)
+                        if (x + 1 < lockedSurface.Width)
                         {
-                            value = lockedSurface.View();
-                            return (int)(value.Dword(X + X + X + (lockedSurface.Pitch * Y)) & 0xFF_FF_FF);
+                            view = lockedSurface.View();
+                            return (int)(view.Dword(x + x + x + (lockedSurface.Pitch * y)) & 0xFF_FF_FF);
                         }
-                        int number4 = X + X + X + (lockedSurface.Pitch * Y);
-                        value = lockedSurface.View();
-                        ushort number5 = value.UInt16(number4);
-                        value = lockedSurface.View();
-                        return number5 + (value.Byte(number4 + 2) << 16);
+                        int offset = x + x + x + (lockedSurface.Pitch * y);
+                        view = lockedSurface.View();
+                        ushort lowWord = view.UInt16(offset);
+                        view = lockedSurface.View();
+                        return lowWord + (view.Byte(offset + 2) << 16);
                     }
                 case 32:
-                    value = lockedSurface.View();
-                    return (int)value.Dword((X << 2) + (lockedSurface.Pitch * Y));
+                    view = lockedSurface.View();
+                    return (int)view.Dword((x << 2) + (lockedSurface.Pitch * y));
                 default:
                     throw new NotSupportedException("PixelFormat is not supported");
             }

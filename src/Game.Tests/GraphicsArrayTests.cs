@@ -18,17 +18,17 @@ public sealed class GraphicsArrayTests
     public void LibraryItemsGrowInBlocksOfEightAndShift()
     {
         using ImageLibrary library = new(null!);
-        library.SetImageReference(0, value: 5);
+        library.SetImageReference(0, reference: 5);
         Assert.Equal(1, library.Count);
         Assert.Equal(7, library.Capacity);
         Assert.Equal(7, library.Images.Length);
         Assert.All(library.Images.Skip(1), item => Assert.Equal(-1, item.Reference));
-        library.SetImageReference(1, value: 6);
-        library.SetImageReference(2, value: 7);
+        library.SetImageReference(1, reference: 6);
+        library.SetImageReference(2, reference: 7);
         library.InsertItem(1);
         Assert.Equal(4, library.Count);
         Assert.Equal([5, 0, 6, 7, -1, -1, -1], library.Images.Select(item => item.Reference));
-        library.SetImageReference(8, value: 9);
+        library.SetImageReference(8, reference: 9);
         Assert.Equal(9, library.Count);
         Assert.Equal(15, library.Capacity);
         Assert.Equal([5, 0, 6, 7, -1, -1, -1, -1, 9, -1, -1, -1, -1, -1, -1], library.Images.Select(item => item.Reference));
@@ -93,7 +93,7 @@ public sealed class GraphicsArrayTests
             list[6] = 9;
             Assert.Equal((7, 7), (list.Count, list.Capacity));
             Assert.Equal([5, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 9], list.List);
-            list.Insert(0, item: 1);
+            list.Insert(0, imageIndex: 1);
             Assert.Equal((8, 11), (list.Count, list.Capacity));
             Assert.Equal([1, 5, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 9], list.List.Take(8));
             list.Delete(1);

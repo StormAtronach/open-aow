@@ -96,18 +96,18 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurn
         {
             if (CombatMap.Current.CurrentCombatPlayer == _player)
             {
-                int yhx = HexY;
-                int xhx = HexX;
-                CombatMap.Current.MapContainer.GetMapLevel(0).GetField(xhx, yhx).Visit<ICombatStrikeTarget>(static (target, visit) => target.TakeFireDamage(visit));
-                int hexX = default;
-                int hexY = default;
-                for (int i = 1; i <= 6; i++)
+                int fireHexY = HexY;
+                int fireHexX = HexX;
+                CombatMap.Current.MapContainer.GetMapLevel(0).GetField(fireHexX, fireHexY).Visit<ICombatStrikeTarget>(static (target, visit) => target.TakeFireDamage(visit));
+                int neighborHexX = default;
+                int neighborHexY = default;
+                for (int hexNumber = 1; hexNumber <= 6; hexNumber++)
                 {
-                    int hexY2 = HexY;
-                    HexGeometry.CenterHexNumberToHex(HexX, hexY2, hexNumber: i, ref hexX, ref hexY);
-                    if (hexX > 0 && hexY > 0)
+                    int centerHexY = HexY;
+                    HexGeometry.CenterHexNumberToHex(HexX, centerHexY, hexNumber: hexNumber, ref neighborHexX, ref neighborHexY);
+                    if (neighborHexX > 0 && neighborHexY > 0)
                     {
-                        EffectPaths.CreateFire(50, hexX, hexY, engine: GetEngine());
+                        EffectPaths.CreateFire(50, neighborHexX, neighborHexY, engine: GetEngine());
                     }
                 }
 
@@ -120,10 +120,10 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurn
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-        int difference = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TCombatFire.Show");
-        pixelXSurface = difference;
-        int difference2 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TCombatFire.Show");
-        pixelYSurface = difference2;
+        int surfaceX = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TCombatFire.Show");
+        pixelXSurface = surfaceX;
+        int surfaceY = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TCombatFire.Show");
+        pixelYSurface = surfaceY;
         ImageSequence sequence = GamePack.Current.ImageSequences.GetImageSequence(60);
         if (sequence is not null)
         {
@@ -132,11 +132,11 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurn
                 int imageIndex = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                 if (imageIndex != -1)
                 {
-                    int sum3 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "TCombatFire.Show");
-                    int sum4 = TacticalArithmetic.Add(sum3, right: _yShift, procedure: "TCombatFire.Show");
-                    int sum = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "TCombatFire.Show");
-                    int sum2 = TacticalArithmetic.Add(sum, right: _xShift, procedure: "TCombatFire.Show");
-                    ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(sum2, sum4, lockedSurface);
+                    int sequenceY = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "TCombatFire.Show");
+                    int imageY = TacticalArithmetic.Add(sequenceY, right: _yShift, procedure: "TCombatFire.Show");
+                    int sequenceX = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "TCombatFire.Show");
+                    int imageX = TacticalArithmetic.Add(sequenceX, right: _xShift, procedure: "TCombatFire.Show");
+                    ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(imageX, imageY, lockedSurface);
                 }
 
                 sequence = sequence.Next;

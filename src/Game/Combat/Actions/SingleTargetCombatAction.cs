@@ -30,52 +30,52 @@ public class SingleTargetCombatAction(CustomNode? owner) : CombatAction(owner)
     }
 
     // Combat2.pas:749
-    public override void ShowFieldObject(CombatViewer viewer, CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
+    public override void ShowFieldObject(CombatViewer viewer, CombatObject combatObject, int frame, int direction, int x, int y, in LockedSurface surface)
     {
         if (!Mode.Contains(SingleTargetModes.Defensive))
         {
-            if (objectValue.Id == SourceId)
+            if (combatObject.Id == SourceId)
             {
-                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 2).Show(X + 15, Y + 18, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 2).Show(x + 15, y + 18, lockedSurface: surface);
             }
         }
         else
         {
-            if (objectValue.Id == TargetId)
+            if (combatObject.Id == TargetId)
             {
-                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 2).Show(X + 15, Y + 18, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 2).Show(x + 15, y + 18, lockedSurface: surface);
             }
         }
 
-        ShowObject(viewer, objectValue, frame, direction, X, Y, surface);
+        ShowObject(viewer, combatObject, frame, direction, x, y, surface);
         if (!Mode.Contains(SingleTargetModes.Defensive))
         {
-            if (objectValue.Id == TargetId)
+            if (combatObject.Id == TargetId)
             {
-                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 3).Show(X + 15, Y + 18, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 3).Show(x + 15, y + 18, lockedSurface: surface);
             }
         }
         else
         {
-            if (objectValue.Id == SourceId)
+            if (combatObject.Id == SourceId)
             {
-                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 3).Show(X + 15, Y + 18, lockedSurface: surface);
+                ImageDraw.Required(GetEngine().GamePack.CombatImages, index: 3).Show(x + 15, y + 18, lockedSurface: surface);
             }
         }
     }
 
     // Combat2.pas:764
-    public override void ShowFightingObjects(CombatViewer viewer, int frame, int X, int Y, in LockedSurface surface)
+    public override void ShowFightingObjects(CombatViewer viewer, int frame, int x, int y, in LockedSurface surface)
     {
         CombatObject source = viewer.Combat.CombatData.FindId(SourceId);
         CombatObject target = viewer.Combat.CombatData.FindId(TargetId);
         if (!Mode.Contains(SingleTargetModes.Defensive))
         {
-            viewer.DefaultShowFightingObjects(source, target, frame, X, Y, surface);
+            viewer.DefaultShowFightingObjects(source, target, frame, x, y, surface);
         }
         else
         {
-            viewer.DefaultShowFightingObjects(target, target: source, frame, X, Y, surface);
+            viewer.DefaultShowFightingObjects(target, target: source, frame, x, y, surface);
         }
     }
 

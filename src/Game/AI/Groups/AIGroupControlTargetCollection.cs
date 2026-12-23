@@ -50,9 +50,9 @@ public readonly struct AIGroupControlTargetCollection : IReadOnlyList<AIGroupCon
     // Location is a field. FindLastIndex keeps the last slot, the first hit of the backward walk.
     public int IndexOfMapCoordinate(MapCoordinate location) => this.FindLastIndex(target => location == target.Location);
 
-    private static int ComparePriority(AIGroupControlTarget item1, AIGroupControlTarget item2) => item2.Data.Priority - item1.Data.Priority;
+    private static int ComparePriority(AIGroupControlTarget firstTarget, AIGroupControlTarget secondTarget) => secondTarget.Data.Priority - firstTarget.Data.Priority;
 
-    private static int CompareDataB(AIGroupControlTarget item1, AIGroupControlTarget item2) => item2.DataB - item1.DataB;
+    private static int CompareDataB(AIGroupControlTarget firstTarget, AIGroupControlTarget secondTarget) => secondTarget.DataB - firstTarget.DataB;
 
     // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
     public override bool Equals(object? obj)

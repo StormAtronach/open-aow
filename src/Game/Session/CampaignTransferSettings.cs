@@ -226,7 +226,7 @@ public sealed class CampaignTransferSettings : EngineObject
                 Holder = CreationHolder()
             };
             // With no human player the read past the end gives player 0, as TByteList.Get does.
-            sbyte player = (sbyte)strategicMap.Players.LocalPlayers.ItemOrDefault(0, defaultValue: (byte)0);
+            sbyte player = (sbyte)strategicMap.Players.HumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
             Leader = strategicMap.Players.GetPlayers(player).Leader.Copy<Leader>(GetEngine());
             Leader.MarkScopeTemporary();
             Leader.RemoveEnchantments();

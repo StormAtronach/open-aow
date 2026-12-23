@@ -13,17 +13,17 @@ public enum AIPlayerProcessPhases : byte
 /// <summary>The conversions between a single <see cref="AIPlayerProcessPhase"/> and its flag in <see cref="AIPlayerProcessPhases"/>.</summary>
 public static class AIPlayerProcessPhaseConversions
 {
-    extension(AIPlayerProcessPhase value)
+    extension(AIPlayerProcessPhase phase)
     {
         /// <summary>The flag of the value. A value outside the members' ordinals has no flag, as it is in no Delphi set.</summary>
-        public AIPlayerProcessPhases ToFlag() => (int)value is >= 0 and <= 2 ? (AIPlayerProcessPhases)(1U << (int)value) : AIPlayerProcessPhases.None;
+        public AIPlayerProcessPhases ToFlag() => (int)phase is >= 0 and <= 2 ? (AIPlayerProcessPhases)(1U << (int)phase) : AIPlayerProcessPhases.None;
     }
 
-    extension(AIPlayerProcessPhases flags)
+    extension(AIPlayerProcessPhases phases)
     {
         /// <summary>The member of a value that holds exactly one member.</summary>
-        public AIPlayerProcessPhase ToAIPlayerProcessPhase() => System.Numerics.BitOperations.IsPow2((uint)flags)
-            ? (AIPlayerProcessPhase)System.Numerics.BitOperations.TrailingZeroCount((uint)flags)
-            : throw new ArgumentOutOfRangeException(paramName: nameof(flags), message: "The value does not hold exactly one member.");
+        public AIPlayerProcessPhase ToAIPlayerProcessPhase() => System.Numerics.BitOperations.IsPow2((uint)phases)
+            ? (AIPlayerProcessPhase)System.Numerics.BitOperations.TrailingZeroCount((uint)phases)
+            : throw new ArgumentOutOfRangeException(paramName: nameof(phases), message: "The value does not hold exactly one member.");
     }
 }

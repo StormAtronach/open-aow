@@ -95,17 +95,17 @@ public sealed class AIMoveTargetSelector : EngineObject
         if (_transporter is not null)
         {
             Troop outgoing = _transporter;
-            bool heldPin = _holdsTransporterPin;
+            bool hadPin = _holdsTransporterPin;
             _holdsTransporterPin = false;
             _transporter = null;
             if (outgoing.IsDisposed)
             {
-                if (heldPin)
+                if (hadPin)
                 {
                     outgoing.DropDisposedHolderPin();
                 }
             }
-            else if (!heldPin || !outgoing.ReleaseHolderPin())
+            else if (!hadPin || !outgoing.ReleaseHolderPin())
             {
                 _ = outgoing.Release();
             }
@@ -205,8 +205,8 @@ public sealed class AIMoveTargetSelector : EngineObject
             TriggerTargetFound(_bufferedTargets.GetTarget(0));
             MoveTarget target = _bufferedTargets.GetTarget(0);
             _ = _targets.AddChild(target);
-            MoveTarget fBufferedTargetsTarget = _bufferedTargets.GetTarget(0);
-            _ = _bufferedTargets.RemoveChild(fBufferedTargetsTarget);
+            MoveTarget removedTarget = _bufferedTargets.GetTarget(0);
+            _ = _bufferedTargets.RemoveChild(removedTarget);
         }
 
         return _bufferedTargets.Count != 0 && _state != -1;
@@ -226,12 +226,12 @@ public sealed class AIMoveTargetSelector : EngineObject
         {
             List<int> gaps = [];
             MoveTarget target = _bufferedTargets.GetTarget(0);
-            MapCoordinate coordinate106 = _transporter.GetLocation();
-            int locationX = coordinate106.X;
-            int locationY = coordinate106.Y;
-            int locationMapLevel = coordinate106.MapLevel;
+            MapCoordinate transporterLocation = _transporter.GetLocation();
+            int locationX = transporterLocation.X;
+            int locationY = transporterLocation.Y;
+            int locationMapLevel = transporterLocation.MapLevel;
             MapCoordinate location = new((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
-            bool valid;
+            bool isValid;
             if (ListMovementGaps(GetEngine().StrategicMap, path: target.MovePath, table: MovePointTable, starts: gaps, ends: null) != 0)
             {
                 _settings.Reset();
@@ -241,28 +241,28 @@ public sealed class AIMoveTargetSelector : EngineObject
 
                 _settings.MovePointsMax = MovePointsMax;
                 _settings.MovePointTable = _transportMovePointTable;
-                int i = gaps.Count;
-                valid = true;
-                while (i != 0 && valid)
+                int gapIndex = gaps.Count;
+                isValid = true;
+                while (gapIndex != 0 && isValid)
                 {
-                    i -= 1;
+                    gapIndex -= 1;
                     _settings.ResetState();
-                    int item = gaps[i];
-                    PathStep fMovePathItem = target.MovePath[item];
-                    int gapsItem = gaps[i];
-                    PathStep item2 = target.MovePath[gapsItem];
-                    int item3 = gaps[i];
-                    PathStep item4 = target.MovePath[item3];
-                    _settings.SetDestinationPosition(item4.Location.X, item2.Location.Y, fMovePathItem.Location.MapLevel);
-                    valid = GetEngine().StrategicMap.MoveControl.CanMove(_settings, mode: CanMoveModes.Fast) != -1;
+                    int positionForLevel = gaps[gapIndex];
+                    PathStep stepForLevel = target.MovePath[positionForLevel];
+                    int positionForY = gaps[gapIndex];
+                    PathStep stepForY = target.MovePath[positionForY];
+                    int positionForX = gaps[gapIndex];
+                    PathStep stepForX = target.MovePath[positionForX];
+                    _settings.SetDestinationPosition(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel);
+                    isValid = GetEngine().StrategicMap.MoveControl.CanMove(_settings, mode: CanMoveModes.Fast) != -1;
                 }
             }
             else
             {
-                valid = true;
+                isValid = true;
             }
 
-            if (valid)
+            if (isValid)
             {
                 TriggerTargetFound(target);
                 _ = _targets.AddChild(target);
@@ -277,10 +277,10 @@ public sealed class AIMoveTargetSelector : EngineObject
     // AIGroup.pas:6514
     public bool ProcessStates()
     {
-        bool yield = false;
+        bool mustYield = false;
         AITargetData data;
         bool found;
-        int i;
+        int fieldIndex;
         MoveControlSettings settings;
         MapField? field;
         MoveTarget target;
@@ -305,7 +305,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                     _state = 10;
                 }
 
-                yield = false;
+                mustYield = false;
                 break;
             case 1:
                 _ = GetEngine().StrategicMap.MoveControl.Activate(_settings);
@@ -315,7 +315,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                     processing = GetEngine().StrategicMap.MoveControl.Process();
                 }
 
-                yield = processing;
+                mustYield = processing;
                 GetEngine().StrategicMap.MoveControl.Deactivate();
                 if (_settings.Status != MoveControlSettingsStatus.Processing)
                 {
@@ -326,18 +326,18 @@ public sealed class AIMoveTargetSelector : EngineObject
             case 2:
                 settings = _settings;
                 found = false;
-                i = settings.ProcessedMapFields.Count;
-                while (i > 0 && !found)
+                fieldIndex = settings.ProcessedMapFields.Count;
+                while (fieldIndex > 0 && !found)
                 {
-                    i -= 1;
-                    field = settings.ProcessedMapFields.List[i];
+                    fieldIndex -= 1;
+                    field = settings.ProcessedMapFields.List[fieldIndex];
                     if (field.HasAITarget)
                     {
                         MapCoordinate mapCoordinate = field.MapCoordinate;
                         if (_targets.IndexOfMapCoordinate(mapCoordinate) == -1 && field.GetAITarget(_control, info: TargetInfo, out data))
                         {
-                            bool store = false;
-                            bool deactivate = false;
+                            bool mustStore = false;
+                            bool mustDeactivate = false;
                             target = RefCountedInitialization.Run(
                                 () => new MoveTarget(null),
                                 initialize: built =>
@@ -354,22 +354,22 @@ public sealed class AIMoveTargetSelector : EngineObject
                                         StrategicMap strategicMap = GetEngine().StrategicMap;
                                         _ = strategicMap.MoveControl.Activate(_settings);
                                         strategicMap.MoveControl.CalculatePath(built.MovePath, field.HexX, field.HexY, field.HexLevel);
-                                        store = built.MovePath.Count != 0;
-                                        deactivate = true;
+                                        mustStore = built.MovePath.Count != 0;
+                                        mustDeactivate = true;
                                     }
                                     else
                                     {
-                                        store = true;
+                                        mustStore = true;
                                     }
                                 });
                             RefCountedInitialization.HandOffAndRelease(target, handOff: () =>
                             {
-                                if (store)
+                                if (mustStore)
                                 {
                                     _ = _bufferedTargets.AddChild(target);
                                 }
 
-                                if (deactivate)
+                                if (mustDeactivate)
                                 {
                                     GetEngine().StrategicMap.MoveControl.Deactivate();
                                 }
@@ -378,7 +378,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                         }
                     }
 
-                    settings.ProcessedMapFields.Delete(i);
+                    settings.ProcessedMapFields.Delete(fieldIndex);
                 }
 
                 if (_settings.ProcessedMapFields.Count == 0)
@@ -387,7 +387,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                     _state = 3;
                 }
 
-                yield = false;
+                mustYield = false;
                 break;
             case 3:
                 if (!ProcessBufferedTargets() && _state == 3)
@@ -395,7 +395,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                     _state = 10;
                 }
 
-                yield = false;
+                mustYield = false;
                 break;
             case 10:
                 if (_transporter is { IsDisposed: true } or { IsRetired: true })
@@ -435,7 +435,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                     Done();
                 }
 
-                yield = false;
+                mustYield = false;
                 break;
             case 11:
                 _ = GetEngine().StrategicMap.MoveControl.Activate(_settings);
@@ -455,17 +455,17 @@ public sealed class AIMoveTargetSelector : EngineObject
                 {
                     SetTransporter(null);
                     Done();
-                    yield = false;
+                    mustYield = false;
                     break;
                 }
 
                 settings = _settings;
                 found = false;
-                i = settings.ProcessedMapFields.Count;
-                while (i > 0 && !found)
+                fieldIndex = settings.ProcessedMapFields.Count;
+                while (fieldIndex > 0 && !found)
                 {
-                    i -= 1;
-                    field = settings.ProcessedMapFields.List[i];
+                    fieldIndex -= 1;
+                    field = settings.ProcessedMapFields.List[fieldIndex];
                     if (field.HasAITarget)
                     {
                         MapCoordinate mapCoordinate = field.MapCoordinate;
@@ -492,7 +492,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                         }
                     }
 
-                    settings.ProcessedMapFields.Delete(i);
+                    settings.ProcessedMapFields.Delete(fieldIndex);
                 }
 
                 if (_settings.ProcessedMapFields.Count == 0)
@@ -501,7 +501,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                     _state = 13;
                 }
 
-                yield = false;
+                mustYield = false;
                 break;
             case 13:
                 if (!ProcessBufferedTransportTargets() && _state == 13)
@@ -514,7 +514,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                 break;
         }
 
-        return yield;
+        return mustYield;
     }
 
     // AIGroup.pas:6677
@@ -522,10 +522,10 @@ public sealed class AIMoveTargetSelector : EngineObject
     {
         try
         {
-            bool yield = false;
-            while (!yield && _state != -1 && GetEngine().StrategicMap.AIExecutor.ProcessTimeLeft > 0)
+            bool mustYield = false;
+            while (!mustYield && _state != -1 && GetEngine().StrategicMap.AIExecutor.ProcessTimeLeft > 0)
             {
-                yield = ProcessStates();
+                mustYield = ProcessStates();
             }
         }
         catch (Exception error)
@@ -560,39 +560,39 @@ public sealed class AIMoveTargetSelector : EngineObject
 
     private static int ListMovementGaps(StrategicMap? map, MovePath path, MovePointTable table, List<int> starts, List<int>? ends)
     {
-        int number = path.Count - 1;
-        int number2 = 0;
-        bool flag = false;
-        while (number > 1)
+        int index = path.Count - 1;
+        int gapCount = 0;
+        bool isInGap = false;
+        while (index > 1)
         {
-            number--;
-            MapCoordinate mapCoordinate = path[number].Location;
-            MapCoordinate mapCoordinate2 = path[number].Location;
-            MapCoordinate mapCoordinate3 = path[number].Location;
-            MapField field = map.MapContainer.GetField(mapCoordinate3.X, mapCoordinate2.Y, mapCoordinate.MapLevel);
+            index--;
+            MapCoordinate locationForLevel = path[index].Location;
+            MapCoordinate locationForY = path[index].Location;
+            MapCoordinate locationForX = path[index].Location;
+            MapField field = map.MapContainer.GetField(locationForX.X, locationForY.Y, locationForLevel.MapLevel);
             if (table.CostOf(field.TerrainNumber, overlayIndex: field.OverlayType.ToOriginal() - MovementTables.FirstOverlay) == -1)
             {
-                if (!flag)
+                if (!isInGap)
                 {
-                    number2++;
-                    starts?.Add(number);
-                    flag = true;
+                    gapCount++;
+                    starts?.Add(index);
+                    isInGap = true;
                 }
             }
-            else if (flag)
+            else if (isInGap)
             {
-                ends?.Add(number);
-                flag = false;
+                ends?.Add(index);
+                isInGap = false;
             }
         }
-        if (flag)
+        if (isInGap)
         {
             ends?.Add(1);
         }
-        return number2;
+        return gapCount;
     }
 
-    public delegate void MoveTargetFoundEvent(MoveTarget Target, ref bool SearchDone);
+    public delegate void MoveTargetFoundEvent(MoveTarget target, ref bool searchDone);
 }
 
 public enum AIMoveTargetSelectorStatus : byte

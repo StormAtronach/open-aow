@@ -106,8 +106,8 @@ public sealed class ShowInfoTests(ITestOutputHelper output)
         internal BlendRecorder(CustomImageLibrary owner) : base(owner) { }
 
         public override bool SupportShowMode(ShowMode showMode, PixelFormat pixelFormatId) => true;
-        public override void ShowBlended(int X, int Y, in LockedSurface lockedSurface, BlendTable table) => Drawn.Add(table);
-        public override void ShowBlendedStretched(in Rect R, in LockedSurface lockedSurface, BlendTable table) => Drawn.Add(table);
+        public override void ShowBlended(int x, int y, in LockedSurface lockedSurface, BlendTable table) => Drawn.Add(table);
+        public override void ShowBlendedStretched(in Rect rectangle, in LockedSurface lockedSurface, BlendTable table) => Drawn.Add(table);
     }
 
     // Writes the image header with the given show info and reads it into a fresh image, the path

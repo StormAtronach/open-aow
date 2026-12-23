@@ -64,7 +64,7 @@ public sealed class PlainSpellAnimationTests
             showers.Initialize(spellId: SpellId.HealingShowers, playerIndex: PlayerId.Player1, sourceId: 0, mana: 0);
             showers.SetLocation(x: 0, y: 0, layer: 0);
             int before = scope.Map.DynamicFixedVisibleHexSprite.Count;
-            Assert.True(showers.Process(source, value: 0));
+            Assert.True(showers.Process(source, executeCount: 0));
             Assert.Equal(before + 1, scope.Map.DynamicFixedVisibleHexSprite.Count);
         });
     }
@@ -80,7 +80,7 @@ public sealed class PlainSpellAnimationTests
             tornado.Initialize(spellId: SpellId.Tornado, playerIndex: PlayerId.Player1, sourceId: 0, mana: 0);
             tornado.SetLocation(x: 0, y: 0, layer: 0);
             int before = scope.Map.DynamicFixedVisibleHexSprite.Count;
-            Assert.True(tornado.Process(source, value: 0));
+            Assert.True(tornado.Process(source, executeCount: 0));
             Assert.Equal(before + 1, scope.Map.DynamicFixedVisibleHexSprite.Count);
         });
     }

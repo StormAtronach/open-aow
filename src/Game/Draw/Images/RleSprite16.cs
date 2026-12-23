@@ -27,51 +27,51 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
     private int _spriteHeight;
 
     // ImageLib.pas:2896
-    public override void SetXshift(int value)
+    public override void SetXshift(int xshift)
     {
-        if (value < -_spriteX)
+        if (xshift < -_spriteX)
         {
-            value = -_spriteX;
+            xshift = -_spriteX;
         }
 
-        base.SetXshift(value);
+        base.SetXshift(xshift);
         SetWidth(Width);
     }
 
     // ImageLib.pas:2903
-    public override void SetYshift(int value)
+    public override void SetYshift(int yshift)
     {
-        if (value < -_spriteY)
+        if (yshift < -_spriteY)
         {
-            value = -_spriteY;
+            yshift = -_spriteY;
         }
 
-        base.SetYshift(value);
+        base.SetYshift(yshift);
         SetHeight(Height);
     }
 
     // ImageLib.pas:2910
-    public override void SetWidth(int value)
+    public override void SetWidth(int width)
     {
-        int w = Xshift + _spriteX + _spriteWidth;
-        if (value < w)
+        int minimumWidth = Xshift + _spriteX + _spriteWidth;
+        if (width < minimumWidth)
         {
-            value = w;
+            width = minimumWidth;
         }
 
-        base.SetWidth(value);
+        base.SetWidth(width);
     }
 
     // ImageLib.pas:2919
-    public override void SetHeight(int value)
+    public override void SetHeight(int height)
     {
-        int w = Yshift + _spriteY + _spriteHeight;
-        if (value < w)
+        int minimumHeight = Yshift + _spriteY + _spriteHeight;
+        if (height < minimumHeight)
         {
-            value = w;
+            height = minimumHeight;
         }
 
-        base.SetHeight(value);
+        base.SetHeight(height);
     }
 
     // ImageLib.pas:2928
@@ -79,8 +79,8 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
     {
         int left = Xshift + _spriteX;
         int top = Yshift + _spriteY;
-        Rect R = new() { Left = left, Right = left + _spriteWidth, Top = top, Bottom = top + _spriteHeight };
-        return R;
+        Rect dimensions = new() { Left = left, Right = left + _spriteWidth, Top = top, Bottom = top + _spriteHeight };
+        return dimensions;
     }
 
     // ImageLib.pas:2936
@@ -125,7 +125,7 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
     public override void ReadDiscardableImageData(Stream stream)
     {
         base.ReadDiscardableImageData(stream);
-        _data = MemorySurfaces.Reallocate(_data, size: DataSize);
+        _data = MemorySurfaces.Reallocate(_data, byteCount: DataSize);
         stream.ReadExactly(_data.AsSpan(0, length: DataSize));
     }
 
@@ -170,14 +170,14 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
     public override bool SupportShowMode(ShowMode showMode, PixelFormat pixelFormatId) => (pixelFormatId is PixelFormat.None or PixelFormat.Rgb565 or PixelFormat.Rgb555) && showMode is ShowMode.Opaque or ShowMode.Transparent;
 
     // ImageLib.pas:3012
-    public override void ShowOpaque(int X, int Y, in LockedSurface lockedSurface)
+    public override void ShowOpaque(int x, int y, in LockedSurface lockedSurface)
     {
         if (!DataLoaded)
         {
             LoadDiscardableImageData();
             if (lockedSurface.PixelFormatId == PixelFormatId)
             {
-                BlitRle16(X + Xshift + _spriteX, Y + Yshift + _spriteY, lockedSurface, _data, _spriteWidth, _spriteHeight, _colorKey);
+                BlitRle16(x + Xshift + _spriteX, y + Yshift + _spriteY, lockedSurface, encodedRows: _data, _spriteWidth, _spriteHeight, _colorKey);
             }
             else
             {
@@ -186,7 +186,7 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
                     throw new NotSupportedException("Surface pixel format not supported!");
                 }
 
-                BlitRle16(X + Xshift + _spriteX, Y + Yshift + _spriteY, lockedSurface, _data, _spriteWidth, _spriteHeight, _colorKey);
+                BlitRle16(x + Xshift + _spriteX, y + Yshift + _spriteY, lockedSurface, encodedRows: _data, _spriteWidth, _spriteHeight, _colorKey);
             }
 
             ReleaseAfterDraw();
@@ -195,7 +195,7 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
         {
             if (lockedSurface.PixelFormatId == PixelFormatId)
             {
-                BlitRle16(X + Xshift + _spriteX, Y + Yshift + _spriteY, lockedSurface, _data, _spriteWidth, _spriteHeight, _colorKey);
+                BlitRle16(x + Xshift + _spriteX, y + Yshift + _spriteY, lockedSurface, encodedRows: _data, _spriteWidth, _spriteHeight, _colorKey);
             }
             else
             {
@@ -204,14 +204,14 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
                     throw new NotSupportedException("Surface pixel format not supported!");
                 }
 
-                BlitRle16(X + Xshift + _spriteX, Y + Yshift + _spriteY, lockedSurface, _data, _spriteWidth, _spriteHeight, _colorKey);
+                BlitRle16(x + Xshift + _spriteX, y + Yshift + _spriteY, lockedSurface, encodedRows: _data, _spriteWidth, _spriteHeight, _colorKey);
             }
         }
     }
 
     // ImageLib.pas:3045
     // { ShowTransparent shows the sprite blended 50% }
-    public override void ShowTransparent(int X, int Y, in LockedSurface lockedSurface)
+    public override void ShowTransparent(int x, int y, in LockedSurface lockedSurface)
     {
         if (!DataLoaded)
         {
@@ -224,10 +224,10 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
             switch (PixelFormatId)
             {
                 case PixelFormat.Rgb565:
-                    BlendRle565(X + Xshift + _spriteX, Y + Yshift + _spriteY, lockedSurface, _data, _spriteWidth, _spriteHeight, _colorKey);
+                    BlendRle565(x + Xshift + _spriteX, y + Yshift + _spriteY, lockedSurface, encodedRows: _data, _spriteWidth, _spriteHeight, _colorKey);
                     break;
                 case PixelFormat.Rgb555:
-                    BlendRle555(X + Xshift + _spriteX, Y + Yshift + _spriteY, lockedSurface, _data, _spriteWidth, _spriteHeight, _colorKey);
+                    BlendRle555(x + Xshift + _spriteX, y + Yshift + _spriteY, lockedSurface, encodedRows: _data, _spriteWidth, _spriteHeight, _colorKey);
                     break;
                 case PixelFormat.None:
                 case PixelFormat.Pal8:
@@ -252,10 +252,10 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
             switch (PixelFormatId)
             {
                 case PixelFormat.Rgb565:
-                    BlendRle565(X + Xshift + _spriteX, Y + Yshift + _spriteY, lockedSurface, _data, _spriteWidth, _spriteHeight, _colorKey);
+                    BlendRle565(x + Xshift + _spriteX, y + Yshift + _spriteY, lockedSurface, encodedRows: _data, _spriteWidth, _spriteHeight, _colorKey);
                     break;
                 case PixelFormat.Rgb555:
-                    BlendRle555(X + Xshift + _spriteX, Y + Yshift + _spriteY, lockedSurface, _data, _spriteWidth, _spriteHeight, _colorKey);
+                    BlendRle555(x + Xshift + _spriteX, y + Yshift + _spriteY, lockedSurface, encodedRows: _data, _spriteWidth, _spriteHeight, _colorKey);
                     break;
                 case PixelFormat.None:
                 case PixelFormat.Pal8:
@@ -278,18 +278,18 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
     // not from TransparentColor (+4, the color GetSurfaceRectangles separates the images with).
     // GrabImage encodes the rows into FData, which grows in 4 KB steps. FDataSize stays 0 until
     // the end, so every word added past the first step reallocates (an original inefficiency)
-    public override bool GrabImage(in LockedSurface lockedSurface, in Rect R, GrabInfo grabInfo)
+    public override bool GrabImage(in LockedSurface lockedSurface, in Rect rectangle, GrabInfo grabInfo)
     {
         int position;
-        Rect gr = default;
-        void AddWord(int W)
+        Rect grabRectangle = default;
+        void AddWord(int word)
         {
             if (DataSize <= position)
             {
-                _data = MemorySurfaces.Reallocate(_data, size: position + 4_096);
+                _data = MemorySurfaces.Reallocate(_data, byteCount: position + 4_096);
             }
 
-            BinaryPrimitives.WriteUInt16LittleEndian(_data.AsSpan(position, length: 2), value: (ushort)W);
+            BinaryPrimitives.WriteUInt16LittleEndian(_data.AsSpan(position, length: 2), value: (ushort)word);
             position += 2;
         }
 
@@ -317,7 +317,7 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
             FlushSkip();
             if (DataSize <= position)
             {
-                _data = MemorySurfaces.Reallocate(_data, size: position + 4_096);
+                _data = MemorySurfaces.Reallocate(_data, byteCount: position + 4_096);
             }
 
             BinaryPrimitives.WriteUInt16LittleEndian(_data.AsSpan(rowStart, length: 2), value: (ushort)(position - rowStart));
@@ -330,59 +330,59 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
         try
         {
             DataSurface? surface = null;
-            LockedSurface lSD = default;
+            LockedSurface grabSurface = default;
             if (lockedSurface.BitCount != 16)
             {
-                surface = new DataSurface(R.Right - R.Left, R.Bottom - R.Top, pixelFormatId: PixelFormat.Rgb565, palette: null);
-                gr.Left = 0;
-                gr.Top = 0;
+                surface = new DataSurface(rectangle.Right - rectangle.Left, rectangle.Bottom - rectangle.Top, pixelFormatId: PixelFormat.Rgb565, palette: null);
+                grabRectangle.Left = 0;
+                grabRectangle.Top = 0;
                 int width = surface.Width;
-                gr.Right = width;
+                grabRectangle.Right = width;
                 int height = surface.Height;
-                gr.Bottom = height;
-                _ = surface.Lock(ref lSD);
-                if (LockedSurface.RemapSurfacePart(width: surface.Width, height: surface.Height, source: lockedSurface, sourceX: R.Left, sourceY: R.Top, destination: lSD, destinationX: 0, destinationY: 0) != 0)
+                grabRectangle.Bottom = height;
+                _ = surface.Lock(ref grabSurface);
+                if (LockedSurface.RemapSurfacePart(width: surface.Width, height: surface.Height, source: lockedSurface, sourceX: rectangle.Left, sourceY: rectangle.Top, destination: grabSurface, destinationX: 0, destinationY: 0) != 0)
                 {
                     throw new ArgumentException("Invalid PixelFormat");
                 }
 
-                _colorKey = PixelRemap.RemapPixelInfo(grabInfo.TransparentPixel, sourcePixelFormatId: lockedSurface.PixelFormatId, sourcePalette: lockedSurface.Palette, destinationPixelFormatId: lSD.PixelFormatId, destinationPalette: null);
+                _colorKey = PixelRemap.RemapPixelInfo(grabInfo.TransparentPixel, sourcePixelFormatId: lockedSurface.PixelFormatId, sourcePalette: lockedSurface.Palette, destinationPixelFormatId: grabSurface.PixelFormatId, destinationPalette: null);
             }
             else
             {
-                lSD = lockedSurface;
-                gr = R;
+                grabSurface = lockedSurface;
+                grabRectangle = rectangle;
                 _colorKey = grabInfo.TransparentPixel;
             }
 
             Clear();
             DataLoaded = true;
-            DataWidth = gr.Right - gr.Left;
-            DataHeight = gr.Bottom - gr.Top;
+            DataWidth = grabRectangle.Right - grabRectangle.Left;
+            DataHeight = grabRectangle.Bottom - grabRectangle.Top;
             SetWidthWithoutOverrides(DataWidth);
             SetHeightWithoutOverrides(DataHeight);
             FileName = ExtractFileName(grabInfo.FileName);
             FileIndex = grabInfo.FileIndex;
-            StoredPixelFormatId = lSD.PixelFormatId;
+            StoredPixelFormatId = grabSurface.PixelFormatId;
             PixelFormatId = StoredPixelFormatId;
             position = 0;
             skip = 0;
-            LockedSurface.MinimizeTransparentRectangle(lSD, R: gr, transparentColor: _colorKey, result: out Rect mr);
-            _spriteX = mr.Left - gr.Left;
-            _spriteY = mr.Top - gr.Top;
-            _spriteWidth = mr.Right - mr.Left;
-            _spriteHeight = mr.Bottom - mr.Top;
-            for (int y = mr.Top, last = mr.Bottom - 1; y <= last; y++)
+            LockedSurface.MinimizeTransparentRectangle(grabSurface, searchRectangle: grabRectangle, transparentColor: _colorKey, opaqueRectangle: out Rect opaqueRectangle);
+            _spriteX = opaqueRectangle.Left - grabRectangle.Left;
+            _spriteY = opaqueRectangle.Top - grabRectangle.Top;
+            _spriteWidth = opaqueRectangle.Right - opaqueRectangle.Left;
+            _spriteHeight = opaqueRectangle.Bottom - opaqueRectangle.Top;
+            for (int y = opaqueRectangle.Top, last = opaqueRectangle.Bottom - 1; y <= last; y++)
             {
-                int row = lSD.Pitch * y;
+                int row = grabSurface.Pitch * y;
                 StartRow();
-                for (int x = mr.Left, lastX = mr.Right - 1; x <= lastX; x++)
+                for (int x = opaqueRectangle.Left, lastX = opaqueRectangle.Right - 1; x <= lastX; x++)
                 {
-                    int c = lSD.View().UInt16(row + x + x);
-                    if (c != _colorKey)
+                    int pixel = grabSurface.View().UInt16(row + x + x);
+                    if (pixel != _colorKey)
                     {
                         FlushSkip();
-                        AddWord(c.TruncateToUInt16());
+                        AddWord(pixel.TruncateToUInt16());
                     }
                     else
                     {
@@ -393,7 +393,7 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
                 EndRow();
             }
 
-            _data = MemorySurfaces.Reallocate(_data, size: position);
+            _data = MemorySurfaces.Reallocate(_data, byteCount: position);
             DataSize = position;
         }
         catch
@@ -405,14 +405,14 @@ public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryIma
         return true;
     }
 
-    private static void RemapRle565To555(Span<byte> data, int height, int colorKey) => Blit.RemapRle565To555(data, h: height, key: colorKey);
+    private static void RemapRle565To555(Span<byte> encodedRows, int height, int colorKey) => Blit.RemapRle565To555(encodedRows, h: height, key: colorKey);
 
-    private static void RemapRle555To565(Span<byte> data, int height, int colorKey) => Blit.RemapRle555To565(data, h: height, key: colorKey);
+    private static void RemapRle555To565(Span<byte> encodedRows, int height, int colorKey) => Blit.RemapRle555To565(encodedRows, h: height, key: colorKey);
 
-    private static void BlitRle16(int X, int Y, in LockedSurface lockedSurface, ReadOnlySpan<byte> data, int width, int height, int colorKey) => Blit.BlitRle16(X, Y, destination: lockedSurface.View(), data, w: width, h: height, key: colorKey);
+    private static void BlitRle16(int x, int y, in LockedSurface lockedSurface, ReadOnlySpan<byte> encodedRows, int width, int height, int colorKey) => Blit.BlitRle16(x, y, destination: lockedSurface.View(), data: encodedRows, w: width, h: height, key: colorKey);
 
-    private static void BlendRle565(int X, int Y, in LockedSurface lockedSurface, ReadOnlySpan<byte> data, int width, int height, int colorKey) => Blit.BlendRle565(X, Y, destination: lockedSurface.View(), data, w: width, h: height, key: colorKey);
+    private static void BlendRle565(int x, int y, in LockedSurface lockedSurface, ReadOnlySpan<byte> encodedRows, int width, int height, int colorKey) => Blit.BlendRle565(x, y, destination: lockedSurface.View(), data: encodedRows, w: width, h: height, key: colorKey);
 
-    private static void BlendRle555(int X, int Y, in LockedSurface lockedSurface, ReadOnlySpan<byte> data, int width, int height, int colorKey) => Blit.BlendRle555(X, Y, destination: lockedSurface.View(), data, w: width, h: height, key: colorKey);
+    private static void BlendRle555(int x, int y, in LockedSurface lockedSurface, ReadOnlySpan<byte> encodedRows, int width, int height, int colorKey) => Blit.BlendRle555(x, y, destination: lockedSurface.View(), data: encodedRows, w: width, h: height, key: colorKey);
 
 }

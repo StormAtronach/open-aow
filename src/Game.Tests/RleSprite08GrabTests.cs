@@ -28,7 +28,7 @@ public sealed class RleSprite08GrabTests
 
         grab.TransparentPixel = 0;
         grab.FileName = "grab.bmp";
-        bool grabbed = image.GrabImage(lockedSurface, R: rectangle, grabInfo: grab);
+        bool grabbed = image.GrabImage(lockedSurface, rectangle: rectangle, grabInfo: grab);
         _ = surface.Unlock();
         return (image, grabbed);
     }
@@ -124,7 +124,7 @@ public sealed class RleSprite08GrabTests
         {
             LockedSurface lockedSurface = default;
             _ = surface.Lock(ref lockedSurface);
-            Assert.False(image.GrabImage(lockedSurface, R: new Rect(0, 0, 2, 2), grabInfo: grab));
+            Assert.False(image.GrabImage(lockedSurface, rectangle: new Rect(0, 0, 2, 2), grabInfo: grab));
             _ = surface.Unlock();
         }
         finally

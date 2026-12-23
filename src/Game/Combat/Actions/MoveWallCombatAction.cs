@@ -29,15 +29,15 @@ public class MoveWallCombatAction(CustomNode? owner) : CombatAction(owner)
 
     protected override void ExecuteCore(Battle combat)
     {
-        FastBattleUnit objectValue = combat.CombatData.FindId<FastBattleUnit>(CombatObjectId);
+        FastBattleUnit fastBattleUnit = combat.CombatData.FindId<FastBattleUnit>(CombatObjectId);
         if (InsideWall == 0)
         {
-            objectValue.State |= FastBattleUnitStates.OutsideWall;
+            fastBattleUnit.State |= FastBattleUnitStates.OutsideWall;
         }
 
         if (InsideWall == 1)
         {
-            objectValue.State &= ~FastBattleUnitStates.OutsideWall;
+            fastBattleUnit.State &= ~FastBattleUnitStates.OutsideWall;
         }
     }
 

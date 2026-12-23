@@ -21,10 +21,10 @@ public sealed class CombatPlayerList(CustomNode owner) : OwningNode(owner), IChi
     public T GetPlayers<T>(sbyte index) where T : CombatPlayer => (T)this[index];
 
     // Combat2.pas:135
-    public int IndexOfPlayer(byte player) => this.FindLastIndex(item => player == (byte)item.Player);
+    public int IndexOfPlayer(byte playerNumber) => this.FindLastIndex(combatPlayer => playerNumber == (byte)combatPlayer.Player);
 
     // Combat2.pas:146
-    public int IndexOf(byte player, int relation) => this.FindLastIndex(item => (sbyte)player == item.Player && item.IndependentRelation == relation);
+    public int IndexOf(byte playerNumber, int relation) => this.FindLastIndex(combatPlayer => (sbyte)playerNumber == combatPlayer.Player && combatPlayer.IndependentRelation == relation);
 
     // Combat2.pas:159
     public void Delete(int index) => GetPlayers((sbyte)index)?.Dispose();

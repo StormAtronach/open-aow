@@ -214,7 +214,7 @@ public partial class ArmyCombatMoveTokenEvent
                         PathStep item3 = Path[MoveIndex];
                         PathStep item4 = Path[MoveIndex];
                         PathStep item5 = Path[MoveIndex];
-                        _ = armyHexSprite.PlacePrivate(GetEngine().StrategicMap.MapContainer, item5.Location.X, item4.Location.Y, L: item3.Location.MapLevel);
+                        _ = armyHexSprite.PlacePrivate(GetEngine().StrategicMap.MapContainer, item5.Location.X, item4.Location.Y, hexLevel: item3.Location.MapLevel);
                         if (ArmyHexSprite.GetSelected())
                         {
                             GetEngine().StrategicMap.Selection.UnselectLocation();

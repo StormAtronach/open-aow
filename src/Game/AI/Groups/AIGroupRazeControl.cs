@@ -45,9 +45,9 @@ public class AIGroupRazeControl(CustomNode? owner) : AIGroupTask(owner)
             {
                 BattleFieldInfo.SetupBattleFieldInfo(out BattleFieldInfo info, _control.Group.Player, relation: _control.Group.IndependentRelation, requests: BattleFieldInfoRequests.IgnoreIndependents, _damageTypes);
                 strategicMap.RetrieveBattleFieldInfo(_control.Location.X, _control.Location.Y, _control.Location.MapLevel, radius: 15, ref info);
-                bool result = structure is City city ? ValidateRazeCity(city, info) : ValidateRazeStructure(structure, info);
+                bool canRaze = structure is City city ? ValidateRazeCity(city, info) : ValidateRazeStructure(structure, info);
 
-                if (result)
+                if (canRaze)
                 {
                     ExecuteRaze(structure);
                 }

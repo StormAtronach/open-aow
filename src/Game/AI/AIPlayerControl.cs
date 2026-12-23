@@ -262,8 +262,8 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
                 group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Player.PlayerIndex, relation: 0, behavior: GroupBehavior.Skirmish);
                 RefCountedInitialization.HandOffAndRelease(group, handOff: () =>
                 {
-                    SkirmishCandidate item = units[0];
-                    _ = group.AddUnit(item.Troop);
+                    SkirmishCandidate bestCandidate = units[0];
+                    _ = group.AddUnit(bestCandidate.Troop);
                 });
                 skirmishCount += 1;
                 units.RemoveAt(0);
@@ -320,30 +320,30 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
         war.Clear();
         peace.Add(PlayerIdExtensions.ToOriginal(Player.PlayerIndex).TruncateToByte());
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        for (int i = 1, last = strategicMap.Players.Count - 1; i <= last; i++)
+        for (int playerNumber = 1, last = strategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
-            if (i != PlayerIdExtensions.ToOriginal(Player.PlayerIndex))
+            if (playerNumber != PlayerIdExtensions.ToOriginal(Player.PlayerIndex))
             {
-                if (strategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing)
+                if (strategicMap.Players.GetPlayers(playerNumber).Status == PlayerStatus.Playing)
                 {
-                    DiplomaticRelation relation = strategicMap.Players.GetDiplomaticRelation(Player.PlayerIndex, otherPlayer: PlayerId.FromOriginal((sbyte)i));
+                    DiplomaticRelation relation = strategicMap.Players.GetDiplomaticRelation(Player.PlayerIndex, otherPlayer: PlayerId.FromOriginal((sbyte)playerNumber));
                     if (relation is DiplomaticRelation.Peace or DiplomaticRelation.Alliance)
                     {
-                        peace.Add(i.TruncateToByte());
+                        peace.Add(playerNumber.TruncateToByte());
                     }
                     else
                     {
                         if (relation == DiplomaticRelation.War)
                         {
-                            war.Add(i.TruncateToByte());
+                            war.Add(playerNumber.TruncateToByte());
                         }
                         else
                         {
                             if (relation == DiplomaticRelation.Unknown)
                             {
-                                if (Player.GetFirstDaySeen(PlayerId.FromOriginal((sbyte)i)) != -1)
+                                if (Player.GetFirstDaySeen(PlayerId.FromOriginal((sbyte)playerNumber)) != -1)
                                 {
-                                    unknown.Add(i.TruncateToByte());
+                                    unknown.Add(playerNumber.TruncateToByte());
                                 }
                             }
                         }
@@ -360,17 +360,17 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
         war.Clear();
         List<PlayerPriority> priorities = [];
         priorities.Add(new PlayerPriority(PlayerIdExtensions.ToOriginal(Player.PlayerIndex), Priority: 999));
-        for (int i = 1, last = GetEngine().StrategicMap.Players.Count - 1; i <= last; i++)
+        for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
-            if (i != PlayerIdExtensions.ToOriginal(Player.PlayerIndex) && GetEngine().StrategicMap.Players.GetPlayers(i).Status == PlayerStatus.Playing)
+            if (playerNumber != PlayerIdExtensions.ToOriginal(Player.PlayerIndex) && GetEngine().StrategicMap.Players.GetPlayers(playerNumber).Status == PlayerStatus.Playing)
             {
                 int priority = 0;
                 StrategicMap strategicMap = GetEngine().StrategicMap;
-                DiplomaticRelation relation = strategicMap.Players.GetDiplomaticRelation(Player.PlayerIndex, otherPlayer: PlayerId.FromOriginal((sbyte)i));
-                Player? players = strategicMap.Players.GetPlayers(i);
-                Player? fPlayersPlayers = strategicMap.Players.GetPlayers(Player.PlayerIndex);
-                Status raceRelation = strategicMap.Races.GetRace(fPlayersPlayers.PlayerRace).GetDefaultRaceRelation(players.PlayerRace);
-                DiplomaticAction action = Player.DiplomaticActions.FindLastAction(DeclareWar.Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(i.TruncateToSByte()), target: Player.PlayerIndex, other: -1);
+                DiplomaticRelation relation = strategicMap.Players.GetDiplomaticRelation(Player.PlayerIndex, otherPlayer: PlayerId.FromOriginal((sbyte)playerNumber));
+                Player? otherPlayer = strategicMap.Players.GetPlayers(playerNumber);
+                Player? ownPlayer = strategicMap.Players.GetPlayers(Player.PlayerIndex);
+                Status raceRelation = strategicMap.Races.GetRace(ownPlayer.PlayerRace).GetDefaultRaceRelation(otherPlayer.PlayerRace);
+                DiplomaticAction action = Player.DiplomaticActions.FindLastAction(DeclareWar.Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(playerNumber.TruncateToSByte()), target: Player.PlayerIndex, other: -1);
                 if (action is not null)
                 {
                     int days = GetEngine().StrategicMap.Day - action.Day;
@@ -409,39 +409,39 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
                     }
                 }
 
-                if (GetEngine().StrategicMap.Players.GetPlayers(i).PlayerType == PlayerType.Human && Player.PlayerType is PlayerType.Cpu3 or PlayerType.Cpu4 or PlayerType.Cpu5)
+                if (GetEngine().StrategicMap.Players.GetPlayers(playerNumber).PlayerType == PlayerType.Human && Player.PlayerType is PlayerType.Cpu3 or PlayerType.Cpu4 or PlayerType.Cpu5)
                 {
                     priority -= 5;
                 }
 
-                priorities.Add(new PlayerPriority(i, Priority: priority));
+                priorities.Add(new PlayerPriority(playerNumber, Priority: priority));
             }
         }
 
-        priorities.SortDelphiDescending(key: entry => entry.Priority);
-        PlayerPriority item;
+        priorities.SortDelphiDescending(key: playerPriority => playerPriority.Priority);
+        PlayerPriority middlePriority;
         // The first half, in stored order. Add appends into the byte list.
-        foreach (PlayerPriority entry in priorities.Take(priorities.Count / 2))
+        foreach (PlayerPriority playerPriority in priorities.Take(priorities.Count / 2))
         {
-            peace.Add(entry.PlayerIndex.TruncateToByte());
+            peace.Add(playerPriority.PlayerIndex.TruncateToByte());
         }
 
         // The second half from the end, so the higher index is added first.
-        foreach (PlayerPriority entry in Enumerable.Reverse(priorities).Take(priorities.Count / 2))
+        foreach (PlayerPriority playerPriority in Enumerable.Reverse(priorities).Take(priorities.Count / 2))
         {
-            war.Add(entry.PlayerIndex.TruncateToByte());
+            war.Add(playerPriority.PlayerIndex.TruncateToByte());
         }
 
         if ((priorities.Count & 1) != 0)
         {
-            item = priorities[priorities.Count / 2];
-            int middlePlayer = item.PlayerIndex;
+            middlePriority = priorities[priorities.Count / 2];
+            int middlePlayerNumber = middlePriority.PlayerIndex;
             // { The middle player relation is evaluated directly below. }
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-            Player? players = engineStrategicMap.Players.GetPlayers(middlePlayer);
-            Player? fPlayersPlayers = engineStrategicMap.Players.GetPlayers(Player.PlayerIndex);
-            Status defaultRaceRelation = engineStrategicMap.Races.GetRace(fPlayersPlayers.PlayerRace).GetDefaultRaceRelation(players.PlayerRace);
-            (defaultRaceRelation is Status.Hostile or Status.Wary ? war : peace).Add(middlePlayer.TruncateToByte());
+            Player? otherPlayer = engineStrategicMap.Players.GetPlayers(middlePlayerNumber);
+            Player? ownPlayer = engineStrategicMap.Players.GetPlayers(Player.PlayerIndex);
+            Status defaultRaceRelation = engineStrategicMap.Races.GetRace(ownPlayer.PlayerRace).GetDefaultRaceRelation(otherPlayer.PlayerRace);
+            (defaultRaceRelation is Status.Hostile or Status.Wary ? war : peace).Add(middlePlayerNumber.TruncateToByte());
         }
     }
 
@@ -498,9 +498,9 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
             if (Player.PlayerType is PlayerType.Cpu3 or PlayerType.Cpu4 or PlayerType.Cpu5)
             {
                 StrategicMap strategicMap = GetEngine().StrategicMap;
-                Player? players = strategicMap.Players.GetPlayers((sbyte)PlayerIdExtensions.ToOriginal(player));
-                Player? fPlayersPlayers = strategicMap.Players.GetPlayers(Player.PlayerIndex);
-                Status defaultRaceRelation = strategicMap.Races.GetRace(fPlayersPlayers.PlayerRace).GetDefaultRaceRelation(players.PlayerRace);
+                Player? otherPlayer = strategicMap.Players.GetPlayers((sbyte)PlayerIdExtensions.ToOriginal(player));
+                Player? ownPlayer = strategicMap.Players.GetPlayers(Player.PlayerIndex);
+                Status defaultRaceRelation = strategicMap.Races.GetRace(ownPlayer.PlayerRace).GetDefaultRaceRelation(otherPlayer.PlayerRace);
                 if (defaultRaceRelation is Status.Hostile or Status.Wary)
                 {
                     result = false;
@@ -588,9 +588,9 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
                 result = false;
             }
 
-            Player? players = strategicMap.Players.GetPlayers((sbyte)PlayerIdExtensions.ToOriginal(player));
-            Player? fPlayersPlayers = strategicMap.Players.GetPlayers(Player.PlayerIndex);
-            Status defaultRaceRelation = strategicMap.Races.GetRace(fPlayersPlayers.PlayerRace).GetDefaultRaceRelation(players.PlayerRace);
+            Player? otherPlayer = strategicMap.Players.GetPlayers((sbyte)PlayerIdExtensions.ToOriginal(player));
+            Player? ownPlayer = strategicMap.Players.GetPlayers(Player.PlayerIndex);
+            Status defaultRaceRelation = strategicMap.Races.GetRace(ownPlayer.PlayerRace).GetDefaultRaceRelation(otherPlayer.PlayerRace);
             if (defaultRaceRelation is Status.Hostile or Status.Wary)
             {
                 return false;

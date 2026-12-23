@@ -61,18 +61,18 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
                 }
             }
 
-            CombatPlayer playerPlayer = CombatData.Players.GetPlayers((sbyte)i);
+            CombatPlayer combatPlayer = CombatData.Players.GetPlayers((sbyte)i);
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-            if (engineStrategicMap.Players.GetPlayers(playerPlayer.Player).PlayerType != PlayerType.Human)
+            if (engineStrategicMap.Players.GetPlayers(combatPlayer.Player).PlayerType != PlayerType.Human)
             {
                 if (engineStrategicMap.PlayerCommunicator.PlayerCommunicationControl is RemotePlayerCommunicationControl remote)
                 {
-                    PlayerCommunicationSettings? playerConnectionMode = engineStrategicMap.PlayerCommunicator.PlayerCommunicationControl.GetPlayers(HostPlayer);
+                    PlayerCommunicationSettings? hostSettings = engineStrategicMap.PlayerCommunicator.PlayerCommunicationControl.GetPlayers(HostPlayer);
                     CombatPlayer player = CombatData.Players.GetPlayers((sbyte)i);
-                    remote.SetConnectionMode(player.Player, mode: playerConnectionMode.ConnectionMode);
-                    PlayerCommunicationSettings? playerSystemId = engineStrategicMap.PlayerCommunicator.PlayerCommunicationControl.GetPlayers(HostPlayer);
+                    remote.SetConnectionMode(player.Player, mode: hostSettings.ConnectionMode);
+                    PlayerCommunicationSettings? hostSettingsForSystemId = engineStrategicMap.PlayerCommunicator.PlayerCommunicationControl.GetPlayers(HostPlayer);
                     CombatPlayer player2 = CombatData.Players.GetPlayers((sbyte)i);
-                    remote.SetSystemId(player2.Player, playerSystemId.SystemId);
+                    remote.SetSystemId(player2.Player, hostSettingsForSystemId.SystemId);
                 }
             }
         }
@@ -162,7 +162,7 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
                 else
                 {
                     RandomBattleMapGenerator generator = new(this);
-                    CombatMap combatMap = generator.RandomMap(this, CombatData.Location.X, CombatData.Location.Y, L: CombatData.Location.MapLevel);
+                    CombatMap combatMap = generator.RandomMap(this, CombatData.Location.X, CombatData.Location.Y, mapLevel: CombatData.Location.MapLevel);
                     if (combatMap is null)
                     {
                         // The tactical file was refused. The hold stays clear and the caller tears
@@ -174,15 +174,15 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
                     {
                         GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTokenControl = true;
                         StrategicMap strategicMap = GetEngine().StrategicMap;
-                        bool condition = strategicMap.StartingGame || strategicMap.VisibleForPlayer(CombatData.Location.X, CombatData.Location.Y, CombatData.Location.MapLevel, player: strategicMap.SeatedPlayer);
-                        combatMap.PlaySounds = condition;
+                        bool isVisible = strategicMap.StartingGame || strategicMap.VisibleForPlayer(CombatData.Location.X, CombatData.Location.Y, CombatData.Location.MapLevel, player: strategicMap.SeatedPlayer);
+                        combatMap.PlaySounds = isVisible;
                         if (!combatMap.PlaySounds)
                         {
                             for (int i = 0, last = CombatData.Players.GetCount() - 1; i <= last; i++)
                             {
-                                CombatPlayer playerPlayer = CombatData.Players.GetPlayers((sbyte)i);
+                                CombatPlayer combatPlayer = CombatData.Players.GetPlayers((sbyte)i);
                                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                                if (engineStrategicMap.Players.GetPlayers(playerPlayer.Player).PlayerType == PlayerType.Human)
+                                if (engineStrategicMap.Players.GetPlayers(combatPlayer.Player).PlayerType == PlayerType.Human)
                                 {
                                     CombatPlayer player = CombatData.Players.GetPlayers((sbyte)i);
                                     if (engineStrategicMap.Players.GetPlayers(player.Player).GetLocal())
@@ -199,9 +199,9 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
                         {
                             if (seated == -1)
                             {
-                                CombatPlayer playerPlayer = CombatData.Players.GetPlayers((sbyte)i);
+                                CombatPlayer combatPlayer = CombatData.Players.GetPlayers((sbyte)i);
                                 StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
-                                if (getPlayersStrategicMap.Players.GetPlayers(playerPlayer.Player).PlayerType == PlayerType.Human)
+                                if (getPlayersStrategicMap.Players.GetPlayers(combatPlayer.Player).PlayerType == PlayerType.Human)
                                 {
                                     CombatPlayer player = CombatData.Players.GetPlayers((sbyte)i);
                                     if (getPlayersStrategicMap.PlayerCommunicator.PlayerCommunicationControl.GetPlayers(player.Player).ConnectionMode != ConnectionMode.Remote)

@@ -50,7 +50,7 @@ public class SpellTokenEvent(CustomNode? owner) : TokenEvent(owner)
         return (byte)PlayerIdExtensions.ToOriginal(source.Player) == (byte)PlayerIdExtensions.ToOriginal(EventPlayerIndex) && source.CanCastSpellInstantly(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId)), mana: EventMana, ref reason);
     }
 
-    public virtual bool Process(Troop source, int value) => GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].ExecuteTokenEvent(this, source, executeCount: value);
+    public virtual bool Process(Troop source, int executeCount) => GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].ExecuteTokenEvent(this, source, executeCount: executeCount);
 
     public virtual void PlayDefaultCastEffects(int unused1, int unused2)
     {
@@ -71,6 +71,6 @@ public class SpellTokenEvent(CustomNode? owner) : TokenEvent(owner)
             ? ExecuteResult.DoneHalt
             : executor.ExecuteCount == 0 && (source is not Hero hero || !Validate(hero))
             ? ExecuteResult.DoneHalt
-            : Process(source, value: executor.ExecuteCount) ? ExecuteResult.Retry : ExecuteResult.Done;
+            : Process(source, executeCount: executor.ExecuteCount) ? ExecuteResult.Retry : ExecuteResult.Done;
     }
 }

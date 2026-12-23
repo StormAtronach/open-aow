@@ -83,16 +83,16 @@ public class AIGroupRecruitControl : AIGroupTask
         {
             case 0:
                 GetEngine().StrategicMap.AIExecutor.UseProcessTime(500);
-                int i = 0;
+                int index = 0;
                 _ = _control.RecruitmentGroups.Validate(_control);
-                while (!Complete && i != _control.RecruitmentGroups.Count)
+                while (!Complete && index != _control.RecruitmentGroups.Count)
                 {
-                    if (ValidRecruitmentGroup(_control.RecruitmentGroups.GetRecruitmentGroups(i)))
+                    if (ValidRecruitmentGroup(_control.RecruitmentGroups.GetRecruitmentGroups(index)))
                     {
-                        _ = RecruitFromGroup(_control.RecruitmentGroups.GetRecruitmentGroups(i));
+                        _ = RecruitFromGroup(_control.RecruitmentGroups.GetRecruitmentGroups(index));
                     }
 
-                    i += 1;
+                    index += 1;
                 }
 
                 if (Mode is AIGroupRecruitControlMode.AutoRecruit or AIGroupRecruitControlMode.ForceRecruit || (Mode == AIGroupRecruitControlMode.CompleteRecruitOnly && Complete))
@@ -124,7 +124,7 @@ public class AIGroupRecruitControl : AIGroupTask
     public int GetRecruitStrength(DamageType damageType) => _recruitStrengths[(int)damageType];
 
     // AIGroup.pas:2092
-    public void SetRecruitStrength(DamageType damageType, int value) => _recruitStrengths[(int)damageType] = value;
+    public void SetRecruitStrength(DamageType damageType, int strength) => _recruitStrengths[(int)damageType] = strength;
 
     // AIGroup.pas:2102
     // GetUnit(i) is the enumerated troop. FindUnit and Moves only read. A negative day stays -1.
@@ -143,10 +143,10 @@ public class AIGroupRecruitControl : AIGroupTask
             result = _remainingStrength > 0 && troop.GetStrengthMax(_damageTypes) > 0;
             if (!result)
             {
-                for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+                for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
                 {
-                    DamageType d = (DamageType)dOrdinal;
-                    result = _remainingStrengths[(int)d] > 0 && troop.GetStrength(d) > 0;
+                    DamageType damageType = (DamageType)damageTypeOrdinal;
+                    result = _remainingStrengths[(int)damageType] > 0 && troop.GetStrength(damageType) > 0;
                     if (result)
                     {
                         return result;
@@ -169,10 +169,10 @@ public class AIGroupRecruitControl : AIGroupTask
         Complete = _remainingStrength <= 0;
         if (Complete)
         {
-            for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+            for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
             {
-                DamageType d = (DamageType)dOrdinal;
-                if (_remainingStrengths[(int)d] > 0)
+                DamageType damageType = (DamageType)damageTypeOrdinal;
+                if (_remainingStrengths[(int)damageType] > 0)
                 {
                     Complete = false;
                     return;
@@ -194,11 +194,11 @@ public class AIGroupRecruitControl : AIGroupTask
     public void AddRecruitUnit(Troop? troop)
     {
         _ = Units.AddUnit(troop);
-        for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+        for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
         {
-            DamageType d = (DamageType)dOrdinal;
-            int strength = troop.GetStrength(d);
-            _remainingStrengths[(int)d] -= strength;
+            DamageType damageType = (DamageType)damageTypeOrdinal;
+            int strength = troop.GetStrength(damageType);
+            _remainingStrengths[(int)damageType] -= strength;
         }
 
         int strengthMax = troop.GetStrengthMax(_damageTypes);
@@ -216,11 +216,11 @@ public class AIGroupRecruitControl : AIGroupTask
     {
         if (Units.IndexOf(troop) != -1)
         {
-            for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+            for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
             {
-                DamageType d = (DamageType)dOrdinal;
-                int strength = troop.GetStrength(d);
-                _remainingStrengths[(int)d] += strength;
+                DamageType damageType = (DamageType)damageTypeOrdinal;
+                int strength = troop.GetStrength(damageType);
+                _remainingStrengths[(int)damageType] += strength;
             }
 
             int strengthMax = troop.GetStrengthMax(_damageTypes);
@@ -268,12 +268,12 @@ public class AIGroupRecruitControl : AIGroupTask
         {
             Holder = CreationHolder()
         };
-        int i = group.Group.Units.Count - 1;
-        for (; i >= 0; i -= 1)
+        int index = group.Group.Units.Count - 1;
+        for (; index >= 0; index -= 1)
         {
-            if (UsefulRecruitUnit(group.Group.Units.GetUnit(i)))
+            if (UsefulRecruitUnit(group.Group.Units.GetUnit(index)))
             {
-                _ = units.AddUnit(group.Group.Units.GetUnit(i));
+                _ = units.AddUnit(group.Group.Units.GetUnit(index));
             }
         }
 
@@ -284,17 +284,17 @@ public class AIGroupRecruitControl : AIGroupTask
                 ? group.Group.GetRecruitableUnits(_control.Group, units, recruitable)
                 : recruitable.AddUnits(units.Units);
 
-            i = 0;
-            while (i < recruitable.Count && !Complete)
+            index = 0;
+            while (index < recruitable.Count && !Complete)
             {
-                Troop? troop = recruitable.GetUnit(i);
+                Troop? troop = recruitable.GetUnit(index);
                 if (UsefulRecruitUnit(troop))
                 {
                     AddRecruitUnit(troop);
                     result = true;
                 }
 
-                i += 1;
+                index += 1;
             }
 
             recruitable?.Dispose();

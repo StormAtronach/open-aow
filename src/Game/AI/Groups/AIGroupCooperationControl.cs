@@ -80,15 +80,15 @@ public class AIGroupCooperationControl : AIGroupTask
             case 0:
                 GetEngine().StrategicMap.AIExecutor.UseProcessTime(500);
                 _ = _control.RecruitmentGroups.Validate(_control);
-                int i = 0;
-                while (!Complete && i != _control.RecruitmentGroups.Count)
+                int index = 0;
+                while (!Complete && index != _control.RecruitmentGroups.Count)
                 {
-                    if (ValidCooperationGroup(_control.RecruitmentGroups.GetRecruitmentGroups(i)))
+                    if (ValidCooperationGroup(_control.RecruitmentGroups.GetRecruitmentGroups(index)))
                     {
-                        AddCooperationGroup(_control.RecruitmentGroups.GetRecruitmentGroups(i));
+                        AddCooperationGroup(_control.RecruitmentGroups.GetRecruitmentGroups(index));
                     }
 
-                    i += 1;
+                    index += 1;
                 }
 
                 if ((Groups.Count != 0 && Mode == CooperationMode.AutoCooperate) || (Mode == CooperationMode.CompleteCooperateOnly && Complete))
@@ -132,7 +132,7 @@ public class AIGroupCooperationControl : AIGroupTask
     public int GetCooperateStrength(DamageType damageType) => _cooperateStrengths[(int)damageType];
 
     // AIGroup.pas:2878
-    public void SetCooperateStrength(DamageType damageType, int value) => _cooperateStrengths[(int)damageType] = value;
+    public void SetCooperateStrength(DamageType damageType, int strength) => _cooperateStrengths[(int)damageType] = strength;
 
     // AIGroup.pas:2883
     public void UpdateCompletion()
@@ -140,10 +140,10 @@ public class AIGroupCooperationControl : AIGroupTask
         Complete = _remainingStrength <= 0;
         if (Complete)
         {
-            for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+            for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
             {
-                DamageType d = (DamageType)dOrdinal;
-                if (_remainingStrengths[(int)d] > 0)
+                DamageType damageType = (DamageType)damageTypeOrdinal;
+                if (_remainingStrengths[(int)damageType] > 0)
                 {
                     Complete = false;
                     return;
@@ -190,11 +190,11 @@ public class AIGroupCooperationControl : AIGroupTask
             Troop? troop = group.Group.Units.GetUnit(i);
             int strengthMax = troop.GetStrengthMax(_damageTypes);
             _remainingStrength -= strengthMax;
-            for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+            for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
             {
-                DamageType d = (DamageType)dOrdinal;
-                int strength = troop.GetStrength(d);
-                _remainingStrengths[(int)d] -= strength;
+                DamageType damageType = (DamageType)damageTypeOrdinal;
+                int strength = troop.GetStrength(damageType);
+                _remainingStrengths[(int)damageType] -= strength;
             }
 
             if (Superiority != -1)
@@ -216,27 +216,27 @@ public class AIGroupCooperationControl : AIGroupTask
             if (group.PathStrength != 0)
             {
                 location = group.Group.GetLocation();
-                int strength1 = group.Group.Units.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
-                AIGroup group1 = group.Group;
-                int advantage1 = -GetBattleFieldStrengthAdvantage(location, group1.Player, relation: group1.IndependentRelation, group1.Units, friendlyRadius: 1, enemyRadius: 10, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+                int otherStrength = group.Group.Units.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+                AIGroup otherGroup = group.Group;
+                int otherAdvantage = -GetBattleFieldStrengthAdvantage(location, otherGroup.Player, relation: otherGroup.IndependentRelation, otherGroup.Units, friendlyRadius: 1, enemyRadius: 10, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
 
                 location = _control.Group.GetLocation();
-                int strength2 = _control.Group.Units.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
-                AIGroup group2 = _control.Group;
-                int advantage2 = -GetBattleFieldStrengthAdvantage(location, group2.Player, relation: group2.IndependentRelation, group2.Units, friendlyRadius: 1, enemyRadius: 10, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+                int ownStrength = _control.Group.Units.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+                AIGroup ownGroup = _control.Group;
+                int ownAdvantage = -GetBattleFieldStrengthAdvantage(location, ownGroup.Player, relation: ownGroup.IndependentRelation, ownGroup.Units, friendlyRadius: 1, enemyRadius: 10, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
 
-                int strength = strength1 < strength2 ? strength1 : strength2;
+                int strength = otherStrength < ownStrength ? otherStrength : ownStrength;
 
-                advantage1 = SelectCooperationAdvantage(advantage1, advantage2);
+                otherAdvantage = SelectCooperationAdvantage(otherAdvantage, ownAdvantage);
 
                 int threshold = Round((double)group.PathStrength * _pathStrengthFactor);
-                if (strength < threshold && strength >= advantage1)
+                if (strength < threshold && strength >= otherAdvantage)
                 {
                     int moves = group.Group.GetMovePointsMin();
-                    int otherMoves = _control.Group.GetMovePointsMin();
-                    if (otherMoves < moves)
+                    int ownMoves = _control.Group.GetMovePointsMin();
+                    if (ownMoves < moves)
                     {
-                        moves = otherMoves;
+                        moves = ownMoves;
                     }
 
                     return moves >= group.MovePoints;
@@ -277,8 +277,8 @@ public class AIGroupCooperationControl : AIGroupTask
         }
     }
 
-    private static int SelectCooperationAdvantage(int advantage1, int advantage2)
-        => GateSwitches.EmulateOriginalBugs ? advantage2 : Math.Max(advantage1, advantage2);
+    private static int SelectCooperationAdvantage(int otherAdvantage, int ownAdvantage)
+        => GateSwitches.EmulateOriginalBugs ? ownAdvantage : Math.Max(otherAdvantage, ownAdvantage);
 
     private static int GetBattleFieldStrengthAdvantage(MapCoordinate location, PlayerId? player, int relation, UnitCollection units, int friendlyRadius, int enemyRadius, DamageTypes damageTypes)
     {

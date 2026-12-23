@@ -34,10 +34,10 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
     public TacticalBattleUnitDeathMethod DeathMethod { get; set; }
 
     // AoWTC.pas:2612
-    public override void NewTurn(byte combatPlayer)
+    public override void NewTurn(byte combatPlayerIndex)
     {
-        base.NewTurn(combatPlayer);
-        if (combatPlayer == (byte)CombatPlayer && GetEnabled())
+        base.NewTurn(combatPlayerIndex);
+        if (combatPlayerIndex == (byte)CombatPlayer && GetEnabled())
         {
             MovePoints = Moves;
         }
@@ -56,13 +56,13 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
             if (bloodAllowed && UnitHexSprite is not null && Troop.BloodType != BloodType.None)
             {
                 int hitPoints = HitPoints;
-                int count = damage >= hitPoints && (GetAbilityEnabled(AbilityId.Decay) || DeathMethod == TacticalBattleUnitDeathMethod.Explode)
+                int bloodCount = damage >= hitPoints && (GetAbilityEnabled(AbilityId.Decay) || DeathMethod == TacticalBattleUnitDeathMethod.Explode)
                     ? PresentationRandom.Draw(5) + 10
                     : PresentationRandom.Draw(damage + 7) - 4;
 
-                int x2 = default;
-                int y2 = default;
-                while (count > 0)
+                int bloodX = default;
+                int bloodY = default;
+                while (bloodCount > 0)
                 {
                     int direction = PresentationRandom.Draw(12);
                     if (direction > 6)
@@ -71,18 +71,18 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     }
 
                     int hexY = UnitHexSprite.HexY;
-                    HexGeometry.CenterHexNumberToHex(UnitHexSprite.HexX, hexY, hexNumber: direction, ref x2, ref y2);
+                    HexGeometry.CenterHexNumberToHex(UnitHexSprite.HexX, hexY, hexNumber: direction, ref bloodX, ref bloodY);
                     CombatMap combatMap = GetEngine().CombatMap;
-                    if (combatMap.MapContainer.MapLevels[0].Field[x2, y2].TerrainNumber is not (sbyte)TerrainType.Water and not (sbyte)TerrainType.Lava)
+                    if (combatMap.MapContainer.MapLevels[0].Field[bloodX, bloodY].TerrainNumber is not (sbyte)TerrainType.Water and not (sbyte)TerrainType.Lava)
                     {
-                        TacticalBattleBloodHexSprite blood = new(combatMap.MapContainer.MapLevels[0].Field[x2, y2]);
+                        TacticalBattleBloodHexSprite blood = new(combatMap.MapContainer.MapLevels[0].Field[bloodX, bloodY]);
                         blood.Activate();
                         blood.OffsetX = PresentationRandom.Draw(32) - 32;
                         blood.OffsetY = PresentationRandom.Draw(32) - 32;
                         blood.Frame = PresentationRandom.Draw(GetEngine().GamePack.ImageSequences.ImageSequences[4].TotalSequenceFrames);
                     }
 
-                    count -= 1;
+                    bloodCount -= 1;
                 }
             }
         }
@@ -102,32 +102,32 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                         effect.AbilityIndex = AbilityId.SpellCasting;
                         effect.SpellIndex = SpellId.MindDecay.Value;
                         int hexY = UnitHexSprite.HexY;
-                        HexGeometry.HexToPixel(UnitHexSprite.HexX, hexY, out int x, out int y);
-                        Point3D xyz = new();
-                        effect.Path.Add(xyz);
-                        Point3DList path2 = effect.Path;
-                        path2[0].X = x + 16;
-                        effect.Path = path2;
-                        Point3DList path3 = effect.Path;
-                        path3[0].Y = y + 8;
-                        effect.Path = path3;
+                        HexGeometry.HexToPixel(UnitHexSprite.HexX, hexY, out int pixelX, out int pixelY);
+                        Point3D point = new();
+                        effect.Path.Add(point);
+                        Point3DList pathForX = effect.Path;
+                        pathForX[0].X = pixelX + 16;
+                        effect.Path = pathForX;
+                        Point3DList pathForY = effect.Path;
+                        pathForY[0].Y = pixelY + 8;
+                        effect.Path = pathForY;
                         for (int j = 0; j <= 10; j++)
                         {
                             // AoWTC.pas:2679,2681. AoWTCPCK.dpl 0x004206EC holds 0.1 for both speed and vertical speed.
                             // Horizontal speed does not change the arc point count. MakeArcPath stops on height.
                             float speed = (float)((PresentationRandom.Draw(50) + 50) * 0.1);
                             float gravity = (float)1.5;
-                            float vz = (float)((DelphiRandom.Random(25) + 25) * 0.1);
-                            float z = 0;
-                            int count = effect.Path.Count;
-                            Point3D? path = effect.Path[count - 1];
-                            int fPathCount = effect.Path.Count;
-                            Point3D? pathZ = effect.Path[fPathCount - 1];
-                            int count2 = effect.Path.Count;
-                            Point3D? pathX = effect.Path[count2 - 1];
-                            Point3DList path4 = effect.Path;
-                            EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: pathX.X, y: path.Y - pathZ.Z, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path4);
-                            effect.Path = path4;
+                            float verticalSpeed = (float)((DelphiRandom.Random(25) + 25) * 0.1);
+                            float height = 0;
+                            int pointCountForY = effect.Path.Count;
+                            Point3D? lastPointForY = effect.Path[pointCountForY - 1];
+                            int pointCountForZ = effect.Path.Count;
+                            Point3D? lastPointForZ = effect.Path[pointCountForZ - 1];
+                            int pointCountForX = effect.Path.Count;
+                            Point3D? lastPointForX = effect.Path[pointCountForX - 1];
+                            Point3DList arcPath = effect.Path;
+                            EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: lastPointForX.X, y: lastPointForY.Y - lastPointForZ.Z, z: ref height, speed: speed, vz: ref verticalSpeed, gravity: gravity, list: arcPath);
+                            effect.Path = arcPath;
                         }
                     }
                 }
@@ -136,19 +136,19 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     int hexY = UnitHexSprite.HexY;
                     int hexX = UnitHexSprite.HexX;
                     CombatMap engineCombatMap = GetEngine().CombatMap;
-                    bool condition = engineCombatMap.MapContainer.MapLevels[0].Field[hexX, hexY].TerrainNumber != TerrainType.Water.ToOriginal();
-                    if (condition)
+                    bool isSolidGround = engineCombatMap.MapContainer.MapLevels[0].Field[hexX, hexY].TerrainNumber != TerrainType.Water.ToOriginal();
+                    if (isSolidGround)
                     {
-                        int fUnitHexSpriteHexY = UnitHexSprite.HexY;
-                        int fUnitHexSpriteHexX = UnitHexSprite.HexX;
-                        condition = engineCombatMap.MapContainer.MapLevels[0].Field[fUnitHexSpriteHexX, fUnitHexSpriteHexY].TerrainNumber != TerrainType.Lava.ToOriginal();
+                        int unitHexY = UnitHexSprite.HexY;
+                        int unitHexX = UnitHexSprite.HexX;
+                        isSolidGround = engineCombatMap.MapContainer.MapLevels[0].Field[unitHexX, unitHexY].TerrainNumber != TerrainType.Lava.ToOriginal();
                     }
 
-                    if (condition)
+                    if (isSolidGround)
                     {
-                        int fUnitHexSpriteHexY = UnitHexSprite.HexY;
-                        int fUnitHexSpriteHexX = UnitHexSprite.HexX;
-                        TacticalBattleCorpseHexSprite corpse = new(engineCombatMap.MapContainer.MapLevels[0].Field[fUnitHexSpriteHexX, fUnitHexSpriteHexY])
+                        int unitHexY = UnitHexSprite.HexY;
+                        int unitHexX = UnitHexSprite.HexX;
+                        TacticalBattleCorpseHexSprite corpse = new(engineCombatMap.MapContainer.MapLevels[0].Field[unitHexX, unitHexY])
                         {
                             UnitGraphics = UnitHexSprite.UnitGraphicsResource
                         };
@@ -200,14 +200,14 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     }
                 }
 
-                int hexY2 = UnitHexSprite.HexY;
-                int hexX2 = UnitHexSprite.HexX;
-                int hexY3 = UnitHexSprite.HexY;
-                Rect r = new(UnitHexSprite.HexX, hexY3, hexX2 + 1, hexY2 + 1);
+                int bottomHexY = UnitHexSprite.HexY;
+                int rightHexX = UnitHexSprite.HexX;
+                int topHexY = UnitHexSprite.HexY;
+                Rect changedRectangle = new(UnitHexSprite.HexX, topHexY, rightHexX + 1, bottomHexY + 1);
                 GetEngine().CombatMap.UnitSelection.RemoveMoveObject(UnitHexSprite);
                 UnitHexSprite?.Dispose();
                 UnitHexSprite = null;
-                GetEngine().CombatMap.TriggerMapChangedEvent(r, L: 0);
+                GetEngine().CombatMap.TriggerMapChangedEvent(changedRectangle, L: 0);
             }
         }
         else
@@ -257,9 +257,9 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
         GetEngine().CombatMap.OnUnitChanged(UnitHexSprite);
     }
 
-    internal static void MakeHitBlood(TacticalBattleUnit unitObject, int damage)
+    internal static void MakeHitBlood(TacticalBattleUnit unit, int damage)
     {
-        BattleEffectSprite effect = unitObject.GetEngine().CombatMap.AddEffect(BattleEffectType.Blood);
+        BattleEffectSprite effect = unit.GetEngine().CombatMap.AddEffect(BattleEffectType.Blood);
         Point3D point = new();
         effect.Path.Add(point);
         switch (damage)
@@ -277,7 +277,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 break;
         }
 
-        switch (unitObject.Troop.BloodType)
+        switch (unit.Troop.BloodType)
         {
             case BloodType.None:
                 point.Z += 5;
@@ -289,36 +289,36 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 break;
         }
 
-        int hexY = unitObject.UnitHexSprite.HexY;
+        int hexY = unit.UnitHexSprite.HexY;
         _ = point.X;
         _ = point.Y;
-        HexGeometry.HexToPixel(unitObject.UnitHexSprite.HexX, hexY, out int x, out int y);
+        HexGeometry.HexToPixel(unit.UnitHexSprite.HexX, hexY, out int x, out int y);
         point.X = x;
         point.Y = y;
         point.X = PresentationRandom.Draw(10) + point.X + 11;
-        UnitSize unitSize = unitObject.Troop.UnitSize;
+        UnitSize unitSize = unit.Troop.UnitSize;
         point.Y = PresentationRandom.Draw(10) + point.Y + 9 - ((int)unitSize * 10);
     }
 
-    internal static CombatMoveTokenEvent? CreateCombatMoveTokenEvent(TacticalBattleUnit unitObject, MovePath path)
+    internal static CombatMoveTokenEvent? CreateCombatMoveTokenEvent(TacticalBattleUnit unit, MovePath path)
     {
         return RefCountedInitialization.Run(
             () => new CombatMoveTokenEvent(null),
             initialize: built =>
             {
-                built.Holder = unitObject;
-                _ = built.Setup(unitObject, path);
+                built.Holder = unit;
+                _ = built.Setup(unit, path);
             });
     }
 
-    internal static bool MoveCombatUnit(TacticalBattleUnit unitObject, MovePath path)
+    internal static bool MoveCombatUnit(TacticalBattleUnit unit, MovePath path)
     {
         bool result = false;
-        sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(unitObject.GetPlayer());
-        StrategicMap strategicMap = unitObject.GetEngine().StrategicMap;
-        if (strategicMap.TokenManager.PlayerReady(PlayerId.FromOriginal(player)) && path.Count > 1)
+        sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(unit.GetPlayer());
+        StrategicMap strategicMap = unit.GetEngine().StrategicMap;
+        if (strategicMap.TokenManager.PlayerReady(PlayerId.FromOriginal(playerNumber)) && path.Count > 1)
         {
-            int movePoints = unitObject.MovePoints;
+            int movePoints = unit.MovePoints;
             int cost = 0;
             int index = path.Count;
             while (index != 0 && cost <= movePoints)
@@ -340,13 +340,13 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                     _ = newPath.Add(path[i]);
                 }
 
-                CombatMoveTokenEvent? eventValue = CreateCombatMoveTokenEvent(unitObject, path: newPath);
-                if (eventValue is not null)
+                CombatMoveTokenEvent? tokenEvent = CreateCombatMoveTokenEvent(unit, path: newPath);
+                if (tokenEvent is not null)
                 {
-                    RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+                    RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
                     {
-                        sbyte unitObjectPlayer = (sbyte)PlayerIdExtensions.ToOriginal(unitObject.GetPlayer());
-                        strategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(unitObjectPlayer)).AddEvent(eventValue);
+                        sbyte tokenPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(unit.GetPlayer());
+                        strategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(tokenPlayerNumber)).AddEvent(tokenEvent);
                     });
                     result = true;
                 }

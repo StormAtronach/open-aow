@@ -60,24 +60,24 @@ public sealed class AIGroupUnitProduction(CustomNode? owner) : EngineObject(owne
     }
 
     // AIGroup.pas:2415
-    public void SetU(Unit? U)
+    public void SetU(Unit? unit)
     {
-        if (U != Unit)
+        if (unit != Unit)
         {
             Unit previous = Unit;
-            if (U is not null)
+            if (unit is not null)
             {
-                if (U.IsProductionPrototype)
+                if (unit.IsProductionPrototype)
                 {
-                    U.ProductionAttached();
+                    unit.ProductionAttached();
                 }
                 else
                 {
-                    _ = U.AddRef();
+                    _ = unit.AddRef();
                 }
             }
 
-            Unit = U;
+            Unit = unit;
             if (previous is not null)
             {
                 if (previous.IsProductionPrototype)

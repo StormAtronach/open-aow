@@ -232,7 +232,7 @@ public sealed class BattleAISpellEffectTests
             abilities.Clear();
             _ = abilities.Add(new CombatAbilityRef { Ability = AbilityId.SpellCasting, Spell = SpellId.FromOriginal(spellIndex) });
 
-            battleAI.CheckUnit(x2: 2, y2: 3, hits: 1, hitPoints: 10, settings, unit, target: null, abilities, wall: null);
+            battleAI.CheckUnit(targetX: 2, targetY: 3, hits: 1, hitPoints: 10, settings, unit, target: null, abilities, wall: null);
 
             bool expected = ExpectedSpellActive(TacticalTables.SpellTypes[spellIndex]);
             Assert.Equal(expected, actual: spells[spellIndex].CalledGetCombatInfo);
@@ -276,7 +276,7 @@ public sealed class BattleAISpellEffectTests
             abilities.Clear();
             _ = abilities.Add(new CombatAbilityRef { Ability = abilityId, Spell = null });
 
-            battleAI.CheckUnit(x2: 2, y2: 3, hits: 1, hitPoints: 10, settings, unit, target: allyTarget, abilities, wall: null);
+            battleAI.CheckUnit(targetX: 2, targetY: 3, hits: 1, hitPoints: 10, settings, unit, target: allyTarget, abilities, wall: null);
 
             byte expected = ExpectedAbilityBranch(TacticalTables.AbilityTypes[abilityId.Value]);
             Assert.Equal(expected, actual: probeAbilities[abilityIndex].RecordedBranch);

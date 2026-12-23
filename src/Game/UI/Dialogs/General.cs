@@ -646,7 +646,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         {
             string s;
             StrategicMap strategicMap = UI.Engine.StrategicMap;
-            if (strategicMap is not null && (strategicMap.PlayMode != PlayMode.Simultaneous || strategicMap.Players.LocalPlayers.Count == 1) && (byte)key is >= 49 and <= 57 && UI.Engine.CombatMap is null && strategicMap.Players.GetCount() > key - 48 && UI.Engine.Registry.GetDebugMode())
+            if (strategicMap is not null && (strategicMap.PlayMode != PlayMode.Simultaneous || strategicMap.Players.HumanPlayers.Count == 1) && (byte)key is >= 49 and <= 57 && UI.Engine.CombatMap is null && strategicMap.Players.GetCount() > key - 48 && UI.Engine.Registry.GetDebugMode())
             {
                 Player? player = strategicMap.Players.GetPlayers(key - 48);
                 player.PlayerType = player.PlayerType == PlayerType.Cpu5 ? PlayerType.Human : (PlayerType)((int)player.PlayerType + 1);

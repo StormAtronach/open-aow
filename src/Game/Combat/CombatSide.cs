@@ -62,8 +62,8 @@ public sealed class CombatSide(CustomNode? owner) : OwningNode(owner), IChildLis
             string idString = GetObjects(i).IdString();
             int targetPriority = GetObjects(i).GetTargetPriority();
             int targetStrength = GetObjects(i).GetTargetStrength();
-            string s = $"({i.ToString(CultureInfo.InvariantCulture)}):{idString} (Priority:{targetPriority.ToString(CultureInfo.InvariantCulture)}/Strength:{targetStrength.ToString(CultureInfo.InvariantCulture)})";
-            GetEngine().OutputDebugMessage(DebugChannel.Combat, s);
+            string message = $"({i.ToString(CultureInfo.InvariantCulture)}):{idString} (Priority:{targetPriority.ToString(CultureInfo.InvariantCulture)}/Strength:{targetStrength.ToString(CultureInfo.InvariantCulture)})";
+            GetEngine().OutputDebugMessage(DebugChannel.Combat, S: message);
         }
     }
 
@@ -72,15 +72,15 @@ public sealed class CombatSide(CustomNode? owner) : OwningNode(owner), IChildLis
     {
         Strength = 0;
         ConquerCount = 0;
-        foreach (CombatObject objectValue in this.Reverse())
+        foreach (CombatObject combatObject in this.Reverse())
         {
-            int n = objectValue.Targets.Count;
-            if (n > 0)
+            int targetCount = combatObject.Targets.Count;
+            if (targetCount > 0)
             {
-                Strength += objectValue.CombatValue / n;
+                Strength += combatObject.CombatValue / targetCount;
             }
 
-            if (objectValue.TargetedBy.Count > 0 && objectValue.AttackerCount == 0)
+            if (combatObject.TargetedBy.Count > 0 && combatObject.AttackerCount == 0)
             {
                 ConquerCount += 1;
             }

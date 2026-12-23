@@ -30,54 +30,54 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
         _pitch = width < 32 ? ((width << 1) + 3) & ~0b0011 : ((width << 1) + 7) & ~0b0111;
 
         // The rows start at the first byte of FBuffer, as TPicture08's (graphics.md 6.8).
-        int size = (_pitch * height) + 7;
-        _buffer = MemorySurfaces.Reallocate(_buffer, size);
+        int byteCount = (_pitch * height) + 7;
+        _buffer = MemorySurfaces.Reallocate(_buffer, byteCount);
     }
 
     // ImageLib.pas:2174
-    public override void SetXshift(int value)
+    public override void SetXshift(int xshift)
     {
-        if (value < 0)
+        if (xshift < 0)
         {
-            value = 0;
+            xshift = 0;
         }
 
-        base.SetXshift(value);
+        base.SetXshift(xshift);
         SetWidth(Width);
     }
 
     // ImageLib.pas:2181
-    public override void SetYshift(int value)
+    public override void SetYshift(int yshift)
     {
-        if (value < 0)
+        if (yshift < 0)
         {
-            value = 0;
+            yshift = 0;
         }
 
-        base.SetYshift(value);
+        base.SetYshift(yshift);
         SetHeight(Height);
     }
 
     // ImageLib.pas:2188
-    public override void SetWidth(int value)
+    public override void SetWidth(int width)
     {
-        if (value < Xshift + DataWidth)
+        if (width < Xshift + DataWidth)
         {
-            value = Xshift + DataWidth;
+            width = Xshift + DataWidth;
         }
 
-        base.SetWidth(value);
+        base.SetWidth(width);
     }
 
     // ImageLib.pas:2194
-    public override void SetHeight(int value)
+    public override void SetHeight(int height)
     {
-        if (value < Yshift + DataHeight)
+        if (height < Yshift + DataHeight)
         {
-            value = Yshift + DataHeight;
+            height = Yshift + DataHeight;
         }
 
-        base.SetHeight(value);
+        base.SetHeight(height);
     }
 
     // ImageLib.pas:2200
@@ -118,7 +118,7 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
     public override bool SupportGrabPixelFormat(PixelFormat pixelFormatId) => pixelFormatId is PixelFormat.Rgb565 or PixelFormat.Rgb555 or PixelFormat.Rgb24 or PixelFormat.Pal8;
 
     // ImageLib.pas:2259
-    public override bool GrabImage(in LockedSurface lockedSurface, in Rect R, GrabInfo grabInfo)
+    public override bool GrabImage(in LockedSurface lockedSurface, in Rect rectangle, GrabInfo grabInfo)
     {
         bool result;
         try
@@ -126,8 +126,8 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
             Clear();
             result = true;
             DataLoaded = true;
-            DataWidth = R.Right - R.Left;
-            DataHeight = R.Bottom - R.Top;
+            DataWidth = rectangle.Right - rectangle.Left;
+            DataHeight = rectangle.Bottom - rectangle.Top;
             SetWidthWithoutOverrides(DataWidth);
             SetHeightWithoutOverrides(DataHeight);
             FileName = ExtractFileName(grabInfo.FileName);
@@ -140,12 +140,12 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                     {
                         for (int y = 0, last = Height - 1; y <= last; y++)
                         {
-                            Span<byte> s = lockedSurface.View().Bytes(((R.Top + y) * lockedSurface.Pitch) + R.Left, count: Width);
-                            Span<ushort> d = MemoryMarshal.Cast<byte, ushort>(_buffer.AsSpan(_pitch * y, length: Width * 2));
+                            Span<byte> sourceRow = lockedSurface.View().Bytes(((rectangle.Top + y) * lockedSurface.Pitch) + rectangle.Left, count: Width);
+                            Span<ushort> destinationRow = MemoryMarshal.Cast<byte, ushort>(_buffer.AsSpan(_pitch * y, length: Width * 2));
                             for (int x = 0, lastX = Width - 1; x <= lastX; x++)
                             {
-                                Palette.Entry p = lockedSurface.Palette[s[x]];
-                                d[x] = (ushort)(((p.Red & 0b1111_1000) << 8) + ((p.Green & 0b1111_1100) << 3) + (p.Blue >>> 3));
+                                Palette.Entry entry = lockedSurface.Palette[sourceRow[x]];
+                                destinationRow[x] = (ushort)(((entry.Red & 0b1111_1000) << 8) + ((entry.Green & 0b1111_1100) << 3) + (entry.Blue >>> 3));
                             }
                         }
                     }
@@ -155,9 +155,9 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                 case PixelFormat.Rgb565:
                 case PixelFormat.Rgb555:
                     {
-                        for (int i = 0, last = Height - 1; i <= last; i++)
+                        for (int y = 0, last = Height - 1; y <= last; y++)
                         {
-                            lockedSurface.View().Bytes(((R.Top + i) * lockedSurface.Pitch) + (R.Left * 2), count: Width * 2).CopyTo(_buffer.AsSpan(_pitch * i, length: Width * 2));
+                            lockedSurface.View().Bytes(((rectangle.Top + y) * lockedSurface.Pitch) + (rectangle.Left * 2), count: Width * 2).CopyTo(_buffer.AsSpan(_pitch * y, length: Width * 2));
                         }
                     }
 
@@ -167,11 +167,11 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                     {
                         for (int y = 0, last = Height - 1; y <= last; y++)
                         {
-                            Span<ushort> d = MemoryMarshal.Cast<byte, ushort>(_buffer.AsSpan(_pitch * y, length: Width * 2));
-                            Span<byte> s24 = lockedSurface.View().Bytes(((R.Top + y) * lockedSurface.Pitch) + (R.Left * 3), count: Width * 3);
+                            Span<ushort> destinationRow = MemoryMarshal.Cast<byte, ushort>(_buffer.AsSpan(_pitch * y, length: Width * 2));
+                            Span<byte> sourceRow = lockedSurface.View().Bytes(((rectangle.Top + y) * lockedSurface.Pitch) + (rectangle.Left * 3), count: Width * 3);
                             for (int x = 0, lastX = Width - 1; x <= lastX; x++)
                             {
-                                d[x] = (ushort)(((s24[(x * 3) + 2] & 0b1111_1000) << 8) + ((s24[(x * 3) + 1] & 0b1111_1100) << 3) + (s24[x * 3] >>> 3));
+                                destinationRow[x] = (ushort)(((sourceRow[(x * 3) + 2] & 0b1111_1000) << 8) + ((sourceRow[(x * 3) + 1] & 0b1111_1100) << 3) + (sourceRow[x * 3] >>> 3));
                             }
                         }
                     }
@@ -230,62 +230,62 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
     }
 
     // ImageLib.pas:2349
-    public override void ShowOpaque(int X, int Y, in LockedSurface lockedSurface)
+    public override void ShowOpaque(int x, int y, in LockedSurface lockedSurface)
     {
-        int destinationX = X + Xshift;
-        int w = DataWidth;
+        int destinationX = x + Xshift;
+        int width = DataWidth;
         int right = DataWidth + destinationX;
-        int sx;
+        int sourceX;
         if (destinationX < lockedSurface.ClipRectangle.Left)
         {
-            sx = lockedSurface.ClipRectangle.Left - X;
+            sourceX = lockedSurface.ClipRectangle.Left - x;
             destinationX = lockedSurface.ClipRectangle.Left;
-            w -= sx;
+            width -= sourceX;
         }
         else
         {
-            sx = 0;
+            sourceX = 0;
         }
 
         if (right > lockedSurface.ClipRectangle.Right)
         {
-            w -= right - lockedSurface.ClipRectangle.Right;
+            width -= right - lockedSurface.ClipRectangle.Right;
         }
 
-        if (w > 0)
+        if (width > 0)
         {
-            int destinationY = Y + Yshift;
-            int h = DataHeight;
+            int destinationY = y + Yshift;
+            int height = DataHeight;
             int bottom = destinationY + DataHeight;
-            int sy;
+            int sourceY;
             if (destinationY < lockedSurface.ClipRectangle.Top)
             {
-                sy = lockedSurface.ClipRectangle.Top - Y;
+                sourceY = lockedSurface.ClipRectangle.Top - y;
                 destinationY = lockedSurface.ClipRectangle.Top;
-                h -= sy;
+                height -= sourceY;
             }
             else
             {
-                sy = 0;
+                sourceY = 0;
             }
 
             if (bottom > lockedSurface.ClipRectangle.Bottom)
             {
-                h -= bottom - lockedSurface.ClipRectangle.Bottom;
+                height -= bottom - lockedSurface.ClipRectangle.Bottom;
             }
 
-            if (h > 0)
+            if (height > 0)
             {
                 SurfaceView source;
                 SurfaceView destination;
                 if (!DataLoaded)
                 {
                     LoadDiscardableImageData();
-                    source = View.At((sx * 2) + (sy * _pitch));
+                    source = View.At((sourceX * 2) + (sourceY * _pitch));
                     destination = lockedSurface.View((destinationX << 1) + (lockedSurface.Pitch * destinationY));
                     if (lockedSurface.PixelFormatId == PixelFormatId)
                     {
-                        Blit.BlitRectangle(source, d: destination, w: w * 2, h: h);
+                        Blit.BlitRectangle(source, d: destination, w: width * 2, h: height);
                     }
                     else
                     {
@@ -294,18 +294,18 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                             throw new NotSupportedException("Surface pixel format not supported!");
                         }
 
-                        Blit.BlitRectangle(source, d: destination, w: w * 2, h: h);
+                        Blit.BlitRectangle(source, d: destination, w: width * 2, h: height);
                     }
 
                     ReleaseAfterDraw();
                 }
                 else
                 {
-                    source = View.At((sx * 2) + (sy * _pitch));
+                    source = View.At((sourceX * 2) + (sourceY * _pitch));
                     destination = lockedSurface.View((destinationX << 1) + (lockedSurface.Pitch * destinationY));
                     if (lockedSurface.PixelFormatId == PixelFormatId)
                     {
-                        Blit.BlitRectangle(source, d: destination, w: w * 2, h: h);
+                        Blit.BlitRectangle(source, d: destination, w: width * 2, h: height);
                     }
                     else
                     {
@@ -314,7 +314,7 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                             throw new NotSupportedException("Surface pixel format not supported!");
                         }
 
-                        Blit.BlitRectangle(source, d: destination, w: w * 2, h: h);
+                        Blit.BlitRectangle(source, d: destination, w: width * 2, h: height);
                     }
                 }
             }
@@ -322,58 +322,58 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
     }
 
     // ImageLib.pas:2412
-    public override void ShowBlended(int X, int Y, in LockedSurface lockedSurface, BlendTable table)
+    public override void ShowBlended(int x, int y, in LockedSurface lockedSurface, BlendTable table)
     {
-        int destinationX = X + Xshift;
-        int w = DataWidth;
+        int destinationX = x + Xshift;
+        int width = DataWidth;
         int right = DataWidth + destinationX;
-        int sx;
+        int sourceX;
         if (destinationX < lockedSurface.ClipRectangle.Left)
         {
-            sx = lockedSurface.ClipRectangle.Left - X;
+            sourceX = lockedSurface.ClipRectangle.Left - x;
             destinationX = lockedSurface.ClipRectangle.Left;
-            w -= sx;
+            width -= sourceX;
         }
         else
         {
-            sx = 0;
+            sourceX = 0;
         }
 
         if (right > lockedSurface.ClipRectangle.Right)
         {
-            w -= right - lockedSurface.ClipRectangle.Right;
+            width -= right - lockedSurface.ClipRectangle.Right;
         }
 
-        if (w > 0)
+        if (width > 0)
         {
-            int destinationY = Y + Yshift;
-            int h = DataHeight;
+            int destinationY = y + Yshift;
+            int height = DataHeight;
             int bottom = destinationY + DataHeight;
-            int sy;
+            int sourceY;
             if (destinationY < lockedSurface.ClipRectangle.Top)
             {
-                sy = lockedSurface.ClipRectangle.Top - Y;
+                sourceY = lockedSurface.ClipRectangle.Top - y;
                 destinationY = lockedSurface.ClipRectangle.Top;
-                h -= sy;
+                height -= sourceY;
             }
             else
             {
-                sy = 0;
+                sourceY = 0;
             }
 
             if (bottom > lockedSurface.ClipRectangle.Bottom)
             {
-                h -= bottom - lockedSurface.ClipRectangle.Bottom;
+                height -= bottom - lockedSurface.ClipRectangle.Bottom;
             }
 
-            if (h > 0)
+            if (height > 0)
             {
                 SurfaceView source;
                 SurfaceView destination;
                 if (!DataLoaded)
                 {
                     LoadDiscardableImageData();
-                    source = View.At((sx * 2) + (sy * _pitch));
+                    source = View.At((sourceX * 2) + (sourceY * _pitch));
                     destination = lockedSurface.View((destinationX << 1) + (lockedSurface.Pitch * destinationY));
                     if (lockedSurface.PixelFormatId == PixelFormatId)
                     {
@@ -382,10 +382,10 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                             switch (PixelFormatId)
                             {
                                 case PixelFormat.Rgb565:
-                                    BlendSurface565(source, destination, w, h, table: table.Bytes);
+                                    BlendSurface565(source, destination, width, height, table: table.Bytes);
                                     break;
                                 case PixelFormat.Rgb555:
-                                    BlendSurface555(source, destination, w, h, table: table.Bytes);
+                                    BlendSurface555(source, destination, width, height, table: table.Bytes);
                                     break;
                                 case PixelFormat.None:
                                 case PixelFormat.Pal8:
@@ -415,10 +415,10 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                             switch (PixelFormatId)
                             {
                                 case PixelFormat.Rgb565:
-                                    BlendSurface565(source, destination, w, h, table: table.Bytes);
+                                    BlendSurface565(source, destination, width, height, table: table.Bytes);
                                     break;
                                 case PixelFormat.Rgb555:
-                                    BlendSurface555(source, destination, w, h, table: table.Bytes);
+                                    BlendSurface555(source, destination, width, height, table: table.Bytes);
                                     break;
                                 case PixelFormat.None:
                                 case PixelFormat.Pal8:
@@ -441,7 +441,7 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                 }
                 else
                 {
-                    source = View.At((sx * 2) + (sy * _pitch));
+                    source = View.At((sourceX * 2) + (sourceY * _pitch));
                     destination = lockedSurface.View((destinationX << 1) + (lockedSurface.Pitch * destinationY));
                     if (lockedSurface.PixelFormatId == PixelFormatId)
                     {
@@ -450,10 +450,10 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                             switch (PixelFormatId)
                             {
                                 case PixelFormat.Rgb565:
-                                    BlendSurface565(source, destination, w, h, table: table.Bytes);
+                                    BlendSurface565(source, destination, width, height, table: table.Bytes);
                                     break;
                                 case PixelFormat.Rgb555:
-                                    BlendSurface555(source, destination, w, h, table: table.Bytes);
+                                    BlendSurface555(source, destination, width, height, table: table.Bytes);
                                     break;
                                 case PixelFormat.None:
                                 case PixelFormat.Pal8:
@@ -483,10 +483,10 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                             switch (PixelFormatId)
                             {
                                 case PixelFormat.Rgb565:
-                                    BlendSurface565(source, destination, w, h, table: table.Bytes);
+                                    BlendSurface565(source, destination, width, height, table: table.Bytes);
                                     break;
                                 case PixelFormat.Rgb555:
-                                    BlendSurface555(source, destination, w, h, table: table.Bytes);
+                                    BlendSurface555(source, destination, width, height, table: table.Bytes);
                                     break;
                                 case PixelFormat.None:
                                 case PixelFormat.Pal8:
@@ -510,68 +510,68 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
     }
 
     // ImageLib.pas:2511
-    public override void ShowTransparent(int X, int Y, in LockedSurface lockedSurface)
+    public override void ShowTransparent(int x, int y, in LockedSurface lockedSurface)
     {
-        int destinationX = X + Xshift;
-        int w = DataWidth;
+        int destinationX = x + Xshift;
+        int width = DataWidth;
         int right = DataWidth + destinationX;
-        int sx;
+        int sourceX;
         if (destinationX < lockedSurface.ClipRectangle.Left)
         {
-            sx = lockedSurface.ClipRectangle.Left - X;
+            sourceX = lockedSurface.ClipRectangle.Left - x;
             destinationX = lockedSurface.ClipRectangle.Left;
-            w -= sx;
+            width -= sourceX;
         }
         else
         {
-            sx = 0;
+            sourceX = 0;
         }
 
         if (right > lockedSurface.ClipRectangle.Right)
         {
-            w -= right - lockedSurface.ClipRectangle.Right;
+            width -= right - lockedSurface.ClipRectangle.Right;
         }
 
-        if (w > 0)
+        if (width > 0)
         {
-            int destinationY = Y + Yshift;
-            int h = DataHeight;
+            int destinationY = y + Yshift;
+            int height = DataHeight;
             int bottom = destinationY + DataHeight;
-            int sy;
+            int sourceY;
             if (destinationY < lockedSurface.ClipRectangle.Top)
             {
-                sy = lockedSurface.ClipRectangle.Top - Y;
+                sourceY = lockedSurface.ClipRectangle.Top - y;
                 destinationY = lockedSurface.ClipRectangle.Top;
-                h -= sy;
+                height -= sourceY;
             }
             else
             {
-                sy = 0;
+                sourceY = 0;
             }
 
             if (bottom > lockedSurface.ClipRectangle.Bottom)
             {
-                h -= bottom - lockedSurface.ClipRectangle.Bottom;
+                height -= bottom - lockedSurface.ClipRectangle.Bottom;
             }
 
-            if (h > 0)
+            if (height > 0)
             {
                 SurfaceView source;
                 SurfaceView destination;
                 if (!DataLoaded)
                 {
                     LoadDiscardableImageData();
-                    source = View.At((sx * 2) + (sy * _pitch));
+                    source = View.At((sourceX * 2) + (sourceY * _pitch));
                     destination = lockedSurface.View((destinationX << 1) + (lockedSurface.Pitch * destinationY));
                     if (lockedSurface.PixelFormatId == PixelFormatId)
                     {
                         if (PixelFormatId == PixelFormat.Rgb565)
                         {
-                            BlitTransparent565(source, destination, w, h);
+                            BlitTransparent565(source, destination, width, height);
                         }
                         else
                         {
-                            BlitTransparent555(source, destination, w, h);
+                            BlitTransparent555(source, destination, width, height);
                         }
                     }
                     else
@@ -583,11 +583,11 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
 
                         if (PixelFormatId == PixelFormat.Rgb565)
                         {
-                            BlitTransparent565(source, destination, w, h);
+                            BlitTransparent565(source, destination, width, height);
                         }
                         else
                         {
-                            BlitTransparent555(source, destination, w, h);
+                            BlitTransparent555(source, destination, width, height);
                         }
                     }
 
@@ -595,17 +595,17 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
                 }
                 else
                 {
-                    source = View.At((sx * 2) + (sy * _pitch));
+                    source = View.At((sourceX * 2) + (sourceY * _pitch));
                     destination = lockedSurface.View((destinationX << 1) + (lockedSurface.Pitch * destinationY));
                     if (lockedSurface.PixelFormatId == PixelFormatId)
                     {
                         if (PixelFormatId == PixelFormat.Rgb565)
                         {
-                            BlitTransparent565(source, destination, w, h);
+                            BlitTransparent565(source, destination, width, height);
                         }
                         else
                         {
-                            BlitTransparent555(source, destination, w, h);
+                            BlitTransparent555(source, destination, width, height);
                         }
                     }
                     else
@@ -617,11 +617,11 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
 
                         if (PixelFormatId == PixelFormat.Rgb565)
                         {
-                            BlitTransparent565(source, destination, w, h);
+                            BlitTransparent565(source, destination, width, height);
                         }
                         else
                         {
-                            BlitTransparent555(source, destination, w, h);
+                            BlitTransparent555(source, destination, width, height);
                         }
                     }
                 }

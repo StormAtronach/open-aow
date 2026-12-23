@@ -55,8 +55,8 @@ public sealed class AIMoveExecutorArmy(CustomNode? owner) : AIMoveExecutorUnitLi
             {
                 if ((selection & 1) != 0)
                 {
-                    AIMoveExecutorUnit units = unit;
-                    int index = army.Army.FindChildIndex(units.Troop);
+                    AIMoveExecutorUnit soughtUnit = unit;
+                    int index = army.Army.FindChildIndex(soughtUnit.Troop);
                     armySelection = index != -1 ? (armySelection | (1 << index)).TruncateToByte() : throw new KeyNotFoundException("Unit missing!");
                 }
 
@@ -126,14 +126,14 @@ public sealed class AIMoveExecutorArmy(CustomNode? owner) : AIMoveExecutorUnitLi
     public int ValidTerrain(int selection, int terrainType, int overlayType)
     {
         int result = 0;
-        bool all = true;
+        bool isWholeSelectionValid = true;
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
             if (((1 << i) & selection) != 0)
             {
                 if (!GetUnits(i).Troop.ValidTerrain(terrainType, overlayType))
                 {
-                    all = false;
+                    isWholeSelectionValid = false;
                 }
                 else
                 {
@@ -142,6 +142,6 @@ public sealed class AIMoveExecutorArmy(CustomNode? owner) : AIMoveExecutorUnitLi
             }
         }
 
-        return all ? selection : result;
+        return isWholeSelectionValid ? selection : result;
     }
 }

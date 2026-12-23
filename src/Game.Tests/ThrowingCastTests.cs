@@ -178,14 +178,14 @@ public sealed class ThrowingCastTests
             field.StoredCount = 1;
             BattleAI ai = new(EngineFixture.Engine);
             int value = 7;
-            ai.EvalHex(null, ability: AbilityId.Walking, spell: null, 0, 0, ref value, hitWalls: true, friendly: false, U: null, ignoreWall: null);
+            ai.EvalHex(null, ability: AbilityId.Walking, spell: null, 0, 0, moveValue: ref value, hitWalls: true, friendly: false, unit: null, ignoreWall: null);
             Assert.Equal(7, value);
 
             CityWallDoor door = new(null) { Holder = EngineFixture.Engine };
             door.SetOwnerWithoutNotify(field);
             field.HexSpriteList[0] = door;
             value = 7;
-            ai.EvalHex(null, ability: AbilityId.Walking, spell: null, 0, 0, ref value, hitWalls: true, friendly: false, U: null, ignoreWall: null);
+            ai.EvalHex(null, ability: AbilityId.Walking, spell: null, 0, 0, moveValue: ref value, hitWalls: true, friendly: false, unit: null, ignoreWall: null);
             Assert.Equal(7, value);
         }
         finally
@@ -224,7 +224,7 @@ public sealed class ThrowingCastTests
                 Items = new PrisonersArmy(null) { Holder = EngineFixture.Engine }
             };
             RandomBattleMapGenerator prisoners = new(EngineFixture.Engine);
-            Exception error = Record.Exception(() => prisoners.RandomMap(combat, 3, 3, L: 0));
+            Exception error = Record.Exception(() => prisoners.RandomMap(combat, 3, 3, mapLevel: 0));
             Assert.Null(prisoners.Items);
             // The generator keeps going after the item field and can fail on the map file.
             // The prisoners cast is the one whose message names ItemList.
@@ -236,7 +236,7 @@ public sealed class ThrowingCastTests
             ItemList items = new(null) { Holder = EngineFixture.Engine };
             combat.Items = items;
             RandomBattleMapGenerator laidOut = new(EngineFixture.Engine);
-            _ = Record.Exception(() => laidOut.RandomMap(combat, 3, 3, L: 0));
+            _ = Record.Exception(() => laidOut.RandomMap(combat, 3, 3, mapLevel: 0));
             Assert.Same(items, laidOut.Items);
         }
         finally

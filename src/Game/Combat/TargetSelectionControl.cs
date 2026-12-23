@@ -100,7 +100,7 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
                 HexSpriteMapMouse mouse = engine.StrategicMap.Mouse;
                 if (mouse.Capture == this && mouse.Button == MouseButton.Left)
                 {
-                    if (ValidTarget(Target.X, Target.Y, L: Target.MapLevel))
+                    if (ValidTarget(Target.X, Target.Y, mapLevel: Target.MapLevel))
                     {
                         TriggerOnChangeEvent(TargetSelectionChange.Selected);
                         if (!Status.Contains(TargetSelectionStatuses.Activated))
@@ -114,23 +114,23 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
     }
 
     // Structur.PAS:3845
-    public bool ValidTarget(int X, int Y, int L)
+    public bool ValidTarget(int x, int y, int mapLevel)
     {
         bool result;
-        if (X != -1 && Y != -1)
+        if (x != -1 && y != -1)
         {
-            result = !TargetMode.Contains(TargetSelectionModes.ValidateDistance) || HexGeometry.DeltaHexToRadius(SourceLocation.X, SourceLocation.Y, X, Y) <= Range;
+            result = !TargetMode.Contains(TargetSelectionModes.ValidateDistance) || HexGeometry.DeltaHexToRadius(SourceLocation.X, SourceLocation.Y, x, y) <= Range;
 
             if (TargetMode.Contains(TargetSelectionModes.FixedLevel))
             {
-                result = result && L == SourceLocation.MapLevel;
+                result = result && mapLevel == SourceLocation.MapLevel;
             }
 
-            MapField mapField = Creator.GetEngine().StrategicMap.MapContainer.GetField(X, Y, L);
+            MapField mapField = Creator.GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel);
             result = result && mapField.TerrainNumber != TerrainType.Border.ToOriginal();
             if (result && _validateTarget is not null)
             {
-                _validateTarget(this, (sbyte)X, (sbyte)Y, Lt: (sbyte)L, Valid: ref result);
+                _validateTarget(this, (sbyte)x, (sbyte)y, Lt: (sbyte)mapLevel, Valid: ref result);
             }
         }
         else
@@ -169,14 +169,14 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
         {
             StrategicMap strategicMap = Creator.GetEngine().StrategicMap;
             Target = new MapCoordinate((sbyte)strategicMap.Mouse.HexX, (sbyte)strategicMap.Mouse.HexY, (sbyte)strategicMap.ViewMapLevel);
-            bool condition = strategicMap.Mouse.HexX != -1 && strategicMap.Mouse.HexY != -1;
-            if (condition)
+            bool isValidTarget = strategicMap.Mouse.HexX != -1 && strategicMap.Mouse.HexY != -1;
+            if (isValidTarget)
             {
                 int hexY = strategicMap.Mouse.HexY;
-                condition = ValidTarget(strategicMap.Mouse.HexX.TruncateToSByte(), hexY.TruncateToSByte(), L: strategicMap.ViewMapLevel.TruncateToSByte());
+                isValidTarget = ValidTarget(strategicMap.Mouse.HexX.TruncateToSByte(), hexY.TruncateToSByte(), mapLevel: strategicMap.ViewMapLevel.TruncateToSByte());
             }
 
-            Status = condition
+            Status = isValidTarget
                 ? Status | TargetSelectionStatuses.Visible
                 : Status & ~TargetSelectionStatuses.Visible;
         }
@@ -192,21 +192,21 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
             y -= pixelYSurface;
             int deltaX = default;
             int deltaY = default;
-            for (int i = 0, last = HexNumbers.Count - 1; i <= last; i++)
+            for (int hexNumber = 0, last = HexNumbers.Count - 1; hexNumber <= last; hexNumber++)
             {
-                if (HexNumbers[i] >= 0)
+                if (HexNumbers[hexNumber] >= 0)
                 {
-                    HexGeometry.HexNumberToPixel(i, ref deltaX, ref deltaY);
-                    int xs = x + deltaX;
-                    int ys = y + deltaY;
+                    HexGeometry.HexNumberToPixel(hexNumber, ref deltaX, ref deltaY);
+                    int pixelX = x + deltaX;
+                    int pixelY = y + deltaY;
                     if (TargetMode.Contains(TargetSelectionModes.OwnerDraw))
                     {
-                        _show?.Invoke(this, HN: i, xs, ys, SurfaceDesc: lockedSurface);
+                        _show?.Invoke(this, HN: hexNumber, pixelX, pixelY, SurfaceDesc: lockedSurface);
                     }
                     else
                     {
-                        int item = HexNumbers[i];
-                        ImageDraw.Required(ImageLibrary, index: item).Show(xs - 8, ys, lockedSurface);
+                        int imageIndex = HexNumbers[hexNumber];
+                        ImageDraw.Required(ImageLibrary, index: imageIndex).Show(pixelX - 8, pixelY, lockedSurface);
                     }
                 }
             }

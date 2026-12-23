@@ -40,12 +40,12 @@ public sealed class AIMoveExecutorUnit(CustomNode? owner) : EngineObject(owner)
     public int MoveResult { get; set; }
 
     // AIGroup.pas:4280
-    public void Initialize(Troop troop, int X, int Y, int L)
+    public void Initialize(Troop troop, int x, int y, int mapLevel)
     {
         Troop = troop;
         UnitId = Troop.UnitId;
-        Location = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L);
-        _origin = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L);
+        Location = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
+        _origin = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
         Destination = new MapCoordinate(-1, -1, -1);
         ResetTransporterSettings();
         Status = AIMoveExecutorUnitStatus.Idle;
@@ -60,10 +60,10 @@ public sealed class AIMoveExecutorUnit(CustomNode? owner) : EngineObject(owner)
         {
             if (Status == AIMoveExecutorUnitStatus.Moving)
             {
-                MapCoordinate coordinate105 = Troop.GetLocation();
-                int locationX = coordinate105.X;
-                int locationY = coordinate105.Y;
-                int locationMapLevel = coordinate105.MapLevel;
+                MapCoordinate troopLocation = Troop.GetLocation();
+                int locationX = troopLocation.X;
+                int locationY = troopLocation.Y;
+                int locationMapLevel = troopLocation.MapLevel;
                 Location = new MapCoordinate((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
                 Status = AIMoveExecutorUnitStatus.Ready;
             }

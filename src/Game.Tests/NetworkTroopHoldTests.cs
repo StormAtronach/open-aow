@@ -127,7 +127,7 @@ public sealed class NetworkTroopHoldTests
         PlayerCommunicationSettings slot = world.Remote.GetPlayers(PlayerIdExtensions.ToOriginal(leaving))!;
         Assert.Equal(ConnectionMode.Global, slot.ConnectionMode);
         Assert.Equal(0, slot.SystemId);
-        Assert.Equal(-1, world.Map.Players.LocalPlayers.IndexOf((byte)PlayerIdExtensions.ToOriginal(leaving)));
+        Assert.Equal(-1, world.Map.Players.HumanPlayers.IndexOf((byte)PlayerIdExtensions.ToOriginal(leaving)));
         Assert.Equal(-1, world.Map.Players.LocalHumanPlayers.IndexOf((byte)PlayerIdExtensions.ToOriginal(leaving)));
         Assert.NotEqual(-1, world.Map.Players.ActivePlayers.IndexOf((byte)PlayerIdExtensions.ToOriginal(leaving)));
 

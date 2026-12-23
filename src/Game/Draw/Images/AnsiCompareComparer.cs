@@ -30,14 +30,14 @@ internal sealed class AnsiCompareComparer : IEqualityComparer<string>
         return hash.ToHashCode();
     }
 
-    private static int Collation(char value)
+    private static int Collation(char character)
     {
-        if (!Cp1252.IsMapped(value))
+        if (!Cp1252.IsMapped(character))
         {
-            return Cp1252.Key(value);
+            return Cp1252.Key(character);
         }
 
-        byte mapped = Cp1252.Byte(value);
+        byte mapped = Cp1252.Byte(character);
         return mapped == 173 ? 0 : mapped == 136 ? 94 : mapped;
     }
 }

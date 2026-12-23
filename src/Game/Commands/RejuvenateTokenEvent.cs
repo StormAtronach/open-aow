@@ -16,9 +16,9 @@ public class RejuvenateTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEve
     public new const int ClassId = 135_952;
 
     // GlobalTargetSpells.pas:1044
-    public override bool Process(Troop source, int value)
+    public override bool Process(Troop source, int executeCount)
     {
-        _ = base.Process(source, value);
+        _ = base.Process(source, executeCount);
         _ = GetEngine().StrategicMap.ValidateTerrainObservation(source.Player, Location.X, Location.Y, L: Location.MapLevel, radius: 2);
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.TerrainVisible(Location.X, Location.Y, L: Location.MapLevel, radius: 2))

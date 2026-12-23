@@ -70,9 +70,9 @@ public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryI
     {
         if (_ownPalette && _imagePalette is not null && Owner is not null)
         {
-            LibraryImagePalette old = _imagePalette;
+            LibraryImagePalette previousPalette = _imagePalette;
             _imagePalette = Owner.PaletteManager.RegisterPalette(_imagePalette.Palette);
-            old?.Dispose();
+            previousPalette?.Dispose();
             RemapPaletteValue = _imagePalette.Palette;
             _ownPalette = false;
         }
@@ -83,10 +83,10 @@ public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryI
     {
         if (!_ownPalette && _imagePalette is not null)
         {
-            LibraryImagePalette p = new();
-            p.Assign(_imagePalette);
+            LibraryImagePalette palette = new();
+            palette.Assign(_imagePalette);
             Owner.PaletteManager.UnregisterPalette(_imagePalette.IndexValue);
-            _imagePalette = p;
+            _imagePalette = palette;
             RemapPaletteValue = _imagePalette.Palette;
             _ownPalette = true;
         }
@@ -117,10 +117,10 @@ public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryI
     // ImageLib.pas:7237
     public override GraphicsResult RemapToPixelFormat(PixelFormat pixelFormatId)
     {
-        Palette p = _imagePalette.RemapPalette(pixelFormatId);
-        if (p is not null)
+        Palette palette = _imagePalette.RemapPalette(pixelFormatId);
+        if (palette is not null)
         {
-            RemapPaletteValue = p;
+            RemapPaletteValue = palette;
             return GraphicsResult.Ok;
         }
         else
@@ -135,7 +135,7 @@ public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryI
     // ImageLib.pas:7258
     // { ShowDC remaps the palette to pfPAL8 (an original slip: the surface is pfRGB565; ShowOpaque
     //   remaps the palette again when it differs). }
-    public override void ShowDeviceContext(Rect? sourceRectangle, Rect? destinationRectangle, int deviceContext, Color bkColor)
+    public override void ShowDeviceContext(Rect? sourceRectangle, Rect? destinationRectangle, int deviceContext, Color backgroundColor)
         /* TODO: Implement Windows.WindowFromDC in the platform or editor service. */
         => throw new NotImplementedException();
 }

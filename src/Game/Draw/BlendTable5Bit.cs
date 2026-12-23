@@ -10,7 +10,7 @@ public sealed partial class BlendTable5Bit : BlendTable
     // byte array on the game thread (issue 417).
     public readonly struct Rows(byte[] bytes)
     {
-        public Span<byte> this[int I] => bytes.AsSpan(I * 32, length: 32);
+        public Span<byte> this[int row] => bytes.AsSpan(row * 32, length: 32);
 
         public override bool Equals(object? obj)
             => throw new NotSupportedException("Rows does not support value equality or identity hashing (issue 417).");

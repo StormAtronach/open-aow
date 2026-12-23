@@ -74,9 +74,9 @@ public sealed class AIMoveExecutorMove(CustomNode? owner) : AIMoveExecutorUnitLi
         if (army is not null)
         {
             selection = 0;
-            foreach (AIMoveExecutorUnit units in this.Reverse())
+            foreach (AIMoveExecutorUnit unit in this.Reverse())
             {
-                int index = army.Army.FindChildIndex(units.Troop);
+                int index = army.Army.FindChildIndex(unit.Troop);
                 selection = index != -1 ? (selection | (1 << index)).TruncateToByte() : throw new KeyNotFoundException("Unit missing!");
             }
 

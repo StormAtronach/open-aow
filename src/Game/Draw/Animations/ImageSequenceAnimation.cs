@@ -93,10 +93,10 @@ public sealed class ImageSequenceAnimation(CustomNode? owner, ShowAnimationEvent
         ImageSequence? sequence = ImageSequence;
         while (sequence is not null)
         {
-            Rect r = sequence.GetDimensions();
-            Rect input = Dimensions;
-            _ = input.Union(right: r, result: out Rect dimensions5);
-            Dimensions = dimensions5;
+            Rect sequenceDimensions = sequence.GetDimensions();
+            Rect ownDimensions = Dimensions;
+            _ = ownDimensions.Union(right: sequenceDimensions, result: out Rect unitedDimensions);
+            Dimensions = unitedDimensions;
             sequence = sequence.Next;
         }
 
@@ -121,17 +121,17 @@ public sealed class ImageSequenceAnimation(CustomNode? owner, ShowAnimationEvent
         UpdateDimensions();
         if (!Looped)
         {
-            ImageSequence? current = ImageSequence;
+            ImageSequence? currentSequence = ImageSequence;
             FrameCount = -1;
-            while (current is not null)
+            while (currentSequence is not null)
             {
-                int frames = current.TotalSequenceFrames;
-                if (frames > FrameCount)
+                int frameCount = currentSequence.TotalSequenceFrames;
+                if (frameCount > FrameCount)
                 {
-                    FrameCount = frames;
+                    FrameCount = frameCount;
                 }
 
-                current = current.Next;
+                currentSequence = currentSequence.Next;
             }
 
             if (FrameCount != -1)
@@ -142,16 +142,16 @@ public sealed class ImageSequenceAnimation(CustomNode? owner, ShowAnimationEvent
     }
 
     // Animation.pas:475
-    public void SetPixelXOffset(int value)
+    public void SetPixelXOffset(int offset)
     {
-        PixelXOffset = value;
+        PixelXOffset = offset;
         UpdateDimensions();
     }
 
     // Animation.pas:481
-    public void SetPixelYOffset(int value)
+    public void SetPixelYOffset(int offset)
     {
-        PixelYOffset = value;
+        PixelYOffset = offset;
         UpdateDimensions();
     }
 }

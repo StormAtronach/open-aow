@@ -57,5 +57,5 @@ public sealed class FastBattleCommandList : IDisposable
     // AIGroup.pas:6768
     public void Sort() => _commands.Sort(CompareFastBattleCommands);
 
-    private static int CompareFastBattleCommands(FastBattleCommand? item1, FastBattleCommand? item2) => item2.ExpectedDamageValue - item1.ExpectedDamageValue;
+    private static int CompareFastBattleCommands(FastBattleCommand? firstCommand, FastBattleCommand? secondCommand) => secondCommand.ExpectedDamageValue - firstCommand.ExpectedDamageValue;
 }

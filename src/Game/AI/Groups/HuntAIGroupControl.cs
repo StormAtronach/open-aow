@@ -27,7 +27,7 @@ public class HuntAIGroupControl(CustomNode owner) : AIGroupControl(owner)
             {
                 HuntAIGroup group = Group;
                 bool found = false;
-                found = group.TargetUnitIds.Any(item => army.Army.Units.IndexOfId(item) != -1);
+                found = group.TargetUnitIds.Any(unitId => army.Army.Units.IndexOfId(unitId) != -1);
                 if (found)
                 {
                     SetupCP(target);
@@ -57,8 +57,8 @@ public class HuntAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 {
                     for (int i = group.TargetUnitIds.Count - 1; i >= 0; i--)
                     {
-                        int item = group.TargetUnitIds[i];
-                        Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(item);
+                        int unitId = group.TargetUnitIds[i];
+                        Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(unitId);
                         if (troop is null || troop.Player == PlayerId.Independent)
                         {
                             group.TargetUnitIds.RemoveAt(i);
@@ -93,9 +93,9 @@ public class HuntAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 if (Targets.Count != 0)
                 {
                     SetupME();
-                    AIGroupControlTarget targets = Targets.GetTargets(0);
-                    AIGroupControlTarget fTargetsTargets = Targets.GetTargets(0);
-                    ExecuteME(Targets.GetTargets(0).Location.X, fTargetsTargets.Location.Y, L: targets.Location.MapLevel);
+                    AIGroupControlTarget targetForLevel = Targets.GetTargets(0);
+                    AIGroupControlTarget targetForY = Targets.GetTargets(0);
+                    ExecuteME(Targets.GetTargets(0).Location.X, targetForY.Location.Y, mapLevel: targetForLevel.Location.MapLevel);
                     Targets.Delete(0);
                 }
                 else

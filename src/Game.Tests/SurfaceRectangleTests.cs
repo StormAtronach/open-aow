@@ -144,8 +144,8 @@ public sealed class SurfaceRectangleTests
     public void CapturedSurfaceTakesTheWholeSourceOrTheRectangle()
     {
         DataSurface source = MakeSource();
-        DataSurface whole = new(source, R: null);
-        DataSurface part = new(source, R: new Rect(1, 1, 3, 3));
+        DataSurface whole = new(source, rectangle: null);
+        DataSurface part = new(source, rectangle: new Rect(1, 1, 3, 3));
         try
         {
             Assert.Equal((SourceWidth, SourceHeight), (whole.Width, whole.Height));
@@ -189,7 +189,7 @@ public sealed class SurfaceRectangleTests
         Assert.Equal((3, 2), (part.Width, part.Height));
         Assert.Equal(Source(1, 1), part.View().UInt16(0));
         Assert.Equal(Source(3, 2), part.View().UInt16(part.Pitch + 4));
-        LockedSurface sub = LockedSurface.CreateFrom(full, R: new Rect(2, 1, 4, 3));
+        LockedSurface sub = LockedSurface.CreateFrom(full, region: new Rect(2, 1, 4, 3));
         Assert.Same(full.Data, sub.Data);
         Assert.Equal(full.Pitch + 4, sub.DataIndex);
         Assert.Equal(new Rect(0, 0, 2, 2), sub.ClipRectangle);

@@ -19,7 +19,7 @@ public class EndTurnAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), I
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
             TokenControl eventValueControl = null;
-            EndTurnTokenEvent eventValue = RefCountedInitialization.Run(
+            EndTurnTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new EndTurnTokenEvent(null),
                 initialize: built =>
                 {
@@ -29,7 +29,7 @@ public class EndTurnAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), I
                     built.Mode = EndTurnTokenEventMode.EndTurn;
                     eventValueControl = strategicMap.TokenManager.GetTokenControl(Control.Player.PlayerIndex);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventValueControl.AddEvent(tokenEvent));
             return true;
         }
         else

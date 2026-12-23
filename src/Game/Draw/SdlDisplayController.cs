@@ -96,8 +96,8 @@ public sealed class SdlDisplayController(IDisplayHost host, Component? owner = n
 
     public override void GetMousePosition(ref int x, ref int y)
     {
-        (int pointerX, int pointerY, bool inside) = host.PointerPosition();
-        (x, y) = host.HasFocus && inside ? (pointerX, pointerY) : (-1, -1);
+        (int pointerX, int pointerY, bool isInside) = host.PointerPosition();
+        (x, y) = host.HasFocus && isInside ? (pointerX, pointerY) : (-1, -1);
         host.ShowSystemCursor(x == -1);
     }
 

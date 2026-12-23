@@ -46,8 +46,8 @@ public class StructureAIPlayerAction(CustomNode owner) : AIPlayerAction(owner)
         bool waiting = false;
         while (!waiting && _structureIds.Count != 0 && GetEngine().StrategicMap.AIExecutor.ProcessTimeLeft > 0 && !Control.Player.GetBusy())
         {
-            int item = _structureIds[^1];
-            Structure structure = GetEngine().StrategicMap.StructureControl.FindId(item);
+            int structureId = _structureIds[^1];
+            Structure structure = GetEngine().StrategicMap.StructureControl.FindId(structureId);
             if (structure is not null)
             {
                 waiting = structure.ExecuteAI(Control.Player.PlayerIndex, Phase);

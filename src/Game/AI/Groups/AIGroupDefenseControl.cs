@@ -68,7 +68,7 @@ public class AIGroupDefenseControl : AIGroupTask
             case 0:
                 {
                     AIGroupControl aiGroupControl = GroupControl;
-                    _ = _selector.Execute(aiGroupControl.Group, aiGroupControl.Location.X, aiGroupControl.Location.Y, L: aiGroupControl.Location.MapLevel, units: null);
+                    _ = _selector.Execute(aiGroupControl.Group, aiGroupControl.Location.X, aiGroupControl.Location.Y, mapLevel: aiGroupControl.Location.MapLevel, units: null);
                 }
 
                 if (_selector.Defenders.Count != 0)
@@ -82,7 +82,7 @@ public class AIGroupDefenseControl : AIGroupTask
                             };
                             {
                                 AIGroupControl aiGroupControl = GroupControl;
-                                _ = _selector.GetDefenders(aiGroupControl.Group.Player, aiGroupControl.Location.X, aiGroupControl.Location.Y, L: aiGroupControl.Location.MapLevel, units);
+                                _ = _selector.GetDefenders(aiGroupControl.Group.Player, aiGroupControl.Location.X, aiGroupControl.Location.Y, mapLevel: aiGroupControl.Location.MapLevel, units);
                             }
 
                             int index = units.IndexOfBehavior(GroupBehavior.Passive);

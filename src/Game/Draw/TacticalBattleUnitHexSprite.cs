@@ -128,9 +128,9 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         {
             if (Unit.GetPlayer() != PlayerId.Independent)
             {
-                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
-                Player? playerPlayerRace = StrategicMap.Current.Players.GetPlayers(player);
-                query.Value |= playerPlayerRace.PlayerRace + 1;
+                sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
+                Player? unitPlayer = StrategicMap.Current.Players.GetPlayers(playerNumber);
+                query.Value |= unitPlayer.PlayerRace + 1;
             }
             else
             {
@@ -296,11 +296,11 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         CombatMap.Current.FrameStarted += NewFrame;
         if (CombatMap.Current.ExplorationEnabled)
         {
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
+            sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
             int visibilityRange = Unit.GetVisibilityRange();
             int hexY = HexY;
             int hexX = HexX;
-            _ = CombatMap.Current.ExploreArea(hexX, hexY, 0, player: PlayerId.FromOriginal(player), range: visibilityRange);
+            _ = CombatMap.Current.ExploreArea(hexX, hexY, 0, player: PlayerId.FromOriginal(playerNumber), range: visibilityRange);
         }
 
         ActionFrame = -1;
@@ -387,25 +387,25 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     }
 
     // AoWTC.pas:3351
-    public void Initialize(TacticalBattleUnit U)
+    public void Initialize(TacticalBattleUnit unit)
     {
-        Unit = U;
+        Unit = unit;
         Unit.UnitHexSprite = this;
     }
 
     // AoWTC.pas:3804
     public bool MeleeMoveTacticalBattle(MovePath path)
     {
-        sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
-        if (StrategicMap.Current.TokenManager.PlayerReady(PlayerId.FromOriginal(player)) && path.Count > 1)
+        sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
+        if (StrategicMap.Current.TokenManager.PlayerReady(PlayerId.FromOriginal(playerNumber)) && path.Count > 1)
         {
             TacticalBattleMeleeMoveTokenEvent? tokenEvent = CreateTacticalBattleMeleeMoveTokenEvent(Unit, path);
             if (tokenEvent is not null)
             {
                 RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
                 {
-                    sbyte fUnitPlayer = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
-                    StrategicMap.Current.TokenManager.GetTokenControl(PlayerId.FromOriginal(fUnitPlayer)).AddEvent(tokenEvent);
+                    sbyte tokenPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
+                    StrategicMap.Current.TokenManager.GetTokenControl(PlayerId.FromOriginal(tokenPlayerNumber)).AddEvent(tokenEvent);
                 });
                 return true;
             }
@@ -583,14 +583,14 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
         CombatAbilityCount = 0;
         foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(GamePack.Current.AbilityControl.Abilities, first: 1, last: 169))
         {
-            int i = abilityRow.Slot;
-            if (Unit.GetAbilityEnabled(AbilityId.FromInt32(i)))
+            int slot = abilityRow.Slot;
+            if (Unit.GetAbilityEnabled(AbilityId.FromInt32(slot)))
             {
                 CombatAbilityRef ability = new()
                 {
-                    Ability = AbilityId.FromInt32(i)
+                    Ability = AbilityId.FromInt32(slot)
                 };
-                if (GamePack.Current.AbilityControl[AbilityId.FromInt32(i)].GetControlType(Unit.Troop).Contains(AbilityControlTypes.CombatAction) && GamePack.Current.AbilityControl[AbilityId.FromInt32(i)].GetCombatMode(Unit.Troop) != CombatMode.Melee)
+                if (GamePack.Current.AbilityControl[AbilityId.FromInt32(slot)].GetControlType(Unit.Troop).Contains(AbilityControlTypes.CombatAction) && GamePack.Current.AbilityControl[AbilityId.FromInt32(slot)].GetCombatMode(Unit.Troop) != CombatMode.Melee)
                 {
                     Abilities.Insert(CombatAbilityCount, item: ability);
                     CombatAbilityCount += 1;
@@ -668,8 +668,8 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     // AoWTC.pas:3935
     public bool AbilityTouchMoveTacticalBattle(MovePath path)
     {
-        sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
-        if (StrategicMap.Current.TokenManager.PlayerReady(PlayerId.FromOriginal(player)) && path.Count > 0)
+        sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
+        if (StrategicMap.Current.TokenManager.PlayerReady(PlayerId.FromOriginal(playerNumber)) && path.Count > 0)
         {
             if (path.Count > 1)
             {
@@ -678,20 +678,20 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                 {
                     RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
                     {
-                        sbyte fUnitPlayer = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
-                        StrategicMap.Current.TokenManager.GetTokenControl(PlayerId.FromOriginal(fUnitPlayer)).AddEvent(tokenEvent);
+                        sbyte tokenPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
+                        StrategicMap.Current.TokenManager.GetTokenControl(PlayerId.FromOriginal(tokenPlayerNumber)).AddEvent(tokenEvent);
                     });
                     return true;
                 }
             }
             else
             {
-                AbilityCombatInfo buffer = default;
-                GamePack.Current.AbilityControl[AbilityId.FromInt32(SelectedAbility)].GetCombatInfo(Unit.Troop, info: ref buffer);
-                if (buffer.TargetTypes.Contains(CombatTargetTypes.Friend))
+                AbilityCombatInfo abilityInfo = default;
+                GamePack.Current.AbilityControl[AbilityId.FromInt32(SelectedAbility)].GetCombatInfo(Unit.Troop, info: ref abilityInfo);
+                if (abilityInfo.TargetTypes.Contains(CombatTargetTypes.Friend))
                 {
-                    PathStep pathLocal = path[0];
-                    _ = AbilityRangedTacticalBattle(path[0].Location.X.TruncateToUInt16(), pathLocal.Location.Y.TruncateToUInt16());
+                    PathStep stepForY = path[0];
+                    _ = AbilityRangedTacticalBattle(path[0].Location.X.TruncateToUInt16(), stepForY.Location.Y.TruncateToUInt16());
                 }
             }
         }
@@ -700,18 +700,18 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     }
 
     // AoWTC.pas:3952
-    public bool AbilityRangedTacticalBattle(int X, int Y)
+    public bool AbilityRangedTacticalBattle(int x, int y)
     {
-        sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
-        if (StrategicMap.Current.TokenManager.PlayerReady(PlayerId.FromOriginal(player)))
+        sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
+        if (StrategicMap.Current.TokenManager.PlayerReady(PlayerId.FromOriginal(playerNumber)))
         {
-            CombatAbilityRangedTokenEvent? tokenEvent = CreateTacticalBattleAbilityRangedTokenEvent(Unit, X, Y, abilityId: AbilityId.FromInt32(SelectedAbility), spellId: SelectedSpell);
+            CombatAbilityRangedTokenEvent? tokenEvent = CreateTacticalBattleAbilityRangedTokenEvent(Unit, x, y, abilityId: AbilityId.FromInt32(SelectedAbility), spellId: SelectedSpell);
             if (tokenEvent is not null)
             {
                 RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
                 {
-                    sbyte fUnitPlayer = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
-                    StrategicMap.Current.TokenManager.GetTokenControl(PlayerId.FromOriginal(fUnitPlayer)).AddEvent(tokenEvent);
+                    sbyte tokenPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Unit.GetPlayer());
+                    StrategicMap.Current.TokenManager.GetTokenControl(PlayerId.FromOriginal(tokenPlayerNumber)).AddEvent(tokenEvent);
                 });
                 return true;
             }
@@ -724,40 +724,40 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
 
     public static void OriginalUnitAssert(string message, string fileName, int lineNumber) => Assert(false, message, file: fileName, line: lineNumber);
 
-    private static TacticalBattleMeleeMoveTokenEvent? CreateTacticalBattleMeleeMoveTokenEvent(TacticalBattleUnit unitObject, MovePath path)
+    private static TacticalBattleMeleeMoveTokenEvent? CreateTacticalBattleMeleeMoveTokenEvent(TacticalBattleUnit unit, MovePath path)
     {
         return RefCountedInitialization.Run(
             () => new TacticalBattleMeleeMoveTokenEvent(null),
             initialize: built =>
             {
-                built.Holder = unitObject;
-                _ = built.Setup(unitObject, path);
+                built.Holder = unit;
+                _ = built.Setup(unit, path);
             });
     }
 
-    private static CombatAbilityTouchMoveTokenEvent? CreateTacticalBattleAbilityTouchMoveTokenEvent(TacticalBattleUnit unitObject, MovePath path, AbilityId abilityId)
+    private static CombatAbilityTouchMoveTokenEvent? CreateTacticalBattleAbilityTouchMoveTokenEvent(TacticalBattleUnit unit, MovePath path, AbilityId abilityId)
     {
         return RefCountedInitialization.Run(
             () => new CombatAbilityTouchMoveTokenEvent(null),
             initialize: built =>
             {
-                built.Holder = unitObject;
-                _ = built.Setup(unitObject, path);
+                built.Holder = unit;
+                _ = built.Setup(unit, path);
                 built.AbilityId = abilityId;
             });
     }
 
-    private static CombatAbilityRangedTokenEvent? CreateTacticalBattleAbilityRangedTokenEvent(TacticalBattleUnit unitObject, int X, int Y, AbilityId abilityId, int spellId)
+    private static CombatAbilityRangedTokenEvent? CreateTacticalBattleAbilityRangedTokenEvent(TacticalBattleUnit unit, int x, int y, AbilityId abilityId, int spellId)
     {
         return RefCountedInitialization.Run(
             () => new CombatAbilityRangedTokenEvent(null),
             initialize: built =>
             {
-                built.Holder = unitObject;
-                built.SourceX = unitObject.UnitHexSprite.HexX.TruncateToUInt16();
-                built.SourceY = unitObject.UnitHexSprite.HexY.TruncateToUInt16();
-                built.TargetX = X;
-                built.TargetY = Y;
+                built.Holder = unit;
+                built.SourceX = unit.UnitHexSprite.HexX.TruncateToUInt16();
+                built.SourceY = unit.UnitHexSprite.HexY.TruncateToUInt16();
+                built.TargetX = x;
+                built.TargetY = y;
                 built.AbilityId = abilityId;
                 built.SpellId = spellId;
             });

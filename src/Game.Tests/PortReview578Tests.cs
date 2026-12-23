@@ -588,7 +588,7 @@ public sealed class PortReview578Tests
             using HealingShowersTokenEvent hiddenCast = new(null) { Holder = EngineFixture.Engine };
             hiddenCast.Initialize(SpellId.HealingShowers, playerIndex: PlayerId.Player1, sourceId: 0, mana: 0);
             hiddenCast.SetLocation(new MapCoordinate(2, 2, 0));
-            _ = hiddenCast.Process(visibleUnit, value: 50);
+            _ = hiddenCast.Process(visibleUnit, executeCount: 50);
 
             Assert.Equal(6, hiddenUnit.GetHitPoints());
             Assert.Null(container.GetField(2, 2, level: 0).FindHexSprite(typeof(ImageSequenceAnimation)));
@@ -596,7 +596,7 @@ public sealed class PortReview578Tests
             using HealingShowersTokenEvent visibleCast = new(null) { Holder = EngineFixture.Engine };
             visibleCast.Initialize(SpellId.HealingShowers, playerIndex: PlayerId.Player1, sourceId: 0, mana: 0);
             visibleCast.SetLocation(new MapCoordinate(16, 2, 0));
-            _ = visibleCast.Process(visibleUnit, value: 50);
+            _ = visibleCast.Process(visibleUnit, executeCount: 50);
 
             Assert.Equal(6, visibleUnit.GetHitPoints());
             Assert.NotNull(container.GetField(16, 2, level: 0).FindHexSprite(typeof(ImageSequenceAnimation)));

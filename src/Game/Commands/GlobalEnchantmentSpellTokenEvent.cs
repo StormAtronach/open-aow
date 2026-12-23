@@ -45,5 +45,5 @@ public class GlobalEnchantmentSpellTokenEvent(CustomNode? owner) : SpellTokenEve
     }
 
     // GlobalEnchantmentSpells.pas:408
-    public override bool Process(Troop source, int value) => base.Process(source, value);
+    public override bool Process(Troop source, int executeCount) => base.Process(source, executeCount);
 }

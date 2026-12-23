@@ -106,7 +106,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         if (TargetPriorityInvalid)
         {
             TargetPriority = 0;
-            int count = TargetedBy.Count(static entry => entry.CombatValue == 0);
+            int count = TargetedBy.Count(static attacker => attacker.CombatValue == 0);
             for (int i = Targets.Count - 1; i >= 0; i -= 1)
             {
                 int combatValue = Targets[i].CombatValue;
@@ -137,7 +137,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     {
         if (TargetStrengthInvalid)
         {
-            TargetStrength = Targets.Sum(static entry => entry.Damage);
+            TargetStrength = Targets.Sum(static target => target.Damage);
 
             if (TargetStrength != 0)
             {
@@ -158,35 +158,35 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     public virtual bool GetLocked() => false;
 
     // Combat.pas:5709
-    public virtual void SetCombatPlayer(byte player)
+    public virtual void SetCombatPlayer(byte combatPlayerIndex)
     {
         if (Status.Contains(CombatObjectStatuses.Activated))
         {
-            bool condition = player != 255;
-            if (condition)
+            bool isSideChanged = combatPlayerIndex != 255;
+            if (isSideChanged)
             {
-                CombatPlayer players = Combat.CombatData.Players.GetPlayers((sbyte)player);
+                CombatPlayer newPlayer = Combat.CombatData.Players.GetPlayers((sbyte)combatPlayerIndex);
                 CombatSideIndex side = Side;
-                condition = (CombatSideIndex)players.SideIndex != side;
+                isSideChanged = (CombatSideIndex)newPlayer.SideIndex != side;
             }
 
-            bool changedSide = condition;
+            bool hasChangedSide = isSideChanged;
             if (CombatPlayer != -1)
             {
                 Battle combat = Combat;
-                CombatPlayer players = combat.CombatData.Players.GetPlayers(CombatPlayer);
-                _ = combat.Sides[(int)(CombatSideIndex)players.SideIndex].RemoveChild(this);
+                CombatPlayer oldPlayer = combat.CombatData.Players.GetPlayers(CombatPlayer);
+                _ = combat.Sides[(int)(CombatSideIndex)oldPlayer.SideIndex].RemoveChild(this);
             }
 
-            CombatPlayer = (sbyte)player;
+            CombatPlayer = (sbyte)combatPlayerIndex;
             if (CombatPlayer != -1)
             {
                 Battle newCombat = Combat;
-                CombatPlayer players = newCombat.CombatData.Players.GetPlayers(CombatPlayer);
-                _ = newCombat.Sides[(int)(CombatSideIndex)players.SideIndex].AddChild(this);
+                CombatPlayer joinedPlayer = newCombat.CombatData.Players.GetPlayers(CombatPlayer);
+                _ = newCombat.Sides[(int)(CombatSideIndex)joinedPlayer.SideIndex].AddChild(this);
             }
 
-            if (changedSide)
+            if (hasChangedSide)
             {
                 ResetTargets();
                 SetupTargets();
@@ -195,7 +195,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         }
         else
         {
-            CombatPlayer = (sbyte)player;
+            CombatPlayer = (sbyte)combatPlayerIndex;
         }
     }
 
@@ -224,7 +224,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     public virtual int HitPoints => 0;
 
     // Combat.pas:5761
-    public virtual void SetHitPoints(int value)
+    public virtual void SetHitPoints(int hitPoints)
     {
     }
 
@@ -238,7 +238,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     public virtual int Experience => 0;
 
     // Combat.pas:5770
-    public virtual void SetExperience(int value)
+    public virtual void SetExperience(int experience)
     {
     }
 
@@ -270,13 +270,13 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     {
         Combat = combat;
         Status |= CombatObjectStatuses.Activated;
-        byte player = (byte)CombatPlayer;
-        if (player != 255)
+        byte combatPlayerIndex = (byte)CombatPlayer;
+        if (combatPlayerIndex != 255)
         {
-            Battle combatLocal = Combat;
+            Battle battle = Combat;
             // { This eliminated copy preserves the original saved registers. }
-            CombatPlayer players = combatLocal.CombatData.Players.GetPlayers((sbyte)player);
-            _ = combatLocal.Sides[(int)(CombatSideIndex)players.SideIndex].AddChild(this);
+            CombatPlayer combatPlayer = battle.CombatData.Players.GetPlayers((sbyte)combatPlayerIndex);
+            _ = battle.Sides[(int)(CombatSideIndex)combatPlayer.SideIndex].AddChild(this);
         }
     }
 
@@ -284,38 +284,38 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     public virtual void Deactivate()
     {
         Status &= ~CombatObjectStatuses.Activated;
-        byte player = (byte)CombatPlayer;
-        if (player != 255)
+        byte combatPlayerIndex = (byte)CombatPlayer;
+        if (combatPlayerIndex != 255)
         {
             Battle combat = Combat;
             // { This eliminated copy preserves the original saved registers. }
-            CombatPlayer players = combat.CombatData.Players.GetPlayers((sbyte)player);
-            _ = combat.Sides[(int)(CombatSideIndex)players.SideIndex].RemoveChild(this);
+            CombatPlayer combatPlayer = combat.CombatData.Players.GetPlayers((sbyte)combatPlayerIndex);
+            _ = combat.Sides[(int)(CombatSideIndex)combatPlayer.SideIndex].RemoveChild(this);
         }
     }
 
     // Combat.pas:5813
-    public virtual void ObjectDestroyed(CombatObject objectValue)
+    public virtual void ObjectDestroyed(CombatObject combatObject)
     {
-        if (objectValue.Side != Side)
+        if (combatObject.Side != Side)
         {
-            RemoveTarget(objectValue);
+            RemoveTarget(combatObject);
         }
     }
 
     // Combat.pas:5592
-    public virtual void ObjectSideChanged(CombatObject objectValue)
+    public virtual void ObjectSideChanged(CombatObject combatObject)
     {
-        if (objectValue.Side != Side)
+        if (combatObject.Side != Side)
         {
-            GetTargetCombatValueDamageValue(objectValue, out int combatValue, out int damageValue);
-            int wallCombatValue = Combat.CombatData.WallType != 0 ? GetTargetWallCombatValue(objectValue) : 0;
+            GetTargetCombatValueDamageValue(combatObject, out int combatValue, out int damageValue);
+            int wallCombatValue = Combat.CombatData.WallType != 0 ? GetTargetWallCombatValue(combatObject) : 0;
 
-            AddTarget(objectValue, combatValue, wallCombatValue, damageValue);
+            AddTarget(combatObject, combatValue, wallCombatValue, damageValue);
         }
         else
         {
-            RemoveTarget(objectValue);
+            RemoveTarget(combatObject);
         }
     }
 
@@ -349,9 +349,9 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     }
 
     // Combat.pas:5654
-    public virtual void NewTurn(byte combatPlayer)
+    public virtual void NewTurn(byte combatPlayerIndex)
     {
-        if (combatPlayer == (byte)CombatPlayer)
+        if (combatPlayerIndex == (byte)CombatPlayer)
         {
             Status &= ~CombatObjectStatuses.TurnDone;
         }
@@ -368,15 +368,15 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     }
 
     // Combat.pas:5990
-    public virtual void Show(int frame, int direction, int X, int Y, in LockedSurface surface)
+    public virtual void Show(int frame, int direction, int x, int y, in LockedSurface surface)
     {
     }
 
     // Combat.pas:5993
-    public virtual int ShowAttackAnimation(int frame, int direction, int X, int Y, in LockedSurface surface) => 0;
+    public virtual int ShowAttackAnimation(int frame, int direction, int x, int y, in LockedSurface surface) => 0;
 
     // Combat.pas:5996
-    public virtual int ShowHitAnimation(int frame, int direction, int X, int Y, in LockedSurface surface) => 0;
+    public virtual int ShowHitAnimation(int frame, int direction, int x, int y, in LockedSurface surface) => 0;
 
     // Combat.pas:5868
     public virtual int DoDamage(CombatObject? target, int damage)
@@ -446,8 +446,8 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         DamageTypes types = damageTypes & ~GetImmunityTypes();
         if (types != DamageTypes.None)
         {
-            int attackLocal = attack - GetDefense();
-            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: attackLocal);
+            int netAttack = attack - GetDefense();
+            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: netAttack);
             if ((types & ~GetProtectionTypes()) == DamageTypes.None)
             {
                 return (result + 1) / 2;
@@ -464,9 +464,9 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         DamageTypes types = damageTypes & ~GetImmunityTypes();
         if (types != DamageTypes.None)
         {
-            int attackLocal = damageMode == 1 ? attack - GetResistance() : attack - GetDefense();
+            int netAttack = damageMode == 1 ? attack - GetResistance() : attack - GetDefense();
 
-            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: attackLocal);
+            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: netAttack);
             if ((types & ~GetProtectionTypes()) == DamageTypes.None)
             {
                 return (result + 1) / 2;
@@ -535,13 +535,13 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     // Combat.pas:5663
     public virtual void TurnDone()
     {
-        CombatObjectTurnDoneCombatAction a = new(null);
-        _ = RefCountedInitialization.Run(a, initialize: () =>
+        CombatObjectTurnDoneCombatAction action = new(null);
+        _ = RefCountedInitialization.Run(action, initialize: () =>
         {
-            a.Holder = CreationHolder();
-            a.CombatObjectId = Id;
+            action.Holder = CreationHolder();
+            action.CombatObjectId = Id;
         });
-        RefCountedInitialization.HandOffAndRelease(a, handOff: () => Combat.ExecuteCombatAction(a));
+        RefCountedInitialization.HandOffAndRelease(action, handOff: () => Combat.ExecuteCombatAction(action));
     }
 
     // Combat.pas:5776
@@ -656,8 +656,8 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     {
         get
         {
-            sbyte player = CombatPlayer;
-            return player != -1 ? (CombatSideIndex)Combat.CombatData.Players.GetPlayers(player).SideIndex : CombatSideIndex.Neutral;
+            sbyte combatPlayerIndex = CombatPlayer;
+            return combatPlayerIndex != -1 ? (CombatSideIndex)Combat.CombatData.Players.GetPlayers(combatPlayerIndex).SideIndex : CombatSideIndex.Neutral;
         }
     }
 
@@ -666,16 +666,16 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     {
         get
         {
-            sbyte player = CombatPlayer;
-            return player != -1 ? (CombatSideIndex)(Combat.CombatData.Players.GetPlayers(player).SideIndex ^ 1) : CombatSideIndex.Neutral;
+            sbyte combatPlayerIndex = CombatPlayer;
+            return combatPlayerIndex != -1 ? (CombatSideIndex)(Combat.CombatData.Players.GetPlayers(combatPlayerIndex).SideIndex ^ 1) : CombatSideIndex.Neutral;
         }
     }
 
     // Combat.pas:5797
     public PlayerId? GetPlayer()
     {
-        byte player = (byte)CombatPlayer;
-        return player != 255 ? PlayerId.FromOriginal(Combat.CombatData.Players.GetPlayers((sbyte)player).Player) : null;
+        byte combatPlayerIndex = (byte)CombatPlayer;
+        return combatPlayerIndex != 255 ? PlayerId.FromOriginal(Combat.CombatData.Players.GetPlayers((sbyte)combatPlayerIndex).Player) : null;
     }
 
     // Combat.pas:5805
@@ -683,8 +683,8 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     {
         get
         {
-            byte player = (byte)CombatPlayer;
-            return player != 255 ? (sbyte)Combat.CombatData.Players.GetPlayers((sbyte)player).IndependentRelation : (sbyte)-1;
+            byte combatPlayerIndex = (byte)CombatPlayer;
+            return combatPlayerIndex != 255 ? (sbyte)Combat.CombatData.Players.GetPlayers((sbyte)combatPlayerIndex).IndependentRelation : (sbyte)-1;
         }
     }
 
@@ -702,27 +702,27 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
             int attack = source.GetAttack();
             int damage = source.GetDamage();
             DamageTypes types = MeleeDamageTypes(source);
-            bool condition = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
-            if (condition)
+            bool isHolyStrike = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
+            if (isHolyStrike)
             {
                 Alignment alignment = target.GetAlignment();
-                condition = alignment is Alignment.Evil or Alignment.PureEvil;
+                isHolyStrike = alignment is Alignment.Evil or Alignment.PureEvil;
             }
 
-            if (condition)
+            if (isHolyStrike)
             {
                 attack = (attack + 2).TruncateToSByte();
                 damage = (damage + 2).TruncateToSByte();
             }
 
-            bool test = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
-            if (test)
+            bool isUnholyStrike = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
+            if (isUnholyStrike)
             {
                 Alignment alignment = target.GetAlignment();
-                test = alignment is Alignment.PureGood or Alignment.Good;
+                isUnholyStrike = alignment is Alignment.PureGood or Alignment.Good;
             }
 
-            if (test)
+            if (isUnholyStrike)
             {
                 attack = (attack + 2).TruncateToSByte();
                 damage = (damage + 2).TruncateToSByte();
@@ -750,27 +750,27 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
             int attack = source.GetAttack();
             int damage = source.GetDamage();
             DamageTypes types = MeleeDamageTypes(source);
-            bool condition = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
-            if (condition)
+            bool isHolyStrike = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
+            if (isHolyStrike)
             {
                 Alignment alignment = target.GetAlignment();
-                condition = alignment is Alignment.Evil or Alignment.PureEvil;
+                isHolyStrike = alignment is Alignment.Evil or Alignment.PureEvil;
             }
 
-            if (condition)
+            if (isHolyStrike)
             {
                 attack = (attack + 2).TruncateToSByte();
                 damage = (damage + 2).TruncateToSByte();
             }
 
-            bool test = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
-            if (test)
+            bool isUnholyStrike = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
+            if (isUnholyStrike)
             {
                 Alignment alignment = target.GetAlignment();
-                test = alignment is Alignment.PureGood or Alignment.Good;
+                isUnholyStrike = alignment is Alignment.PureGood or Alignment.Good;
             }
 
-            if (test)
+            if (isUnholyStrike)
             {
                 attack = (attack + 2).TruncateToSByte();
                 damage = (damage + 2).TruncateToSByte();

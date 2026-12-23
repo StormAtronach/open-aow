@@ -78,12 +78,12 @@ public class DispelMagicCombatAction(CustomNode? owner) : SingleTargetCombatActi
     }
 
     // AoWAb.PAS:3979
-    public override void ShowObject(CombatViewer viewer, CombatObject objectValue, int frame, int direction, int X, int Y, in LockedSurface surface)
+    public override void ShowObject(CombatViewer viewer, CombatObject combatObject, int frame, int direction, int x, int y, in LockedSurface surface)
     {
-        base.ShowObject(viewer, objectValue, frame, direction, X, Y, surface);
-        if (objectValue.Id == TargetId)
+        base.ShowObject(viewer, combatObject, frame, direction, x, y, surface);
+        if (combatObject.Id == TargetId)
         {
-            _ = GetEngine().GamePack.AbilityControl[AbilityId.DispelMagic].ImageSequences.Show(0, X + 32, Y + 32, frame: viewer.Time, lockedSurface: surface);
+            _ = GetEngine().GamePack.AbilityControl[AbilityId.DispelMagic].ImageSequences.Show(0, x + 32, y + 32, frame: viewer.Time, lockedSurface: surface);
         }
     }
 
@@ -104,8 +104,8 @@ public class DispelMagicCombatAction(CustomNode? owner) : SingleTargetCombatActi
                 int chance = enchantmentList.GetEnchantments(i).DispelChance(dispelMana);
                 if (chance > GetEngine().StrategicMap.Random(100))
                 {
-                    Enchantment enchantments = enchantmentList.GetEnchantments(i);
-                    EnchantmentIds.Add(enchantments.EnchantmentId);
+                    Enchantment enchantment = enchantmentList.GetEnchantments(i);
+                    EnchantmentIds.Add(enchantment.EnchantmentId);
                 }
             }
 

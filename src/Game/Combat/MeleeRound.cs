@@ -128,27 +128,27 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                 }
             }
 
-            bool condition = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
-            if (condition)
+            bool isHolyStrike = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
+            if (isHolyStrike)
             {
                 Alignment alignment = target.GetAlignment();
-                condition = alignment is Alignment.Evil or Alignment.PureEvil;
+                isHolyStrike = alignment is Alignment.Evil or Alignment.PureEvil;
             }
 
-            if (condition)
+            if (isHolyStrike)
             {
                 strike.DamageBonus += 2;
                 strike.AttackBonus += 2;
             }
 
-            bool test = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
-            if (test)
+            bool isUnholyStrike = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
+            if (isUnholyStrike)
             {
                 Alignment alignment = target.GetAlignment();
-                test = alignment is Alignment.PureGood or Alignment.Good;
+                isUnholyStrike = alignment is Alignment.PureGood or Alignment.Good;
             }
 
-            if (test)
+            if (isUnholyStrike)
             {
                 strike.DamageBonus += 2;
                 strike.AttackBonus += 2;
@@ -277,27 +277,27 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                 }
             }
 
-            bool condition = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
-            if (condition)
+            bool isHolyStrike = source.GetAbilityEnabled(AbilityId.HolyChampion) || source.GetAbilityEnabled(AbilityId.HolyChampionEnchantment);
+            if (isHolyStrike)
             {
                 Alignment alignment = target.GetAlignment();
-                condition = alignment is Alignment.Evil or Alignment.PureEvil;
+                isHolyStrike = alignment is Alignment.Evil or Alignment.PureEvil;
             }
 
-            if (condition)
+            if (isHolyStrike)
             {
                 strike.AttackBonus += 2;
                 strike.DamageBonus += 2;
             }
 
-            bool test = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
-            if (test)
+            bool isUnholyStrike = source.GetAbilityEnabled(AbilityId.UnholyChampion) || source.GetAbilityEnabled(AbilityId.UnholyChampionEnchantment);
+            if (isUnholyStrike)
             {
                 Alignment alignment = target.GetAlignment();
-                test = alignment is Alignment.PureGood or Alignment.Good;
+                isUnholyStrike = alignment is Alignment.PureGood or Alignment.Good;
             }
 
-            if (test)
+            if (isUnholyStrike)
             {
                 strike.AttackBonus += 2;
                 strike.DamageBonus += 2;
@@ -461,50 +461,50 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
     {
         _attackerDamageValue = 0;
         _defenderDamageValue = 0;
-        int i = 0;
+        int index = 0;
         int lifeStealingDamageValue = 0;
         CombatObject? source = _attacker;
-        bool lifeStealing;
+        bool isLifeStealing;
         if (source is not null)
         {
-            lifeStealing = source.GetAbilityEnabled(AbilityId.LifeStealing);
-            if (lifeStealing && _defender is CombatUnit defender && defender.Troop.GetUnitType() == UnitType.Machine)
+            isLifeStealing = source.GetAbilityEnabled(AbilityId.LifeStealing);
+            if (isLifeStealing && _defender is CombatUnit defender && defender.Troop.GetUnitType() == UnitType.Machine)
             {
-                lifeStealing = false;
+                isLifeStealing = false;
             }
         }
         else
         {
-            lifeStealing = _attackerUnit.GetAbilityEnabled(AbilityId.LifeStealing);
-            if (lifeStealing && _defenderUnit.GetUnitType() == UnitType.Machine)
+            isLifeStealing = _attackerUnit.GetAbilityEnabled(AbilityId.LifeStealing);
+            if (isLifeStealing && _defenderUnit.GetUnitType() == UnitType.Machine)
             {
-                lifeStealing = false;
+                isLifeStealing = false;
             }
         }
 
-        while (i != Count)
+        while (index != Count)
         {
-            if (_strikes[i].Side == CombatSideIndex.Attacker)
+            if (_strikes[index].Side == CombatSideIndex.Attacker)
             {
-                _attackerDamageValue += _strikes[i].DamageValue;
-                if (_strikes[i].DamageValue > 100)
+                _attackerDamageValue += _strikes[index].DamageValue;
+                if (_strikes[index].DamageValue > 100)
                 {
                     lifeStealingDamageValue += 100;
                 }
                 else
                 {
-                    lifeStealingDamageValue += _strikes[i].DamageValue;
+                    lifeStealingDamageValue += _strikes[index].DamageValue;
                 }
             }
             else
             {
-                _defenderDamageValue += _strikes[i].DamageValue;
+                _defenderDamageValue += _strikes[index].DamageValue;
             }
 
-            i += 1;
+            index += 1;
         }
 
-        if (lifeStealing && _defenderDamageValue > 0)
+        if (isLifeStealing && _defenderDamageValue > 0)
         {
             _defenderDamageValue -= lifeStealingDamageValue;
             if (_defenderDamageValue <= 0)

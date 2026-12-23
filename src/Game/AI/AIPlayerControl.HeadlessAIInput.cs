@@ -23,12 +23,12 @@ public sealed partial class AIPlayerControl
             return 0;
         }
 
-        uint current = unchecked((uint)beforeSeed);
+        uint seed = unchecked((uint)beforeSeed);
         uint target = unchecked((uint)afterSeed);
         for (int step = 1; step <= 1_024; step++)
         {
-            current = unchecked((current * 0x0808_8405u) + 1u);
-            if (current == target)
+            seed = unchecked((seed * 0x0808_8405u) + 1u);
+            if (seed == target)
             {
                 return step;
             }
@@ -173,7 +173,7 @@ public sealed partial class AIPlayerControl
         }
 
         bool done;
-        bool endTurnFallback = false;
+        bool needsEndTurnFallback = false;
         bool trackActions = HeadlessHooks.AIActionProcessed is not null || HeadlessHooks.AIActionSeedDrawn is not null;
         bool ranGroupAction = false;
         bool ranStructureAction = false;
@@ -196,7 +196,7 @@ public sealed partial class AIPlayerControl
                                 // A false return drops the action now at index 0, as AI.pas does. A throw drops the throwing action.
                                 AIPlayerAction? droppedAction = activateThrew ? firstAction : Actions.GetActions(0);
                                 bool disposeThrew = droppedAction is not null && DisposeActionInCycle(droppedAction);
-                                endTurnFallback |= (activateThrew || disposeThrew) && NeedsEndTurnFallback(droppedAction);
+                                needsEndTurnFallback |= (activateThrew || disposeThrew) && NeedsEndTurnFallback(droppedAction);
                             }
                         }
 
@@ -210,7 +210,7 @@ public sealed partial class AIPlayerControl
                                 AIPlayerAction action = _action;
                                 bool deactivateThrew = DeactivateActionInCycle();
                                 bool disposeThrew = action is not null && DisposeActionInCycle(action);
-                                endTurnFallback |= (processThrew || deactivateThrew || disposeThrew) && NeedsEndTurnFallback(action);
+                                needsEndTurnFallback |= (processThrew || deactivateThrew || disposeThrew) && NeedsEndTurnFallback(action);
                             }
                         }
                     }
@@ -226,7 +226,7 @@ public sealed partial class AIPlayerControl
                     }
                 }
 
-                if (endTurnFallback)
+                if (needsEndTurnFallback)
                 {
                     EndTurnAfterDroppedAction();
                 }

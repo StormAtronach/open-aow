@@ -123,13 +123,13 @@ public sealed class AIMoveExecutor : EngineObject
             throw new InvalidOperationException("Unit already exists! (TAIMoveExecuter)");
         }
 
-        MapCoordinate coordinate103 = troop.GetLocation();
-        int locationX = coordinate103.X;
-        int locationY = coordinate103.Y;
-        int locationMapLevel = coordinate103.MapLevel;
+        MapCoordinate troopLocation = troop.GetLocation();
+        int locationX = troopLocation.X;
+        int locationY = troopLocation.Y;
+        int locationMapLevel = troopLocation.MapLevel;
         MapCoordinate location = new((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
         AIMoveExecutorUnit unitEntry = new(null) { Holder = CreationHolder() };
-        unitEntry.Initialize(troop, location.X, location.Y, L: location.MapLevel);
+        unitEntry.Initialize(troop, location.X, location.Y, mapLevel: location.MapLevel);
         unitEntry.Owner = Units;
         return unitEntry;
     }
@@ -171,13 +171,13 @@ public sealed class AIMoveExecutor : EngineObject
             Units.GetUnits(index)?.Dispose();
         }
 
-        MapCoordinate coordinate104 = troop.GetLocation();
-        int locationX = coordinate104.X;
-        int locationY = coordinate104.Y;
-        int locationMapLevel = coordinate104.MapLevel;
+        MapCoordinate troopLocation = troop.GetLocation();
+        int locationX = troopLocation.X;
+        int locationY = troopLocation.Y;
+        int locationMapLevel = troopLocation.MapLevel;
         MapCoordinate location = new((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
         Transporter = new AIMoveExecutorUnit(null) { Holder = CreationHolder() };
-        Transporter.Initialize(troop, location.X, location.Y, L: location.MapLevel);
+        Transporter.Initialize(troop, location.X, location.Y, mapLevel: location.MapLevel);
     }
 
     // AIGroup.pas:6077
@@ -203,18 +203,18 @@ public sealed class AIMoveExecutor : EngineObject
     // AIGroup.pas:6095
     public bool Validate()
     {
-        bool valid = true;
+        bool isValid = true;
         if (Transporter is not null)
         {
-            valid = valid && Transporter.Validate();
+            isValid = isValid && Transporter.Validate();
         }
 
         for (int i = Units.Count - 1; i >= 0; i--)
         {
-            valid = valid && Units.GetUnits(i).Validate();
+            isValid = isValid && Units.GetUnits(i).Validate();
         }
 
-        return valid;
+        return isValid;
     }
 
     // AIGroup.pas:6106
@@ -272,8 +272,8 @@ public sealed class AIMoveExecutor : EngineObject
         {
             if (unit.Status != AIMoveExecutorUnitStatus.Lost)
             {
-                AIMoveExecutorUnit units = unit;
-                unit.Troop.UnitStatus = units.Troop.UnitStatus | UnitStatuses.MoveDone;
+                AIMoveExecutorUnit movedUnit = unit;
+                unit.Troop.UnitStatus = movedUnit.Troop.UnitStatus | UnitStatuses.MoveDone;
             }
         }
     }
@@ -287,25 +287,25 @@ public sealed class AIMoveExecutor : EngineObject
     {
         if (Status == AIMoveExecutorStatus.Done)
         {
-            int i = 0;
+            int index = 0;
             while (true)
             {
-                bool condition = i != Units.Count;
-                if (condition)
+                bool isArrived = index != Units.Count;
+                if (isArrived)
                 {
-                    AIMoveExecutorUnit units = Units.GetUnits(i);
-                    condition = units.Location == Destination || Units.GetUnits(i).MoveResult == 2;
+                    AIMoveExecutorUnit unit = Units.GetUnits(index);
+                    isArrived = unit.Location == Destination || Units.GetUnits(index).MoveResult == 2;
                 }
 
-                if (!condition)
+                if (!isArrived)
                 {
                     break;
                 }
 
-                i += 1;
+                index += 1;
             }
 
-            if (i != Units.Count)
+            if (index != Units.Count)
             {
                 Status = AIMoveExecutorStatus.OutOfMovePoints;
             }
@@ -489,12 +489,12 @@ public sealed class AIMoveExecutor : EngineObject
 
         ArmyHexSprite army = GetEngine().StrategicMap.MapContainer.GetField(Transporter.Location.X, Transporter.Location.Y, Transporter.Location.MapLevel).GetArmyHexSprite();
 
-        int i = 0;
+        int index = 0;
         Troop? troop;
         AIMoveExecutorUnit unitEntry;
-        while (capacity > 0 && i != army.Army.Units.Count)
+        while (capacity > 0 && index != army.Army.Units.Count)
         {
-            troop = army.Army.Units.GetUnit(i);
+            troop = army.Army.Units.GetUnit(index);
             if (troop != Transporter.Troop)
             {
                 if (Units.IndexOfUnitId(troop.UnitId) == -1 && !troop.GetTransporting())
@@ -505,13 +505,13 @@ public sealed class AIMoveExecutor : EngineObject
                 }
             }
 
-            i += 1;
+            index += 1;
         }
 
-        i = 0;
-        while (i != army.Army.Units.Count)
+        index = 0;
+        while (index != army.Army.Units.Count)
         {
-            troop = army.Army.Units.GetUnit(i);
+            troop = army.Army.Units.GetUnit(index);
             if (troop != Transporter.Troop)
             {
                 if (Units.IndexOfUnitId(troop.UnitId) == -1)
@@ -528,25 +528,25 @@ public sealed class AIMoveExecutor : EngineObject
                     }
 
                     // { The original revisits the index after adding a unit to the executer. }
-                    i -= 1;
+                    index -= 1;
                 }
             }
 
-            i += 1;
+            index += 1;
         }
 
         Transporter.Status = AIMoveExecutorUnitStatus.Ready;
     }
 
     // AIGroup.pas:6332
-    public bool ExecuteMove(int X, int Y, int L)
+    public bool ExecuteMove(int x, int y, int mapLevel)
     {
         bool started;
         if (Status != AIMoveExecutorStatus.Busy)
         {
             State = 0;
             _processCycles = 0;
-            Destination = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L);
+            Destination = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
             AIMoveExecutorArmyList aiMoveExecutorArmyList = CreateArmies(AIMoveExecutorUnitStatuses.Idle);
             foreach (AIMoveExecutorArmy army in aiMoveExecutorArmyList)
             {
@@ -555,14 +555,14 @@ public sealed class AIMoveExecutor : EngineObject
 
             if (aiMoveExecutorArmyList.Count != 0)
             {
-                bool condition = aiMoveExecutorArmyList.Count != 1;
-                if (!condition)
+                bool mustMove = aiMoveExecutorArmyList.Count != 1;
+                if (!mustMove)
                 {
-                    AIMoveExecutorArmy armies = aiMoveExecutorArmyList.GetArmies(0);
-                    condition = armies.Location != Destination;
+                    AIMoveExecutorArmy onlyArmy = aiMoveExecutorArmyList.GetArmies(0);
+                    mustMove = onlyArmy.Location != Destination;
                 }
 
-                if (condition)
+                if (mustMove)
                 {
                     Status = AIMoveExecutorStatus.Busy;
                     ControlQueue.Add(Mode.Contains(AIMoveExecutorModes.Adjacent) && aiMoveExecutorArmyList.Count > 1 ? 2 : 0);

@@ -38,15 +38,15 @@ public sealed class GroupDefenseSelector : IDisposable
     public void Dispose() => Defenders?.Dispose();
 
     // AIGroup.pas:1652
-    public bool GetDefenders(PlayerId? player, int X, int Y, int L, UnitUserList units)
+    public bool GetDefenders(PlayerId? player, int x, int y, int mapLevel, UnitUserList units)
     {
         bool result = false;
-        MapCoordinate location = new((sbyte)X, (sbyte)Y, (sbyte)L);
-        DefensePriority priority = (DefensePriority)Creator.GetEngine().StrategicMap.MapContainer.GetField(X, Y, L).GetDefensePriority();
-        Player? p = Creator.GetEngine().StrategicMap.Players.GetPlayers(player);
-        for (int i = p.AIGroups.Count - 1; i >= 0; i--)
+        MapCoordinate location = new((sbyte)x, (sbyte)y, (sbyte)mapLevel);
+        DefensePriority priority = (DefensePriority)Creator.GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).GetDefensePriority();
+        Player? defendingPlayer = Creator.GetEngine().StrategicMap.Players.GetPlayers(player);
+        for (int i = defendingPlayer.AIGroups.Count - 1; i >= 0; i--)
         {
-            AIGroup group = p.AIGroups.GetGroups(i);
+            AIGroup group = defendingPlayer.AIGroups.GetGroups(i);
             if (group.DefendLocation(location, priority))
             {
                 _ = units.AddUnits(group.Units);
@@ -102,18 +102,18 @@ public sealed class GroupDefenseSelector : IDisposable
     }
 
     // AIGroup.pas:1728
-    public bool Execute(AIGroup group, int X, int Y, int L, UnitUserList? units)
+    public bool Execute(AIGroup group, int x, int y, int mapLevel, UnitUserList? units)
     {
         DefenseRequirements strengths = default;
         Defenders.Clear();
-        MapLevel level = Creator.GetEngine().StrategicMap.MapContainer.GetMapLevel(L);
+        MapLevel level = Creator.GetEngine().StrategicMap.MapContainer.GetMapLevel(mapLevel);
         DefenseLocation = MapCoordinate.None;
         UnitUserList candidates = new(null)
         {
             Holder = Creator.CreationHolder()
         };
-        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
-        int i;
+        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
+        int index;
         while (walk.Radius <= 1 && Defenders.Count != group.Units.Count)
         {
             MapField mapField = level.GetField(walk.X, walk.Y);
@@ -125,16 +125,16 @@ public sealed class GroupDefenseSelector : IDisposable
                 if (!EnoughStrength(openedStrengths))
                 {
                     UpdateDefenseLocation(mapField);
-                    _ = GetDefenders(group.Player, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), L, units: candidates);
+                    _ = GetDefenders(group.Player, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), mapLevel, units: candidates);
                     s_defenseSortGroupId = group.GroupId;
                     s_defenseSortUnits = units;
                     candidates.SortChildren<Troop>(CompareDefenseUnits);
-                    i = 0;
+                    index = 0;
                     Troop? troop;
                     DamageType damageType;
-                    while (candidates.Count != i && candidates.GetUnit(i).GroupId != group.GroupId)
+                    while (candidates.Count != index && candidates.GetUnit(index).GroupId != group.GroupId)
                     {
-                        troop = candidates.GetUnit(i);
+                        troop = candidates.GetUnit(index);
                         for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
                         {
                             damageType = (DamageType)damageTypeOrdinal;
@@ -144,35 +144,35 @@ public sealed class GroupDefenseSelector : IDisposable
                             strengths.DamageStrengths = damageStrengths;
                         }
 
-                        i += 1;
+                        index += 1;
                     }
 
-                    int start = i;
-                    i = 0;
+                    int start = index;
+                    index = 0;
                     int last = Defenders.Count - 1;
-                    for (; i <= last; i += 1)
+                    for (; index <= last; index += 1)
                     {
-                        troop = Defenders.GetUnit(i);
+                        troop = Defenders.GetUnit(index);
                         for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
                         {
                             damageType = (DamageType)damageTypeOrdinal;
                             int strength = troop.GetStrength(damageType);
-                            Array10<int> damageStrengths2 = strengths.DamageStrengths;
-                            damageStrengths2[(int)damageType] -= strength;
-                            strengths.DamageStrengths = damageStrengths2;
+                            Array10<int> damageStrengths = strengths.DamageStrengths;
+                            damageStrengths[(int)damageType] -= strength;
+                            strengths.DamageStrengths = damageStrengths;
                         }
                     }
 
-                    i = start;
+                    index = start;
                     while (true)
                     {
                         Array10<int> required = strengths.DamageStrengths;
-                        if (EnoughStrength(required) || candidates.Count <= i || candidates.GetUnit(i).GroupId != group.GroupId)
+                        if (EnoughStrength(required) || candidates.Count <= index || candidates.GetUnit(index).GroupId != group.GroupId)
                         {
                             break;
                         }
 
-                        troop = candidates.GetUnit(i);
+                        troop = candidates.GetUnit(index);
                         if (Defenders.IndexOfChild(troop) == -1 && UsefulUnit(troop, strengths: required))
                         {
                             _ = Defenders.AddUnit(troop);
@@ -180,13 +180,13 @@ public sealed class GroupDefenseSelector : IDisposable
                             {
                                 damageType = (DamageType)damageTypeOrdinal;
                                 int strength = troop.GetStrength(damageType);
-                                Array10<int> damageStrengths3 = strengths.DamageStrengths;
-                                damageStrengths3[(int)damageType] -= strength;
-                                strengths.DamageStrengths = damageStrengths3;
+                                Array10<int> damageStrengths = strengths.DamageStrengths;
+                                damageStrengths[(int)damageType] -= strength;
+                                strengths.DamageStrengths = damageStrengths;
                             }
                         }
 
-                        i += 1;
+                        index += 1;
                     }
                 }
             }
@@ -214,33 +214,33 @@ public sealed class GroupDefenseSelector : IDisposable
     private static int s_defenseSortGroupId;
     private static UnitUserList? s_defenseSortUnits;
 
-    private static int CompareDefenseUnits(Troop item1, Troop item2)
+    private static int CompareDefenseUnits(Troop firstTroop, Troop secondTroop)
     {
-        int number = item1.Group.RecruitmentPriority - item2.Group.RecruitmentPriority;
-        if (number == 0)
+        int comparison = firstTroop.Group.RecruitmentPriority - secondTroop.Group.RecruitmentPriority;
+        if (comparison == 0)
         {
-            number = item1.GroupId - item2.GroupId;
-            if (number == 0 && item1.GroupId == s_defenseSortGroupId)
+            comparison = firstTroop.GroupId - secondTroop.GroupId;
+            if (comparison == 0 && firstTroop.GroupId == s_defenseSortGroupId)
             {
                 if (s_defenseSortUnits is not null)
                 {
-                    bool flag = s_defenseSortUnits.IndexOfChild(item1) != -1;
-                    bool flag2 = s_defenseSortUnits.IndexOfChild(item2) != -1;
-                    if (flag && !flag2)
+                    bool isFirstListed = s_defenseSortUnits.IndexOfChild(firstTroop) != -1;
+                    bool isSecondListed = s_defenseSortUnits.IndexOfChild(secondTroop) != -1;
+                    if (isFirstListed && !isSecondListed)
                     {
-                        number = 1;
+                        comparison = 1;
                     }
-                    else if (flag2 && !flag)
+                    else if (isSecondListed && !isFirstListed)
                     {
-                        number = -1;
+                        comparison = -1;
                     }
                 }
-                if (number == 0)
+                if (comparison == 0)
                 {
-                    number = item1.GetStrengthMax(AbilityRules.AllDamageTypes) - item2.GetStrengthMax(AbilityRules.AllDamageTypes);
+                    comparison = firstTroop.GetStrengthMax(AbilityRules.AllDamageTypes) - secondTroop.GetStrengthMax(AbilityRules.AllDamageTypes);
                 }
             }
         }
-        return number;
+        return comparison;
     }
 }

@@ -116,15 +116,15 @@ public class AIGroupProductionControl : AIGroupTask
                             int index = 0;
                             while (true)
                             {
-                                bool condition = _producibleUnits.Count > index + 1;
-                                if (condition)
+                                bool isNearBest = _producibleUnits.Count > index + 1;
+                                if (isNearBest)
                                 {
-                                    AIGroupUnitProduction unitProductions = _producibleUnits.GetUnitProductions(index + 1);
-                                    AIGroupUnitProduction fProducibleUnitsUnitProductions = _producibleUnits.GetUnitProductions(0);
-                                    condition = unitProductions.Priority > fProducibleUnitsUnitProductions.Priority - _priorityRange;
+                                    AIGroupUnitProduction production = _producibleUnits.GetUnitProductions(index + 1);
+                                    AIGroupUnitProduction bestProduction = _producibleUnits.GetUnitProductions(0);
+                                    isNearBest = production.Priority > bestProduction.Priority - _priorityRange;
                                 }
 
-                                if (!condition)
+                                if (!isNearBest)
                                 {
                                     break;
                                 }
@@ -168,8 +168,8 @@ public class AIGroupProductionControl : AIGroupTask
                                 production.Mana = 0;
                                 production.GoldUpkeep = 0;
                                 production.ManaUpkeep = 0;
-                                AIGroupProduction productions = _control.Group.Productions.GetProductions(i);
-                                production.SetProductionLocation(_control.ProductionLocations.FindPC(productions.Control));
+                                AIGroupProduction groupProduction = _control.Group.Productions.GetProductions(i);
+                                production.SetProductionLocation(_control.ProductionLocations.FindPC(groupProduction.Control));
                                 production.Priority = 0;
                                 production.Research = false;
                                 if (production.ProductionLocation is not null)
@@ -207,29 +207,29 @@ public class AIGroupProductionControl : AIGroupTask
     public int GetProduceStrength(DamageType damageType) => _produceStrengths[(int)damageType];
 
     // AIGroup.pas:2466
-    public void SetProduceStrength(DamageType damageType, int value) => _produceStrengths[(int)damageType] = value;
+    public void SetProduceStrength(DamageType damageType, int strength) => _produceStrengths[(int)damageType] = strength;
 
     // AIGroup.pas:2476
     public int UnitProductionPriority(Unit unit)
     {
         int result = -1;
-        bool useful = unit.Moves > _movesMin && (unit.GetMoveTypes() & _moveTypes) != MoveTypes.None;
-        useful = useful && unit.GetUnitMoraleValue(_control.Group.Player, _control.Group.IndependentRelation) >= 50;
-        if (useful && _control.Group.Player == PlayerId.Independent)
+        bool isUseful = unit.Moves > _movesMin && (unit.GetMoveTypes() & _moveTypes) != MoveTypes.None;
+        isUseful = isUseful && unit.GetUnitMoraleValue(_control.Group.Player, _control.Group.IndependentRelation) >= 50;
+        if (isUseful && _control.Group.Player == PlayerId.Independent)
         {
-            useful = _control.Group.IndependentRelation < 0 || unit.GetIndependentRelation() < 0 || unit.GetIndependentRelation() == _control.Group.IndependentRelation;
+            isUseful = _control.Group.IndependentRelation < 0 || unit.GetIndependentRelation() < 0 || unit.GetIndependentRelation() == _control.Group.IndependentRelation;
         }
 
-        if (useful)
+        if (isUseful)
         {
-            useful = _remainingStrength > 0 && unit.GetStrengthMax(_damageTypes) > 0;
-            if (!useful)
+            isUseful = _remainingStrength > 0 && unit.GetStrengthMax(_damageTypes) > 0;
+            if (!isUseful)
             {
-                for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+                for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
                 {
-                    DamageType d = (DamageType)dOrdinal;
-                    useful = _remainingStrengths[(int)d] > 0 && unit.GetStrength(d) > 0;
-                    if (useful)
+                    DamageType damageType = (DamageType)damageTypeOrdinal;
+                    isUseful = _remainingStrengths[(int)damageType] > 0 && unit.GetStrength(damageType) > 0;
+                    if (isUseful)
                     {
                         if (GateSwitches.EmulateOriginalBugs)
                         {
@@ -240,10 +240,10 @@ public class AIGroupProductionControl : AIGroupTask
                     }
                 }
 
-                if (!useful && Superiority != -1)
+                if (!isUseful && Superiority != -1)
                 {
-                    useful = (_control.CombatPredictor.Usefullness(unit) & 0b1000_0000_0000_0000_0000_0000) != 0;
-                    if (useful)
+                    isUseful = (_control.CombatPredictor.Usefullness(unit) & 0b1000_0000_0000_0000_0000_0000) != 0;
+                    if (isUseful)
                     {
                         result += 50;
                     }
@@ -251,7 +251,7 @@ public class AIGroupProductionControl : AIGroupTask
             }
         }
 
-        if (useful)
+        if (isUseful)
         {
             result += RosterTables.GetUnitIndexAIPriority(unit.UnitResource.UnitResourceIndex(), _control.Group.Player, relation: _control.Group.IndependentRelation, engine: GetEngine());
         }
@@ -287,10 +287,10 @@ public class AIGroupProductionControl : AIGroupTask
         Complete = _remainingStrength <= 0;
         if (Complete)
         {
-            for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+            for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
             {
-                DamageType d = (DamageType)dOrdinal;
-                if (_remainingStrengths[(int)d] > 0)
+                DamageType damageType = (DamageType)damageTypeOrdinal;
+                if (_remainingStrengths[(int)damageType] > 0)
                 {
                     Complete = false;
                     return;
@@ -349,11 +349,11 @@ public class AIGroupProductionControl : AIGroupTask
         _mana += production.Mana;
         _goldUpkeep = GateSwitches.EmulateOriginalBugs ? _gold + production.GoldUpkeep : _goldUpkeep + production.GoldUpkeep;
         _manaUpkeep = GateSwitches.EmulateOriginalBugs ? _mana + production.ManaUpkeep : _manaUpkeep + production.ManaUpkeep;
-        for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+        for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
         {
-            DamageType d = (DamageType)dOrdinal;
-            int strength = production.Unit.GetStrength(d);
-            _remainingStrengths[(int)d] -= strength;
+            DamageType damageType = (DamageType)damageTypeOrdinal;
+            int strength = production.Unit.GetStrength(damageType);
+            _remainingStrengths[(int)damageType] -= strength;
         }
 
         int strengthMax = production.Unit.GetStrengthMax(_damageTypes);
@@ -376,11 +376,11 @@ public class AIGroupProductionControl : AIGroupTask
             _mana -= production.Mana;
             _goldUpkeep -= production.GoldUpkeep;
             _manaUpkeep -= production.ManaUpkeep;
-            for (int dOrdinal = (int)DamageType.Fire; dOrdinal <= (int)DamageType.NonSpecific; dOrdinal++)
+            for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
             {
-                DamageType d = (DamageType)dOrdinal;
-                int strength = production.Unit.GetStrength(d);
-                _remainingStrengths[(int)d] += strength;
+                DamageType damageType = (DamageType)damageTypeOrdinal;
+                int strength = production.Unit.GetStrength(damageType);
+                _remainingStrengths[(int)damageType] += strength;
             }
 
             int strengthMax = production.Unit.GetStrengthMax(_damageTypes);
@@ -456,8 +456,8 @@ public class AIGroupProductionControl : AIGroupTask
                             {
                                 newUnit = new Unit(null) { Holder = CreationHolder() };
                                 newUnit.MarkProductionPrototype();
-                                UnitProduction? fUnitProductionsItem = location.ProductionControl.UnitProductions.GetItem(i);
-                                newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(fUnitProductionsItem.UnitIndex));
+                                UnitProduction? acceptedProduction = location.ProductionControl.UnitProductions.GetItem(i);
+                                newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(acceptedProduction.UnitIndex));
                                 production = RefCountedInitialization.Run(
                                     () => new AIGroupUnitProduction(null),
                                     initialize: built =>
@@ -486,15 +486,15 @@ public class AIGroupProductionControl : AIGroupTask
                             int unitResearchGold = location.ProductionControl.UnitResearchGold(i);
                             if (GetEngine().StrategicMap.Players.GetPlayers(_control.Group.Player).AIBudget.RequestProductionExpense(unitResearchGold + _gold, _goldUpkeep, mana: unitResearchMana + _mana, _manaUpkeep))
                             {
-                                UnitProduction? item = location.ProductionControl.UnitProductions.GetItem(i);
-                                testUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(item.UnitIndex));
+                                UnitProduction? unitProduction = location.ProductionControl.UnitProductions.GetItem(i);
+                                testUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex));
                                 priority = UnitProductionPriority(testUnit);
                                 if (priority != -1)
                                 {
                                     newUnit = new Unit(null) { Holder = CreationHolder() };
                                     newUnit.MarkProductionPrototype();
-                                    UnitProduction? fUnitProductionsItem = location.ProductionControl.UnitProductions.GetItem(i);
-                                    newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(fUnitProductionsItem.UnitIndex));
+                                    UnitProduction? acceptedProduction = location.ProductionControl.UnitProductions.GetItem(i);
+                                    newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(acceptedProduction.UnitIndex));
                                     production = RefCountedInitialization.Run(
                                         () => new AIGroupUnitProduction(null),
                                         initialize: built =>
@@ -542,7 +542,7 @@ public class AIGroupProductionControl : AIGroupTask
         _producibleUnits.SortChildren<AIGroupUnitProduction>(CompareProducibleUnits);
     }
 
-    private static int CompareProducibleUnits(AIGroupUnitProduction item1, AIGroupUnitProduction item2) => item2.Priority - item1.Priority;
+    private static int CompareProducibleUnits(AIGroupUnitProduction firstProduction, AIGroupUnitProduction secondProduction) => secondProduction.Priority - firstProduction.Priority;
 
     private static int ProductionCandidateDrawCount(int lastEligibleIndex)
         => GateSwitches.EmulateOriginalBugs ? lastEligibleIndex : lastEligibleIndex + 1;

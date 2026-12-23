@@ -28,12 +28,12 @@ public sealed class TacticalBattleOozeHexSprite(CustomNode? owner) : SingleHexSp
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
-        int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCOozeHS.Show");
-        int difference2 = TacticalArithmetic.Subtract(difference, right: 16, procedure: "TCOozeHS.Show");
-        pixelXSurface = difference2;
-        int difference3 = TacticalArithmetic.Subtract(y, right: 48, procedure: "TCOozeHS.Show");
-        int difference4 = TacticalArithmetic.Subtract(difference3, right: pixelYSurface, procedure: "TCOozeHS.Show");
-        pixelYSurface = difference4;
+        int surfaceX = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCOozeHS.Show");
+        int imageX = TacticalArithmetic.Subtract(surfaceX, right: 16, procedure: "TCOozeHS.Show");
+        pixelXSurface = imageX;
+        int raisedY = TacticalArithmetic.Subtract(y, right: 48, procedure: "TCOozeHS.Show");
+        int imageY = TacticalArithmetic.Subtract(raisedY, right: pixelYSurface, procedure: "TCOozeHS.Show");
+        pixelYSurface = imageY;
         ImageSequence sequence = Owner.TerrainNumber switch
         {
             3 or 6 or 13 => GamePack.Current.ImageSequences.ImageSequences[26],
