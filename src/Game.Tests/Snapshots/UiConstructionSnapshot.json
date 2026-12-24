@@ -9525,6 +9525,7 @@
             "CityScreen._action": 0,
             "CityScreen._city": null,
             "CityScreen._hasLayout": false,
+            "CityScreen._heldMigrationRace": -1,
             "CityScreen._images": null,
             "CityScreen._migrationSort": 0,
             "CityScreen._migrations": null,

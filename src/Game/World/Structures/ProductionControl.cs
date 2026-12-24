@@ -18,6 +18,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 using static Aow.Rtl.DelphiRounding;
 
@@ -743,10 +744,19 @@ public partial class ProductionControl : EngineObject
 
         if (Queue.Count != 0)
         {
-            _ = ExecuteProduction(Queue.GetItem(0));
+            bool started = ExecuteProduction(Queue.GetItem(0));
+            if (!started && !GateSwitches.EmulateOriginalBugs)
+            {
+                Settings.Clear();
+            }
         }
         else
         {
+            if (!GateSwitches.EmulateOriginalBugs)
+            {
+                Settings.Clear();
+            }
+
             Status = ProductionControlStatus.Idle;
         }
 
