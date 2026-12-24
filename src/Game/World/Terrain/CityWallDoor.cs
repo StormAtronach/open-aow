@@ -33,23 +33,23 @@ public class CityWallDoor(CustomNode? owner) : CityWall(owner)
             int hexY = HexY;
             int hexX = HexX;
             CombatMap doorCombatMap = GetEngine().CombatMap;
-            TacticalBattleUnitHexSprite? combatUnit = doorCombatMap.MapContainer.GetMapLevel(0).GetField(hexX, hexY).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
-            if (combatUnit is not null)
+            TacticalBattleUnitHexSprite? unitHexSprite = doorCombatMap.MapContainer.GetMapLevel(0).GetField(hexX, hexY).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
+            if (unitHexSprite is not null)
             {
-                if (combatUnit.Unit.Side != CombatSideIndex.Defender)
+                if (unitHexSprite.Unit.Side != CombatSideIndex.Defender)
                 {
-                    combatUnit = null;
+                    unitHexSprite = null;
                 }
             }
 
-            bool condition = HitPoints == 0;
-            if (!condition)
+            bool isOpen = HitPoints == 0;
+            if (!isOpen)
             {
-                int indexOfPlayer = doorCombatMap.Combat.CombatData.Players.IndexOfPlayer((byte)PlayerIdExtensions.ToOriginal(doorCombatMap.CurrentPlayer));
-                condition = GetEngine().CombatMap.Combat.CombatData.Players.GetPlayers((sbyte)indexOfPlayer).SideIndex != 1 && combatUnit is null;
+                int combatPlayerIndex = doorCombatMap.Combat.CombatData.Players.IndexOfPlayer((byte)PlayerIdExtensions.ToOriginal(doorCombatMap.CurrentPlayer));
+                isOpen = GetEngine().CombatMap.Combat.CombatData.Players.GetPlayers((sbyte)combatPlayerIndex).SideIndex != 1 && unitHexSprite is null;
             }
 
-            if (condition)
+            if (isOpen)
             {
                 base.Show(pixelXSurface, pixelYSurface, lockedSurface);
             }

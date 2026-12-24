@@ -82,17 +82,17 @@ public partial class Sign(CustomNode? owner) : Structure(owner)
         if (!GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy() && CanChangeText())
         {
             // The initialization below sets it.
-            TokenControl? eventValueControl = null;
-            UpdateSignTokenEvent eventValue = RefCountedInitialization.Run(
+            TokenControl? tokenControl = null;
+            UpdateSignTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new UpdateSignTokenEvent(null),
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
                     built.Location = new MapCoordinate(HexX, HexY, HexLevel);
                     built.Text.Assign(text);
-                    eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
+                    tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl!.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl!.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -116,7 +116,7 @@ public partial class Sign(CustomNode? owner) : Structure(owner)
         public override int ResourceUserClassId() => Sign.ClassId;
 
         // Sign.pas:168
-        public override void Show(int X, int Y, in LockedSurface lockedSurface, Structure structure)
+        public override void Show(int x, int y, in LockedSurface lockedSurface, Structure structure)
         {
             if (ImageSequenceList is not null)
             {
@@ -124,22 +124,22 @@ public partial class Sign(CustomNode? owner) : Structure(owner)
                 int offset = structure.Owner.HexX + (structure.Owner.HexY * 16);
                 // Show takes every structure. This resource draws a sign, and another kind fails here.
                 StrategicMap strategicMap = GetEngine().StrategicMap;
-                bool animate = PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer) < 0 || !((Sign)structure).GetTextSeen(strategicMap.SeatedPlayer);
+                bool isAnimated = PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer) < 0 || !((Sign)structure).GetTextSeen(strategicMap.SeatedPlayer);
                 ImageSequence? sequence = index < ImageSequenceList.Count ? ImageSequenceList.List[index] : null;
 
                 while (sequence is not null)
                 {
-                    int image = animate ? sequence.GetFrameIndex(GetEngine().StrategicMap.Frame, offset) : sequence.GetUnloopedFrameIndex(0);
+                    int imageIndex = isAnimated ? sequence.GetFrameIndex(GetEngine().StrategicMap.Frame, offset) : sequence.GetUnloopedFrameIndex(0);
 
-                    if (image != -1)
+                    if (imageIndex != -1)
                     {
                         if (structure.GetSelected() && (GetEngine().StrategicMap.Frame & 0b0110) == 0b0110)
                         {
-                            ImageDraw.Required(sequence.ImageLibrary, index: image).ShowTransparent(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                            ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).ShowTransparent(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
                         }
                         else
                         {
-                            ImageDraw.Required(sequence.ImageLibrary, index: image).Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                            ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
                         }
                     }
 

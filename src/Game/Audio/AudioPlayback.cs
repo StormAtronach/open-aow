@@ -15,22 +15,22 @@ public static class AudioPlayback
     {
         if (AudioHost.SoundSystem is not null)
         {
-            SampleData? d = AudioHost.SampleDataList.Find(name);
-            if (d is null)
+            SampleData? sampleData = AudioHost.SampleDataList.Find(name);
+            if (sampleData is null)
             {
                 _ = AudioHost.SoundSystem.SampleDataClass().CreateInstance(name);
             }
             else
             {
-                d.AddRef();
+                sampleData.AddRef();
             }
         }
     }
 
     public static void UnlockSampleData(string name)
     {
-        SampleData? d = AudioHost.SampleDataList.Find(name);
-        d?.Release();
+        SampleData? sampleData = AudioHost.SampleDataList.Find(name);
+        sampleData?.Release();
     }
 
     public static int SamplesActive() => AudioHost.SampleList.Count;
@@ -39,16 +39,16 @@ public static class AudioPlayback
 
     public static bool InitializeSoundSystem(string name, in SoundSettings settings)
     {
-        SoundSystemClass? c = IsEmpty(name) ? AudioHost.SoundSystems.Count != 0 ? AudioHost.SoundSystems[0] : null : AudioHost.SoundSystems.Find(name);
+        SoundSystemClass? soundSystemClass = IsEmpty(name) ? AudioHost.SoundSystems.Count != 0 ? AudioHost.SoundSystems[0] : null : AudioHost.SoundSystems.Find(name);
 
-        if (c is not null)
+        if (soundSystemClass is not null)
         {
             if (AudioHost.SoundSystem is not null)
             {
                 ReleaseSoundSystem();
             }
 
-            AudioHost.SoundSystem = c.CreateInstance();
+            AudioHost.SoundSystem = soundSystemClass.CreateInstance();
             if (!AudioHost.SoundSystem.Activate(settings))
             {
                 AudioHost.SoundSystem?.Dispose();
@@ -94,9 +94,9 @@ public static class AudioPlayback
         string result;
         try
         {
-            string ext = UpperCase(ExtractFileExt(fileName));
+            string extension = UpperCase(ExtractFileExt(fileName));
             title.Clear();
-            if (ext == ".IT")
+            if (extension == ".IT")
             {
                 _ = stream.Seek(4, origin: SeekOrigin.Begin);
                 _ = stream.Read(title);
@@ -104,7 +104,7 @@ public static class AudioPlayback
             }
             else
             {
-                if (ext == ".S3M")
+                if (extension == ".S3M")
                 {
                     _ = stream.Read(title);
                     return StrPasBuffer(title);
@@ -112,10 +112,10 @@ public static class AudioPlayback
                 else
                 {
                     result = ExtractFileName(fileName);
-                    int p = Pos(".", haystack: result);
-                    if (p != 0)
+                    int dotPosition = Pos(".", haystack: result);
+                    if (dotPosition != 0)
                     {
-                        return Copy(result, index: 1, count: p - 1);
+                        return Copy(result, index: 1, count: dotPosition - 1);
                     }
                 }
             }
@@ -156,16 +156,16 @@ public static class AudioPlayback
         {
             try
             {
-                SampleData? d = AudioHost.SampleDataList.Find(name);
-                if (d is null)
+                SampleData? sampleData = AudioHost.SampleDataList.Find(name);
+                if (sampleData is null)
                 {
-                    d = AudioHost.SoundSystem.SampleDataClass().CreateInstance(name);
-                    result = AudioHost.SoundSystem.SampleClass().CreateInstance(d);
-                    d.Release();
+                    sampleData = AudioHost.SoundSystem.SampleDataClass().CreateInstance(name);
+                    result = AudioHost.SoundSystem.SampleClass().CreateInstance(sampleData);
+                    sampleData.Release();
                 }
                 else
                 {
-                    result = AudioHost.SoundSystem.SampleClass().CreateInstance(d);
+                    result = AudioHost.SoundSystem.SampleClass().CreateInstance(sampleData);
                 }
 
                 result.Execute();
@@ -191,16 +191,16 @@ public static class AudioPlayback
         {
             try
             {
-                SampleData? d = AudioHost.SampleDataList.Find(name);
-                if (d is null)
+                SampleData? sampleData = AudioHost.SampleDataList.Find(name);
+                if (sampleData is null)
                 {
-                    d = AudioHost.SoundSystem.SampleDataClass().CreateInstance(name);
-                    result = AudioHost.SoundSystem.SampleClass().CreateInstance(d);
-                    d.Release();
+                    sampleData = AudioHost.SoundSystem.SampleDataClass().CreateInstance(name);
+                    result = AudioHost.SoundSystem.SampleClass().CreateInstance(sampleData);
+                    sampleData.Release();
                 }
                 else
                 {
-                    result = AudioHost.SoundSystem.SampleClass().CreateInstance(d);
+                    result = AudioHost.SoundSystem.SampleClass().CreateInstance(sampleData);
                 }
 
                 result.Looped = looped;

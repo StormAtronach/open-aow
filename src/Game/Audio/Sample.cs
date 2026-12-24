@@ -117,7 +117,7 @@ public class Sample : IDisposable
 
     // Sound.pas:89
     public static Sample Create(SampleData data)
-        => ConstructionContext.Create(data, static (context, value) => new Sample(context, sampleData: value));
+        => ConstructionContext.Create(data, static (context, sampleData) => new Sample(context, sampleData: sampleData));
 
     [Flags]
     public enum Statuses : byte

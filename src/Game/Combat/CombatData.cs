@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.World.Map;
@@ -63,9 +62,9 @@ public sealed partial class CombatData : EngineObject
     // Combat2.pas:173
     public override void Dispose()
     {
-        Parties?.Dispose();
-        Players?.Dispose();
-        CombatObjects?.Dispose();
+        Parties.Dispose();
+        Players.Dispose();
+        CombatObjects.Dispose();
         // TByteList.Destroy cleared the two lists.
         DefeatedLeaders.Clear();
         InvolvedLeaders.Clear();
@@ -115,7 +114,7 @@ public sealed partial class CombatData : EngineObject
     }
 
     // The id names a unit in the caller's combat action, so the cast never fails there.
-    public T FindId<T>(int id) where T : CombatObject => (T)FindId(id);
+    public T? FindId<T>(int id) where T : CombatObject => (T?)FindId(id);
 
     // Combat2.pas:269
     public CombatObject? FindPosition(byte position)

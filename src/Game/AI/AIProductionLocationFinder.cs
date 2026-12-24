@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI.Groups;
@@ -33,7 +32,8 @@ public class AIProductionLocationFinder : AIGroupTask
         }
     }
 
-    private AIGroupControl _control;
+    // Activate sets it before the task runs.
+    private AIGroupControl _control = null!;
 
     public AIMoveTargetSelector Selector { get; }
 
@@ -45,6 +45,7 @@ public class AIProductionLocationFinder : AIGroupTask
     // AIGroup.pas:2309
     public override void Dispose()
     {
+        // A task whose constructor threw is released half built, so this test is live.
         Selector?.Dispose();
         base.Dispose();
     }
@@ -110,7 +111,8 @@ public class AIProductionLocationFinder : AIGroupTask
     // AIGroup.pas:2320
     public void ProductionLocationFoundEvent(MoveTarget target, ref bool searchDone)
     {
-        ProductionControl? control = GetEngine().StrategicMap.MapContainer.GetField(target.Location.X, target.Location.Y, target.Location.MapLevel).GetProductionControl();
+        // The target of this search is a place with production.
+        ProductionControl control = GetEngine().StrategicMap.MapContainer.GetField(target.Location.X, target.Location.Y, target.Location.MapLevel).GetProductionControl()!;
         if (_control.ProductionLocations.IndexOfPC(control) == -1)
         {
             AIGroupProductionLocation location = RefCountedInitialization.Run(

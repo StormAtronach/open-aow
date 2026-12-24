@@ -18,10 +18,10 @@ public sealed class LinqHandSessionTests
     [Fact]
     public void RemotePlayerListKeepsTheFirstRemoteIdAndThrowsOnANullSlot()
     {
-        RemotePlayerList empty = new(null!) { Holder = EngineFixture.Engine };
+        RemotePlayerList empty = new(null) { Holder = EngineFixture.Engine };
         Assert.Equal(-1, empty.IndexOfRemoteId(4));
 
-        RemotePlayerList players = new(null!) { Holder = EngineFixture.Engine };
+        RemotePlayerList players = new(null) { Holder = EngineFixture.Engine };
         RemotePlayer first = new(players) { RemoteId = 4 };
         RemotePlayer second = new(players) { RemoteId = 4 };
         Assert.Equal(0, players.IndexOfRemoteId(4));
@@ -267,8 +267,8 @@ public sealed class LinqHandSessionTests
         Assert.Equal(-1, army.Units.IndexOfGroupId(7));
         _ = new Troop(army) { Holder = EngineFixture.Engine };
         Assert.Equal(8, army.MaxSize());
-        FortifyAIGroup first = new(null!) { Holder = EngineFixture.Engine, GroupId = 7 };
-        FortifyAIGroup second = new(null!) { Holder = EngineFixture.Engine, GroupId = 7 };
+        FortifyAIGroup first = new(null) { Holder = EngineFixture.Engine, GroupId = 7 };
+        FortifyAIGroup second = new(null) { Holder = EngineFixture.Engine, GroupId = 7 };
         _ = new Troop(army) { Holder = EngineFixture.Engine, Group = first };
         _ = new Troop(army) { Holder = EngineFixture.Engine, Group = second };
         Assert.Equal(2, army.Units.IndexOfBehavior(GroupBehavior.Fortify));

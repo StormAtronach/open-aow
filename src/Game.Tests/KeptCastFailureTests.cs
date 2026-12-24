@@ -27,7 +27,7 @@ public sealed class KeptCastFailureTests
         using PlayerCollection players = new(null) { Holder = EngineFixture.Engine };
         using EngineObject other = new(null) { Holder = EngineFixture.Engine };
         _ = Assert.Throws<InvalidCastException>(() => players.Assign(other, engine: EngineFixture.Engine));
-        _ = Assert.Throws<NullReferenceException>(() => players.Assign(null, engine: EngineFixture.Engine));
+        _ = Assert.Throws<NullReferenceException>(() => players.Assign(null!, engine: EngineFixture.Engine));
     }
 
     [Fact]

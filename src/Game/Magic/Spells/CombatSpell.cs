@@ -79,16 +79,16 @@ public class CombatSpell : Spell
             int targetHitPoints = target.HitPoints;
             int targetResistance = target.GetResistance();
             int resistance2 = target.GetResistance();
-            int statisticsToLimitedDamageValue2 = AbilityRules.StatisticsToLimitedDamageValue(CombatInfo.Attack, CombatInfo.Damage, CombatInfo.DamageTypes, maximum: targetHitPoints, defense: targetResistance, resistance: resistance2, immunityTypes: immunity, protectionTypes: protection);
-            values.SourceDamage = statisticsToLimitedDamageValue2 * CombatInfo.RepeatCount;
+            int damage = AbilityRules.StatisticsToLimitedDamageValue(CombatInfo.Attack, CombatInfo.Damage, CombatInfo.DamageTypes, maximum: targetHitPoints, defense: targetResistance, resistance: resistance2, immunityTypes: immunity, protectionTypes: protection);
+            values.SourceDamage = damage * CombatInfo.RepeatCount;
         }
         else
         {
             int a2HitPoints = target.HitPoints;
             int targetDefense = target.GetDefense();
             int a2Resistance = target.GetResistance();
-            int statisticsToLimitedDamageValue2 = AbilityRules.StatisticsToLimitedDamageValue(CombatInfo.Attack, CombatInfo.Damage, CombatInfo.DamageTypes, maximum: a2HitPoints, defense: targetDefense, resistance: a2Resistance, immunityTypes: immunity, protectionTypes: protection);
-            values.SourceDamage = statisticsToLimitedDamageValue2 * CombatInfo.RepeatCount;
+            int damage = AbilityRules.StatisticsToLimitedDamageValue(CombatInfo.Attack, CombatInfo.Damage, CombatInfo.DamageTypes, maximum: a2HitPoints, defense: targetDefense, resistance: a2Resistance, immunityTypes: immunity, protectionTypes: protection);
+            values.SourceDamage = damage * CombatInfo.RepeatCount;
         }
 
         int statisticsToMaxDamage = AbilityRules.StatisticsToMaxDamage(CombatInfo.Damage, CombatInfo.DamageTypes, immunityTypes: protection, protectionTypes: immunity);
@@ -191,14 +191,14 @@ public class CombatSpell : Spell
             {
                 CombatSideIndex side = target.Side;
                 other = combat.Sides[(int)side].GetObjects(i);
-                bool condition = other != target && other.GetEnabled() && other.Position >>> 4 == target.Position >>> 4 && distance >= other.FastBattleRoundDistance();
-                if (condition)
+                bool isAffected = other != target && other.GetEnabled() && other.Position >>> 4 == target.Position >>> 4 && distance >= other.FastBattleRoundDistance();
+                if (isAffected)
                 {
                     DamageTypes immunityTypes = other.GetImmunityTypes();
-                    condition = (CombatInfo.DamageTypes & ~immunityTypes) != DamageTypes.None;
+                    isAffected = (CombatInfo.DamageTypes & ~immunityTypes) != DamageTypes.None;
                 }
 
-                if (condition)
+                if (isAffected)
                 {
                     _ = targets.Add(other);
                 }

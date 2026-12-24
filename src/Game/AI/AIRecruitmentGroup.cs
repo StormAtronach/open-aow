@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Game.AI.Groups;
 using Aow.Game.World.Map;
@@ -20,7 +20,11 @@ public sealed class AIRecruitmentGroup(CustomNode? owner) : EngineObject(owner),
     private int _refCount = 1;
 
     public MapCoordinate Location { get; set; }
-    public AIGroup? Group { get; private set; }
+    // The finder sets it with SetGroup, and Dispose clears it. A reader that
+    // asks for that state reads the nullable twin.
+    [AllowNull]
+    public AIGroup Group { get => field!; private set; }
+    public AIGroup? GroupOrNull => Group;
     public int MovePoints { get; set; }
     public int TransporterId { get; set; }
     public int PathStrength { get; set; }
@@ -69,7 +73,7 @@ public sealed class AIRecruitmentGroup(CustomNode? owner) : EngineObject(owner),
     // AIGroup.pas:775
     public void SetGroup(AIGroup? group)
     {
-        AIGroup? oldGroup = Group;
+        AIGroup? oldGroup = GroupOrNull;
         if (oldGroup != group)
         {
             _ = (oldGroup?.Release());

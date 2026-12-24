@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AGCPlugins.pas.
 using Aow.Engine.Nodes;
 
@@ -17,7 +16,8 @@ namespace Aow.Game.AI.Groups;
 // fields control, mode, damage types, structure factor, city factor
 public class AIGroupRazeControl(CustomNode? owner) : AIGroupTask(owner)
 {
-    private AIGroupControl _control;
+    // Activate sets it before the task runs.
+    private AIGroupControl _control = null!;
 
     public AIGroupRazeControlModes Mode { get; set; }
 
@@ -40,7 +40,7 @@ public class AIGroupRazeControl(CustomNode? owner) : AIGroupTask(owner)
         if (State == 0)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            Structure structure = strategicMap.MapContainer.GetFieldMapCoordinate(_control.Location).FindNoneTransparentHexSprite<Structure>();
+            Structure? structure = strategicMap.MapContainer.GetFieldMapCoordinate(_control.Location).FindNoneTransparentHexSprite<Structure>();
             if (structure is not null && structure.Razeable)
             {
                 BattleFieldInfo.SetupBattleFieldInfo(out BattleFieldInfo info, _control.Group.Player, relation: _control.Group.IndependentRelation, requests: BattleFieldInfoRequests.IgnoreIndependents, _damageTypes);

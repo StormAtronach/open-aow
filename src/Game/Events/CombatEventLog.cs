@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -22,12 +22,16 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
     // Combat2.pas:413
     public new const int ClassId = 131_810;
 
-    public CombatLogbook? Logbook { get; private set; }
+    // SetCombatLogbook files it when the log is created, and a stored log loads its own. Before that and
+    // after Dispose it is null, and a reader that asks for that state reads the nullable twin.
+    [AllowNull]
+    public CombatLogbook Logbook { get => field!; private set; }
+    public CombatLogbook? LogbookOrNull => Logbook;
 
     // Combat2.pas:405
     public override void Dispose()
     {
-        CombatLogbook? logbook = Logbook;
+        CombatLogbook? logbook = LogbookOrNull;
         if (logbook is not null)
         {
             _ = logbook.Release();
@@ -53,8 +57,8 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
         CombatData data = Logbook.FinalData;
         if (data.Players.GetPlayers(data.AttackerPlayer).Player != 0)
         {
-            CombatPlayer attacker = data.Players.GetPlayers(data.AttackerPlayer);
-            Player? attackingPlayer = GetEngine().StrategicMap.Players.GetPlayers(attacker.Player);
+            CombatPlayer attackingCombatPlayer = data.Players.GetPlayers(data.AttackerPlayer);
+            Player? attackingPlayer = GetEngine().StrategicMap.Players.GetPlayers(attackingCombatPlayer.Player);
             return AbilityRules.RaceColors[attackingPlayer.PlayerRace];
         }
         else
@@ -71,8 +75,8 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
             CombatData data = Logbook.FinalData;
             if (data.Players.GetPlayers(data.AttackerPlayer).Player != 0)
             {
-                CombatPlayer attacker = data.Players.GetPlayers(data.AttackerPlayer);
-                return GetEngine().StrategicMap.Players.GetPlayers(attacker.Player).PlayerRace;
+                CombatPlayer attackingCombatPlayer = data.Players.GetPlayers(data.AttackerPlayer);
+                return GetEngine().StrategicMap.Players.GetPlayers(attackingCombatPlayer.Player).PlayerRace;
             }
             else
             {
@@ -92,8 +96,8 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
             CombatData data = Logbook.FinalData;
             if (data.Players.GetPlayers(data.DefenderPlayer).Player != 0)
             {
-                CombatPlayer defender = data.Players.GetPlayers(data.DefenderPlayer);
-                return GetEngine().StrategicMap.Players.GetPlayers(defender.Player).PlayerRace;
+                CombatPlayer defendingCombatPlayer = data.Players.GetPlayers(data.DefenderPlayer);
+                return GetEngine().StrategicMap.Players.GetPlayers(defendingCombatPlayer.Player).PlayerRace;
             }
             else
             {
@@ -149,9 +153,9 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
     }
 
     // Combat2.pas:416
-    public void SetCombatLogbook(CombatLogbook logbook)
+    public void SetCombatLogbook(CombatLogbook? logbook)
     {
-        CombatLogbook? previousLogbook = Logbook;
+        CombatLogbook? previousLogbook = LogbookOrNull;
         if (previousLogbook != logbook)
         {
             _ = (previousLogbook?.Release());

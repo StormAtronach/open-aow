@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -9,7 +8,7 @@ using Aow.Game.Magic.Abilities;
 namespace Aow.Game.AI;
 
 // children
-public class AIRecruitmentGroupList(CustomNode owner) : ReferenceNode(owner), IChildList<AIRecruitmentGroup>
+public class AIRecruitmentGroupList(CustomNode? owner) : ReferenceNode(owner), IChildList<AIRecruitmentGroup>
 {
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only an AIRecruitmentGroup, so the cast never fails.
@@ -69,5 +68,5 @@ public class AIRecruitmentGroupList(CustomNode owner) : ReferenceNode(owner), IC
     public bool UnitExists(Troop troop) => Groups.UnitExists(troop);
 
     // AIGroup.pas:874
-    public AIRecruitmentGroup FindUnit(Troop troop) => Groups.FindUnit(troop);
+    public AIRecruitmentGroup? FindUnit(Troop troop) => Groups.FindUnit(troop);
 }

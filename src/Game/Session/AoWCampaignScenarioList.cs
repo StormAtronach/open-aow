@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Rtl;
@@ -16,7 +15,7 @@ public sealed class AoWCampaignScenarioList(CustomNode? owner) : OwningNode(owne
     int IChildSink<CampaignScenario>.AddChild(CampaignScenario child) => AddChild(child);
 
     // The caller holds the campaign kind, so the scenario is that kind. An out-of-range index returns null, as GetScenario does.
-    public T GetScenario<T>(int index) where T : CampaignScenario => index >= 0 && index < Count ? GetChild<T>(index) : null;
+    public T? GetScenario<T>(int index) where T : CampaignScenario => index >= 0 && index < Count ? GetChild<T>(index) : null;
 
     // Diplomacy.pas:2214
     public CampaignScenario? GetScenario(int index) => index >= 0 && index < Count ? this[index] : null;

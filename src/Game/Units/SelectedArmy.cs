@@ -44,10 +44,10 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             {
                 if (MoveSettingsList.Count == 1 && MoveSettingsList.GetMoveSettings(0).Path.Count != 0)
                 {
-                    PathStep item = MoveSettingsList.GetMoveSettings(0).Path[0];
-                    PathStep fPathItem = MoveSettingsList.GetMoveSettings(0).Path[0];
-                    PathStep item2 = MoveSettingsList.GetMoveSettings(0).Path[0];
-                    if (!ValidMultiMoveSelection(Map.MapContainer.GetField(item2.Location.X, fPathItem.Location.Y, item.Location.MapLevel)))
+                    PathStep stepForLevel = MoveSettingsList.GetMoveSettings(0).Path[0];
+                    PathStep stepForY = MoveSettingsList.GetMoveSettings(0).Path[0];
+                    PathStep stepForX = MoveSettingsList.GetMoveSettings(0).Path[0];
+                    if (!ValidMultiMoveSelection(Map.MapContainer.GetField(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel)))
                     {
                         return;
                     }
@@ -127,7 +127,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                         if (creatorStrategicMap.Mouse.Capture == this && creatorStrategicMap.Mouse.Button == MouseButton.Left)
                         {
                             int hexY = Map.Mouse.HexY;
-                            SelectPath(Map.Mouse.HexX.TruncateToSByte(), hexY.TruncateToSByte(), L: Map.ViewMapLevel.TruncateToSByte());
+                            SelectPath(Map.Mouse.HexX.TruncateToSByte(), hexY.TruncateToSByte(), mapLevel: Map.ViewMapLevel.TruncateToSByte());
                         }
                     }
                 }
@@ -140,10 +140,10 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     }
 
     // Army.PAS:3751
-    public override void CalculateMovePath(int index, int X, int Y, int L)
+    public override void CalculateMovePath(int index, int x, int y, int mapLevel)
     {
         EndRoadModeIfBuilderGone();
-        if (X != -1)
+        if (x != -1)
         {
             MoveSettings settings = MoveSettingsList.GetMoveSettings(index);
             ArmyHexSprite armyHexSprite = (ArmyHexSprite)settings.MoveObject!;
@@ -155,7 +155,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             MoveControlSettings.SetSourcePosition(hexX, hexY, hexLevel);
             MoveControlSettings.Player = armyHexSprite.Army.Player;
             MoveControlSettings.ArmyHexSprite = armyHexSprite;
-            MoveControlSettings.SetDestinationPosition(X, Y, L);
+            MoveControlSettings.SetDestinationPosition(x, y, mapLevel);
             MoveControlSettings.Units.AddUnits(armyHexSprite.Army.Units, selection: settings.Selection.TruncateToByte());
             StrategicMap strategicMap = Creator.GetEngine().StrategicMap;
             if (strategicMap.ExplorationEnabled)
@@ -171,10 +171,10 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             {
                 settings.Path.Assign(MoveControlSettings.Path);
                 settings.PathMovePoints = settings.Path.PositionToMovePoints(0);
-                PathStep item = settings.Path[0];
-                PathStep fPathItem = settings.Path[0];
-                PathStep item2 = settings.Path[0];
-                armyHexSprite.Army.SetDestinationPosition(item2.Location.X, fPathItem.Location.Y, L: item.Location.MapLevel);
+                PathStep stepForLevel = settings.Path[0];
+                PathStep stepForY = settings.Path[0];
+                PathStep stepForX = settings.Path[0];
+                armyHexSprite.Army.SetDestinationPosition(stepForX.Location.X, stepForY.Location.Y, mapLevel: stepForLevel.Location.MapLevel);
                 MoveControlSettings.Path.Clear();
                 if (_mode == SelectedArmyMode.BuildRoads)
                 {
@@ -204,7 +204,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     }
 
     // Army.PAS:3580
-    public override void SetCurrentMove(int value)
+    public override void SetCurrentMove(int moveIndex)
     {
         if (CurrentMove != -1 && ArmyHexSprite is not null)
         {
@@ -212,7 +212,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             Creator.GetEngine().StrategicMap.Selection.TriggerDeselectEvent(armyHexSprite);
         }
 
-        CurrentMove = value;
+        CurrentMove = moveIndex;
         if (CurrentMove != -1 && ArmyHexSprite is not null)
         {
             ArmyHexSprite armyHexSprite = ArmyHexSprite;
@@ -244,7 +244,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     }
 
     // Army.PAS:3795
-    public override void SelectPath(int X, int Y, int L)
+    public override void SelectPath(int x, int y, int mapLevel)
     {
         if (ArmyHexSprite is not null && ArmyHexSprite.HexX == Creator.GetEngine().StrategicMap.Mouse.HexX && ArmyHexSprite.HexY == Creator.GetEngine().StrategicMap.Mouse.HexY && ArmyHexSprite.HexLevel == Creator.GetEngine().StrategicMap.ViewMapLevel)
         {
@@ -257,36 +257,36 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
         {
             if (MoveSettingsList.Count > 1 && CurrentMove == -1)
             {
-                bool valid = true;
-                int i = MoveSettingsList.Count;
-                while (valid && i != 0)
+                bool isSamePath = true;
+                int moveIndex = MoveSettingsList.Count;
+                while (isSamePath && moveIndex != 0)
                 {
-                    i -= 1;
-                    MoveSettings settings = MoveSettingsList.GetMoveSettings(i);
-                    valid = settings.Path.Count != 0 && settings.Path[0].Location.X == X && settings.Path[0].Location.Y == Y && settings.Path[0].Location.MapLevel == L;
+                    moveIndex -= 1;
+                    MoveSettings settings = MoveSettingsList.GetMoveSettings(moveIndex);
+                    isSamePath = settings.Path.Count != 0 && settings.Path[0].Location.X == x && settings.Path[0].Location.Y == y && settings.Path[0].Location.MapLevel == mapLevel;
                 }
 
-                if (!valid)
+                if (!isSamePath)
                 {
-                    // Off-map Y == -1 skips GetField (docs/specs/deviations.md section 80).
-                    if (X != -1 && Y != -1)
+                    // Off-map y == -1 skips GetField (docs/specs/deviations.md section 80).
+                    if (x != -1 && y != -1)
                     {
-                        if (ValidateSelection(Map.MapContainer.GetField(X, Y, L)))
+                        if (ValidateSelection(Map.MapContainer.GetField(x, y, mapLevel)))
                         {
-                            i = 0;
+                            moveIndex = 0;
                             int last = MoveSettingsList.Count - 1;
-                            for (; i <= last; i += 1)
+                            for (; moveIndex <= last; moveIndex += 1)
                             {
-                                CalculateMovePath(i, X, Y, L);
+                                CalculateMovePath(moveIndex, x, y, mapLevel);
                             }
                         }
                         else
                         {
-                            i = 0;
+                            moveIndex = 0;
                             int last = MoveSettingsList.Count - 1;
-                            for (; i <= last; i += 1)
+                            for (; moveIndex <= last; moveIndex += 1)
                             {
-                                MoveSettingsList.GetMoveSettings(i).Path.Clear();
+                                MoveSettingsList.GetMoveSettings(moveIndex).Path.Clear();
                             }
                         }
                     }
@@ -298,7 +298,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             }
             else
             {
-                base.SelectPath(X, Y, L);
+                base.SelectPath(x, y, mapLevel);
             }
         }
     }
@@ -336,19 +336,19 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             if (moveSettings.Path.Count > 1 && ArmyHexSprite is not null)
             {
                 ArmyHexSprite armyHexSprite = ArmyHexSprite;
-                PathStep item = moveSettings.Path[0];
-                PathStep fPathItem = moveSettings.Path[0];
-                PathStep item2 = moveSettings.Path[0];
-                MapField field = Creator.GetEngine().StrategicMap.MapContainer.GetField(item2.Location.X, fPathItem.Location.Y, item.Location.MapLevel);
-                bool condition = field.GetMoveAction(armyHexSprite.Army.Player) != MoveAction.Attack || PlayerIdExtensions.ToOriginal(field.GetPlayer()) <= 0;
-                if (!condition)
+                PathStep stepForLevel = moveSettings.Path[0];
+                PathStep stepForY = moveSettings.Path[0];
+                PathStep stepForX = moveSettings.Path[0];
+                MapField field = Creator.GetEngine().StrategicMap.MapContainer.GetField(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel);
+                bool canEnter = field.GetMoveAction(armyHexSprite.Army.Player) != MoveAction.Attack || PlayerIdExtensions.ToOriginal(field.GetPlayer()) <= 0;
+                if (!canEnter)
                 {
-                    sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
-                    DiplomaticRelation diplomaticRelation = Creator.GetEngine().StrategicMap.Players.GetDiplomaticRelation(armyHexSprite.Army.Player, otherPlayer: PlayerId.FromOriginal(player));
-                    condition = diplomaticRelation is DiplomaticRelation.War or DiplomaticRelation.Unknown;
+                    sbyte fieldPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
+                    DiplomaticRelation diplomaticRelation = Creator.GetEngine().StrategicMap.Players.GetDiplomaticRelation(armyHexSprite.Army.Player, otherPlayer: PlayerId.FromOriginal(fieldPlayerNumber));
+                    canEnter = diplomaticRelation is DiplomaticRelation.War or DiplomaticRelation.Unknown;
                 }
 
-                if (condition)
+                if (canEnter)
                 {
                     if (_mode == SelectedArmyMode.BuildRoads)
                     {
@@ -375,10 +375,10 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                     }
                     else
                     {
-                        PathStep item3 = moveSettings.Path[0];
-                        PathStep item4 = moveSettings.Path[0];
-                        PathStep item5 = moveSettings.Path[0];
-                        armyHexSprite.Army.SetDestinationPosition(item5.Location.X, item4.Location.Y, L: item3.Location.MapLevel);
+                        PathStep nextStepForLevel = moveSettings.Path[0];
+                        PathStep nextStepForY = moveSettings.Path[0];
+                        PathStep nextStepForX = moveSettings.Path[0];
+                        armyHexSprite.Army.SetDestinationPosition(nextStepForX.Location.X, nextStepForY.Location.Y, mapLevel: nextStepForLevel.Location.MapLevel);
                         if (ArmyHexSprite.MoveArmy(armyHexSprite, Selection, moveSettings.Path))
                         {
                             int movePoints = armyHexSprite.Army.MovePoints(255);
@@ -403,9 +403,9 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                 {
                     if (field.FogCount != 0 || !Creator.GetEngine().StrategicMap.FogEnabled)
                     {
-                        sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
-                        Player players = Creator.GetEngine().StrategicMap.Players.GetPlayers(player);
-                        string raceNamesPlural = AbilityRules.TranslateResourceString(Creator.GetEngine(), S: GameTables.RaceNamesPluralTexts[players.PlayerRace]);
+                        sbyte fieldPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
+                        Player fieldPlayer = Creator.GetEngine().StrategicMap.Players.GetPlayers(fieldPlayerNumber);
+                        string raceNamesPlural = AbilityRules.TranslateResourceString(Creator.GetEngine(), S: GameTables.RaceNamesPluralTexts[fieldPlayer.PlayerRace]);
                         string format = AbilityRules.Format(AbilityRules.TranslateResourceString(Creator.GetEngine(), S: GameText.NoWarDeclaredFormat), arguments: [raceNamesPlural]);
                         Creator.GetEngine().StrategicMap.ShowMessage(format);
                     }
@@ -419,10 +419,10 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                 for (int i = 0, last = MoveSettingsList.Count - 1; i <= last; i++)
                 {
                     MoveSettings moveSettings = MoveSettingsList.GetMoveSettings(i);
-                    PathStep item = moveSettings.Path[0];
-                    PathStep fPathItem = moveSettings.Path[0];
-                    PathStep item2 = moveSettings.Path[0];
-                    ((ArmyHexSprite)moveSettings.MoveObject!).Army.SetDestinationPosition(item2.Location.X, fPathItem.Location.Y, L: item.Location.MapLevel);
+                    PathStep stepForLevel = moveSettings.Path[0];
+                    PathStep stepForY = moveSettings.Path[0];
+                    PathStep stepForX = moveSettings.Path[0];
+                    ((ArmyHexSprite)moveSettings.MoveObject!).Army.SetDestinationPosition(stepForX.Location.X, stepForY.Location.Y, mapLevel: stepForLevel.Location.MapLevel);
                     moveSettings.Path.Clear();
                 }
 
@@ -512,8 +512,8 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     {
         for (int i = _selectedUnitGraphics.Count - 1; i >= 0; i--)
         {
-            int item = _selectedUnitGraphics[i];
-            _ = Creator.GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(item).Release();
+            int graphicsIndex = _selectedUnitGraphics[i];
+            _ = Creator.GetEngine().GamePack.UnitGraphicsResources.GetUnitGraphicsResource(graphicsIndex).Release();
             _selectedUnitGraphics.RemoveAt(i);
         }
     }
@@ -576,19 +576,19 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
         {
             Holder = Creator.CreationHolder()
         };
-        Rect r = ((GameMapMouse)sender!).SelectionRectangle;
+        Rect selectionRectangle = ((GameMapMouse)sender!).SelectionRectangle;
         StrategicMap strategicMap = Creator.GetEngine().StrategicMap;
         MapLevel level = strategicMap.MapContainer.GetMapLevel(strategicMap.ViewMapLevel);
-        HexGeometry.PixelToHex(r.Left, vertical: r.Top, out int x1, out int y1);
-        HexGeometry.PixelToHex(r.Right, vertical: r.Bottom, out int x2, out int y2);
-        for (int x = x1 - 1, last = x2 + 1; x <= last; x++)
+        HexGeometry.PixelToHex(selectionRectangle.Left, vertical: selectionRectangle.Top, out int leftHexX, out int topHexY);
+        HexGeometry.PixelToHex(selectionRectangle.Right, vertical: selectionRectangle.Bottom, out int rightHexX, out int bottomHexY);
+        for (int x = leftHexX - 1, last = rightHexX + 1; x <= last; x++)
         {
-            for (int y = y1 - 1, lastY = y2 + 1; y <= lastY; y++)
+            for (int y = topHexY - 1, lastY = bottomHexY + 1; y <= lastY; y++)
             {
                 HexGeometry.HexToPixel(x, y, out int pixelX, out int pixelY);
                 pixelX += 16;
                 pixelY += 16;
-                if (x >= 0 && x < level.Width && y > 0 && y < level.Height && pixelX >= r.Left && pixelX < r.Right && pixelY >= r.Top && pixelY < r.Bottom)
+                if (x >= 0 && x < level.Width && y > 0 && y < level.Height && pixelX >= selectionRectangle.Left && pixelX < selectionRectangle.Right && pixelY >= selectionRectangle.Top && pixelY < selectionRectangle.Bottom)
                 {
                     ArmyHexSprite? armyHexSprite = level.GetField(x, y).GetArmyHexSprite();
                     if (armyHexSprite is not null && armyHexSprite.Army.Player == Creator.GetEngine().StrategicMap.SeatedPlayer)
@@ -606,8 +606,8 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             for (int i = 0, last = armies.Count - 1; i <= last; i++)
             {
                 _ = AddMoveArmy(armies[i], selection: 255);
-                ArmyHexSprite armyHS = armies[i];
-                Creator.GetEngine().StrategicMap.Selection.SelectLocationHexSprite(armyHS);
+                ArmyHexSprite armyHexSprite = armies[i];
+                Creator.GetEngine().StrategicMap.Selection.SelectLocationHexSprite(armyHexSprite);
             }
 
             if (armies.Count == 1)
@@ -628,15 +628,15 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
     // Army.PAS:3731
     public bool ValidMultiMoveSelection(MapField field)
     {
-        sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
-        bool valid = player == -1 || player == PlayerIdExtensions.ToOriginal(Creator.GetEngine().StrategicMap.SeatedPlayer);
+        sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
+        bool isValid = playerNumber == -1 || playerNumber == PlayerIdExtensions.ToOriginal(Creator.GetEngine().StrategicMap.SeatedPlayer);
         ArmyHexSprite? armyHexSprite = field.GetArmyHexSprite();
         if (armyHexSprite is not null)
         {
-            valid = valid && armyHexSprite.Army.Transporter(255) is null;
+            isValid = isValid && armyHexSprite.Army.Transporter(255) is null;
         }
 
-        return valid && _mode != SelectedArmyMode.BuildRoads;
+        return isValid && _mode != SelectedArmyMode.BuildRoads;
     }
 
     // Army.PAS:4002
@@ -660,11 +660,11 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
         ArmyHexSprite? armyHexSprite;
         for (int i = 0, last = MoveSettingsList.Count - 1; i <= last; i++)
         {
-            int selection2 = MoveSettingsList.GetMoveSettings(i).Selection.TruncateToByte();
+            int armySelection = MoveSettingsList.GetMoveSettings(i).Selection.TruncateToByte();
             armyHexSprite = (ArmyHexSprite)MoveSettingsList.GetMoveSettings(i).MoveObject!;
-            int movePoints = armyHexSprite.Army.MovePoints(selection2);
+            int movePoints = armyHexSprite.Army.MovePoints(armySelection);
             MoveSettingsList.GetMoveSettings(i).MovePoints = movePoints;
-            int moves = armyHexSprite.Army.Moves(selection2);
+            int moves = armyHexSprite.Army.Moves(armySelection);
             MoveSettingsList.GetMoveSettings(i).Moves = moves;
         }
 
@@ -682,7 +682,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                         MapField field = strategicMap.MapContainer.GetField(army.Destination.X, army.Destination.Y, army.Destination.MapLevel);
                         if (ValidateSelection(field))
                         {
-                            CalculateMovePath(i, army.Destination.X, army.Destination.Y, L: army.Destination.MapLevel);
+                            CalculateMovePath(i, army.Destination.X, army.Destination.Y, mapLevel: army.Destination.MapLevel);
                         }
                         else
                         {
@@ -693,8 +693,8 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                     {
                         if (MoveSettingsList.GetMoveSettings(i).Path.Count != 0)
                         {
-                            PathStep location = MoveSettingsList.GetMoveSettings(i).Path[0];
-                            CalculateMovePath(i, location.Location.X, location.Location.Y, L: location.Location.MapLevel);
+                            PathStep step = MoveSettingsList.GetMoveSettings(i).Path[0];
+                            CalculateMovePath(i, step.Location.X, step.Location.Y, mapLevel: step.Location.MapLevel);
                         }
                     }
                 }
@@ -871,8 +871,8 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
         }
 
         MapField field = map.MapContainer.GetField(mouse.HexX, mouse.HexY, map.ViewMapLevel);
-        bool visible = !map.FogEnabled || field.FogCount != 0;
-        mouse.CursorMode = CurrentMove != -1 && (!map.ExplorationEnabled || field.GetExplored(map.SeatedPlayer)) && visible
+        bool isVisible = !map.FogEnabled || field.FogCount != 0;
+        mouse.CursorMode = CurrentMove != -1 && (!map.ExplorationEnabled || field.GetExplored(map.SeatedPlayer)) && isVisible
             ? (field.GetMoveAction(ArmyHexSprite!.Army.Player) switch
             {
                 MoveAction.Attack => 258,
@@ -915,14 +915,14 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
 
     private static bool ExecuteMultiArmyMove(MoveSettingsList moves)
     {
-        bool flag2 = moves.Count != 0;
-        if (flag2)
+        bool canMove = moves.Count != 0;
+        if (canMove)
         {
             MoveSettings moveSettings = moves.GetMoveSettings(0);
-            flag2 = moves.GetEngine().StrategicMap.TokenManager.PlayerReady(((ArmyHexSprite)moveSettings.MoveObject!).Army.Player);
+            canMove = moves.GetEngine().StrategicMap.TokenManager.PlayerReady(((ArmyHexSprite)moveSettings.MoveObject!).Army.Player);
         }
-        bool flag = false;
-        if (flag2)
+        bool isStarted = false;
+        if (canMove)
         {
             MovePath movePath = [];
             MultiMoveTokenEvent multiMoveTokenEvent = RefCountedInitialization.Run(
@@ -934,41 +934,41 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             RefCountedInitialization.HandOffAndRelease(multiMoveTokenEvent, handOff: () =>
             {
                 moves.CalculateMovePositions(ValidateMultiArmyMove);
-                int i = 0;
-                for (int number = moves.Count - 1; i <= number; i++)
+                int moveIndex = 0;
+                for (int lastMoveIndex = moves.Count - 1; moveIndex <= lastMoveIndex; moveIndex++)
                 {
-                    MoveSettings moveSettingsLocal = moves.GetMoveSettings(i);
+                    MoveSettings moveSettingsLocal = moves.GetMoveSettings(moveIndex);
                     if (moveSettingsLocal.MovePosition < moveSettingsLocal.Path.Count - 1)
                     {
                         movePath.Clear();
-                        int j = moveSettingsLocal.MovePosition;
-                        for (int number2 = moveSettingsLocal.Path.Count - 1; j <= number2; j++)
+                        int stepIndex = moveSettingsLocal.MovePosition;
+                        for (int lastStepIndex = moveSettingsLocal.Path.Count - 1; stepIndex <= lastStepIndex; stepIndex++)
                         {
-                            _ = movePath.Add(moveSettingsLocal.Path[j]);
+                            _ = movePath.Add(moveSettingsLocal.Path[stepIndex]);
                         }
-                        bool armyMoveReady = false;
+                        bool isArmyMoveReady = false;
                         ArmyDefaultMoveTokenEvent armyDefaultMoveTokenEvent = RefCountedInitialization.Run(
                             () => new ArmyDefaultMoveTokenEvent(null),
                             initialize: built =>
                             {
                                 built.Holder = moves;
-                                MapCoordinate mapCoordinate = movePath[0].Location;
-                                MapCoordinate mapCoordinate2 = movePath[0].Location;
-                                MapCoordinate mapCoordinate3 = movePath[0].Location;
+                                MapCoordinate locationForX = movePath[0].Location;
+                                MapCoordinate locationForY = movePath[0].Location;
+                                MapCoordinate locationForLevel = movePath[0].Location;
                                 moves.GetEngine().OutputDebugString(string.Concat(new string[6]
                                 {
                                 "Moving to: ",
-                                ((int)mapCoordinate.X).ToString(CultureInfo.InvariantCulture),
+                                ((int)locationForX.X).ToString(CultureInfo.InvariantCulture),
                                 ",",
-                                ((int)mapCoordinate2.Y).ToString(CultureInfo.InvariantCulture),
+                                ((int)locationForY.Y).ToString(CultureInfo.InvariantCulture),
                                 ",",
-                                ((int)mapCoordinate3.MapLevel).ToString(CultureInfo.InvariantCulture)
+                                ((int)locationForLevel.MapLevel).ToString(CultureInfo.InvariantCulture)
                                 }));
-                                armyMoveReady = built.Setup((ArmyHexSprite)moveSettingsLocal.MoveObject!, selection: moveSettingsLocal.Selection.TruncateToByte(), path: movePath, mode: ArmyMoveModes.None);
+                                isArmyMoveReady = built.Setup((ArmyHexSprite)moveSettingsLocal.MoveObject!, selection: moveSettingsLocal.Selection.TruncateToByte(), path: movePath, mode: ArmyMoveModes.None);
                             });
                         RefCountedInitialization.HandOffAndRelease(armyDefaultMoveTokenEvent, handOff: () =>
                         {
-                            if (armyMoveReady)
+                            if (isArmyMoveReady)
                             {
                                 multiMoveTokenEvent.Events.Add(armyDefaultMoveTokenEvent);
                             }
@@ -977,44 +977,44 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                 }
                 if (multiMoveTokenEvent.Events.Count != 0)
                 {
-                    MoveSettings moveSettings2 = moves.GetMoveSettings(0);
-                    moves.GetEngine().StrategicMap.TokenManager.GetTokenControl(((ArmyHexSprite)moveSettings2.MoveObject!).Army.Player).AddEvent(multiMoveTokenEvent);
-                    flag = true;
+                    MoveSettings firstMoveSettings = moves.GetMoveSettings(0);
+                    moves.GetEngine().StrategicMap.TokenManager.GetTokenControl(((ArmyHexSprite)firstMoveSettings.MoveObject!).Army.Player).AddEvent(multiMoveTokenEvent);
+                    isStarted = true;
                 }
                 else
                 {
-                    flag = false;
+                    isStarted = false;
                 }
             });
             movePath.Dispose();
         }
         else
         {
-            flag = false;
+            isStarted = false;
         }
-        return flag;
+        return isStarted;
     }
 
     private static bool ValidateMultiArmyMove(MoveSettingsList moves, int index)
     {
-        bool flag = true;
-        sbyte fPlayer = (sbyte)PlayerIdExtensions.ToOriginal(((ArmyHexSprite)moves.GetMoveSettings(index).MoveObject!).Army.Player);
+        bool isValid = true;
+        sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(((ArmyHexSprite)moves.GetMoveSettings(index).MoveObject!).Army.Player);
         MoveSettings moveSettings = moves.GetMoveSettings(index);
         int number = moveSettings.MovePosition;
-        while (flag && number != moveSettings.Path.Count)
+        while (isValid && number != moveSettings.Path.Count)
         {
-            MapCoordinate mapCoordinate = moveSettings.Path[number].Location;
-            MapCoordinate mapCoordinate2 = moveSettings.Path[number].Location;
-            MapCoordinate mapCoordinate3 = moveSettings.Path[number].Location;
-            MapField mapField = moves.GetEngine().StrategicMap.MapContainer.GetField(mapCoordinate3.X, mapCoordinate2.Y, mapCoordinate.MapLevel);
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(mapField.GetPlayer());
-            flag = player == -1 || player == fPlayer;
+            MapCoordinate locationForLevel = moveSettings.Path[number].Location;
+            MapCoordinate locationForY = moveSettings.Path[number].Location;
+            MapCoordinate locationForX = moveSettings.Path[number].Location;
+            MapField mapField = moves.GetEngine().StrategicMap.MapContainer.GetField(locationForX.X, locationForY.Y, locationForLevel.MapLevel);
+            sbyte fieldPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(mapField.GetPlayer());
+            isValid = fieldPlayerNumber == -1 || fieldPlayerNumber == playerNumber;
             number++;
         }
         int unitCount;
         int transporters;
         int capacity;
-        if (flag)
+        if (isValid)
         {
             unitCount = 0;
             transporters = 0;
@@ -1033,26 +1033,26 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                 if (number != index)
                 {
                     moveSettings = moves.GetMoveSettings(number);
-                    bool flag2 = moveSettings.Valid && moves.GetMoveSettings(index).GetMovePrio() >= moveSettings.GetMovePrio();
-                    if (flag2)
+                    bool isSameDestination = moveSettings.Valid && moves.GetMoveSettings(index).GetMovePrio() >= moveSettings.GetMovePrio();
+                    if (isSameDestination)
                     {
-                        MapCoordinate moveLocation2 = moves.GetMoveSettings(index).MoveLocation;
-                        flag2 = moveSettings.MoveLocation == moveLocation2;
+                        MapCoordinate ownMoveLocation = moves.GetMoveSettings(index).MoveLocation;
+                        isSameDestination = moveSettings.MoveLocation == ownMoveLocation;
                     }
-                    if (flag2)
+                    if (isSameDestination)
                     {
                         AddArmy((ArmyHexSprite)moveSettings.MoveObject!, selection: moveSettings.Selection.TruncateToByte());
                     }
                 }
             }
-            flag = unitCount <= capacity && transporters <= 1;
+            isValid = unitCount <= capacity && transporters <= 1;
         }
-        return flag;
+        return isValid;
         [CompilerGenerated]
         void AddArmy(ArmyHexSprite armyHexSprite, int selection)
         {
-            int number2 = armyHexSprite.Army.SelectionCount(selection);
-            unitCount += number2;
+            int selectedCount = armyHexSprite.Army.SelectionCount(selection);
+            unitCount += selectedCount;
             Troop? troop = armyHexSprite.Army.Transporter(selection);
             if (troop is not null)
             {

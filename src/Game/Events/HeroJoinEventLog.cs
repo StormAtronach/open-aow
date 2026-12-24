@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
@@ -21,7 +20,7 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
     public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         UnitControl? unitControl = GetEngine().StrategicMap.UnitControl;
-        Hero hero = unitControl.FindUnit<Hero>(FirstUnitId);
+        Hero? hero = unitControl.FindUnit<Hero>(FirstUnitId);
         if (hero is not null && hero.Player == PlayerId.Independent && hero.OfferToJoin(Player))
         {
             bool executeNow = trigger == ExecuteTrigger.User;
@@ -42,13 +41,15 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
         if (result && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            Troop? troop = strategicMap.UnitControl.FindUnit(FirstUnitId);
+            // The dialog and ExecuteAI look up the hero before they accept.
+            Troop troop = strategicMap.UnitControl.FindUnit(FirstUnitId)!;
             MapCoordinate unitLocation = troop.GetLocation();
             int locationX = unitLocation.X;
             int locationY = unitLocation.Y;
             int locationMapLevel = unitLocation.MapLevel;
             MapCoordinate location = new((sbyte)locationX, (sbyte)locationY, (sbyte)locationMapLevel);
-            TokenControl tokenEventControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenEventControl = null!;
             NegotiateTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new NegotiateTokenEvent(null),
                 initialize: built =>
@@ -76,7 +77,7 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
     // dispatched on it).
     public bool ExecuteAI()
     {
-        Hero hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(FirstUnitId);
+        Hero? hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(FirstUnitId);
         if (hero is not null && hero.Player == PlayerId.Independent && hero.OfferToJoin(Player))
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;

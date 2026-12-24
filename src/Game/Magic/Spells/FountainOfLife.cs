@@ -33,13 +33,13 @@ public class FountainOfLife : CityEnchantmentSpell
     }
 
     // CitySpells.pas:692
-    protected override bool ExecuteTokenEvent(CityTargetSpellTokenEvent eventValue, Troop source, int executeCount)
+    protected override bool ExecuteTokenEvent(CityTargetSpellTokenEvent tokenEvent, Troop source, int executeCount)
     {
-        bool result = base.ExecuteTokenEvent(eventValue, source: source, executeCount: executeCount);
+        bool result = base.ExecuteTokenEvent(tokenEvent, source: source, executeCount: executeCount);
         if (executeCount == 0)
         {
-            City targetCity = eventValue.GetSelectedCity();
-            Animation a = new(null, show: ShowFountain)
+            City targetCity = tokenEvent.GetSelectedCity();
+            Animation animation = new(null, show: ShowFountain)
             {
                 Holder = CreationHolder(),
                 AnimationLevel = 27
@@ -47,34 +47,34 @@ public class FountainOfLife : CityEnchantmentSpell
                 AnimationMap = GetEngine().StrategicMap,
                 Tag = (int)(((uint)(int)targetCity.HexX) | ((uint)(targetCity.HexY << 8)))
             };
-            a.Activate();
+            animation.Activate();
         }
 
         return result;
     }
 
     // CitySpells.pas:666
-    public void ShowFountain(Animation animation, int X, int Y, in LockedSurface lockedSurface)
+    public void ShowFountain(Animation animation, int x, int y, in LockedSurface lockedSurface)
     {
-        HexGeometry.HexToPixel(animation.Tag & 0xFF, animation.Tag >>> 8, out int cx, out int cy);
-        cx = cx + 10 - X;
-        cy = cy - Y + 10;
+        HexGeometry.HexToPixel(animation.Tag & 0xFF, animation.Tag >>> 8, out int centerX, out int centerY);
+        centerX = centerX + 10 - x;
+        centerY = centerY - y + 10;
         // { Original resets the process-wide random seed for every draw. }
         PresentationRandom.Seed = 0;
         for (int i = 0; i <= 100; i++)
         {
-            int vx = PresentationRandom.Draw(100) - 50;
-            int vy = PresentationRandom.Draw(5) + 7;
-            int offset = Round(vx * 0.1);
-            int t = PresentationRandom.Draw(30);
-            if (t < animation.FrameCounter && animation.FrameCounter - t < 90)
+            int speedX = PresentationRandom.Draw(100) - 50;
+            int speedY = PresentationRandom.Draw(5) + 7;
+            int offset = Round(speedX * 0.1);
+            int time = PresentationRandom.Draw(30);
+            if (time < animation.FrameCounter && animation.FrameCounter - time < 90)
             {
-                t = (animation.FrameCounter - t) % 30;
-                int deltaX = Round((double)(t * vx) / 30);
-                int deltaY = (vy * t) - Round((double)(t * 0.25) * t);
-                if (t > 0)
+                time = (animation.FrameCounter - time) % 30;
+                int deltaX = Round((double)(time * speedX) / 30);
+                int deltaY = (speedY * time) - Round((double)(time * 0.25) * time);
+                if (time > 0)
                 {
-                    _ = GetEngine().GamePack.SpellControl[SpellId.FountainOfLife].CastImages.Show(0, cx + deltaX + offset, cy - deltaY, frame: 0, lockedSurface);
+                    _ = GetEngine().GamePack.SpellControl[SpellId.FountainOfLife].CastImages.Show(0, centerX + deltaX + offset, centerY - deltaY, frame: 0, lockedSurface);
                 }
             }
         }

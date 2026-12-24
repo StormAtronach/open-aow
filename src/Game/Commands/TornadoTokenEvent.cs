@@ -167,7 +167,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                         {
                             Holder = CreationHolder()
                         };
-                        byte ownerNumber = (byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player);
+                        byte ownerPlayerNumber = (byte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player);
                         mapField = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(location);
                         if (armyHexSprite.Army.ValidateSelection(255) != selection)
                         {
@@ -188,7 +188,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                             _ = armyHexSprite.MoveTo(mapField, moveCost: 0);
                         }
 
-                        if (ownerNumber == 0)
+                        if (ownerPlayerNumber == 0)
                         {
                             int unitsToIndependentRelation = UnitList.UnitsToIndependentRelation(movedUnits, defaultRelation: 5);
                             HuntAIGroup group = GetEngine().StrategicMap.AIGroupManager.CreateGroup<HuntAIGroup>(PlayerId.Independent, relation: unitsToIndependentRelation);

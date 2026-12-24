@@ -175,13 +175,13 @@ public partial class ArmyHexSprite
         }
     }
 
-    public override void ShowShadow(int X, int Y, in LockedSurface lockedSurface)
+    public override void ShowShadow(int x, int y, in LockedSurface lockedSurface)
     {
         if ((Owner.FogCount != 0 || !StrategicMap.Current.FogEnabled) && !Army.Status.Contains(ArmyStatuses.FullyConcealed))
         {
             HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-            X = pixelX - X;
-            Y = pixelY - Y;
+            x = pixelX - x;
+            y = pixelY - y;
             if (MoveStep != -1)
             {
                 int deltaX = default;
@@ -191,8 +191,8 @@ public partial class ArmyHexSprite
                 {
                     int moveSteps = GetMoveSteps();
                     float part = (float)((double)MoveStep / moveSteps);
-                    X += Round((double)part * deltaX);
-                    Y += Round((double)part * deltaY);
+                    x += Round((double)part * deltaX);
+                    y += Round((double)part * deltaY);
                 }
             }
 
@@ -203,7 +203,7 @@ public partial class ArmyHexSprite
             while (sequence is not null)
             {
                 int frame = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
-                ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
                 sequence = sequence.Next;
             }
         }

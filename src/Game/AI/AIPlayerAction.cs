@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
@@ -16,7 +15,8 @@ public partial class AIPlayerAction(CustomNode? owner) : EngineObject(owner), IA
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Construction snapshots record this field, and the Delphi field is only written.")]
     private int _processCycles;
 
-    public AIPlayerControl Control { get; set; }
+    // Setup sets it when the control makes the action.
+    public AIPlayerControl Control { get; set; } = null!;
 
     // AI.pas:4
     public virtual bool Setup(AIPlayerControl control, AIPlayerProcessPhase phase)

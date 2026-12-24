@@ -125,8 +125,8 @@ public sealed class SessionReview524Tests
             using (StrategicMap initial = EngineFixture.Engine.CreatePreviewHsm<StrategicMap>(incomingPath, profile: GameProfile.WorldMap)
                 ?? throw new InvalidOperationException("The PBEM fixture did not load."))
             {
-                Player seat = initial.Players.GetPlayers(initial.CurrentPlayer)!;
-                EmailGame game = seat.PbemSettings!.EmailGame!;
+                Player seat = initial.Players.GetPlayers(initial.CurrentPlayer);
+                EmailGame game = seat.PbemSettings.EmailGame;
                 name = game.Name;
                 day = initial.Day;
                 localId = 1;
@@ -152,7 +152,7 @@ public sealed class SessionReview524Tests
                 {
                     preview.MapDestroying += (_, _) => incomingDisposals++;
                     StrategicMap incoming = (StrategicMap)preview;
-                    EmailGame game = incoming.Players.GetPlayers(incoming.CurrentPlayer)!.PbemSettings!.EmailGame!;
+                    EmailGame game = incoming.Players.GetPlayers(incoming.CurrentPlayer).PbemSettings.EmailGame;
                     game.UniqueLocalId = localId;
                     game.UniqueId = uniqueId;
                     return;
@@ -200,8 +200,8 @@ public sealed class SessionReview524Tests
             using (StrategicMap initial = EngineFixture.Engine.CreatePreviewHsm<StrategicMap>(incomingPath, profile: GameProfile.WorldMap)
                 ?? throw new InvalidOperationException("The PBEM fixture did not load."))
             {
-                Player seat = initial.Players.GetPlayers(initial.CurrentPlayer)!;
-                EmailGame game = seat.PbemSettings!.EmailGame!;
+                Player seat = initial.Players.GetPlayers(initial.CurrentPlayer);
+                EmailGame game = seat.PbemSettings.EmailGame;
                 name = game.Name;
                 day = initial.Day;
                 address = game.EmailAddress;
@@ -227,7 +227,7 @@ public sealed class SessionReview524Tests
                 {
                     preview.MapDestroying += (_, _) => incomingDisposals++;
                     StrategicMap incoming = (StrategicMap)preview;
-                    EmailGame game = incoming.Players.GetPlayers(incoming.CurrentPlayer)!.PbemSettings!.EmailGame!;
+                    EmailGame game = incoming.Players.GetPlayers(incoming.CurrentPlayer).PbemSettings.EmailGame;
                     game.UniqueLocalId = localId;
                     game.UniqueId = uniqueId;
                     return;

@@ -20,11 +20,11 @@ internal sealed class GameContentValidator : IDocumentValidator
         ContentScope scope = new(context, root, rootPath: DocumentNodePath.Root);
         List<FormatDiagnostic> findings = [];
         SchemaClass? rootClass = root["$class"] is JsonString name ? GameFiles.Schema.Find(name.Value) : GameFiles.Schema.Find(context.Profile.RootFamily);
-        Visit(scope, value: root, classValue: rootClass, path: DocumentNodePath.Root, findings);
+        Visit(scope, value: root, schemaClass: rootClass, path: DocumentNodePath.Root, findings);
         return findings;
     }
 
-    private static void Visit(ContentScope scope, JsonValue value, SchemaClass? classValue, DocumentNodePath path, List<FormatDiagnostic> findings)
+    private static void Visit(ContentScope scope, JsonValue value, SchemaClass? schemaClass, DocumentNodePath path, List<FormatDiagnostic> findings)
     {
         switch (value)
         {
@@ -33,17 +33,17 @@ internal sealed class GameContentValidator : IDocumentValidator
                 // resolve inside its root.
                 if (objectValue["$container"] is JsonObject && objectValue["root"] is JsonObject nested && objectValue["$class"] is null)
                 {
-                    Visit(new ContentScope(scope.Context, root: nested, rootPath: path.Member("root")), value: nested, classValue: null, path: path.Member("root"), findings);
+                    Visit(new ContentScope(scope.Context, root: nested, rootPath: path.Member("root")), value: nested, schemaClass: null, path: path.Member("root"), findings);
                     break;
                 }
                 if (objectValue["$class"] is JsonString name)
                 {
-                    classValue = GameFiles.Schema.Find(name.Value);
+                    schemaClass = GameFiles.Schema.Find(name.Value);
                 }
 
-                for (SchemaClass? c = classValue; c is not null; c = c.Parent)
+                for (SchemaClass? ancestorClass = schemaClass; ancestorClass is not null; ancestorClass = ancestorClass.Parent)
                 {
-                    if (FormatMapping.All.TryGetValue(c.Name, out ContentRule[]? rules))
+                    if (FormatMapping.All.TryGetValue(ancestorClass.Name, out ContentRule[]? rules))
                     {
                         foreach (ContentRule rule in rules)
                         {
@@ -56,7 +56,7 @@ internal sealed class GameContentValidator : IDocumentValidator
                 {
                     if (member.Value is JsonObject or JsonArray && member.Name != "Fields")
                     {
-                        Visit(scope, member.Value, classValue: null, path: path.Member(member.Name), findings);
+                        Visit(scope, member.Value, schemaClass: null, path: path.Member(member.Name), findings);
                     }
                 }
 
@@ -66,7 +66,7 @@ internal sealed class GameContentValidator : IDocumentValidator
                 {
                     if (array.Items[i] is JsonObject or JsonArray)
                     {
-                        Visit(scope, value: array.Items[i], classValue: null, path: path.Item(i), findings);
+                        Visit(scope, value: array.Items[i], schemaClass: null, path: path.Item(i), findings);
                     }
                 }
 

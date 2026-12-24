@@ -26,28 +26,28 @@ public class MountainMapObject(CustomNode? owner) : Hexes.Terrain(owner)
     {
         int x = default;
         int y = default;
-        int i = 0;
-        bool valid = true;
+        int hexNumber = 0;
+        bool isValid = true;
         TerrainList list = ((MapObject)this).Resource.TerrainList;
-        while (valid && i < list.Count)
+        while (isValid && hexNumber < list.Count)
         {
-            if (list.Terrain[i].Value is not null || list.Overlay[i].Value is not null)
+            if (list.Terrain[hexNumber].Value is not null || list.Overlay[hexNumber].Value is not null)
             {
-                HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: i, ref x, ref y);
+                HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: hexNumber, ref x, ref y);
                 if (x >= 0 && y >= 0 && x < mapContainer.Width && y < mapContainer.Height)
                 {
                     MapField mapField = mapContainer.GetField(x, y, hexLevel);
                     HexSprite? hexSprite = mapField.GetMaxLevelNoneTransparentHexSprite();
-                    valid = hexSprite is not null && hexSprite.EngineClass.ClassId == ClassId
-                        ? ValidMountainOverlap(mapField, overlay: list.Overlay[i].ToOriginal())
+                    isValid = hexSprite is not null && hexSprite.EngineClass.ClassId == ClassId
+                        ? ValidMountainOverlap(mapField, overlay: list.Overlay[hexNumber].ToOriginal())
                         : hexSprite is null || hexSprite.Level < 10;
                 }
             }
 
-            i += 1;
+            hexNumber += 1;
         }
 
-        return valid && mapContainer.Map.CanChangeTerrain(this, hexX, hexY, hexLevel, terrain: ((MapObject)this).Resource.TerrainList);
+        return isValid && mapContainer.Map.CanChangeTerrain(this, hexX, hexY, hexLevel, terrain: ((MapObject)this).Resource.TerrainList);
     }
 
     // Mountain.pas:113. The original casts each child to TMapObject, then compares the virtual
@@ -55,20 +55,20 @@ public class MountainMapObject(CustomNode? owner) : Hexes.Terrain(owner)
     // loop moves on. The field list also holds animations, so the port skips those with a pattern match.
     public bool ValidMountainOverlap(MapField mapField, int overlay)
     {
-        bool valid = true;
-        int i = 0;
-        while (i != mapField.Count && valid)
+        bool isValid = true;
+        int index = 0;
+        while (index != mapField.Count && isValid)
         {
-            if (mapField.GetChild(i) is MapObject hexSprite && hexSprite.EngineClass.ClassId == ClassId)
+            if (mapField.GetChild(index) is MapObject hexSprite && hexSprite.EngineClass.ClassId == ClassId)
             {
                 int hexNumberOfHexSprite = mapField.GetHexNumberOfHexSprite(hexSprite);
                 FootprintCell<OverlayType> otherOverlay = hexSprite.Resource.TerrainList.Overlay[hexNumberOfHexSprite];
-                valid = !((otherOverlay.Value == OverlayType.Mountain && overlay == 0) || (otherOverlay.Value == OverlayType.DenseVegetation && overlay == 1));
+                isValid = !((otherOverlay.Value == OverlayType.Mountain && overlay == 0) || (otherOverlay.Value == OverlayType.DenseVegetation && overlay == 1));
             }
 
-            i += 1;
+            index += 1;
         }
 
-        return valid;
+        return isValid;
     }
 }

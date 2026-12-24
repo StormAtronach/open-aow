@@ -6,7 +6,7 @@ using Aow.Game.Audio;
 
 namespace Aow.Game.Combat.Actions;
 
-public class NewCombatTurnCombatAction(CustomNode owner) : CombatAction(owner)
+public class NewCombatTurnCombatAction(CustomNode? owner) : CombatAction(owner)
 {
     // Combat2.pas:982
     public new const int ClassId = 131_770;

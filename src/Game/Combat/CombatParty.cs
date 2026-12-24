@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -28,7 +27,7 @@ public sealed class CombatParty : EngineObject
     public override void Dispose()
     {
         Army.Deactivate();
-        Army?.Dispose();
+        Army.Dispose();
         base.Dispose();
     }
 

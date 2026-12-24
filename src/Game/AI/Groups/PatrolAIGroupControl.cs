@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from IndependentAG.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -11,7 +10,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.AI.Groups;
 
-public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
+public class PatrolAIGroupControl(CustomNode? owner) : AIGroupControl(owner)
 {
     // Heading 0 is the centre, 1 to 6 the hex sides.
     public const int HexDirectionSlotCount = 7;
@@ -261,7 +260,8 @@ public class PatrolAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 // { Original samples every fourth processed field. }
                 if ((i & 0b0011) == 0b0011)
                 {
-                    mapField = fields.List[i];
+                    // The index is below the count, and the move control lists only fields.
+                    mapField = fields.List[i]!;
                     heading = HexGeometry.DeltaHexToHexDirection(x, y, mapField.HexX, mapField.HexY);
                     int movePoints = settings.GetMovePoints(mapField.HexX, mapField.HexY, mapField.HexLevel);
                     lists[heading].Add(new PatrolField(mapField, MovePoints: movePoints));

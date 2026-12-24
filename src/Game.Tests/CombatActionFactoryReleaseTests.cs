@@ -19,7 +19,7 @@ public sealed class CombatActionFactoryReleaseTests
     public void CreateStrikeCombatActionReleasesOnAThrowingGenerate()
     {
         StrikeSource source = new(null) { Holder = EngineFixture.Engine };
-        ExpectReleased(() => CombatObject.CreateStrikeCombatAction(source, target: null, defensive: false));
+        ExpectReleased(() => CombatObject.CreateStrikeCombatAction(source, target: null!, defensive: false));
     }
 
     [Fact]
@@ -275,7 +275,7 @@ public sealed class CombatActionFactoryReleaseTests
     public void StrikeMoveWallReleasesOnAThrowingExecute()
     {
         StrikeAbility ability = new(null, holder: EngineFixture.Engine);
-        FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        FastBattle battle = new(null) { Holder = EngineFixture.Engine };
         BehindWall source = new(null) { Holder = EngineFixture.Engine, Combat = battle };
         source.SetUnit(new StrikeTroop { Holder = EngineFixture.Engine });
         CombatObject target = new(null) { Holder = EngineFixture.Engine };
@@ -287,7 +287,7 @@ public sealed class CombatActionFactoryReleaseTests
     public void RoundAttackMoveWallReleasesOnAThrowingExecute()
     {
         RoundAttackAbility ability = new(null, holder: EngineFixture.Engine);
-        FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        FastBattle battle = new(null) { Holder = EngineFixture.Engine };
         SecondWall source = new(null) { Holder = EngineFixture.Engine, Combat = battle };
         source.SetUnit(new StrikeTroop { Holder = EngineFixture.Engine });
         CombatObject target = new(null) { Holder = EngineFixture.Engine };
@@ -353,8 +353,8 @@ public sealed class CombatActionFactoryReleaseTests
     [Fact]
     public void Fold559NestedRunNamesTheOuterAction()
     {
-        CombatAction outer = new UpdateHeaderCombatAction(null!);
-        CombatAction inner = new UpdateHeaderCombatAction(null!);
+        CombatAction outer = new UpdateHeaderCombatAction(null);
+        CombatAction inner = new UpdateHeaderCombatAction(null);
         List<CombatAction> seen = [];
         using (RefCountedInitialization.Observe(value =>
         {
@@ -401,7 +401,7 @@ public sealed class CombatActionFactoryReleaseTests
 
         Assert.Equal(1, action.ReleaseCalls);
         Assert.Equal(1, action.RefCount);
-        battle.Logbook!.Actions.Clear();
+        battle.Logbook.Actions.Clear();
         Assert.Equal(2, action.ReleaseCalls);
         Assert.Equal(0, action.RefCount);
     }
@@ -458,7 +458,7 @@ public sealed class CombatActionFactoryReleaseTests
 
     private static (FastBattleUnit Source, CombatObject Target) WallPair()
     {
-        FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        FastBattle battle = new(null) { Holder = EngineFixture.Engine };
         BehindWall source = new(null) { Holder = EngineFixture.Engine, Combat = battle };
         CombatObject target = new(null) { Holder = EngineFixture.Engine };
         return (source, target);

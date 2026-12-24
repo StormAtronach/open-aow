@@ -6,7 +6,7 @@ namespace Aow.Game.Net;
 
 // FSender, FReceiver (player indices, stored with ids 1 and 2), FRefCount. The base of the
 // packages that TPlayerCommunicator sends
-public class DataPackage(CustomNode owner) : EngineObject(owner), IRefCounted
+public class DataPackage(CustomNode? owner) : EngineObject(owner), IRefCounted
 {
     internal int RefCount { get; private set; } = 1;
 

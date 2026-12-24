@@ -31,10 +31,10 @@ public class AbstractHexagon(CustomNode? owner) : MapObject(owner)
             MapObjectResourceTerrainControl? control = Resource.TerrainControl;
             if (control is not null)
             {
-                MapObjectResource? r = control.GetRandomResource(classId: Resource.EngineClass.ClassId, terrainType: message.TerrainNumber);
-                if (r is not null)
+                MapObjectResource? replacement = control.GetRandomResource(classId: Resource.EngineClass.ClassId, terrainType: message.TerrainNumber);
+                if (replacement is not null)
                 {
-                    SetResource(r);
+                    SetResource(replacement);
                     UpdateTransitions();
                     int hexLevel = HexLevel;
                     int hexY = HexY;
@@ -67,9 +67,9 @@ public class AbstractHexagon(CustomNode? owner) : MapObject(owner)
     }
 
     // MAPOBJ.PAS:691
-    public override void SetResource(MapObjectResource value)
+    public override void SetResource(MapObjectResource resource)
     {
-        base.SetResource(value);
+        base.SetResource(resource);
         if (Status.Contains(MapObjectStatuses.Activated))
         {
             UpdateTransitions();
@@ -83,20 +83,20 @@ public class AbstractHexagon(CustomNode? owner) : MapObject(owner)
         {
             MapField mapField = mapContainer.GetField(hexX, hexY, hexLevel);
             HexSprite? hexSprite = mapField.GetMaxLevelNoneTransparentHexSprite();
-            bool condition = hexSprite is null;
-            if (!condition)
+            bool isPlaceable = hexSprite is null;
+            if (!isPlaceable)
             {
                 // The condition above holds for no sprite.
-                bool test = hexSprite!.Level < 10;
-                if (!test)
+                bool canReplace = hexSprite!.Level < 10;
+                if (!canReplace)
                 {
-                    test = mapField.CanChangeTerrain(overlay: GetOverlay(0), sender: this, terrain: GetTerrain(0));
+                    canReplace = mapField.CanChangeTerrain(overlay: GetOverlay(0), sender: this, terrain: GetTerrain(0));
                 }
 
-                condition = test && hexSprite is not AbstractBorderHexagon;
+                isPlaceable = canReplace && hexSprite is not AbstractBorderHexagon;
             }
 
-            return condition;
+            return isPlaceable;
         }
         else
         {

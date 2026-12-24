@@ -56,8 +56,8 @@ public partial class WaterHex : LowerIsometricHex
         }
     }
 
-    public override void UpdateTransitions() => UpdateTransitionCore(typeof(LowerIsometricHex), water: true,
-        (hexNumber, terrain) => ShoreTerrain[hexNumber - 1] = (byte)terrain);
+    public override void UpdateTransitions() => UpdateTransitionCore(typeof(LowerIsometricHex), isWater: true,
+        (hexNumber, terrainNumber) => ShoreTerrain[hexNumber - 1] = (byte)terrainNumber);
 
     public new class Resource : LowerIsometricHex.Resource
     {

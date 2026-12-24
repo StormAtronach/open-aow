@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from NetworkE.pas.
 using Aow.Engine.Nodes;
 
@@ -36,7 +35,7 @@ public class PlayerCommunicationControl : IDisposable
     public virtual bool SendPackageData(int playerNumber, MemoryStream stream) => false;
 
     // NetworkE.pas:468
-    public PlayerCommunicationControl(EngineObject? creator)
+    public PlayerCommunicationControl(EngineObject creator)
     {
         Creator = creator;
         RefCount = 1;
@@ -60,9 +59,10 @@ public class PlayerCommunicationControl : IDisposable
     }
 
     // The node that created this control. It and the nodes it creates reach the engine through it.
-    public EngineObject? Creator { get; }
+    public EngineObject Creator { get; }
 
     // NetworkE.pas:475
+    // A control whose constructor threw is released half built, so this test is live.
     public virtual void Dispose() => PlayerCommunicationSettingsList?.Dispose();
 
     // NetworkE.pas:481
@@ -79,12 +79,17 @@ public class PlayerCommunicationControl : IDisposable
     }
 
     // NetworkE.pas:503
-    public PlayerCommunicationSettings? GetPlayers(int index)
+    // Every player of the map has settings. An index out of range still answers null, as in the original,
+    // and a reader that asks for that reads FindPlayer.
+    public PlayerCommunicationSettings GetPlayers(int index)
     {
-        return index >= 0 && index < PlayerCommunicationSettingsList.Count
+        return (index >= 0 && index < PlayerCommunicationSettingsList.Count
             ? PlayerCommunicationSettingsList.Players[index]
-            : null;
+            : null)!;
     }
+
+    /// <summary>The settings of the player, or null when the index is out of range.</summary>
+    public PlayerCommunicationSettings? FindPlayer(int index) => GetPlayers(index);
 
     // NetworkE.pas:511
     public int GetCount() => PlayerCommunicationSettingsList.Count;
@@ -121,10 +126,11 @@ public class PlayerCommunicationControl : IDisposable
 
     public sealed class PlayersAccessor(PlayerCommunicationControl target)
     {
-        public PlayerCommunicationSettings? this[int index] => target.GetPlayers(index);
+        public PlayerCommunicationSettings this[int index] => target.GetPlayers(index);
     }
 
     public PlayersAccessor Players => new(this);
-    public PlayerCommunicator PlayerCommunicator { get; private set; }
+    // Activate sets it.
+    public PlayerCommunicator PlayerCommunicator { get; private set; } = null!;
     public PlayerCommunicationSettingsList PlayerCommunicationSettingsList { get; }
 }

@@ -36,12 +36,12 @@ public readonly struct MoveTargetCollection : IReadOnlyList<MoveTarget>
     public MoveTarget GetTarget(int index) => this[index];
 
     // AIGroup.pas:4245
-    public int IndexOfMapCoordinate(MapCoordinate location) => this.FindLastIndex(item => item.Location == location);
+    public int IndexOfMapCoordinate(MapCoordinate location) => this.FindLastIndex(target => target.Location == location);
 
     // AIGroup.pas:4275
     public void SortOnMovePoints() => Holder.SortChildren<MoveTarget>(CompareMoveTargets);
 
-    private static int CompareMoveTargets(MoveTarget item1, MoveTarget item2) => item1.MovePoints - item2.MovePoints;
+    private static int CompareMoveTargets(MoveTarget leftTarget, MoveTarget rightTarget) => leftTarget.MovePoints - rightTarget.MovePoints;
 
     // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
     public override bool Equals(object? obj)

@@ -46,9 +46,9 @@ public sealed class HexSpriteMapViewer : Component
     }
 
     // HSEngine.pas:4718
-    public void SetHexSpriteMap(GameMap? value)
+    public void SetHexSpriteMap(GameMap? hexSpriteMap)
     {
-        _hexSpriteMap = value;
+        _hexSpriteMap = hexSpriteMap;
         if (_hexSpriteMap is not null)
         {
             // { Install viewer callbacks on the assigned map. }
@@ -116,70 +116,70 @@ public sealed class HexSpriteMapViewer : Component
     }
 
     // HSEngine.pas:4730
-    public void SetSceneL(int value)
+    public void SetSceneL(int mapLevel)
     {
         if (_hexSpriteMap is not null)
         {
-            if (value < 0)
+            if (mapLevel < 0)
             {
-                value = 0;
+                mapLevel = 0;
             }
 
-            if (value >= _hexSpriteMap.MapContainer.LevelCount)
+            if (mapLevel >= _hexSpriteMap.MapContainer.LevelCount)
             {
-                value = _hexSpriteMap.MapContainer.LevelCount - 1;
+                mapLevel = _hexSpriteMap.MapContainer.LevelCount - 1;
             }
 
-            _sceneL = value;
+            _sceneL = mapLevel;
         }
     }
 
     // HSEngine.pas:4742
-    public void SetSceneX(int value)
+    public void SetSceneX(int sceneX)
     {
         if (_hexSpriteMap is not null)
         {
-            if (value < 16)
+            if (sceneX < 16)
             {
-                value = 16;
+                sceneX = 16;
             }
 
-            _sceneX = _hexSpriteMap.MaxPixelX < _sceneWidth + value + 16 ? _hexSpriteMap.MaxPixelX - _sceneWidth - 16 : value;
+            _sceneX = _hexSpriteMap.MaxPixelX < _sceneWidth + sceneX + 16 ? _hexSpriteMap.MaxPixelX - _sceneWidth - 16 : sceneX;
         }
     }
 
     // HSEngine.pas:4756
-    public void SetSceneY(int value)
+    public void SetSceneY(int sceneY)
     {
         if (_hexSpriteMap is not null)
         {
-            if (value < 16)
+            if (sceneY < 16)
             {
-                value = 16;
+                sceneY = 16;
             }
 
-            _sceneY = _hexSpriteMap.MaxPixelY - 16 < _sceneHeight + value ? _hexSpriteMap.MaxPixelY - _sceneHeight - 16 : value;
+            _sceneY = _hexSpriteMap.MaxPixelY - 16 < _sceneHeight + sceneY ? _hexSpriteMap.MaxPixelY - _sceneHeight - 16 : sceneY;
         }
     }
 
     // HSEngine.pas:4770
-    public void SetSceneWidth(int value)
+    public void SetSceneWidth(int width)
     {
-        GameMap? m = _hexSpriteMap;
-        if (m is not null && value > 0)
+        GameMap? map = _hexSpriteMap;
+        if (map is not null && width > 0)
         {
-            _sceneWidth = value;
+            _sceneWidth = width;
             SetSceneX(_sceneX);
         }
     }
 
     // HSEngine.pas:4782
-    public void SetSceneHeight(int value)
+    public void SetSceneHeight(int height)
     {
-        GameMap? m = _hexSpriteMap;
-        if (m is not null && value > 0)
+        GameMap? map = _hexSpriteMap;
+        if (map is not null && height > 0)
         {
-            _sceneHeight = value;
+            _sceneHeight = height;
             SetSceneY(_sceneY);
         }
     }
@@ -188,20 +188,20 @@ public sealed class HexSpriteMapViewer : Component
     public void ResetStaticSurface() => StaticSurface = null;
 
     // HSEngine.pas:4843
-    public void ShowScene(int X, int Y, Surface surface)
+    public void ShowScene(int surfaceX, int surfaceY, Surface surface)
     {
-        Rect r = default;
+        Rect sceneRectangle = default;
         Surface target = surface;
-        int targetX = X;
-        int targetY = Y;
+        int targetX = surfaceX;
+        int targetY = surfaceY;
         try
         {
-            object? mp = _hexSpriteMap;
-            if (mp is not null)
+            object? storedMap = _hexSpriteMap;
+            if (storedMap is not null)
             {
                 // The field holds the map. The object-typed copy belongs to #150.
-                GameMap m = (GameMap)mp;
-                if (m.SetViewPort(_sceneX, _sceneY, mapLevel: _sceneL, _sceneWidth, _sceneHeight) && SceneChanged is not null)
+                GameMap map = (GameMap)storedMap;
+                if (map.SetViewPort(_sceneX, _sceneY, mapLevel: _sceneL, _sceneWidth, _sceneHeight) && SceneChanged is not null)
                 {
                     SceneChanged(this, EventArgs.Empty);
                 }
@@ -211,8 +211,8 @@ public sealed class HexSpriteMapViewer : Component
                 if (SceneExceedsMap)
                 {
                     surface = VerifyCenteredSurface(target);
-                    X = 0;
-                    Y = 0;
+                    surfaceX = 0;
+                    surfaceY = 0;
                 }
                 else
                 {
@@ -221,19 +221,19 @@ public sealed class HexSpriteMapViewer : Component
                 }
 
                 VerifyStaticSurface(surface);
-                r.Left = X;
-                r.Right = _sceneWidth + X;
-                r.Top = Y;
-                r.Bottom = _sceneHeight + Y;
+                sceneRectangle.Left = surfaceX;
+                sceneRectangle.Right = _sceneWidth + surfaceX;
+                sceneRectangle.Top = surfaceY;
+                sceneRectangle.Bottom = _sceneHeight + surfaceY;
                 LockedSurface lockedSurface = default;
-                if (m.StaticSceneInvalid)
+                if (map.StaticSceneInvalid)
                 {
-                    m.UpdateStaticScene();
-                    m.UpdateDynamicScene();
-                    if (surface.Lock(ref lockedSurface, r) >= 0)
+                    map.UpdateStaticScene();
+                    map.UpdateDynamicScene();
+                    if (surface.Lock(ref lockedSurface, rectangle: sceneRectangle) >= 0)
                     {
-                        m.DrawStaticScene(in lockedSurface);
-                        m.DrawDynamicScene(ref lockedSurface);
+                        map.DrawStaticScene(in lockedSurface);
+                        map.DrawDynamicScene(ref lockedSurface);
                         _ = surface.Unlock(lockedSurface);
                     }
 
@@ -244,31 +244,31 @@ public sealed class HexSpriteMapViewer : Component
                     if (StaticSurfaceValid)
                     {
                         // VerifyStaticSurface above made the surface.
-                        _ = StaticSurface!.BlitClipped(surface, X, Y);
-                        m.UpdateDynamicScene();
-                        if (surface.Lock(ref lockedSurface, r) >= 0)
+                        _ = StaticSurface!.BlitClipped(surface, surfaceX, surfaceY);
+                        map.UpdateDynamicScene();
+                        if (surface.Lock(ref lockedSurface, rectangle: sceneRectangle) >= 0)
                         {
-                            m.DrawDynamicScene(ref lockedSurface);
+                            map.DrawDynamicScene(ref lockedSurface);
                             _ = surface.Unlock(lockedSurface);
                         }
                     }
                     else
                     {
-                        m.UpdateStaticScene();
+                        map.UpdateStaticScene();
                         // VerifyStaticSurface above made the surface.
                         if (StaticSurface!.Lock(ref lockedSurface) >= 0)
                         {
-                            m.DrawStaticScene(in lockedSurface);
+                            map.DrawStaticScene(in lockedSurface);
                             _ = StaticSurface.Unlock();
                             StaticSurfaceValid = true;
                         }
 
-                        if (StaticSurface.BlitClipped(surface, X, Y) >= 0)
+                        if (StaticSurface.BlitClipped(surface, surfaceX, surfaceY) >= 0)
                         {
-                            m.UpdateDynamicScene();
-                            if (surface.Lock(ref lockedSurface, r) >= 0)
+                            map.UpdateDynamicScene();
+                            if (surface.Lock(ref lockedSurface, rectangle: sceneRectangle) >= 0)
                             {
-                                m.DrawDynamicScene(ref lockedSurface);
+                                map.DrawDynamicScene(ref lockedSurface);
                                 _ = surface.Unlock(lockedSurface);
                             }
                         }
@@ -298,35 +298,35 @@ public sealed class HexSpriteMapViewer : Component
     // where the scene fits inside the map it spans the scene.
     public Rect GetMapSceneRectangle()
     {
-        Rect r = default;
+        Rect rectangle = default;
         if (_hexSpriteMap is not null)
         {
-            r.Left = Math.Max(16 - _sceneX, 0);
-            r.Top = Math.Max(16 - _sceneY, 0);
-            r.Right = Math.Min(_hexSpriteMap.MaxPixelX - 16 - _sceneX, _sceneWidth);
-            r.Bottom = Math.Min(_hexSpriteMap.MaxPixelY - 16 - _sceneY, _sceneHeight);
+            rectangle.Left = Math.Max(16 - _sceneX, 0);
+            rectangle.Top = Math.Max(16 - _sceneY, 0);
+            rectangle.Right = Math.Min(_hexSpriteMap.MaxPixelX - 16 - _sceneX, _sceneWidth);
+            rectangle.Bottom = Math.Min(_hexSpriteMap.MaxPixelY - 16 - _sceneY, _sceneHeight);
         }
 
-        return r;
+        return rectangle;
     }
 
     // Port extension: where ShowScene shows the map, centered in the scene. It equals
     // GetMapSceneRect when the scene fits inside the map.
     public Rect GetMapDisplayRectangle()
     {
-        Rect r = GetMapSceneRectangle();
-        int width = r.Right - r.Left;
-        int height = r.Bottom - r.Top;
-        r.Left = (_sceneWidth - width) >> 1;
-        r.Top = (_sceneHeight - height) >> 1;
-        r.Right = r.Left + width;
-        r.Bottom = r.Top + height;
-        return r;
+        Rect rectangle = GetMapSceneRectangle();
+        int width = rectangle.Right - rectangle.Left;
+        int height = rectangle.Bottom - rectangle.Top;
+        rectangle.Left = (_sceneWidth - width) >> 1;
+        rectangle.Top = (_sceneHeight - height) >> 1;
+        rectangle.Right = rectangle.Left + width;
+        rectangle.Bottom = rectangle.Top + height;
+        return rectangle;
     }
 
     // Port extension: turns a point of the shown scene into the scene point of the original clamp,
     // which the map mouse takes. A point outside the centered map gives false.
-    public bool SceneToMapMouse(ref int X, ref int Y)
+    public bool SceneToMapMouse(ref int sceneX, ref int sceneY)
     {
         if (!SceneExceedsMap)
         {
@@ -334,14 +334,14 @@ public sealed class HexSpriteMapViewer : Component
         }
 
         Rect shown = GetMapDisplayRectangle();
-        if (X < shown.Left || X >= shown.Right || Y < shown.Top || Y >= shown.Bottom)
+        if (sceneX < shown.Left || sceneX >= shown.Right || sceneY < shown.Top || sceneY >= shown.Bottom)
         {
             return false;
         }
 
         Rect source = GetMapSceneRectangle();
-        X += source.Left - shown.Left;
-        Y += source.Top - shown.Top;
+        sceneX += source.Left - shown.Left;
+        sceneY += source.Top - shown.Top;
         return true;
     }
 
@@ -368,19 +368,19 @@ public sealed class HexSpriteMapViewer : Component
 
     // Port extension: fills the scene outside the centered map black and copies the map part of
     // FCenteredSurface into the centered rectangle.
-    public void ShowCenteredMap(Surface target, int X, int Y)
+    public void ShowCenteredMap(Surface target, int surfaceX, int surfaceY)
     {
         LockedSurface lockedSurface = default;
         Rect source = GetMapSceneRectangle();
         Rect shown = GetMapDisplayRectangle();
-        if (target.Lock(ref lockedSurface, R: new Rect(X, Y, X + _sceneWidth, Y + _sceneHeight)) >= 0)
+        if (target.Lock(ref lockedSurface, rectangle: new Rect(surfaceX, surfaceY, surfaceX + _sceneWidth, surfaceY + _sceneHeight)) >= 0)
         {
             FillOutsideRectangle(shown, lockedSurface);
             _ = target.Unlock(lockedSurface);
         }
 
         // ShowScene drew on the centered surface before this step.
-        _ = CenteredSurface!.BlitClipped(target, sourceRectangle: source, X + shown.Left, Y + shown.Top);
+        _ = CenteredSurface!.BlitClipped(target, sourceRectangle: source, surfaceX + shown.Left, surfaceY + shown.Top);
     }
 
     // Port extension: fills every pixel of SD outside Inside black.

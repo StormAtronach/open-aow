@@ -24,14 +24,14 @@ public sealed class UnitSelectionActivation(CustomNode? owner) : AbilityActivati
     }
 
     // Ability.PAS:709
-    public void SetUnitSelector(UnitSelector value)
+    public void SetUnitSelector(UnitSelector unitSelector)
     {
         UnitSelector? old = UnitSelector;
-        if (old != value)
+        if (old != unitSelector)
         {
             _ = (old?.Release());
 
-            old = value;
+            old = unitSelector;
             _ = old.AddRef();
             UnitSelector = old;
         }

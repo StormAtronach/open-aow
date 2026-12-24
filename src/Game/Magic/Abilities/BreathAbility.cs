@@ -40,14 +40,14 @@ public class BreathAbility : RangedAttackAbility
             {
                 CombatSideIndex side = target.Side;
                 other = combat.Sides[(int)side].GetObjects(i);
-                bool condition = other != target && other.GetEnabled() && other.Position >>> 4 == target.Position >>> 4 && other.FastBattleRoundDistance() <= combat.RoundDistance;
-                if (condition)
+                bool isAffected = other != target && other.GetEnabled() && other.Position >>> 4 == target.Position >>> 4 && other.FastBattleRoundDistance() <= combat.RoundDistance;
+                if (isAffected)
                 {
                     DamageTypes immunityTypes = other.GetImmunityTypes();
-                    condition = (DamageTypesRangedAttack & ~immunityTypes) != DamageTypes.None;
+                    isAffected = (DamageTypesRangedAttack & ~immunityTypes) != DamageTypes.None;
                 }
 
-                if (condition)
+                if (isAffected)
                 {
                     _ = targets.Add(other);
                 }
@@ -90,14 +90,14 @@ public class BreathAbility : RangedAttackAbility
             {
                 CombatSideIndex side = defender.Side;
                 CombatObject target = combat.Sides[(int)side].GetObjects(i);
-                bool condition = target != defender && target.GetEnabled() && target.Position >>> 4 == defender.Position >>> 4 && target.FastBattleRoundDistance() <= combat.RoundDistance;
-                if (condition)
+                bool isAffected = target != defender && target.GetEnabled() && target.Position >>> 4 == defender.Position >>> 4 && target.FastBattleRoundDistance() <= combat.RoundDistance;
+                if (isAffected)
                 {
                     DamageTypes immunityTypes = target.GetImmunityTypes();
-                    condition = (DamageTypesRangedAttack & ~immunityTypes) != DamageTypes.None;
+                    isAffected = (DamageTypesRangedAttack & ~immunityTypes) != DamageTypes.None;
                 }
 
-                if (condition)
+                if (isAffected)
                 {
                     count += 1;
                 }

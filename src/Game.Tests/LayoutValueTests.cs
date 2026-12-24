@@ -25,16 +25,16 @@ public sealed class LayoutValueTests
     public void TerrainPairsKeepTheWordView()
     {
         TerrainList terrain = new();
-        terrain.SetTandO(0, value: 0x05FE);
+        terrain.SetTandO(0, terrainAndOverlay: 0x05FE);
         Assert.Equal(-2, actual: terrain.GetTerrain(0).ToOriginal());
         Assert.Equal(5, actual: terrain.GetOverlay(0).ToOriginal());
         Assert.True(terrain.GetUsed(0));
         terrain.SetTerrain(1, value: 3);
         Assert.Equal(0xFE03, terrain.GetTandO(1));
         Assert.Equal(0xFEFE, terrain.GetTandO(2));
-        terrain.SetTandO(2, value: 0x8080);
+        terrain.SetTandO(2, terrainAndOverlay: 0x8080);
         Assert.False(terrain.GetUsed(2));
-        terrain.SetTandO(2, value: 0x807F);
+        terrain.SetTandO(2, terrainAndOverlay: 0x807F);
         Assert.True(terrain.GetUsed(2));
     }
 

@@ -35,41 +35,41 @@ public partial class City
     public void UpdateImages()
     {
         MapField? field = Owner;
-        int terrain = field.TerrainNumber;
-        int offset = terrain switch { 3 => 20, 5 or (>= 7 and <= 9) or 12 or 13 => 40, _ => 0 };
+        int terrainNumber = field.TerrainNumber;
+        int offset = terrainNumber switch { 3 => 20, 5 or (>= 7 and <= 9) or 12 or 13 => 40, _ => 0 };
         // The image file of a city holds sequences.
-        CustomImageLibrary? images = Resource.ImageSequenceList!.ImageSequences[0].ImageLibrary;
+        CustomImageLibrary? imageLibrary = Resource.ImageSequenceList!.ImageSequences[0].ImageLibrary;
         if (!GetRazed())
         {
             if (Race >= 0)
             {
-                RaceResource? race = GetEngine().GamePack.RaceResources.GetRaceResource(Race);
-                int size = GetResource<Resource>().Size;
-                if (race is not null)
+                RaceResource? raceResource = GetEngine().GamePack.RaceResources.GetRaceResource(Race);
+                int citySize = GetResource<Resource>().Size;
+                if (raceResource is not null)
                 {
-                    CityImage = race.GetCityImage(size, terrain, level: field.HexLevel);
+                    CityImage = raceResource.GetCityImage(citySize, terrainNumber, mapLevel: field.HexLevel);
                 }
 
                 // City.pas:1895 probes the preferred slot and draws slot 0 only when that probe is empty.
-                CityImage ??= images?.GetSafe(offset);
-                CityImage ??= ImageDraw.Optional(images, index: 0);
+                CityImage ??= imageLibrary?.GetSafe(offset);
+                CityImage ??= ImageDraw.Optional(imageLibrary, index: 0);
             }
             else
             {
                 int index = offset + 1;
-                CityImage = images?.GetSafe(index);
-                CityImage ??= ImageDraw.Optional(images, index: 1);
+                CityImage = imageLibrary?.GetSafe(index);
+                CityImage ??= ImageDraw.Optional(imageLibrary, index: 1);
             }
             if (WallType is not 0 and not 3)
             {
                 int index = (WallType << 1) + offset;
-                if (images?.GetSafe(index) is null)
+                if (imageLibrary?.GetSafe(index) is null)
                 {
                     index = WallType << 1;
                 }
 
-                WallFrontImage = ImageDraw.Optional(images, index: index);
-                WallBackImage = ImageDraw.Optional(images, index: index + 1);
+                WallFrontImage = ImageDraw.Optional(imageLibrary, index: index);
+                WallBackImage = ImageDraw.Optional(imageLibrary, index: index + 1);
             }
             else
             {

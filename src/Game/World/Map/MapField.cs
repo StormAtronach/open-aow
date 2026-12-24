@@ -70,8 +70,8 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     public override void PersistFields(IPersister persister)
     {
         persister.CreatedSequence("HexSpriteList", items: new StoredHexSprites(this));
-        int flags = FieldFlags;
-        FieldFlags = (flags & ~0xFFFF) | persister.UInt16("FieldFlags", flags.TruncateToUInt16());
+        int fieldFlags = FieldFlags;
+        FieldFlags = (fieldFlags & ~0xFFFF) | persister.UInt16("FieldFlags", fieldFlags.TruncateToUInt16());
     }
 
     // The stored list is already in show order. An own-format load appends it. A live add and an
@@ -160,25 +160,25 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     // HSEngine.pas:2154
     public override EngineObject? FindChild(int classId)
     {
-        int i = 0;
-        while (i < StoredCount && _hexSpriteList[i].EngineClass.ClassId != classId)
+        int index = 0;
+        while (index < StoredCount && _hexSpriteList[index].EngineClass.ClassId != classId)
         {
-            i += 1;
+            index += 1;
         }
 
-        return i < StoredCount ? _hexSpriteList[i] : (EngineObject?)null;
+        return index < StoredCount ? _hexSpriteList[index] : (EngineObject?)null;
     }
 
     // HSEngine.pas:2211
     public override EngineObject? FindOwnedChild(int classId)
     {
-        int i = 0;
-        while (i < StoredCount && !(_hexSpriteList[i].EngineClass.ClassId == classId && _hexSpriteList[i].Owner == this))
+        int index = 0;
+        while (index < StoredCount && !(_hexSpriteList[index].EngineClass.ClassId == classId && _hexSpriteList[index].Owner == this))
         {
-            i += 1;
+            index += 1;
         }
 
-        return i < StoredCount ? _hexSpriteList[i] : (EngineObject?)null;
+        return index < StoredCount ? _hexSpriteList[index] : (EngineObject?)null;
     }
 
     // HSEngine.pas:1938
@@ -188,15 +188,15 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     public int HexSpriteListDataSize() => (Capacity << 2) + ((Capacity + 3) & 0b1111_1100);
 
     // HSEngine.pas:2163
-    public HexSprite? FindHexSprite(Type classValue)
+    public HexSprite? FindHexSprite(Type spriteClass)
     {
-        int i = 0;
-        while (i < StoredCount && !classValue.IsInstanceOfType(_hexSpriteList[i]))
+        int index = 0;
+        while (index < StoredCount && !spriteClass.IsInstanceOfType(_hexSpriteList[index]))
         {
-            i += 1;
+            index += 1;
         }
 
-        return i < StoredCount ? _hexSpriteList[i] : null;
+        return index < StoredCount ? _hexSpriteList[index] : null;
     }
 
     // The kind selects the sprite. A sprite of another kind throws, the same way the call site did.
@@ -206,22 +206,22 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     public T? FindOwnedHexSprite<T>() where T : HexSprite => (T?)FindOwnedHexSprite(typeof(T));
 
     // The runtime class selects the sprite. A sprite of another class throws, the same way the call site did.
-    public T? FindOwnedHexSprite<T>(Type classValue) where T : HexSprite => (T?)FindOwnedHexSprite(classValue);
+    public T? FindOwnedHexSprite<T>(Type spriteClass) where T : HexSprite => (T?)FindOwnedHexSprite(spriteClass);
 
     // HSEngine.pas:2172
-    public HexSprite? FindOwnedHexSprite(Type classValue)
+    public HexSprite? FindOwnedHexSprite(Type spriteClass)
     {
-        int i = 0;
+        int index = 0;
         HexSprite? result = null;
-        while (i < StoredCount && result is null)
+        while (index < StoredCount && result is null)
         {
-            HexSprite hexSprite = _hexSpriteList[i];
-            if (classValue.IsInstanceOfType(hexSprite) && hexSprite.Owner == this)
+            HexSprite hexSprite = _hexSpriteList[index];
+            if (spriteClass.IsInstanceOfType(hexSprite) && hexSprite.Owner == this)
             {
                 result = hexSprite;
             }
 
-            i += 1;
+            index += 1;
         }
 
         return result;
@@ -272,19 +272,19 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     public void DestroyLevelHexSprite(int minLevel, int maxLevel)
     {
         HexGeometry.HexToPixel(Location.X, Location.Y, out _, out _);
-        int i = StoredCount - 1;
+        int index = StoredCount - 1;
         // { Preserve the original stack slot. }
         bool done = false;
-        while (!done && i >= 0)
+        while (!done && index >= 0)
         {
-            int level = _hexSpriteList[i].Level;
+            int level = _hexSpriteList[index].Level;
             if (level <= maxLevel)
             {
                 if (level >= minLevel)
                 {
-                    if (_hexSpriteList[i].OwnerOrNull is not null)
+                    if (_hexSpriteList[index].OwnerOrNull is not null)
                     {
-                        _hexSpriteList[i].Dispose();
+                        _hexSpriteList[index].Dispose();
                     }
                 }
                 else
@@ -293,10 +293,10 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
                 }
             }
 
-            i -= 1;
-            if (i >= StoredCount)
+            index -= 1;
+            if (index >= StoredCount)
             {
-                i = StoredCount - 1;
+                index = StoredCount - 1;
             }
         }
     }
@@ -505,16 +505,16 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     public void FogChanged() => Visit<Structure>(static (structure, visit) => structure.FogChanged(visit));
 
     // AoWHSMap.PAS:75
-    public void SetFogCount(int value)
+    public void SetFogCount(int fogCount)
     {
-        if ((value == 0 && FogCount != 0) || (value != 0 && FogCount == 0))
+        if ((fogCount == 0 && FogCount != 0) || (fogCount != 0 && FogCount == 0))
         {
-            FogCount = value;
+            FogCount = fogCount;
             FogChanged();
         }
         else
         {
-            FogCount = value;
+            FogCount = fogCount;
         }
     }
 
@@ -589,10 +589,10 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     public int GetCombatTerrainTag() => Ask<ICombatTerrainSource, int>(static (source, visit) => source.GetCombatTerrainTag(visit)) ?? 0;
 
     // AoWHSMap.PAS:122
-    public bool GetConcealmentActive() => Fold<SmokeCloud, bool>(false, fold: static (active, cloud, visit) => cloud.IsConcealing(visit) || active);
+    public bool GetConcealmentActive() => Fold<SmokeCloud, bool>(false, fold: static (isActive, cloud, visit) => cloud.IsConcealing(visit) || isActive);
 
     // AoWHSMap.PAS:132
-    public bool GetMagicShieldActive() => Fold<Structure, bool>(false, fold: static (active, structure, visit) => structure.IsMagicShieldActive(visit) || active);
+    public bool GetMagicShieldActive() => Fold<Structure, bool>(false, fold: static (isActive, structure, visit) => structure.IsMagicShieldActive(visit) || isActive);
 
     // AoWHSMap.PAS:142
     public ProductionControl? GetProductionControl() => AskReference<PlayerStructure, ProductionControl>(static (structure, visit) => structure.GetProductionControl(visit));
@@ -636,13 +636,13 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
         return count == 0 || ((uint)FieldFlags & (1u << (count - 1))) != 0;
     }
 
-    public void SetExplored(PlayerId? player, bool value) => SetExploredRaw(player, value: value ? 1 : 0);
+    public void SetExplored(PlayerId? player, bool value) => SetExploredRaw(player, exploredValue: value ? 1 : 0);
 
     // The original tests ECX, including the bits above the Boolean byte.
-    public void SetExploredRaw(PlayerId? player, int value)
+    public void SetExploredRaw(PlayerId? player, int exploredValue)
     {
         int mask = ExploredFlag(player);
-        if (value != 0)
+        if (exploredValue != 0)
         {
             FieldFlags |= mask;
         }

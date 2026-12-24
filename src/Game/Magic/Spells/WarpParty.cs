@@ -41,20 +41,20 @@ public class WarpParty : Spell
                 return false;
             }
 
-            WarpPartyTokenEvent eventValue = RefCountedInitialization.Run(
+            WarpPartyTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new WarpPartyTokenEvent(null),
                 initialize: built => built.Holder = CreationHolder());
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
             {
-                eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-                eventValue.ArmyId = armyOwner.CreateId(255);
+                tokenEvent.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                tokenEvent.ArmyId = armyOwner.CreateId(255);
                 // The army of a unit that casts on the map has its sprite there.
                 MapCoordinate warpLocation = CalculateWarpLocation(armyOwner.GetArmyHexSprite()!);
-                eventValue.WarpLocation = warpLocation;
+                tokenEvent.WarpLocation = warpLocation;
                 GetEngine().StrategicMap.SelectedArmy.Unselect();
-                if (eventValue.WarpLocation != MapCoordinate.None)
+                if (tokenEvent.WarpLocation != MapCoordinate.None)
                 {
-                    GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(eventValue);
+                    GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player).AddEvent(tokenEvent);
                     result = true;
                 }
                 else
@@ -72,26 +72,26 @@ public class WarpParty : Spell
     }
 
     // GlobalSpells.pas:643
-    public bool ValidTarget(ArmyHexSprite army, int X, int Y, int layer)
+    public bool ValidTarget(ArmyHexSprite armyHexSprite, int x, int y, int mapLevel)
     {
-        MapField field = GetEngine().StrategicMap.MapContainer.GetField(X, Y, layer);
+        MapField field = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel);
         bool result = field.GetArmyHexSprite() is null && field.GetPlayer() is null;
         return result
-            ? field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(army, visit: visit)) is null
-                && army.Army.CanPlace(X, Y, L: layer)
+            ? field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(armyHexSprite, visit: visit)) is null
+                && armyHexSprite.Army.CanPlace(x, y, mapLevel: mapLevel)
             : result;
     }
 
     // GlobalSpells.pas:660
-    public MapCoordinate CalculateWarpLocation(ArmyHexSprite army)
+    public MapCoordinate CalculateWarpLocation(ArmyHexSprite armyHexSprite)
     {
         DelphiList<MapField> candidates = [];
-        MovePointTable table = army.Army.CreateMovePointTable(255);
-        int hexY = army.HexY;
-        int hexX = army.HexX;
+        MovePointTable table = armyHexSprite.Army.CreateMovePointTable(255);
+        int hexY = armyHexSprite.HexY;
+        int hexX = armyHexSprite.HexX;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, hexX, hexY, radius: 10);
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        MapLevel level = strategicMap.MapContainer.MapLevels[army.HexLevel];
+        MapLevel level = strategicMap.MapContainer.MapLevels[armyHexSprite.HexLevel];
         MapField field;
         while (walk.Radius < 20)
         {
@@ -107,13 +107,13 @@ public class WarpParty : Spell
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
 
-        for (int l = 0, last = strategicMap.MapContainer.LevelCount - 1; l <= last; l++)
+        for (int mapLevel = 0, last = strategicMap.MapContainer.LevelCount - 1; mapLevel <= last; mapLevel++)
         {
-            if (Math.Abs(l - army.HexLevel) == 1)
+            if (Math.Abs(mapLevel - armyHexSprite.HexLevel) == 1)
             {
-                level = strategicMap.MapContainer.MapLevels[l];
-                int armyHexY = army.HexY;
-                int armyHexX = army.HexX;
+                level = strategicMap.MapContainer.MapLevels[mapLevel];
+                int armyHexY = armyHexSprite.HexY;
+                int armyHexX = armyHexSprite.HexX;
                 HexNumberWalkData.InitializeHexNumberWalk(out walk, armyHexX, armyHexY, radius: 0);
                 while (walk.Radius < 10)
                 {
@@ -135,12 +135,12 @@ public class WarpParty : Spell
         MapCoordinate result = MapCoordinate.None;
         while (candidates.Count != 0 && !found)
         {
-            int i = Random(candidates.Count);
+            int candidateIndex = Random(candidates.Count);
             // The index is below the count, and the list holds no empty slot.
-            field = candidates[i]!;
+            field = candidates[candidateIndex]!;
             if (field.GetArmyHexSprite() is null && field.GetPlayer() is null)
             {
-                found = field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(army, visit: visit)) is null && army.Army.CanPlace(field.HexX, field.HexY, L: field.HexLevel);
+                found = field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(armyHexSprite, visit: visit)) is null && armyHexSprite.Army.CanPlace(field.HexX, field.HexY, mapLevel: field.HexLevel);
             }
 
             if (found)
@@ -149,7 +149,7 @@ public class WarpParty : Spell
             }
             else
             {
-                candidates.Delete(i);
+                candidates.Delete(candidateIndex);
             }
         }
         return result;

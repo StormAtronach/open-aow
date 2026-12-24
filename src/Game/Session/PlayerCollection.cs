@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic;
@@ -70,10 +69,10 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
         : GateSwitches.EmulateOriginalBugs ? PlayerId.Independent : null;
 
     // Player.PAS:1543
-    public override void Assign(EngineObject? source, GameEngine? engine)
+    public override void Assign(EngineObject source, GameEngine? engine)
     {
         // Assign's source is EngineObject. This override copies a player collection, and the cast stays.
-        PlayerCollection? other = (PlayerCollection?)source;
+        PlayerCollection other = (PlayerCollection)source;
         SetNumberOfPlayers(other.NumberOfPlayers);
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
@@ -392,7 +391,7 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     // Player.PAS:1498
     public void Update()
     {
-        if (GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControl is null)
+        if (GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControlOrNull is null)
         {
             return;
         }

@@ -29,12 +29,12 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
             int newTerrainType = GetMostFrequentMapFieldTerrainType(defaultValue: Resource.TerrainList.GetTerrain(info.HexNumber).ToOriginal(), mapLevel: Owner.Owner, hexX: StoredHexX, hexY: StoredHexY);
             if (newTerrainType != terrainType)
             {
-                TerrainMapObjectResource? r = FindTerrainResource(newTerrainType.TruncateToByte());
-                if (r is not null)
+                TerrainMapObjectResource? replacement = FindTerrainResource(newTerrainType.TruncateToByte());
+                if (replacement is not null)
                 {
                     MapField oldOwner = Owner;
                     RemoveFromMap();
-                    SetResource(r);
+                    SetResource(replacement);
                     Owner = oldOwner;
                     _ = PlaceOnMap();
                     if (Resource.Level <= 15)
@@ -96,24 +96,24 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
     {
         if (Resource.TerrainList.UsedTerrain() > 1)
         {
-            TerrainMapObjectResource? r = null;
+            TerrainMapObjectResource? replacement = null;
             MapObjectResourceList resources = GetResourceList(Resource.Engine);
             foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Reverse<MapObjectResource>(resources))
             {
-                if (resourceRow.Entry is TerrainMapObjectResource terrain
-                    && terrain.EngineClass.ClassId == Resource.EngineClass.ClassId
-                    && terrain.DecorationType == Resource.DecorationType
-                    && terrain.TerrainType == Resource.TerrainType
-                    && terrain.TerrainList.UsedTerrain() == 1
-                    && terrain.TerrainList.GetTerrain(0).Value is not null
-                    && GetOverlay(0) == terrain.TerrainList.GetOverlay(0))
+                if (resourceRow.Entry is TerrainMapObjectResource terrainResource
+                    && terrainResource.EngineClass.ClassId == Resource.EngineClass.ClassId
+                    && terrainResource.DecorationType == Resource.DecorationType
+                    && terrainResource.TerrainType == Resource.TerrainType
+                    && terrainResource.TerrainList.UsedTerrain() == 1
+                    && terrainResource.TerrainList.GetTerrain(0).Value is not null
+                    && GetOverlay(0) == terrainResource.TerrainList.GetOverlay(0))
                 {
-                    r = terrain;
+                    replacement = terrainResource;
                     break;
                 }
             }
 
-            if (r is not null)
+            if (replacement is not null)
             {
                 int hexX = HexX;
                 int hexY = HexY;
@@ -124,12 +124,12 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
                 int last = terrainList.Count - 1;
                 int x = default;
                 int y = default;
-                for (int i = 0; i <= last; i += 1)
+                for (int keptHexNumber = 0; keptHexNumber <= last; keptHexNumber += 1)
                 {
-                    if (terrainList.GetTerrain(i).Value is not null && i != hexNumber)
+                    if (terrainList.GetTerrain(keptHexNumber).Value is not null && keptHexNumber != hexNumber)
                     {
-                        HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: i, ref x, ref y);
-                        _ = r.PlaceResourceUser(map, x.TruncateToSByte(), y.TruncateToSByte(), hexLevel.TruncateToSByte());
+                        HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: keptHexNumber, ref x, ref y);
+                        _ = replacement.PlaceResourceUser(map, x.TruncateToSByte(), y.TruncateToSByte(), hexLevel.TruncateToSByte());
                     }
                 }
             }
@@ -151,12 +151,12 @@ public partial class TerrainMapObject(CustomNode? owner) : MultiHexMapObject(own
         MapObjectResourceList resources = GetResourceList(Resource.Engine);
         foreach (CatalogSlot<MapObjectResource> resourceRow in CatalogSequence.Forward<MapObjectResource>(resources))
         {
-            if (resourceRow.Entry is TerrainMapObjectResource terrain)
+            if (resourceRow.Entry is TerrainMapObjectResource terrainResource)
             {
-                TerrainMapObjectResource r = terrain;
-                if (r.EngineClass.ClassId == Resource.EngineClass.ClassId && r.TerrainType == Resource.TerrainType && r.DecorationType == decorationType && r != Resource && r.TerrainList.CompareTerrain(Resource.TerrainList, mode: TerrainCompareModes.SameOverlayType))
+                TerrainMapObjectResource resource = terrainResource;
+                if (resource.EngineClass.ClassId == Resource.EngineClass.ClassId && resource.TerrainType == Resource.TerrainType && resource.DecorationType == decorationType && resource != Resource && resource.TerrainList.CompareTerrain(Resource.TerrainList, mode: TerrainCompareModes.SameOverlayType))
                 {
-                    _ = candidates.Add(r);
+                    _ = candidates.Add(resource);
                 }
             }
         }

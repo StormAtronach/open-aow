@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -12,7 +11,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.AI.Groups;
 
-public class HuntAIGroupControl(CustomNode owner) : AIGroupControl(owner)
+public class HuntAIGroupControl(CustomNode? owner) : AIGroupControl(owner)
 {
     public new HuntAIGroup Group => GetGroup<HuntAIGroup>();
 
@@ -22,7 +21,7 @@ public class HuntAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         MapField field = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(target.Location);
         if (field.GetPlayer() != Group.Player)
         {
-            ArmyHexSprite army = field.GetArmyHexSprite();
+            ArmyHexSprite? army = field.GetArmyHexSprite();
             if (army is not null)
             {
                 HuntAIGroup group = Group;
@@ -83,7 +82,7 @@ public class HuntAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 }
                 else
                 {
-                    AIGroup? newGroup = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior: GroupBehavior.Patrol);
+                    AIGroup newGroup = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior: GroupBehavior.Patrol);
                     RefCountedInitialization.HandOffAndRelease(newGroup, handOff: () => _ = newGroup.AddUnits(Group.Units));
                     Done();
                 }

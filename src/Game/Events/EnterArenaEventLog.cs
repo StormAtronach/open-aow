@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Arena.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -12,7 +11,8 @@ namespace Aow.Game.Events;
 public partial class EnterArenaEventLog(CustomNode? owner, EngineObject holder) : EventLog(owner, holder: holder)
 {
 
-    public Arena Arena { get; set; }
+    // The arena sets it when it creates the log.
+    public Arena Arena { get; set; } = null!;
     public int Selection { get; private set; }
     public int Trainable { get; set; }
     public List<int> UnitIds { get; } = [];
@@ -71,7 +71,7 @@ public partial class EnterArenaEventLog(CustomNode? owner, EngineObject holder) 
             }
         }
 
-        bool result = Arena.CanTrainUnits(GetEngine().StrategicMap.SeatedPlayer, units: unitIds, ref errorText);
+        bool result = Arena.CanTrainUnits(GetEngine().StrategicMap.SeatedPlayer, unitIds: unitIds, ref errorText);
         return result;
     }
 

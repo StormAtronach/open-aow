@@ -134,7 +134,7 @@ public sealed class BuildRoadTests
         RecordingImage[] images = new RecordingImage[9];
         Road.Resource roadResource = new(owner: null!) { Holder = EngineFixture.Engine, ResourceId = 41 };
         roadResource.TerrainList.SetTerrain(0, value: (int)TerrainType.Grass);
-        roadResource.TerrainList.SetOverlay(0, value: (int)OverlayType.Road);
+        roadResource.TerrainList.SetOverlay(0, overlayNumber: (int)OverlayType.Road);
         _ = pack.MapObjectResourceList.AddChild(roadResource);
         IEngineAttachment.WalkAttachToEngine(roadResource, engine: EngineFixture.Engine);
         pack.RoadControl.RegisterResource(roadResource);
@@ -440,7 +440,7 @@ public sealed class BuildRoadTests
         resource.TerrainList.SetTerrain(0, value: (int)terrain);
         if (overlay is not null)
         {
-            resource.TerrainList.SetOverlay(0, value: (int)overlay);
+            resource.TerrainList.SetOverlay(0, overlayNumber: (int)overlay);
         }
 
         _ = pack.MapObjectResourceList.AddChild(resource);
@@ -454,7 +454,7 @@ public sealed class BuildRoadTests
     {
         TerrainMapObjectResource resource = new(owner: null) { Holder = EngineFixture.Engine, ResourceId = resourceId };
         resource.TerrainList.SetTerrain(0, value: (int)TerrainType.Grass);
-        resource.TerrainList.SetOverlay(0, value: (int)OverlayType.Vegetation);
+        resource.TerrainList.SetOverlay(0, overlayNumber: (int)OverlayType.Vegetation);
         _ = pack.MapObjectResourceList.AddChild(resource);
         TerrainMapObject terrainMapObject = new(owner: null) { Holder = EngineFixture.Engine };
         terrainMapObject.SetResource(resource);

@@ -212,10 +212,10 @@ public class SmokeCloud : MultiHexMapObject, IFieldViewer, ITurnCycle, ISeatedPl
         int hexY = HexY;
         int hexX = HexX;
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        bool visible = strategicMap.Visible(hexX, hexY, L: hexLevel, radius: 3) || Enchantment.PlayerIndex == strategicMap.SeatedPlayer;
-        if (_visibleForSeatedPlayer ^ visible)
+        bool isVisible = strategicMap.Visible(hexX, hexY, L: hexLevel, radius: 3) || Enchantment.PlayerIndex == strategicMap.SeatedPlayer;
+        if (_visibleForSeatedPlayer ^ isVisible)
         {
-            _visibleForSeatedPlayer = visible;
+            _visibleForSeatedPlayer = isVisible;
             strategicMap.GlobalMagicControl.TriggerChangedEvent();
         }
     }
@@ -226,8 +226,8 @@ public class SmokeCloud : MultiHexMapObject, IFieldViewer, ITurnCycle, ISeatedPl
         int hexX = default;
         int hexY = default;
         MapLevel level = Owner.Owner;
-        int yhx = HexY;
-        HexGeometry.CenterHexNumberToHex(HexX, yhx, hexNumber: direction, ref hexX, ref hexY);
+        int cloudHexY = HexY;
+        HexGeometry.CenterHexNumberToHex(HexX, cloudHexY, hexNumber: direction, ref hexX, ref hexY);
         HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: direction, ref hexX, ref hexY);
         return hexX >= 10 && hexY >= 10 && level.Width >= hexX + 10 && level.Height >= hexY + 10;
     }
@@ -247,40 +247,40 @@ public class SmokeCloud : MultiHexMapObject, IFieldViewer, ITurnCycle, ISeatedPl
             {
                 int direction = 0;
                 List<byte> directions = [];
-                bool valid = false;
+                bool isValid = false;
                 directions.Add(_direction.TruncateToByte());
                 directions.Add(_direction != 1 ? (_direction - 1).TruncateToByte() : (byte)6);
 
                 directions.Add(_direction != 6 ? (_direction + 1).TruncateToByte() : (byte)1);
 
-                while (directions.Count != 0 && !valid)
+                while (directions.Count != 0 && !isValid)
                 {
                     direction = directions[GetEngine().StrategicMap.Random(directions.Count)];
-                    valid = ValidMoveDirection(direction);
-                    if (!valid)
+                    isValid = ValidMoveDirection(direction);
+                    if (!isValid)
                     {
                         _ = directions.Remove(direction.TruncateToByte());
                     }
                 }
-                if (!valid)
+                if (!isValid)
                 {
                     int tries = 20;
-                    while (!valid && tries != 0)
+                    while (!isValid && tries != 0)
                     {
                         direction = GetEngine().StrategicMap.Random(6) + 1;
-                        valid = ValidMoveDirection(direction);
+                        isValid = ValidMoveDirection(direction);
                         tries -= 1;
                     }
                 }
 
-                if (valid)
+                if (isValid)
                 {
                     _direction = direction.TruncateToByte();
                     int hexLevel = HexLevel;
-                    int yhx = HexY;
+                    int cloudHexY = HexY;
                     int hexX = default;
                     int hexY = default;
-                    HexGeometry.CenterHexNumberToHex(HexX, yhx, hexNumber: direction, ref hexX, ref hexY);
+                    HexGeometry.CenterHexNumberToHex(HexX, cloudHexY, hexNumber: direction, ref hexX, ref hexY);
                     HexGeometry.CenterHexNumberToHex(hexX, hexY, hexNumber: direction, ref hexX, ref hexY);
                     Disconnect();
                     UpdateConcealment(StoredHexX, StoredHexY, hexLevel.TruncateToSByte());

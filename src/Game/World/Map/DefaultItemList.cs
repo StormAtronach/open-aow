@@ -22,7 +22,7 @@ public class DefaultItemList<TItem> : Persistent, IReadOnlyList<TItem> where TIt
     {
         if (index < 0)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         if (index >= _count)
@@ -38,7 +38,7 @@ public class DefaultItemList<TItem> : Persistent, IReadOnlyList<TItem> where TIt
     {
         if (newCapacity < _count || newCapacity > EngineServices.MaxListSize)
         {
-            Error("List capacity out of bounds (%d)", data: newCapacity);
+            Error("List capacity out of bounds (%d)", value: newCapacity);
         }
 
         if (newCapacity != _capacity)
@@ -53,7 +53,7 @@ public class DefaultItemList<TItem> : Persistent, IReadOnlyList<TItem> where TIt
     {
         if (newCount is < 0 or > EngineServices.MaxListSize)
         {
-            Error("List count out of bounds (%d)", data: newCount);
+            Error("List count out of bounds (%d)", value: newCount);
         }
 
         if (newCount > _capacity)
@@ -121,7 +121,7 @@ public class DefaultItemList<TItem> : Persistent, IReadOnlyList<TItem> where TIt
     {
         if (index < 0 || index >= _count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         _count -= 1;
@@ -132,19 +132,19 @@ public class DefaultItemList<TItem> : Persistent, IReadOnlyList<TItem> where TIt
     }
 
     // HSEngine.pas:1651
-    public void Exchange(int index1, int index2)
+    public void Exchange(int firstIndex, int secondIndex)
     {
-        if (index1 < 0 || index1 >= _count)
+        if (firstIndex < 0 || firstIndex >= _count)
         {
-            Error("List index out of bounds (%d)", data: index1);
+            Error("List index out of bounds (%d)", value: firstIndex);
         }
 
-        if (index2 < 0 || index2 >= _count)
+        if (secondIndex < 0 || secondIndex >= _count)
         {
-            Error("List index out of bounds (%d)", data: index2);
+            Error("List index out of bounds (%d)", value: secondIndex);
         }
 
-        (_list[index1], _list[index2]) = (_list[index2], _list[index1]);
+        (_list[firstIndex], _list[secondIndex]) = (_list[secondIndex], _list[firstIndex]);
     }
 
     // HSEngine.pas:1668
@@ -167,7 +167,7 @@ public class DefaultItemList<TItem> : Persistent, IReadOnlyList<TItem> where TIt
     {
         if (index < 0 || index > _count)
         {
-            Error("List index out of bounds (%d)", data: index);
+            Error("List index out of bounds (%d)", value: index);
         }
 
         if (_count == _capacity)
@@ -194,7 +194,7 @@ public class DefaultItemList<TItem> : Persistent, IReadOnlyList<TItem> where TIt
         {
             if (newIndex < 0 || newIndex >= _count)
             {
-                Error("List index out of bounds (%d)", data: newIndex);
+                Error("List index out of bounds (%d)", value: newIndex);
             }
 
             TItem item = Get(currentIndex);
@@ -218,11 +218,11 @@ public class DefaultItemList<TItem> : Persistent, IReadOnlyList<TItem> where TIt
     // HSEngine.pas:1759
     public void Pack()
     {
-        for (int i = _count - 1; i >= 0; i--)
+        for (int index = _count - 1; index >= 0; index--)
         {
-            if (this[i].Equals(Default))
+            if (this[index].Equals(Default))
             {
-                Delete(i);
+                Delete(index);
             }
         }
     }
@@ -241,7 +241,7 @@ public class DefaultItemList<TItem> : Persistent, IReadOnlyList<TItem> where TIt
     public TItem[] List => _list;
 
     // HSEngine.pas:1640
-    protected internal static void Error(string message, int data) => throw new ArgumentOutOfRangeException(paramName: null, message: DelphiFormat.Format(message, args: [data]));
+    protected internal static void Error(string message, int value) => throw new ArgumentOutOfRangeException(paramName: null, message: DelphiFormat.Format(message, args: [value]));
 
     // The items from the first to the last in index order, read through the indexer. Each step
     // reads the count again, as the index loop over a live count does.

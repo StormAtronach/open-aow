@@ -22,16 +22,16 @@ public sealed class AowHexSpriteMapMouse : GameMapMouse
     }
 
     // AoWHSMap.PAS:1157
-    public override void Down(MouseButton button, ShiftStates shift, int X, int Y)
+    public override void Down(MouseButton button, ShiftStates shift, int viewX, int viewY)
     {
         StrategicMap strategicMap = HexSpriteMap.GetEngine().StrategicMap;
         if (strategicMap.CombatMap is not null)
         {
-            strategicMap.CombatMap.Mouse.Down(button, shift, X, Y);
+            strategicMap.CombatMap.Mouse.Down(button, shift, viewX, viewY);
         }
         else
         {
-            base.Down(button, shift, X, Y);
+            base.Down(button, shift, viewX, viewY);
         }
 
         if (HexSpriteMap.GetEngine().Registry.GetDebugMode())
@@ -43,30 +43,30 @@ public sealed class AowHexSpriteMapMouse : GameMapMouse
     }
 
     // AoWHSMap.PAS:1167
-    public override void Up(MouseButton button, ShiftStates shift, int X, int Y)
+    public override void Up(MouseButton button, ShiftStates shift, int viewX, int viewY)
     {
         StrategicMap strategicMap = HexSpriteMap.GetEngine().StrategicMap;
         if (strategicMap.CombatMap is not null)
         {
-            strategicMap.CombatMap.Mouse.Up(button, shift, X, Y);
+            strategicMap.CombatMap.Mouse.Up(button, shift, viewX, viewY);
         }
         else
         {
-            base.Up(button, shift, X, Y);
+            base.Up(button, shift, viewX, viewY);
         }
     }
 
     // AoWHSMap.PAS:1175
-    public override void Move(ShiftStates shift, int X, int Y)
+    public override void Move(ShiftStates shift, int viewX, int viewY)
     {
         CombatMap? combatMap = HexSpriteMap.GetEngine().StrategicMap.CombatMap;
         if (combatMap is not null)
         {
-            combatMap.Mouse.Move(shift, X, Y);
+            combatMap.Mouse.Move(shift, viewX, viewY);
         }
         else
         {
-            base.Move(shift, X, Y);
+            base.Move(shift, viewX, viewY);
         }
     }
 

@@ -29,14 +29,14 @@ public class PowerLeak : GlobalEnchantmentSpell
     public override bool ExecuteTokenEvent(SpellTokenEvent eventValue, Troop source, int executeCount)
     {
         _ = base.ExecuteTokenEvent(eventValue, source, executeCount);
-        MapCoordinate coordinate74 = source.GetLocation();
-        int x = coordinate74.X;
-        int y = coordinate74.Y;
-        int l = coordinate74.MapLevel;
-        _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
+        MapCoordinate location = source.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
+        _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, mapLevel, radius: 0);
         TwinkleAnimation animation = new(null) { Holder = CreationHolder() };
         animation.Setup(GetEngine().GamePack.SpellControl[SpellId.PowerLeak].CastImages.ImageSequences[0], mode: TwinkleModes.Implode, count: 100, radius: 64, duration: 50, startDelay: 30);
-        _ = GetEngine().StrategicMap.PlaceHex(animation, x, y, l);
+        _ = GetEngine().StrategicMap.PlaceHex(animation, x, y, L: mapLevel);
         _ = CastSounds.Play(0);
         CastingDone(source, mana: eventValue.EventMana);
         return false;

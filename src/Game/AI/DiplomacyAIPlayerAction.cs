@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -16,7 +15,7 @@ using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.AI;
 
-public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPlayerActionClass
+public class DiplomacyAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), IAIPlayerActionClass
 {
     private readonly record struct PeaceCandidate(int PlayerIndex, int Score);
 
@@ -77,7 +76,7 @@ public class DiplomacyAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), 
     public DiplomaticAction? CreateDA(DiplomaticProposal action, PlayerId? target, int other, int minDays)
     {
         sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Control.Player.PlayerIndex);
-        DiplomaticAction lastAction = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).DiplomaticActions.FindLastAction(action.ToFields().Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(playerNumber), target, otherPlayerNumber: other);
+        DiplomaticAction? lastAction = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).DiplomaticActions.FindLastAction(action.ToFields().Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(playerNumber), target, otherPlayerNumber: other);
         return lastAction is null || GetEngine().StrategicMap.Day - lastAction.Day >= minDays
             ? GetEngine().StrategicMap.Players.GetPlayers(playerNumber).CreateDiplomaticAction(action, target, other: PlayerId.FromOriginal(other))
             : null;

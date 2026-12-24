@@ -34,20 +34,20 @@ public class HealingShowers : GlobalTargetSpell
     }
 
     // GlobalTargetSpells.pas:2308
-    public override bool TargetSelected(Troop source, int X, int Y, int L)
+    public override bool TargetSelected(Troop source, int x, int y, int mapLevel)
     {
         // The initialize step below sets it.
-        TokenControl eventValueControl = null!;
-        HealingShowersTokenEvent eventValue = RefCountedInitialization.Run(
+        TokenControl tokenControl = null!;
+        HealingShowersTokenEvent tokenEvent = RefCountedInitialization.Run(
             () => new HealingShowersTokenEvent(null),
             initialize: built =>
             {
                 built.Holder = CreationHolder();
                 built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-                built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-                eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                built.SetLocation(x.TruncateToSByte(), y.TruncateToSByte(), layer: mapLevel.TruncateToSByte());
+                tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
             });
-        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+        RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
         return true;
     }
 

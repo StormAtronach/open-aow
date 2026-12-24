@@ -26,7 +26,7 @@ public class Storm(CustomNode owner) : Animation(owner)
     }
 
     // Storms.pas:209
-    public virtual void InitializeStorm(PlayerId? player, int x, int y, int L)
+    public virtual void InitializeStorm(PlayerId? player, int x, int y, int mapLevel)
     {
         Player = player;
         AnimationLevel = 28;
@@ -49,10 +49,10 @@ public class Storm(CustomNode owner) : Animation(owner)
     }
 
     // Storms.pas:242
-    public bool GetBestTarget(PlayerId? player, int x, int y, int L, int range, out MapCoordinate target, out StormDamageInfo info)
+    public bool GetBestTarget(PlayerId? player, int x, int y, int mapLevel, int range, out MapCoordinate target, out StormDamageInfo info)
     {
         GameEngine engine = GetEngine()!;
-        MapLevel level = engine.StrategicMap.MapContainer.MapLevels[L];
+        MapLevel level = engine.StrategicMap.MapContainer.MapLevels[mapLevel];
         target = MapCoordinate.None;
         bool result = false;
         info = default;
@@ -65,11 +65,11 @@ public class Storm(CustomNode owner) : Animation(owner)
                 ArmyHexSprite armyHexSprite = level.Field[walk.X, walk.Y].GetArmyHexSprite();
                 if (armyHexSprite is not null && armyHexSprite.Army.Player != PlayerId.Independent && AbilityRules.ValidAttackRelation(player, independentRelation: 0, targetPlayer: armyHexSprite.Army.Player, targetRace: 0, engine: engine))
                 {
-                    candidate = GetTargetDamageInfo(player, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), mapLevel: L.TruncateToSByte(), info: candidate);
+                    candidate = GetTargetDamageInfo(player, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), mapLevel: mapLevel.TruncateToSByte(), info: candidate);
                     if (info.EnemyDamage - info.FriendlyDamage < candidate.EnemyDamage - candidate.FriendlyDamage)
                     {
                         info = candidate;
-                        target = new MapCoordinate((sbyte)walk.X, (sbyte)walk.Y, (sbyte)L);
+                        target = new MapCoordinate((sbyte)walk.X, (sbyte)walk.Y, (sbyte)mapLevel);
                         result = true;
                     }
                 }

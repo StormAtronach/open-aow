@@ -26,9 +26,9 @@ public partial class ExplorationSite
 
         site.TakesCombatItems = takesItems;
         string stem = prefix + Random(variants).ToString(CultureInfo.InvariantCulture);
-        for (int i = 1; i <= 6; i += 1)
+        for (int direction = 1; direction <= 6; direction += 1)
         {
-            site.FixTag(i);
+            site.FixTag(direction);
         }
 
         return stem;

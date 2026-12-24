@@ -28,25 +28,25 @@ public class Watcher : GlobalTargetSpell
     }
 
     // GlobalTargetSpells.pas:1506
-    public override bool TargetSelected(Troop source, int X, int Y, int L)
+    public override bool TargetSelected(Troop source, int x, int y, int mapLevel)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
             // The initialize step below sets it.
-            TokenControl eventValueControl = null!;
-            WatcherTokenEvent eventValue = RefCountedInitialization.Run(
+            TokenControl tokenControl = null!;
+            WatcherTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new WatcherTokenEvent(null),
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
                     built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-                    built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-                    eventValueControl = strategicMap.TokenManager.GetTokenControl(source.Player);
+                    built.SetLocation(x.TruncateToSByte(), y.TruncateToSByte(), layer: mapLevel.TruncateToSByte());
+                    tokenControl = strategicMap.TokenManager.GetTokenControl(source.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
             {
-                eventValueControl.AddEvent(eventValue);
+                tokenControl.AddEvent(tokenEvent);
                 // Original queues through AddEvent
             });
             return true;

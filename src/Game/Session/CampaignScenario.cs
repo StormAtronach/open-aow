@@ -6,7 +6,7 @@ using Aow.Formats.Tree;
 namespace Aow.Game.Session;
 
 // ID. name. map file name
-public class CampaignScenario(CustomNode owner) : EngineObject(owner)
+public class CampaignScenario(CustomNode? owner) : EngineObject(owner)
 {
     // Diplomacy.pas:2200
     public new const int ClassId = 131_588;

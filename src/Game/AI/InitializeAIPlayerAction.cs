@@ -5,7 +5,7 @@ using Aow.Game.Session;
 
 namespace Aow.Game.AI;
 
-public class InitializeAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPlayerActionClass
+public class InitializeAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), IAIPlayerActionClass
 {
 
     // AI.pas:1017

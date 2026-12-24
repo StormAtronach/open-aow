@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Collections;
 
 namespace Aow.Game.Events;

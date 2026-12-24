@@ -35,37 +35,37 @@ public class RaiseTerrain : GlobalTargetSpell
     }
 
     // Mountain.pas:373
-    public override bool TargetSelected(Troop source, int X, int Y, int L)
+    public override bool TargetSelected(Troop source, int x, int y, int mapLevel)
     {
         // The initialize step below sets it.
-        TokenControl eventValueControl = null!;
-        RaiseTerrainTokenEvent eventValue = RefCountedInitialization.Run(
+        TokenControl tokenControl = null!;
+        RaiseTerrainTokenEvent tokenEvent = RefCountedInitialization.Run(
             () => new RaiseTerrainTokenEvent(null),
             initialize: built =>
             {
                 built.Holder = CreationHolder();
                 built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-                built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-                eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                built.SetLocation(x.TruncateToSByte(), y.TruncateToSByte(), layer: mapLevel.TruncateToSByte());
+                tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
             });
-        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+        RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
         return true;
     }
 
     // Mountain.pas:347
     public override bool ValidTargetSelectionMapField(MapField field)
     {
-        bool valid = base.ValidTargetSelectionMapField(field) && field.TerrainNumber is not ((sbyte)TerrainType.Water or (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundWater or (sbyte)TerrainType.UndergroundIce) && field.OverlayType != OverlayType.Mountain && field.FindNoneTransparentHexSprite(typeof(Structure)) is null;
-        if (valid)
+        bool isValid = base.ValidTargetSelectionMapField(field) && field.TerrainNumber is not ((sbyte)TerrainType.Water or (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundWater or (sbyte)TerrainType.UndergroundIce) && field.OverlayType != OverlayType.Mountain && field.FindNoneTransparentHexSprite(typeof(Structure)) is null;
+        if (isValid)
         {
-            ArmyHexSprite? army = field.GetArmyHexSprite();
-            if (army is not null)
+            ArmyHexSprite? armyHexSprite = field.GetArmyHexSprite();
+            if (armyHexSprite is not null)
             {
-                valid = !army.VisibleForSeatedPlayer();
+                isValid = !armyHexSprite.VisibleForSeatedPlayer();
             }
         }
 
-        return valid;
+        return isValid;
     }
 
     // Mountain.pas:338

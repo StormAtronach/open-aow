@@ -116,7 +116,7 @@ internal sealed class SegmentStateSnapshot
                 continue;
             }
 
-            attackPlayersBitCounts[playerIndex] = player.AIValidAttackPlayers?.Count ?? 0;
+            attackPlayersBitCounts[playerIndex] = player.AIValidAttackPlayersOrNull?.Count ?? 0;
             TokenControl? tokenControl = map.TokenManager?.GetTokenControl(PlayerId.FromOriginal(playerIndex));
             string connectionMode = tokenControl is null
                 ? "none"
@@ -129,7 +129,7 @@ internal sealed class SegmentStateSnapshot
                             : "other";
             seatControls[playerIndex] = new SeatControlSnapshot(
                 connectionMode: connectionMode,
-                hasSavingsBudget: player.AIBudget.DefaultBudget is not null);
+                hasSavingsBudget: player.AIBudget.DefaultBudgetOrNull is not null);
             powerSourceCountsBySeat[playerIndex] = player.MagicControl.PowerSources.GetCount();
             armiesBySeat[playerIndex] = player.ArmyIds();
             aiGroupsBySeat[playerIndex] = player.GroupIds();

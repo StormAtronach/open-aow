@@ -88,10 +88,10 @@ public class UnitEnchantment : Enchantment
     // AoWAb.PAS:842
     public override void Select()
     {
-        MapCoordinate coordinate28 = GetLocation();
-        int hexX = coordinate28.X;
-        int hexY = coordinate28.Y;
-        int hexLevel = coordinate28.MapLevel;
+        MapCoordinate location = GetLocation();
+        int hexX = location.X;
+        int hexY = location.Y;
+        int hexLevel = location.MapLevel;
         if (hexX != -1)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;

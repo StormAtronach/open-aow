@@ -37,7 +37,7 @@ public class UnitSelector : IDisposable, IRefCounted
     public virtual void Dispose() => Units.Dispose();
 
     // Ability.PAS:605
-    public virtual void SetSelection(int value) => Selection = value & Selectable;
+    public virtual void SetSelection(int selection) => Selection = selection & Selectable;
 
     // Ability.PAS:656
     public virtual bool CanSelectUnit(Troop troop) => true;

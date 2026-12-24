@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 
 using Aow.Engine.Nodes;
@@ -33,7 +32,8 @@ public class AIGroupRecruitControl : AIGroupTask
 
     public AIGroupRecruitControlMode Mode { get; set; }
 
-    private AIGroupControl _control;
+    // Activate sets it before the task runs.
+    private AIGroupControl _control = null!;
 
     public bool Complete { get; private set; }
     public UnitUserList Units { get; }
@@ -55,6 +55,7 @@ public class AIGroupRecruitControl : AIGroupTask
     // AIGroup.pas:2076
     public override void Dispose()
     {
+        // A task whose constructor threw is released half built, so this test is live.
         Units?.Dispose();
         base.Dispose();
     }
@@ -130,12 +131,12 @@ public class AIGroupRecruitControl : AIGroupTask
     // GetUnit(i) is the enumerated troop. FindUnit and Moves only read. A negative day stays -1.
     public int GetRecruitMoveDays() => Units.Select(troop =>
     {
-        AIRecruitmentGroup group = _control.RecruitmentGroups.FindUnit(troop);
+        AIRecruitmentGroup? group = _control.RecruitmentGroups.FindUnit(troop);
         return group is not null && troop.Moves != 0 ? Math.Max((group.MovePoints - 1) / troop.Moves, val2: -1) : -1;
     }).DefaultIfEmpty(-1).Max();
 
     // AIGroup.pas:2119
-    public bool UsefulRecruitUnit(Troop? troop)
+    public bool UsefulRecruitUnit(Troop troop)
     {
         bool result = troop.Moves > _movesMin && (troop.GetMoveTypes() & _moveTypes) != MoveTypes.None;
         if (result)
@@ -191,7 +192,7 @@ public class AIGroupRecruitControl : AIGroupTask
     }
 
     // AIGroup.pas:2162
-    public void AddRecruitUnit(Troop? troop)
+    public void AddRecruitUnit(Troop troop)
     {
         _ = Units.AddUnit(troop);
         for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
@@ -297,10 +298,10 @@ public class AIGroupRecruitControl : AIGroupTask
                 index += 1;
             }
 
-            recruitable?.Dispose();
+            recruitable.Dispose();
         }
 
-        units?.Dispose();
+        units.Dispose();
         return result;
     }
 

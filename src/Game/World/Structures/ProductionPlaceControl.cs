@@ -43,7 +43,7 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
         }
 
         // The initialization below sets it.
-        EventLogbook? logControl = null;
+        EventLogbook? logbook = null;
         StrategicMap? strategicMap = null;
         ProductionPlaceEventLog log = RefCountedInitialization.Run(
             () => new ProductionPlaceEventLog(null, holder: CreationHolder()),
@@ -51,14 +51,14 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
             {
                 strategicMap = GetEngine().StrategicMap;
                 built.Player = productionPlace.Player;
-                string name = Settings.Unit!.GetName();
-                string fProductionPlaceName = ProductionPlace.GetName();
-                built.Text = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ProducedFormat), args: [name, fProductionPlaceName]);
+                string unitName = Settings.Unit!.GetName();
+                string placeName = ProductionPlace.GetName();
+                built.Text = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ProducedFormat), args: [unitName, placeName]);
                 built.SetLocation(y: productionPlace.HexY, x: productionPlace.HexX, level: productionPlace.HexLevel);
                 // The built reads the day and player of its creator engine, so it lands on that engine's map too.
-                logControl = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
+                logbook = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
             });
-        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl!.AddEvent(log));
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logbook!.AddEvent(log));
 
         return result;
     }
@@ -69,7 +69,7 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
         base.UnitResearched();
         ProductionPlace productionPlace = ProductionPlace;
         // The initialization below sets it.
-        EventLogbook? logControl = null;
+        EventLogbook? logbook = null;
         StrategicMap? strategicMap = null;
         ProductionPlaceEventLog log = RefCountedInitialization.Run(
             () => new ProductionPlaceEventLog(null, holder: CreationHolder()),
@@ -79,13 +79,13 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
                 built.Player = productionPlace.Player;
                 UnitProduction? unitProduction = UnitProductions.GetItem(Settings.UnitProductionIndex);
                 string unitName = GetEngine().GamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex).GetUnitName();
-                string name = ProductionPlace.GetName();
-                built.Text = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.InstalledFormat), args: [unitName, name]);
+                string placeName = ProductionPlace.GetName();
+                built.Text = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.InstalledFormat), args: [unitName, placeName]);
                 built.SetLocation(y: productionPlace.HexY, x: productionPlace.HexX, level: productionPlace.HexLevel);
                 // The built reads the day and player of its creator engine, so it lands on that engine's map too.
-                logControl = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
+                logbook = strategicMap.Players.GetPlayers(built.Player).EventLogbook;
             });
-        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl!.AddEvent(log));
+        RefCountedInitialization.HandOffAndRelease(log, handOff: () => logbook!.AddEvent(log));
     }
 
     // PrdPlace.pas:219
@@ -128,13 +128,13 @@ public sealed partial class ProductionPlaceControl(CustomNode? owner) : Producti
         int result = GetEngine().GamePack.UnitResources.GetUnitResource(index).Level * 2;
         if (ProductionPlace.GetMagicSphere() != Magic.MagicSphere.None)
         {
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(ProductionPlace.Player);
+            sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(ProductionPlace.Player);
             int picks;
-            if (player > 0)
+            if (playerNumber > 0)
             {
                 MagicSphere magicSphere = ProductionPlace.GetMagicSphere();
                 // Every player above the independents has a leader.
-                picks = GetEngine().StrategicMap.Players.GetPlayers(player).Leader!.GetSpherePicks(magicSphere);
+                picks = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).Leader!.GetSpherePicks(magicSphere);
             }
             else
             {

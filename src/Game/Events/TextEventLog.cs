@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from EventLog.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -25,6 +24,6 @@ public class TextEventLog(CustomNode? owner, EngineObject holder) : EventLog(own
     public override string GetText() => Text;
 
     // EventLog.pas:722
-    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done) => false;
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done) => false;
 
 }

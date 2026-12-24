@@ -26,10 +26,10 @@ public class BorderHex(CustomNode? owner) : AbstractBorderHexagon(owner)
             }
 
             base.SetOwner(owner);
-            MapField? field = OwnerOrNull;
-            if (field is not null && field.HexY != 0)
+            MapField? newField = OwnerOrNull;
+            if (newField is not null && newField.HexY != 0)
             {
-                _ = field.Owner.GetField(field.HexX, Owner.HexY - 1).AddHexSprite(this, hexNumber: 1);
+                _ = newField.Owner.GetField(newField.HexX, Owner.HexY - 1).AddHexSprite(this, hexNumber: 1);
             }
         }
         else

@@ -60,23 +60,23 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
     }
 
     // Storms.pas:668
-    public override void InitializeStorm(PlayerId? player, int x, int y, int L)
+    public override void InitializeStorm(PlayerId? player, int x, int y, int mapLevel)
     {
         Rect dimensions = default;
         _cloudResource = GamePack.Current.MapObjectResourceList.FindChild<PoisonCloud.Resource>(PoisonCloud.Resource.ClassId);
-        base.InitializeStorm(player, x, y, L);
+        base.InitializeStorm(player, x, y, mapLevel);
         dimensions.Left = -80;
         dimensions.Right = 96;
         dimensions.Top = -80;
         dimensions.Bottom = 96;
         SetDimensions(dimensions);
-        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L, radius: 2);
-        if (StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer || StrategicMap.Current.TerrainVisible(x, y, L, radius: 2))
+        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L: mapLevel, radius: 2);
+        if (StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer || StrategicMap.Current.TerrainVisible(x, y, L: mapLevel, radius: 2))
         {
             _ = GamePack.Current.SpellControl[SpellId.Pestilence].CastSounds.Play(0);
         }
 
-        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, L);
+        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, mapLevel);
     }
 
     // Storms.pas:690

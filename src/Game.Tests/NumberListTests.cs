@@ -105,12 +105,12 @@ public sealed class NumberListTests
     public void AUnitIndexListGrowsWithItsDefault()
     {
         UnitIndexList list = new();
-        list.SetUnitIndex(2, value: 9);
+        list.SetUnitIndex(2, unitIndex: 9);
         Assert.Equal([-1, -1, 9], list.Items);
         list.Default = 5;
-        list.SetUnitIndex(4, value: 1);
+        list.SetUnitIndex(4, unitIndex: 1);
         Assert.Equal([-1, -1, 9, 5, 1], list.Items);
-        list.SetUnitIndex(0, value: 2);
+        list.SetUnitIndex(0, unitIndex: 2);
         Assert.Equal([2, -1, 9, 5, 1], list.Items);
     }
 

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatSpells.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -10,7 +9,7 @@ using Aow.Game.Magic.Spells;
 namespace Aow.Game.Combat.Actions;
 
 // source ID, target byte list, casting mana, success, spell ID
-public class MultiTargetCombatSpellCombatAction(CustomNode owner) : CombatAction(owner)
+public class MultiTargetCombatSpellCombatAction(CustomNode? owner) : CombatAction(owner)
 {
 
     public byte SourceId { get; protected set; }

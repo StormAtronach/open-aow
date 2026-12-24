@@ -174,7 +174,7 @@ public sealed class LinqHandNodeTests
     [Fact]
     public void FindUnitReturnsTheLastOfTwoMatchingGroups()
     {
-        AIRecruitmentGroupList list = new(null!) { Holder = EngineFixture.Engine };
+        AIRecruitmentGroupList list = new(null) { Holder = EngineFixture.Engine };
         Troop troop = new(null) { Holder = EngineFixture.Engine };
         Assert.Null(list.Groups.FindUnit(troop));
         Assert.False(list.Groups.UnitExists(troop));

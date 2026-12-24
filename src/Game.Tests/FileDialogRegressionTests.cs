@@ -52,7 +52,7 @@ public sealed class FileDialogRegressionTests : IDisposable
         UseLayers();
         using DialogFixture fixture = new();
         StrategicMap map = InstallMap(fixture);
-        SaveGameEventLog save = new(null!, holder: map);
+        SaveGameEventLog save = new(null, holder: map);
         SetField(fixture.Dialog, name: "_saveEvent", value: save);
         fixture.Dialog.Mode = 1;
         fixture.Dialog.LastFileName = "kept";
@@ -72,7 +72,7 @@ public sealed class FileDialogRegressionTests : IDisposable
         UseLayers();
         using DialogFixture fixture = new();
         StrategicMap map = InstallMap(fixture);
-        SaveGameEventLog save = new(null!, holder: map);
+        SaveGameEventLog save = new(null, holder: map);
         SetField(fixture.Dialog, name: "_saveEvent", value: save);
         fixture.Dialog.Mode = 1;
         fixture.Dialog.LastFileName = "kept";
@@ -223,7 +223,7 @@ public sealed class FileDialogRegressionTests : IDisposable
         UseLayers();
         using DialogFixture fixture = new();
         StrategicMap map = InstallMap(fixture);
-        SaveGameEventLog save = new(null!, holder: map);
+        SaveGameEventLog save = new(null, holder: map);
         SetField(fixture.Dialog, name: "_saveEvent", value: save);
         fixture.Dialog.Mode = 1;
         fixture.Dialog.SaveFileNameEdit.Text = typed;
@@ -242,7 +242,7 @@ public sealed class FileDialogRegressionTests : IDisposable
         UseLayers();
         using DialogFixture fixture = new();
         StrategicMap map = InstallMap(fixture);
-        SaveGameEventLog save = new(null!, holder: map);
+        SaveGameEventLog save = new(null, holder: map);
         SetField(fixture.Dialog, name: "_saveEvent", value: save);
         fixture.Dialog.Mode = 1;
         fixture.Dialog.SaveFileNameEdit.Text = "v1.2";
@@ -273,7 +273,7 @@ public sealed class FileDialogRegressionTests : IDisposable
         UseLayers();
         using DialogFixture fixture = new();
         StrategicMap map = InstallMap(fixture);
-        SaveGameEventLog save = new(null!, holder: map);
+        SaveGameEventLog save = new(null, holder: map);
         SetField(fixture.Dialog, name: "_saveEvent", value: save);
         fixture.Dialog.Mode = 1;
         fixture.Dialog.LastFileName = "kept";
@@ -303,7 +303,7 @@ public sealed class FileDialogRegressionTests : IDisposable
         UseLayers();
         using DialogFixture fixture = new();
         StrategicMap map = InstallMap(fixture);
-        SaveGameEventLog save = new(null!, holder: map);
+        SaveGameEventLog save = new(null, holder: map);
         SetField(fixture.Dialog, name: "_saveEvent", value: save);
         fixture.Dialog.Mode = 1;
         fixture.Dialog.SaveFileNameEdit.Text = typed;

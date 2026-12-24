@@ -128,7 +128,7 @@ public class DispelMagicAbility : TouchAbility
     {
         if (owner is Troop troop && troop.Player == player)
         {
-            SetEnabled(owner, enabled: true);
+            SetEnabled(owner, isEnabled: true);
         }
     }
 
@@ -335,7 +335,7 @@ public class DispelMagicAbility : TouchAbility
     public override bool CanTouchUnit(Troop source, Troop target) => base.CanTouchUnit(source, target) && target.CanDispelEnchantment(source.Player);
 
     // AoWAb.PAS:4052
-    public void SetEnabled(AbilityOwner owner, bool enabled)
+    public void SetEnabled(AbilityOwner owner, bool isEnabled)
     {
         DispelMagicAbilityData? data = GetData(owner);
         if (data is null)
@@ -344,7 +344,7 @@ public class DispelMagicAbility : TouchAbility
             owner.AddAbilityData(data);
         }
 
-        data.Enabled = enabled;
+        data.Enabled = isEnabled;
     }
 
     // AoWAb.PAS:4083
@@ -381,8 +381,8 @@ public class DispelMagicAbility : TouchAbility
         {
             result.Holder = CreationHolder();
             result.Generate(source, target, dispelMana: GetDispelMana(source.Troop));
-            bool successful = source.Side == target.Side || CombatTouchRole(source, target);
-            if (!successful)
+            bool isSuccessful = source.Side == target.Side || CombatTouchRole(source, target);
+            if (!isSuccessful)
             {
                 result.EnchantmentIds.Clear();
             }

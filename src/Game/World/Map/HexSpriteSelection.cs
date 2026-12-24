@@ -76,9 +76,9 @@ public sealed partial class HexSpriteSelection(CustomNode? owner) : ControlStyle
     // HSEngine.pas:3711
     public void Unselect(HexSprite hexSprite)
     {
-        int i = IndexOfChild(hexSprite);
+        int index = IndexOfChild(hexSprite);
         _ = LocationHexSprite.Remove(hexSprite);
-        if (i != -1)
+        if (index != -1)
         {
             _ = DropChild(hexSprite);
             if (IndexOfChild(hexSprite) == -1)
@@ -111,19 +111,19 @@ public sealed partial class HexSpriteSelection(CustomNode? owner) : ControlStyle
     }
 
     // HSEngine.pas:3740
-    public HexSprite? FindClass(Type classValue)
+    public HexSprite? FindClass(Type spriteClass)
     {
         HexSprite? result = null;
-        int i = 0;
-        while (i != Count && result is null)
+        int index = 0;
+        while (index != Count && result is null)
         {
-            HexSprite hexSprite = this[i];
-            if (classValue.IsInstanceOfType(hexSprite))
+            HexSprite hexSprite = this[index];
+            if (spriteClass.IsInstanceOfType(hexSprite))
             {
-                result = this[i];
+                result = this[index];
             }
 
-            i += 1;
+            index += 1;
         }
 
         return result;

@@ -23,14 +23,14 @@ public class Anarchy : CityTargetSpell
     }
 
     // CitySpells.pas:875
-    protected override bool ExecuteTokenEvent(CityTargetSpellTokenEvent eventValue, Troop source, int executeCount)
+    protected override bool ExecuteTokenEvent(CityTargetSpellTokenEvent tokenEvent, Troop source, int executeCount)
     {
         City targetCity;
         if (executeCount == 0)
         {
-            targetCity = eventValue.GetSelectedCity();
+            targetCity = tokenEvent.GetSelectedCity();
             // The initialize step below sets it.
-            EventLogbook logControl = null!;
+            EventLogbook logbook = null!;
             LocationTextEventLog log = RefCountedInitialization.Run(
                 () => new LocationTextEventLog(null, holder: CreationHolder()),
                 initialize: built =>
@@ -38,24 +38,24 @@ public class Anarchy : CityTargetSpell
                     built.Player = source.Player;
                     built.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CastFormat), args: [SpellName]);
                     built.SetLocation(level: targetCity.HexLevel, y: targetCity.HexY, x: targetCity.HexX);
-                    logControl = GetEngine().StrategicMap.Players.GetPlayers(targetCity.Player).EventLogbook;
+                    logbook = GetEngine().StrategicMap.Players.GetPlayers(targetCity.Player).EventLogbook;
                 });
-            RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => logbook.AddEvent(log));
             PlayDefaultCityEffects(source, targetCity);
             _ = targetCity.ValidateObservation(source.Player);
             // The city resources of the game all have image sequences.
             if (targetCity.Resource.ImageSequenceList!.GetImageSequence(16) is not null)
             {
-                ImageSequenceAnimation a = new(null, show: ShowAnimation) { Holder = CreationHolder() };
-                a.SetImageSequence(targetCity.Resource.ImageSequenceList.ImageSequences[16]);
-                a.SetPixelXOffset(a.PixelXOffset - 16);
-                a.SetPixelYOffset(a.PixelYOffset - 16);
-                a.Looped = true;
-                a.FrameCount = 120;
+                ImageSequenceAnimation animation = new(null, show: ShowAnimation) { Holder = CreationHolder() };
+                animation.SetImageSequence(targetCity.Resource.ImageSequenceList.ImageSequences[16]);
+                animation.SetPixelXOffset(animation.PixelXOffset - 16);
+                animation.SetPixelYOffset(animation.PixelYOffset - 16);
+                animation.Looped = true;
+                animation.FrameCount = 120;
                 int targetCityHexLevel = targetCity.HexLevel;
                 int targetCityHexY = targetCity.HexY;
                 int hexX = targetCity.HexX;
-                _ = GetEngine().StrategicMap.PlaceHex(a, hexX, targetCityHexY, L: targetCityHexLevel);
+                _ = GetEngine().StrategicMap.PlaceHex(animation, hexX, targetCityHexY, L: targetCityHexLevel);
             }
 
             return true;
@@ -64,9 +64,9 @@ public class Anarchy : CityTargetSpell
         {
             if (executeCount == 50)
             {
-                targetCity = eventValue.GetSelectedCity();
+                targetCity = tokenEvent.GetSelectedCity();
                 targetCity.ExecuteAnarchy();
-                CastingDone(source, mana: eventValue.EventMana);
+                CastingDone(source, mana: tokenEvent.EventMana);
                 return false;
             }
             else
@@ -84,7 +84,7 @@ public class Anarchy : CityTargetSpell
     }
 
     // CitySpells.pas:867
-    public void ShowAnimation(Animation animation, int X, int Y, in LockedSurface lockedSurface)
+    public void ShowAnimation(Animation animation, int x, int y, in LockedSurface lockedSurface)
     {
         // The spell builds an image sequence. Another animation fails. Null stays null.
         ImageSequenceAnimation imageSequenceAnimation = (ImageSequenceAnimation)animation;

@@ -58,10 +58,10 @@ public class CombatImageLibraryTerrain(CustomNode? owner) : ImageLibraryTerrainM
     public virtual void ShowShadow(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(StoredHexX, StoredHexY, out int pixelX, out int pixelY);
-        int difference = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TCombatILTerrain.ShowShadow");
-        pixelXSurface = difference;
-        int difference2 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TCombatILTerrain.ShowShadow");
-        pixelYSurface = difference2;
+        int surfaceX = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TCombatILTerrain.ShowShadow");
+        pixelXSurface = surfaceX;
+        int surfaceY = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TCombatILTerrain.ShowShadow");
+        pixelYSurface = surfaceY;
         Resource.ShowComplexImage(pixelXSurface, pixelYSurface, lockedSurface, index: 40, offset: (uint)(Owner.HexX + (Owner.HexY << 4)));
     }
 

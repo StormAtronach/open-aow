@@ -27,10 +27,10 @@ public class FleeLocation(CustomNode? owner) : MapObject(owner)
         if (_alpha > 0)
         {
             HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
-            int difference3 = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TFleeLocation.Show");
-            int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TFleeLocation.Show");
-            int difference2 = TacticalArithmetic.Subtract(difference, right: 8, procedure: "TFleeLocation.Show");
-            ImageDraw.Required(base.Resource.ImageLibrary, index: 0).ShowBlended(difference2, difference3, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[_alpha]);
+            int surfaceY = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TFleeLocation.Show");
+            int surfaceX = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TFleeLocation.Show");
+            int imageX = TacticalArithmetic.Subtract(surfaceX, right: 8, procedure: "TFleeLocation.Show");
+            ImageDraw.Required(base.Resource.ImageLibrary, index: 0).ShowBlended(imageX, surfaceY, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[_alpha]);
         }
     }
 
@@ -95,23 +95,23 @@ public class FleeLocation(CustomNode? owner) : MapObject(owner)
     // FleeLoc.pas:132
     public void NewFrame(object? sender, EventArgs e)
     {
-        bool highlight = false;
+        bool isHighlighted = false;
         CombatMap combatMap = GetEngine().CombatMap;
         if (combatMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            highlight = true;
+            isHighlighted = true;
         }
         else
         {
             if (combatMap.UnitSelection.TacticalBattleUnitHexSprite is not null && combatMap.UnitSelection.TacticalBattleUnitHexSprite.Unit.CombatPlayer == combatMap.SeatedCombatPlayer && combatMap.UnitSelection.TacticalBattleUnitHexSprite.Unit.CombatPlayer != combatMap.Combat.CombatData.DefenderPlayer)
             {
-                highlight = true;
+                isHighlighted = true;
             }
         }
 
-        if (highlight != _highlighted)
+        if (isHighlighted != _highlighted)
         {
-            _highlighted = highlight;
+            _highlighted = isHighlighted;
             _alphaStep = _highlighted ? 5 : -5;
         }
         else

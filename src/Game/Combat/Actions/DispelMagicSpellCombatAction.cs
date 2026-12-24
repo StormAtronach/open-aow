@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from UnitSpells.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -39,7 +38,7 @@ public class DispelMagicSpellCombatAction(CustomNode? owner) : DispelMagicCombat
             GamePack gamePack = GetEngine().GamePack;
             if (SpellId is SpellId spellId && gamePack.SpellControl[spellId] is Spell spell)
             {
-                CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
+                CombatUnit? source = combat.CombatData.FindId<CombatUnit>(SourceId);
                 if (source is { Troop.IsRetired: false })
                 {
                     spell.CastingDone(source.Troop, mana: ManaCost);

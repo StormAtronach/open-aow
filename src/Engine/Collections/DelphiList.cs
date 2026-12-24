@@ -78,7 +78,7 @@ public static class DelphiListOperations
             return;
         }
 
-        QuickSort(CollectionsMarshal.AsSpan(items), left: 0, right: items.Count - 1, compare: compare);
+        QuickSort(CollectionsMarshal.AsSpan(items), first: 0, last: items.Count - 1, compare: compare);
     }
 
     /// <summary>
@@ -144,14 +144,14 @@ public static class DelphiListOperations
     }
 
     // Engine.pas QuickSortDoubleItem. A compare of 0 stops both scans, then the two positions exchange.
-    private static void QuickSort<T>(Span<T> items, int left, int right, Comparison<T> compare)
+    private static void QuickSort<T>(Span<T> items, int first, int last, Comparison<T> compare)
     {
         int leftIndex;
         do
         {
-            leftIndex = left;
-            int rightIndex = right;
-            T pivot = items[(left + right) >>> 1];
+            leftIndex = first;
+            int rightIndex = last;
+            T pivot = items[(first + last) >>> 1];
             while (true)
             {
                 if (compare(items[leftIndex], pivot) < 0)
@@ -178,13 +178,13 @@ public static class DelphiListOperations
                 }
             }
 
-            if (left < rightIndex)
+            if (first < rightIndex)
             {
-                QuickSort(items, left, right: rightIndex, compare: compare);
+                QuickSort(items, first, last: rightIndex, compare: compare);
             }
 
-            left = leftIndex;
+            first = leftIndex;
         }
-        while (leftIndex < right);
+        while (leftIndex < last);
     }
 }

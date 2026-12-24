@@ -30,13 +30,13 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, Spel
     // GlobalEnchantmentSpells.pas:494
     public override void AIPrefetchCastSpellActions(Troop source, AICastSpellActionList actions)
     {
-        bool aiCanCastSpell = AICanCastSpell(source);
-        if (aiCanCastSpell)
+        bool canCastSpell = AICanCastSpell(source);
+        if (canCastSpell)
         {
-            aiCanCastSpell = AIRequestCastSpellExpense(upkeep: AIUpkeepPriority(), source: source, budget: BaseManaCost, mana: ManaUpkeep);
+            canCastSpell = AIRequestCastSpellExpense(upkeep: AIUpkeepPriority(), source: source, budget: BaseManaCost, mana: ManaUpkeep);
         }
 
-        if (aiCanCastSpell)
+        if (canCastSpell)
         {
             AICastSpellAction action = CreateCastSpellAction();
             SetupCastSpellAction(source, action);
@@ -108,8 +108,8 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, Spel
         if (CanActivate(source, messageText: ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
             // The initialize step below sets it.
-            TokenControl eventValueControl = null!;
-            GlobalEnchantmentSpellTokenEvent eventValue = RefCountedInitialization.Run(
+            TokenControl tokenControl = null!;
+            GlobalEnchantmentSpellTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new GlobalEnchantmentSpellTokenEvent(null),
                 initialize: built =>
                 {
@@ -118,9 +118,9 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, Spel
                     // Each spell of the game creates an enchantment. Only this base class creates none.
                     built.Enchantment = CreateEnchantment();
                     SetupEnchantment(source, built.Enchantment!);
-                    eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                    tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
             return true;
         }
         else

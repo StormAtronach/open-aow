@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from NetworkE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -36,6 +35,7 @@ public sealed class TokenPackage : DataPackage
     // NetworkE.pas:1094
     public override void Dispose()
     {
+        // A package whose constructor threw is released half built, so this test is live.
         TokenEvents?.Dispose();
         base.Dispose();
     }

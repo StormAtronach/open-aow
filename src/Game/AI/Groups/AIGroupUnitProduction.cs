@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 
 using Aow.Game.Units;
@@ -20,8 +20,16 @@ public sealed class AIGroupUnitProduction(CustomNode? owner) : EngineObject(owne
 
     private int _refCount = 1;
 
-    public Unit? Unit { get; private set; }
-    public AIGroupProductionLocation? ProductionLocation { get; private set; }
+    // SetU sets it when the production is made. Before that and after Dispose it is null, and a reader that asks
+    // for that state reads the nullable twin.
+    [AllowNull]
+    public Unit Unit { get => field!; private set; }
+    public Unit? UnitOrNull => Unit;
+    // SetProductionLocation sets it when the production is made. Before that and after Dispose it is null, and a
+    // reader that asks for that state reads the nullable twin.
+    [AllowNull]
+    public AIGroupProductionLocation ProductionLocation { get => field!; private set; }
+    public AIGroupProductionLocation? ProductionLocationOrNull => ProductionLocation;
     public int Gold { get; set; }
     public int Mana { get; set; }
     public int GoldUpkeep { get; set; }
@@ -64,7 +72,7 @@ public sealed class AIGroupUnitProduction(CustomNode? owner) : EngineObject(owne
     {
         if (unit != Unit)
         {
-            Unit previous = Unit;
+            Unit? previous = UnitOrNull;
             if (unit is not null)
             {
                 if (unit.IsProductionPrototype)
@@ -97,7 +105,7 @@ public sealed class AIGroupUnitProduction(CustomNode? owner) : EngineObject(owne
     {
         if (location != ProductionLocation)
         {
-            _ = (ProductionLocation?.Release());
+            _ = (ProductionLocationOrNull?.Release());
 
             _ = (location?.AddRef());
             ProductionLocation = location;

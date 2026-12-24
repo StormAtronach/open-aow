@@ -182,7 +182,7 @@ public sealed class SurfaceRectangleTests
         Assert.Equal(GraphicsResult.Ok, source.Lock(ref full));
         _ = source.Unlock();
         Assert.Equal(0, full.DataIndex);
-        Assert.Equal(GraphicsResult.Ok, source.Lock(ref part, R: new Rect(1, 1, 4, 3)));
+        Assert.Equal(GraphicsResult.Ok, source.Lock(ref part, rectangle: new Rect(1, 1, 4, 3)));
         _ = source.Unlock(part);
         Assert.Same(full.Data, part.Data);
         Assert.Equal(full.Pitch + 2, part.DataIndex);
@@ -194,7 +194,7 @@ public sealed class SurfaceRectangleTests
         Assert.Equal(full.Pitch + 4, sub.DataIndex);
         Assert.Equal(new Rect(0, 0, 2, 2), sub.ClipRectangle);
         Assert.Equal(Source(2, 1), sub.View().UInt16(0));
-        Assert.Equal(GraphicsResult.Error, source.Lock(ref part, R: new Rect(1, 1, 5, 3)));
+        Assert.Equal(GraphicsResult.Error, source.Lock(ref part, rectangle: new Rect(1, 1, 5, 3)));
     }
 
     // GetPrimarySurfaceRgn returns @FPrimarySurfaceRgn in the original: never nil, the rectangle

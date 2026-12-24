@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
 
@@ -31,7 +31,9 @@ public sealed class CombatViewer : IDisposable
 
     public int Position { get; private set; }
     public int Time { get; private set; }
-    public CombatLogbook? Logbook { get; private set; }
+    // Initialize sets it, and Finalize clears it again. The viewer reads it only between the two.
+    [AllowNull]
+    public CombatLogbook Logbook { get => field!; private set; }
 
     // Combat2.pas:555
     public void Dispose()
@@ -45,7 +47,7 @@ public sealed class CombatViewer : IDisposable
                     FinalizeCore();
                 }
 
-                Combat?.Dispose();
+                Combat.Dispose();
             });
         }
         finally
@@ -55,7 +57,7 @@ public sealed class CombatViewer : IDisposable
     }
 
     // Combat2.pas:562
-    public void Initialize(CombatLogbook? logbook)
+    public void Initialize(CombatLogbook logbook)
     {
         if (Status.Contains(CombatViewerStatuses.Initialized))
         {

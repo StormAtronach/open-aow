@@ -6,7 +6,7 @@ using Aow.Game.World.Movement;
 namespace Aow.Game.Combat;
 
 // MoveFlags
-public sealed class CombatMoveControlSettings(CustomNode owner) : MoveControlSettings(owner)
+public sealed class CombatMoveControlSettings(CustomNode? owner) : MoveControlSettings(owner)
 {
     public CombatMoveModes MoveFlags { get; set; }
 }

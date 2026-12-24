@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
@@ -32,9 +31,16 @@ public sealed class AIMoveExecutor : EngineObject
     public MapCoordinate Destination { get; private set; }
 
     public AIMoveExecutorControl? Control { get; private set; }
-    public List<int>? ControlQueue { get; private set; }
-    public AIMoveExecutorMoveQueue? Moves { get; private set; }
-    public AIMoveExecutorUnitList? Units { get; private set; }
+    // The constructor makes the three members below. Only a disposed executor has none, and a reader that asks for
+    // that state reads the nullable twin.
+    [AllowNull]
+    public List<int> ControlQueue { get => field!; private set; }
+    [AllowNull]
+    public AIMoveExecutorMoveQueue Moves { get => field!; private set; }
+    public AIMoveExecutorMoveQueue? MovesOrNull => Moves;
+    [AllowNull]
+    public AIMoveExecutorUnitList Units { get => field!; private set; }
+    public AIMoveExecutorUnitList? UnitsOrNull => Units;
     public AIMoveExecutorUnit? Transporter { get; private set; }
     public int MovePointsMax { get; private set; }
     public AIMoveExecutorModes Mode { get; set; }
@@ -53,9 +59,9 @@ public sealed class AIMoveExecutor : EngineObject
     public override void Dispose()
     {
         Clear();
-        Units?.Dispose();
+        UnitsOrNull?.Dispose();
         Units = null;
-        Moves?.Dispose();
+        MovesOrNull?.Dispose();
         Moves = null;
         ControlQueue = null;
         base.Dispose();
@@ -71,11 +77,8 @@ public sealed class AIMoveExecutor : EngineObject
             Moves.Clear();
         }
 
-        if (Transporter is not null)
-        {
-            Transporter?.Dispose();
-            Transporter = null;
-        }
+        Transporter?.Dispose();
+        Transporter = null;
 
         Units.Clear();
         Mode = AIMoveExecutorModes.Adjacent | AIMoveExecutorModes.Simultaneous;
@@ -104,7 +107,7 @@ public sealed class AIMoveExecutor : EngineObject
     }
 
     // AIGroup.pas:6031
-    public AIMoveExecutorUnit AddUnit(Troop? troop)
+    public AIMoveExecutorUnit AddUnit(Troop troop)
     {
         if (_player is null)
         {
@@ -168,7 +171,7 @@ public sealed class AIMoveExecutor : EngineObject
         int index = Units.IndexOfUnitId(troop.UnitId);
         if (index != -1)
         {
-            Units.GetUnits(index)?.Dispose();
+            Units.GetUnits(index).Dispose();
         }
 
         MapCoordinate troopLocation = troop.GetLocation();
@@ -318,10 +321,11 @@ public sealed class AIMoveExecutor : EngineObject
         if (Moves.Count != 0)
         {
             int selection;
-            ArmyHexSprite army;
+            ArmyHexSprite? army;
             if (Moves.Count > 1 && Mode.Contains(AIMoveExecutorModes.Simultaneous))
             {
-                TokenControl multiMoveControl = null;
+                // The initialize step below sets it.
+                TokenControl multiMoveControl = null!;
                 MultiMoveTokenEvent multiMove = RefCountedInitialization.Run(
                     () => new MultiMoveTokenEvent(null),
                     initialize: built =>
@@ -484,15 +488,16 @@ public sealed class AIMoveExecutor : EngineObject
     public void SetupTransporter()
     {
         ControlQueue.Add(1);
-        int capacity = Transporter.Troop.GetTransportCapacity();
+        // The caller tested the transporter, and it stands with an army on the field that its entry names.
+        int capacity = Transporter!.Troop.GetTransportCapacity();
         capacity = capacity > 4 ? capacity - 4 : 1;
 
-        ArmyHexSprite army = GetEngine().StrategicMap.MapContainer.GetField(Transporter.Location.X, Transporter.Location.Y, Transporter.Location.MapLevel).GetArmyHexSprite();
+        ArmyHexSprite? army = GetEngine().StrategicMap.MapContainer.GetField(Transporter.Location.X, Transporter.Location.Y, Transporter.Location.MapLevel).GetArmyHexSprite();
 
         int index = 0;
         Troop? troop;
         AIMoveExecutorUnit unitEntry;
-        while (capacity > 0 && index != army.Army.Units.Count)
+        while (capacity > 0 && index != army!.Army.Units.Count)
         {
             troop = army.Army.Units.GetUnit(index);
             if (troop != Transporter.Troop)
@@ -509,7 +514,7 @@ public sealed class AIMoveExecutor : EngineObject
         }
 
         index = 0;
-        while (index != army.Army.Units.Count)
+        while (index != army!.Army.Units.Count)
         {
             troop = army.Army.Units.GetUnit(index);
             if (troop != Transporter.Troop)
@@ -588,7 +593,7 @@ public sealed class AIMoveExecutor : EngineObject
                 started = false;
             }
 
-            aiMoveExecutorArmyList?.Dispose();
+            aiMoveExecutorArmyList.Dispose();
         }
         else
         {

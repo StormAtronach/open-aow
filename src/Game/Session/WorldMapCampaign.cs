@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWVideoDlg.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -11,7 +10,7 @@ using Aow.Game.Saves;
 namespace Aow.Game.Session;
 
 // faction, state, page
-public sealed class WorldMapCampaign(CustomNode owner) : Campaign(owner)
+public sealed class WorldMapCampaign(CustomNode? owner) : Campaign(owner)
 {
     // AoWVideoDlg.pas:334
     public new const int ClassId = 2_248_704;
@@ -64,6 +63,6 @@ public sealed class WorldMapCampaign(CustomNode owner) : Campaign(owner)
 
     private static readonly string s_wonText = "Won";
 
-    internal static WorldMapCampaignScenario GetCampaignScenario(WorldMapCampaign? campaign, int index) => campaign.Scenarios.GetScenario<WorldMapCampaignScenario>(index);
-
+    // The windows ask for the scenarios that the campaign names. As in the original an index out of range fails at the reader.
+    internal static WorldMapCampaignScenario GetCampaignScenario(WorldMapCampaign campaign, int index) => campaign.Scenarios.GetScenario<WorldMapCampaignScenario>(index)!;
 }

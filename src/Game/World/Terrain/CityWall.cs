@@ -110,7 +110,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
                 {
                     moveResult.Code = ((CombatMoveControl)info.Sender).MoveFlags.Contains(CombatMoveModes.WallCrushing) && HexX == ((MoveControl)info.Sender).Destination.X && HexY == ((MoveControl)info.Sender).Destination.Y
                         ? 0
-                        : StandingWallMoveCost(((CombatMoveControl)info.Sender).UnitHexSprite.Unit.Troop, table: ((MoveControl)info.Sender).MovePointTable, terrain: info.MapField.TerrainNumber);
+                        : StandingWallMoveCost(((CombatMoveControl)info.Sender).UnitHexSprite.Unit.Troop, table: ((MoveControl)info.Sender).MovePointTable, terrainNumber: info.MapField.TerrainNumber);
                 }
             }
 
@@ -125,13 +125,13 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
     /// column, and only on terrains 0 to 5, so a Wind Walking troop crosses a wall on grass and not on Dirt,
     /// the underground floor. -1 refuses the move. A missing troop has no ability.
     /// </summary>
-    public static int StandingWallMoveCost(Troop? troop, in MovePointTable table, int terrain)
+    public static int StandingWallMoveCost(Troop? troop, in MovePointTable table, int terrainNumber)
     {
         return troop is not null && (troop.GetAbilityEnabled(AbilityId.Flying) || troop.GetAbilityEnabled(AbilityId.PassWall) || troop.GetAbilityEnabled(AbilityId.WallClimbing))
-            ? table.CostOf(terrain, overlayIndex: -1 - MovementTables.FirstOverlay)
+            ? table.CostOf(terrainNumber, overlayIndex: -1 - MovementTables.FirstOverlay)
             : troop is not null && troop.GetAbilityEnabled(AbilityId.Floating)
                 ? -1
-                : table.CostOf(terrain, overlayIndex: 8 - MovementTables.FirstOverlay);
+                : table.CostOf(terrainNumber, overlayIndex: 8 - MovementTables.FirstOverlay);
     }
 
     /// <summary>
@@ -140,7 +140,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
     /// troop's own move point table. The battle AI, the strategic predictor and the fast battle ask this
     /// one rule.
     /// </summary>
-    public static bool CanCross(Troop? troop, int terrain)
+    public static bool CanCross(Troop? troop, int terrainNumber)
     {
         if (troop is null)
         {
@@ -148,7 +148,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
         }
 
         troop.CreateMovePointTable(out MovePointTable table);
-        return StandingWallMoveCost(troop, table: table, terrain: terrain) > 0;
+        return StandingWallMoveCost(troop, table: table, terrainNumber: terrainNumber) > 0;
     }
 
     // CityWall.pas:180
@@ -175,7 +175,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
         base.Activate();
         if (!GetEngine().CombatMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            bool razed = false;
+            bool isRazed = false;
             _playSound = true;
             StrategicMap strategicMap = GetEngine().StrategicMap;
             MapField field = strategicMap.MapContainer.GetMapLevel(CombatPlacement.CombatLLocation).GetField(CombatPlacement.CombatXLocation, CombatPlacement.CombatYLocation);
@@ -183,7 +183,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
             if (city is not null)
             {
                 WallType = city.WallType;
-                razed = city.GetRazed();
+                isRazed = city.GetRazed();
                 _flagId = city.Player is null ? -1 : strategicMap.Players.GetPlayers(city.Player).PlayerRace;
             }
             else
@@ -192,7 +192,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
                 if (tower is not null)
                 {
                     WallType = 1;
-                    razed = tower.GetRazed();
+                    isRazed = tower.GetRazed();
                     _flagId = tower.Player is null ? -1 : strategicMap.Players.GetPlayers(tower.Player).PlayerRace;
                 }
                 else
@@ -211,7 +211,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
             }
             else
             {
-                if (razed)
+                if (isRazed)
                 {
                     SetHitPoints(0);
                 }
@@ -262,16 +262,16 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
     public new int GetDefense() => -2;
 
     // CityWall.pas:200
-    public void SetHitPoints(int value)
+    public void SetHitPoints(int hitPoints)
     {
-        if (value < 0)
+        if (hitPoints < 0)
         {
-            value = 0;
+            hitPoints = 0;
         }
 
-        if (value < HitPoints)
+        if (hitPoints < HitPoints)
         {
-            if (value == 0)
+            if (hitPoints == 0)
             {
                 CombatMap combatMap = GetEngine().CombatMap;
                 combatMap.Combat.CombatData.WallBreached = true;
@@ -300,7 +300,7 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
             }
         }
 
-        HitPoints = value;
+        HitPoints = hitPoints;
         _damageImage = TacticalTables.WallMaxHitPoints[WallType - 1] == HitPoints
             ? 0
             : TacticalTables.WallMaxHitPoints[WallType - 1] / 2 < HitPoints ? 1 : HitPoints > 0 ? 2 : 3;
@@ -311,10 +311,10 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-        int difference = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TCityWall.Show");
-        pixelXSurface = difference;
-        int difference2 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TCityWall.Show");
-        pixelYSurface = difference2;
+        int surfaceX = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "TCityWall.Show");
+        pixelXSurface = surfaceX;
+        int surfaceY = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TCityWall.Show");
+        pixelYSurface = surfaceY;
         int hexY = HexY;
         int hexX = HexX;
         int terrainOffset = GetEngine().CombatMap.MapContainer.GetMapLevel(0).GetField(hexX, hexY).TerrainNumber switch
@@ -323,10 +323,10 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
             5 or 7 or 12 => 20,
             _ => 0,
         };
-        int sum = TacticalArithmetic.Add(WallIsIndex[WallType - 1], right: terrainOffset, procedure: "TCityWall.Show");
-        int sum2 = TacticalArithmetic.Add(sum, right: _damageImage, procedure: "TCityWall.Show");
+        int sequenceBase = TacticalArithmetic.Add(WallIsIndex[WallType - 1], right: terrainOffset, procedure: "TCityWall.Show");
+        int sequenceIndex = TacticalArithmetic.Add(sequenceBase, right: _damageImage, procedure: "TCityWall.Show");
         // The wall resources of the game set all have image sequences.
-        ImageSequence? sequence = base.Resource.ImageSequenceList!.GetImageSequence(sum2);
+        ImageSequence? sequence = base.Resource.ImageSequenceList!.GetImageSequence(sequenceIndex);
         if (sequence is not null)
         {
             do
@@ -342,13 +342,13 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
                             {
                                 int hexX2 = HexX;
                                 int hexY2 = HexY;
-                                int sum7 = TacticalArithmetic.Add(hexX2, right: GetEngine().StrategicMap.Frame, procedure: "TCityWall.Show");
-                                int sum8 = TacticalArithmetic.Add(sum7, right: hexY2 * 100, procedure: "TCityWall.Show");
-                                int sum5 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "TCityWall.Show");
-                                int sum6 = TacticalArithmetic.Add(sum5, right: 16, procedure: "TCityWall.Show");
-                                int sum3 = TacticalArithmetic.Add(pixelXSurface, right: 21, procedure: "TCityWall.Show");
-                                int sum4 = TacticalArithmetic.Add(sum3, right: sequence.OffsetX, procedure: "TCityWall.Show");
-                                GetEngine().GamePack.FlagControl.ShowFlag(sum4, sum6, frameOffset: sum8, flagId: (byte)_flagId, lockedSurface, showBase: false);
+                                int shiftedFrame = TacticalArithmetic.Add(hexX2, right: GetEngine().StrategicMap.Frame, procedure: "TCityWall.Show");
+                                int frameOffset = TacticalArithmetic.Add(shiftedFrame, right: hexY2 * 100, procedure: "TCityWall.Show");
+                                int sequenceY = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "TCityWall.Show");
+                                int flagY = TacticalArithmetic.Add(sequenceY, right: 16, procedure: "TCityWall.Show");
+                                int shiftedX = TacticalArithmetic.Add(pixelXSurface, right: 21, procedure: "TCityWall.Show");
+                                int flagX = TacticalArithmetic.Add(shiftedX, right: sequence.OffsetX, procedure: "TCityWall.Show");
+                                GetEngine().GamePack.FlagControl.ShowFlag(flagX, flagY, frameOffset: frameOffset, flagId: (byte)_flagId, lockedSurface, showBase: false);
                             }
                         }
 
@@ -358,9 +358,9 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
                             imageIndex = sequence.GetUnloopedFrameIndex(ImageIndex);
                             if (imageIndex != -1)
                             {
-                                int sum10 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "TCityWall.Show");
-                                int sum9 = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "TCityWall.Show");
-                                ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(sum9, sum10, lockedSurface);
+                                int imageY = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "TCityWall.Show");
+                                int imageX = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "TCityWall.Show");
+                                ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(imageX, imageY, lockedSurface);
                             }
                         }
 

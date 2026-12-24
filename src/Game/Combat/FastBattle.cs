@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -14,7 +13,7 @@ using Aow.Rtl.Host;
 namespace Aow.Game.Combat;
 
 // wall siege object count
-public sealed class FastBattle(CustomNode owner) : Battle(owner)
+public sealed class FastBattle(CustomNode? owner) : Battle(owner)
 {
     // AIGroup.pas:7128
     public new const int ClassId = 131_760;

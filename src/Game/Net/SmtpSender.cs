@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWSMTPDlg.pas.
 using Aow.Rtl;
 
@@ -15,7 +14,8 @@ public sealed partial class SmtpSender(Component owner) : Component(owner)
     public const string NotAvailableText = "Sending games by e-mail (SMTP) is not available in this version.";
 
     public string Host { get; set; } = "";
-    public MailMessage Message { get; set; }
+    // The layout of the dialog sets it.
+    public MailMessage Message { get; set; } = null!;
 
     // AoWSMTPDlg.pas:29, TagSocket.SetWinsockLoaded. .NET sockets need no Winsock loading, so the
     // setting does nothing.

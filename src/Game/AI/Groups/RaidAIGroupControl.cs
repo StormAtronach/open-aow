@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from IndependentAG.pas.
 using Aow.Engine.Nodes;
 
@@ -6,7 +5,7 @@ using Aow.Game.Combat;
 
 namespace Aow.Game.AI.Groups;
 
-public class RaidAIGroupControl(CustomNode owner) : AIGroupControl(owner)
+public class RaidAIGroupControl(CustomNode? owner) : AIGroupControl(owner)
 {
 
     // IndependentAG.pas:589

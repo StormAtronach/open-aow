@@ -99,14 +99,14 @@ public class CombatStructure : CombatFixedImageLibraryTerrain, ICombatStrikeTarg
         if (!GetEngine().CombatMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             _playSound = true;
-            bool razed = false;
+            bool isRazed = false;
             PlayerStructure? structure = GetEngine().StrategicMap.MapContainer.GetMapLevel(CombatPlacement.CombatLLocation).GetField(CombatPlacement.CombatXLocation, CombatPlacement.CombatYLocation).FindNoneTransparentHexSprite<PlayerStructure>();
             if (structure is not null)
             {
-                razed = structure.GetRazed();
+                isRazed = structure.GetRazed();
             }
 
-            if (razed)
+            if (isRazed)
             {
                 SetHitPoints(0);
             }
@@ -149,16 +149,16 @@ public class CombatStructure : CombatFixedImageLibraryTerrain, ICombatStrikeTarg
     }
 
     // CombatStructure.pas:79
-    public void SetHitPoints(int value)
+    public void SetHitPoints(int hitPoints)
     {
-        if (value < 0)
+        if (hitPoints < 0)
         {
-            value = 0;
+            hitPoints = 0;
         }
 
-        if (value < HitPoints)
+        if (hitPoints < HitPoints)
         {
-            if (value == 0)
+            if (hitPoints == 0)
             {
                 if (_playSound && GetEngine().CombatMap.PlaySounds)
                 {
@@ -185,7 +185,7 @@ public class CombatStructure : CombatFixedImageLibraryTerrain, ICombatStrikeTarg
             }
         }
 
-        HitPoints = value;
+        HitPoints = hitPoints;
         _playSound = true;
     }
 }

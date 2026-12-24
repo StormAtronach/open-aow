@@ -33,12 +33,12 @@ public sealed class UnitIndexList
         // The list is verified for a loaded game set.
         foreach (CatalogSlot<int> unitRow in CatalogSequence.Reverse(Items))
         {
-            int u = unitRow.Entry;
-            if (u != -1 && GamePack.Current!.UnitResources.GetUnitResourceOrNull(u) is null)
+            int unitIndex = unitRow.Entry;
+            if (unitIndex != -1 && GamePack.Current!.UnitResources.GetUnitResourceOrNull(unitIndex) is null)
             {
                 if (showErrors)
                 {
-                    ShowMessage($"Used unit missing (unit index:{u.ToString(CultureInfo.InvariantCulture)})");
+                    ShowMessage($"Used unit missing (unit index:{unitIndex.ToString(CultureInfo.InvariantCulture)})");
                 }
 
                 Items[unitRow.Slot] = Default;
@@ -47,11 +47,11 @@ public sealed class UnitIndexList
     }
 
     // UnitRes.PAS:245
-    public void SetUnitIndex(int index, int value)
+    public void SetUnitIndex(int index, int unitIndex)
     {
         Assert(index >= 0, message: "List index out of bounds (TUnitIndexList)", file: "UnitRes.PAS", line: 250);
         // A slot past the stored items grows the list and the gap takes the list default.
-        Items.SetGrowing(index, value: value, fill: Default);
+        Items.SetGrowing(index, value: unitIndex, fill: Default);
     }
 
     // UnitRes.PAS:262
@@ -60,7 +60,7 @@ public sealed class UnitIndexList
         if (GamePack.Current is not null)
         {
             // TIntegerList.Pack (Engine.pas:3410) deletes every item equal to the default.
-            _ = Items.RemoveAll(item => item == Default);
+            _ = Items.RemoveAll(unitIndex => unitIndex == Default);
             try
             {
                 Items.SortDelphi(CompareUnitIndexes);
@@ -72,13 +72,13 @@ public sealed class UnitIndexList
         }
     }
 
-    private static int CompareUnitIndexes(int item1, int item2)
+    private static int CompareUnitIndexes(int leftUnitIndex, int rightUnitIndex)
     {
         // UnitRes.PAS:256 tests the first item twice.
         // SortUnits tested the game set.
-        Assert(GamePack.Current!.UnitResources.GetUnitResourceOrNull(item1) is not null, message: "Undefined UnitResource Used!", file: "UnitRes.PAS", line: 256);
-        UnitResource unitResource = GamePack.Current.UnitResources.GetUnitResource(item2);
-        UnitResource unitResource2 = GamePack.Current.UnitResources.GetUnitResource(item1);
-        return unitResource.Level - unitResource2.Level;
+        Assert(GamePack.Current!.UnitResources.GetUnitResourceOrNull(leftUnitIndex) is not null, message: "Undefined UnitResource Used!", file: "UnitRes.PAS", line: 256);
+        UnitResource rightResource = GamePack.Current.UnitResources.GetUnitResource(rightUnitIndex);
+        UnitResource leftResource = GamePack.Current.UnitResources.GetUnitResource(leftUnitIndex);
+        return rightResource.Level - leftResource.Level;
     }
 }

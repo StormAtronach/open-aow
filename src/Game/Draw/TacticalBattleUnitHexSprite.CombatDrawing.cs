@@ -359,24 +359,24 @@ public partial class TacticalBattleUnitHexSprite
         }
     }
 
-    public override void ShowShadow(int X, int Y, in LockedSurface lockedSurface)
+    public override void ShowShadow(int x, int y, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-        int difference18 = TacticalArithmetic.Subtract(pixelX, right: X, procedure: "TTacticalCombatUnitHS.ShowShadow");
+        int difference18 = TacticalArithmetic.Subtract(pixelX, right: x, procedure: "TTacticalCombatUnitHS.ShowShadow");
         int sum43 = TacticalArithmetic.Add(difference18, right: OffsetX, procedure: "TTacticalCombatUnitHS.ShowShadow");
-        X = sum43;
+        x = sum43;
         if (Busy)
         {
-            int difference19 = TacticalArithmetic.Subtract(pixelY, right: Y, procedure: "TTacticalCombatUnitHS.ShowShadow");
+            int difference19 = TacticalArithmetic.Subtract(pixelY, right: y, procedure: "TTacticalCombatUnitHS.ShowShadow");
             int difference20 = TacticalArithmetic.Subtract(difference19, right: 8, procedure: "TTacticalCombatUnitHS.ShowShadow");
-            Y = difference20;
+            y = difference20;
         }
         else
         {
-            int difference21 = TacticalArithmetic.Subtract(pixelY, right: Y, procedure: "TTacticalCombatUnitHS.ShowShadow");
+            int difference21 = TacticalArithmetic.Subtract(pixelY, right: y, procedure: "TTacticalCombatUnitHS.ShowShadow");
             int difference22 = TacticalArithmetic.Subtract(difference21, right: 8, procedure: "TTacticalCombatUnitHS.ShowShadow");
             int sum44 = TacticalArithmetic.Add(difference22, right: OffsetY, procedure: "TTacticalCombatUnitHS.ShowShadow");
-            Y = sum44;
+            y = sum44;
         }
 
         if (MoveStep != -1)
@@ -386,8 +386,8 @@ public partial class TacticalBattleUnitHexSprite
             HexGeometry.HexNumberToPixel(Direction, ref deltaX, ref deltaY);
             int moveSteps = GetMoveSteps();
             float progress = (float)((double)MoveStep / moveSteps);
-            TacticalArithmetic.AddTo(ref X, amount: Round((double)deltaX * progress), procedure: "TTacticalCombatUnitHS.ShowShadow");
-            TacticalArithmetic.AddTo(ref Y, amount: Round((double)deltaY * progress), procedure: "TTacticalCombatUnitHS.ShowShadow");
+            TacticalArithmetic.AddTo(ref x, amount: Round((double)deltaX * progress), procedure: "TTacticalCombatUnitHS.ShowShadow");
+            TacticalArithmetic.AddTo(ref y, amount: Round((double)deltaY * progress), procedure: "TTacticalCombatUnitHS.ShowShadow");
         }
 
         ImageSequence? sequence = UnitGraphicsResource.Sequences.ImageSequences[Direction + 23];
@@ -396,8 +396,8 @@ public partial class TacticalBattleUnitHexSprite
             int index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
             if (index != -1)
             {
-                int sum46 = TacticalArithmetic.Add(Y, right: sequence.OffsetY, procedure: "TTacticalCombatUnitHS.ShowShadow");
-                int sum45 = TacticalArithmetic.Add(X, right: sequence.OffsetX, procedure: "TTacticalCombatUnitHS.ShowShadow");
+                int sum46 = TacticalArithmetic.Add(y, right: sequence.OffsetY, procedure: "TTacticalCombatUnitHS.ShowShadow");
+                int sum45 = TacticalArithmetic.Add(x, right: sequence.OffsetX, procedure: "TTacticalCombatUnitHS.ShowShadow");
                 ImageDraw.Required(sequence.ImageLibrary, index: index).Show(sum45, sum46, lockedSurface);
             }
 

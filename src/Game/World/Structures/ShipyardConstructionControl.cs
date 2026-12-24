@@ -28,18 +28,18 @@ public class ShipyardConstructionControl(CustomNode? owner) : StructureConstruct
         if (result)
         {
             result = false;
-            MapCoordinate coordinate37 = troop.GetLocation();
-            int x = coordinate37.X;
-            int y = coordinate37.Y;
-            int l = coordinate37.MapLevel;
-            MapLevel mapLevel = GetEngine().StrategicMap.MapContainer.GetMapLevel(l);
+            MapCoordinate location = troop.GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
+            MapLevel level = GetEngine().StrategicMap.MapContainer.GetMapLevel(mapLevel);
             HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
             while (walk.HexNumber < 7 && !result)
             {
-                if (walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
+                if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
                 {
-                    MapField fieldValue = mapLevel.GetField(walk.X, walk.Y);
-                    result = fieldValue.TerrainNumber is (sbyte)TerrainType.Water or (sbyte)TerrainType.UndergroundWater;
+                    MapField field = level.GetField(walk.X, walk.Y);
+                    result = field.TerrainNumber is (sbyte)TerrainType.Water or (sbyte)TerrainType.UndergroundWater;
                 }
 
                 HexNumberWalkData.WalkToNextHexNumber(ref walk);
@@ -57,11 +57,11 @@ public class ShipyardConstructionControl(CustomNode? owner) : StructureConstruct
     // Shipyard.pas:81
     public override StructureResource? StructureResource(Troop troop)
     {
-        MapCoordinate coordinate38 = troop.GetLocation();
-        _ = coordinate38.X;
-        _ = coordinate38.Y;
-        int l = coordinate38.MapLevel;
-        return l == 0
+        MapCoordinate location = troop.GetLocation();
+        _ = location.X;
+        _ = location.Y;
+        int mapLevel = location.MapLevel;
+        return mapLevel == 0
             ? GetEngine().GamePack.MapObjectResourceList.FindResource<StructureResource>(60)
             : GetEngine().GamePack.MapObjectResourceList.FindResource<StructureResource>(107);
     }

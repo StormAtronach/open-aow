@@ -49,7 +49,7 @@ public class SampleData : IDisposable
 
     // Sound.pas:60
     public static SampleData Create(string name)
-        => ConstructionContext.Create(name, static (context, value) => new SampleData(context, name: value));
+        => ConstructionContext.Create(name, static (context, sampleName) => new SampleData(context, name: sampleName));
 
     // Sound.pas:61
     public static SampleData Create(in WaveFormat format, object data, int size)

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -25,7 +24,7 @@ public sealed class EmailGameControl : EngineObject
     // Diplomacy.pas:2495
     public override void Dispose()
     {
-        _games?.Dispose();
+        _games.Dispose();
         base.Dispose();
     }
 
@@ -138,8 +137,8 @@ public sealed class EmailGameControl : EngineObject
 
     internal string ValidateIncomingGame(string fileName, string destination, Action<Exception>? onFailure)
     {
-        StrategicMap incomingMap = null;
-        StrategicMap previousMap = null;
+        StrategicMap? incomingMap = null;
+        StrategicMap? previousMap = null;
         // { Addressability survives elimination of this assignment. }
         try
         {
@@ -148,11 +147,13 @@ public sealed class EmailGameControl : EngineObject
             bool isCurrentPlayerValid = incomingMap is not null && incomingMap.ConnectionType == PlayerConnectionType.Email && PlayerIdExtensions.ToOriginal(incomingMap.CurrentPlayer) > 0;
             if (isCurrentPlayerValid)
             {
-                int count = incomingMap.Players.Count;
+                // The test above found the map.
+                int count = incomingMap!.Players.Count;
                 isCurrentPlayerValid = PlayerIdExtensions.ToOriginal(incomingMap.CurrentPlayer) < count;
             }
 
-            if (isCurrentPlayerValid && incomingMap.Players.GetPlayers(incomingMap.CurrentPlayer).PbemSettings.Status.Contains(PbemPlayerStatuses.NewTurn))
+            // A valid current player comes from a map that was read.
+            if (isCurrentPlayerValid && incomingMap!.Players.GetPlayers(incomingMap.CurrentPlayer).PbemSettings.Status.Contains(PbemPlayerStatuses.NewTurn))
             {
                 if (CompareText(b: GetEngine().Registry.GetLocalEmailAddress(), a: incomingMap.Players.GetPlayers(incomingMap.CurrentPlayer).PbemSettings.EmailGame.EmailAddress) == 0)
                 {
@@ -255,12 +256,12 @@ public sealed class EmailGameControl : EngineObject
             }
             finally
             {
-                fileStream?.Dispose();
+                fileStream.Dispose();
             }
         }
         finally
         {
-            contents?.Dispose();
+            contents.Dispose();
         }
     }
 }

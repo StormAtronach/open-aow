@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -9,7 +8,7 @@ using Aow.Game.Session;
 namespace Aow.Game.AI;
 
 // log index
-public class ProcessEventLogAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPlayerActionClass
+public class ProcessEventLogAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), IAIPlayerActionClass
 {
 
     private int _logIndex = -1;

@@ -29,12 +29,12 @@ public class AnimateRuins : CityTargetSpell
     }
 
     // CitySpells.pas:938
-    protected override bool ExecuteTokenEvent(CityTargetSpellTokenEvent eventValue, Troop source, int executeCount)
+    protected override bool ExecuteTokenEvent(CityTargetSpellTokenEvent tokenEvent, Troop source, int executeCount)
     {
         City targetCity;
         if (executeCount == 0)
         {
-            targetCity = eventValue.GetSelectedCity();
+            targetCity = tokenEvent.GetSelectedCity();
             LocationTextEventLog log = RefCountedInitialization.Run(
                 () => new LocationTextEventLog(null, holder: CreationHolder()),
                 initialize: built =>
@@ -50,14 +50,14 @@ public class AnimateRuins : CityTargetSpell
             // The city resources of the game all have image sequences.
             if (targetCity.Resource.ImageSequenceList!.GetImageSequence(20) is not null)
             {
-                ImageSequenceAnimation a = new(null, show: ShowAnimation) { Holder = CreationHolder() };
-                a.SetImageSequence(targetCity.Resource.ImageSequenceList.ImageSequences[20]);
-                a.SetPixelXOffset(a.PixelXOffset - 16);
-                a.SetPixelYOffset(a.PixelYOffset - 16);
+                ImageSequenceAnimation animation = new(null, show: ShowAnimation) { Holder = CreationHolder() };
+                animation.SetImageSequence(targetCity.Resource.ImageSequenceList.ImageSequences[20]);
+                animation.SetPixelXOffset(animation.PixelXOffset - 16);
+                animation.SetPixelYOffset(animation.PixelYOffset - 16);
                 int hexLevel2 = targetCity.HexLevel;
                 int hexY2 = targetCity.HexY;
                 int targetCityHexX = targetCity.HexX;
-                _ = GetEngine().StrategicMap.PlaceHex(a, targetCityHexX, hexY2, L: hexLevel2);
+                _ = GetEngine().StrategicMap.PlaceHex(animation, targetCityHexX, hexY2, L: hexLevel2);
             }
 
             return true;
@@ -66,11 +66,11 @@ public class AnimateRuins : CityTargetSpell
         {
             if (executeCount == 50)
             {
-                targetCity = eventValue.GetSelectedCity();
+                targetCity = tokenEvent.GetSelectedCity();
                 targetCity.SetRace(GetEngine().StrategicMap.Players.GetPlayers(source.Player).PlayerRace);
                 targetCity.SetRazed(false);
-                int size = targetCity.Size;
-                int count = GetEngine().StrategicMap.Random(size * 2) + 1;
+                int citySize = targetCity.Size;
+                int count = GetEngine().StrategicMap.Random(citySize * 2) + 1;
                 for (int i = 0; i <= count; i++)
                 {
                     Unit unit = new(null) { Holder = CreationHolder() };
@@ -82,7 +82,7 @@ public class AnimateRuins : CityTargetSpell
                     unit.EndCreationHold();
                 }
 
-                CastingDone(source, mana: eventValue.EventMana);
+                CastingDone(source, mana: tokenEvent.EventMana);
                 return false;
             }
             else
@@ -100,7 +100,7 @@ public class AnimateRuins : CityTargetSpell
     }
 
     // CitySpells.pas:930
-    public void ShowAnimation(Animation animation, int X, int Y, in LockedSurface lockedSurface)
+    public void ShowAnimation(Animation animation, int x, int y, in LockedSurface lockedSurface)
     {
         // The spell builds an image sequence. Another animation fails. Null stays null.
         ImageSequenceAnimation imageSequenceAnimation = (ImageSequenceAnimation)animation;

@@ -6,7 +6,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.Combat;
 
-public class CombatPlayer(CustomNode owner) : EngineObject(owner)
+public class CombatPlayer(CustomNode? owner) : EngineObject(owner)
 {
     // Combat2.pas:115
     public new const int ClassId = 131_744;

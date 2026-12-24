@@ -4,7 +4,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.Net;
 
-public sealed class EmailGameList(CustomNode owner) : OwningNode(owner), IChildList<EmailGame>
+public sealed class EmailGameList(CustomNode? owner) : OwningNode(owner), IChildList<EmailGame>
 {
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only an EmailGame, so the read never fails.

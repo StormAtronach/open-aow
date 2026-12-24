@@ -18,12 +18,12 @@ public readonly struct PathStepImage : IRecordImage<PathStepImage, PathStep>
     [FieldOffset(2)] public readonly sbyte MapLevel;
     [FieldOffset(3)] public readonly sbyte Tag;
 
-    private PathStepImage(in PathStep value)
+    private PathStepImage(in PathStep step)
     {
-        X = value.Location.X;
-        Y = value.Location.Y;
-        MapLevel = value.Location.MapLevel;
-        Tag = value.MoveCost;
+        X = step.Location.X;
+        Y = step.Location.Y;
+        MapLevel = step.Location.MapLevel;
+        Tag = step.MoveCost;
     }
 
     public static PathStepImage From(PathStep value) => new(value);

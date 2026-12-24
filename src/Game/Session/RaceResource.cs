@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
@@ -20,7 +19,7 @@ namespace Aow.Game.Session;
 // { Interface declaration run owned by P1. }
 // face library, city library, library name, name, race name, description, alignments,
 // references, units, hero unit, special units, hero names
-public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEngineAttachment
+public sealed class RaceResource(CustomNode? owner) : EngineResource(owner), IEngineAttachment
 {
 
     public new const int ClassId = 131_585;
@@ -192,19 +191,19 @@ public sealed class RaceResource(CustomNode owner) : EngineResource(owner), IEng
     }
 
     // PlayerC.PAS:1839
-    public LibraryImage? GetCityImage(int size, int terrain, int level)
+    public LibraryImage? GetCityImage(int citySize, int terrainNumber, int mapLevel)
     {
         // PlayerC.PAS:1839 probes both slots with ImageExist and returns nil when both are empty.
         // City.pas:1914 draws the structure image in that case, and that later read records a miss.
-        CustomImageLibrary? library = ImageLibraryOrNull;
-        int index = terrain == 5 ? size + 60 - 1 : (terrain * 10) + 70 + (size - 1);
+        CustomImageLibrary library = ImageLibrary;
+        int index = terrainNumber == 5 ? citySize + 60 - 1 : (terrainNumber * 10) + 70 + (citySize - 1);
         LibraryImage? result = library.GetSafe(index);
         if (result is not null)
         {
             return result;
         }
 
-        index = level == 0 ? size + 50 - 1 : size + 60 - 1;
+        index = mapLevel == 0 ? citySize + 50 - 1 : citySize + 60 - 1;
         return library.GetSafe(index);
     }
 

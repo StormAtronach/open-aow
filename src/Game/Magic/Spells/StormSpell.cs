@@ -48,14 +48,14 @@ public class StormSpell : Spell
             string reason = "";
             if (source.CanCastSpellInstantly(SpellId, mana: BaseManaCost, ref reason))
             {
-                MapCoordinate coordinate80 = source.GetLocation();
-                int x = coordinate80.X;
-                int y = coordinate80.Y;
-                int l = coordinate80.MapLevel;
+                MapCoordinate location = source.GetLocation();
+                int x = location.X;
+                int y = location.Y;
+                int mapLevel = location.MapLevel;
                 Storm storm = CreateStorm();
-                if (storm.GetBestTarget(source.Player, x, y, l, range: 12, out MapCoordinate target, info: out _))
+                if (storm.GetBestTarget(source.Player, x, y, mapLevel, range: 12, out MapCoordinate target, info: out _))
                 {
-                    _ = ExecuteStormSpell(source, target.X, target.Y, L: target.MapLevel);
+                    _ = ExecuteStormSpell(source, target.X, target.Y, mapLevel: target.MapLevel);
                     result = true;
                 }
                 else
@@ -92,11 +92,11 @@ public class StormSpell : Spell
         bool result = base.CanActivate(source, ref messageText);
         if (result)
         {
-            MapCoordinate coordinate81 = source.GetLocation();
-            _ = coordinate81.X;
-            _ = coordinate81.Y;
-            int l = coordinate81.MapLevel;
-            if (l != 0)
+            MapCoordinate location = source.GetLocation();
+            _ = location.X;
+            _ = location.Y;
+            int mapLevel = location.MapLevel;
+            if (mapLevel != 0)
             {
                 result = false;
                 messageText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CannotCastSpellInUndergroundText);
@@ -114,16 +114,16 @@ public class StormSpell : Spell
         if (CanActivate(source, messageText: ref reason))
         {
             _source = source;
-            MapCoordinate coordinate82 = source.GetLocation();
-            int x = coordinate82.X;
-            int y = coordinate82.Y;
-            int l = coordinate82.MapLevel;
+            MapCoordinate location = source.GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
             TargetSelectionControl selection = GetEngine().StrategicMap.TargetSelection;
             _targetStorm = CreateStorm();
             selection.Initialize(this);
             selection.TargetMode |= TargetSelectionModes.ValidateDistance | TargetSelectionModes.ExternalFloater;
-            selection.SourceLocation = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)l);
-            GetEngine().StrategicMap.MakeVisible(x, y, l, radius: 5);
+            selection.SourceLocation = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
+            GetEngine().StrategicMap.MakeVisible(x, y, mapLevel, radius: 5);
             string name = _targetStorm.Name();
             string format = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SelectTargetLocationForOnMapFormat), args: [name]);
             selection.Text.Text = format;
@@ -149,7 +149,7 @@ public class StormSpell : Spell
     public virtual Storm CreateStorm() => throw AbstractErrorException.Create("Abstract Error");
 
     // Storms.pas:768
-    public virtual bool ExecuteStormSpell(Troop source, int X, int Y, int L)
+    public virtual bool ExecuteStormSpell(Troop source, int x, int y, int mapLevel)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
@@ -162,7 +162,7 @@ public class StormSpell : Spell
                 {
                     built.Holder = CreationHolder();
                     built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-                    built.Location = new MapCoordinate((sbyte)X, (sbyte)Y, (sbyte)L);
+                    built.Location = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
                     tokenEventControl = strategicMap.TokenManager.GetTokenControl(source.Player);
                 });
             RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenEventControl.AddEvent(tokenEvent));
@@ -182,14 +182,14 @@ public class StormSpell : Spell
         if (CanActivate(source, messageText: ref reason))
         {
             result = -1;
-            MapCoordinate coordinate83 = source.GetLocation();
-            int x = coordinate83.X;
-            int y = coordinate83.Y;
-            int l = coordinate83.MapLevel;
-            if (l == 0)
+            MapCoordinate location = source.GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
+            if (mapLevel == 0)
             {
                 Storm storm = CreateStorm();
-                if (storm.GetBestTarget(source.Player, x, y, l, range: 12, target: out _, out StormDamageInfo info))
+                if (storm.GetBestTarget(source.Player, x, y, mapLevel, range: 12, target: out _, out StormDamageInfo info))
                 {
                     int damage = info.EnemyDamage - info.FriendlyDamage;
                     if ((double)(BaseManaCost * 0.75) < damage)
@@ -222,7 +222,7 @@ public class StormSpell : Spell
                 break;
             case TargetSelectionChange.Selected:
                 selection.Changed -= TargetSelection_Changed;
-                if (ExecuteStormSpell(_source, selection.Target.X, selection.Target.Y, L: selection.Target.MapLevel))
+                if (ExecuteStormSpell(_source, selection.Target.X, selection.Target.Y, mapLevel: selection.Target.MapLevel))
                 {
                     selection.Deactivate();
                 }
