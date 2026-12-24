@@ -175,7 +175,7 @@ public sealed class DroppedObjectReportTests
             Assert.False(dialog.Window.Visible);
         }
 
-        LogEntry[] entries = logs.Entries;
+        LogEntry[] entries = ContentWarnings(logs.Entries);
         Assert.Equal(
         [
             "Load of dropped.oacg went on without 2 objects that could not be read",
@@ -209,10 +209,15 @@ public sealed class DroppedObjectReportTests
             Assert.True(host.Dialog.Window.Visible);
         }
 
-        LogEntry[] entries = logs.Entries;
+        LogEntry[] entries = ContentWarnings(logs.Entries);
         Assert.Equal([35_514, 35_515, 35_509], entries.Select(static entry => entry.EventId.Id));
         Assert.Contains("message dialog is not loaded", entries[2].Text, comparisonType: StringComparison.Ordinal);
     }
+
+    // A missing glyph, text, sound or song names itself once in the process. The assertions
+    // cover the drop report. They leave those lines out so the first draw of a gap does not fail them.
+    private static LogEntry[] ContentWarnings(IReadOnlyList<LogEntry> entries)
+        => [.. entries.Where(static entry => !entry.Text.Contains(value: "has no ", comparisonType: StringComparison.Ordinal) && !entry.Text.Contains(value: "did not play.", comparisonType: StringComparison.Ordinal))];
 
     private static DroppedObject Dropped(int index)
     {

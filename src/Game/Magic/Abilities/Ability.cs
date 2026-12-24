@@ -28,7 +28,7 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     {
         Holder = holder;
         Description = [];
-        SfxLibrary = new SfxLibrary(null) { Holder = CreationHolder() };
+        SfxLibrary = new SfxLibrary(null) { Holder = CreationHolder(), ListName = AbilityId.ToName(AbilityId.Value) ?? AbilityId.Value.ToString(CultureInfo.InvariantCulture) };
         // An ability is built for one engine and takes the image library manager of that engine's pack.
         // Construction needs a holder or an owner that reaches an engine, and no global pack stands in.
         GameEngine engine = FindEngine() ?? throw new InvalidOperationException($"{GetType().Name} is built with no holder or owner that reaches an engine.");

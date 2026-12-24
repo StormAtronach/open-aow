@@ -28,7 +28,7 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
     {
         Holder = holder;
         SpellText = [];
-        CastSounds = new SfxLibrary(null) { Holder = CreationHolder() };
+        CastSounds = new SfxLibrary(null) { Holder = CreationHolder(), ListName = SpellId.ToName(SpellId.Value) ?? SpellId.Value.ToString(CultureInfo.InvariantCulture) };
         // An spell is built for one engine and takes the image library manager of that engine's pack.
         // Construction needs a holder or an owner that reaches an engine, and no global pack stands in.
         GameEngine engine = FindEngine() ?? throw new InvalidOperationException($"{GetType().Name} is built with no holder or owner that reaches an engine.");

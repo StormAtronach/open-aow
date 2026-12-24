@@ -82,6 +82,15 @@ public static class HostLogging
 
     private static void Configure(ILoggingBuilder builder, FileLoggerProvider? fileProvider)
     {
+        // The frame log is read as UTF-8. The console writer uses UTF-8 so a character outside the system code page stays a valid sequence.
+        // A process with no console has no code page to set.
+        try
+        {
+            Console.OutputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        }
+        catch (IOException)
+        {
+        }
         _ = builder.SetMinimumLevel(LogLevel.Debug);
         _ = builder.AddFilter<ConsoleLoggerProvider>(category: null, level: LogLevel.Information);
         _ = builder.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Warning);

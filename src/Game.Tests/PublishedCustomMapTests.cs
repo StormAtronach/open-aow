@@ -13,6 +13,7 @@ using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Platform;
 using Aow.Rtl.Localize;
+using Microsoft.Extensions.Logging;
 
 namespace Aow.Game.Tests;
 
@@ -140,6 +141,10 @@ internal sealed class PublishedMapSession : IDisposable
 
     private readonly ImageMissRecorder? _images;
 
+    private readonly ILoggerFactory _surveyLogs;
+
+    private readonly IDisposable _surveyScope;
+
     private bool _logAttached;
 
     private bool _disposed;
@@ -163,6 +168,8 @@ internal sealed class PublishedMapSession : IDisposable
         _wasRandomizeSuppressed = DelphiRandom.SuppressRandomize;
         _savedRandSeed = DelphiRandom.RandSeed;
         _userDirectory = Directory.CreateTempSubdirectory("openaow-published-");
+        _surveyLogs = LoggerFactory.Create(builder => builder.AddProvider(new ContentSurveyWarnings(mapName)));
+        _surveyScope = RtlHost.IsolateLoggerFactory(_surveyLogs);
         try
         {
             Open(mapName);
@@ -255,6 +262,8 @@ internal sealed class PublishedMapSession : IDisposable
         }
 
         _disposed = true;
+        _surveyScope.Dispose();
+        _surveyLogs.Dispose();
         if (_logAttached)
         {
             Map.ExecutingEventLog -= OnEvent;
