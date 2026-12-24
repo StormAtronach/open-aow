@@ -47,6 +47,10 @@ public sealed class PortProjectionTests : FormatsTest
     public void TheArmyRelationDrops()
         => AssertDrop("Army", member: "IndependentRelation", id: 1_073_741_834, documentValue: new JsonInteger(6), imageValue: new IntegerNode(width: 4, signed: true, value: 6));
 
+    [Fact]
+    public void TheTriggersOfAnArmyInfoLogDrop()
+        => AssertDrop("ArmyInfoEventLog", member: "Triggers", id: 1_073_741_835, imageValue: new SetNode(typeName: "ExecuteTrigger", width: 1, mask: 2));
+
     private static void AssertDrop(string className, string member, int id, JsonValue? documentValue = null, TreeValue? imageValue = null)
     {
         SchemaProperty property = Schema.Get(className).PropertyByName(member)!;

@@ -268,9 +268,10 @@ public static class PersistSupport
     /// A port-only set. A save with the emulation switch off stores <paramref name="live"/>, including
     /// the empty set. A save with the switch on stores nothing. A load with the switch off returns the
     /// stored set through <paramref name="loaded"/> and leaves the live field alone. A load with the
-    /// switch on skips a present member. An absent member returns false.
+    /// switch on skips a present member. An absent member returns false. <paramref name="storeWhen"/>
+    /// is the value-level presence rule, and a false value omits the member.
     /// </summary>
-    public static bool PortSet<F>(this IPersister persister, string name, F live, out F loaded) where F : unmanaged, Enum
+    public static bool PortSet<F>(this IPersister persister, string name, F live, out F loaded, bool storeWhen = true) where F : unmanaged, Enum
     {
         loaded = default;
         if (persister.Loading)
@@ -290,7 +291,7 @@ public static class PersistSupport
             return true;
         }
 
-        if (!persister.EmulatesOriginalBugs())
+        if (storeWhen && !persister.EmulatesOriginalBugs())
         {
             _ = persister.Set(name, value: live);
         }

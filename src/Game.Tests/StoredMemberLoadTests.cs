@@ -2,6 +2,7 @@ using System.Reflection;
 using Aow.Engine;
 using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
+using Aow.Game.Events;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -350,6 +351,34 @@ public sealed class StoredMemberLoadTests
         TreeReader.Read(tree, objectValue: skipped, factory: Emulating());
         skipped.ApplyStoredLoad();
         Assert.Equal(-1, skipped.IndependentRelation);
+    }
+
+    // Issue 670. The triggers are absent when the log opens on all three, as in a document written
+    // before the member.
+    [Fact]
+    public void ArmyInfoLogTriggersRoundTripTheStoredValue()
+    {
+        const ExecuteTriggers All = ExecuteTriggers.Event | ExecuteTriggers.User | ExecuteTriggers.NewTurn;
+        ArmyInfoEventLog log = new(null, holder: EngineFixture.Engine) { Triggers = ExecuteTriggers.User };
+        ObjectNode tree = TreeWriter.Write(log, factory: Factory());
+        SetNode stored = Assert.IsType<SetNode>(tree.Find("Triggers"));
+        Assert.Equal("ExecuteTrigger", stored.TypeName);
+        Assert.Equal(2UL, stored.Mask);
+        ArmyInfoEventLog loaded = new(null, holder: EngineFixture.Engine);
+        TreeReader.Read(tree, objectValue: loaded, factory: Factory());
+        Assert.Equal(ExecuteTriggers.User, loaded.Triggers);
+        ArmyInfoEventLog copy = log.Copy<ArmyInfoEventLog>(EngineFixture.Engine);
+        Assert.Equal(ExecuteTriggers.User, copy.Triggers);
+
+        ArmyInfoEventLog plain = new(null, holder: EngineFixture.Engine);
+        ObjectNode plainTree = TreeWriter.Write(plain, factory: Factory());
+        Assert.Null(plainTree.Find("Triggers"));
+        TreeReader.Read(plainTree, objectValue: loaded, factory: Factory());
+        Assert.Equal(All, loaded.Triggers);
+
+        Assert.Null(TreeWriter.Write(log, factory: Emulating()).Find("Triggers"));
+        TreeReader.Read(tree, objectValue: copy, factory: Emulating());
+        Assert.Equal(All, copy.Triggers);
     }
 
     [Fact]

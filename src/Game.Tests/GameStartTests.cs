@@ -1,5 +1,6 @@
 using System.Reflection;
 using Aow.Game.Audio;
+using Aow.Game.Draw;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
@@ -80,6 +81,20 @@ public sealed class GameStartTests
         PlayerSpellPages.PlayerSpellPage stored = pages.Recall(1);
         Assert.Equal(SpellType.Global, stored.SpellType);
         Assert.Equal(0, stored.Page);
+    }
+
+    [Fact]
+    public void StartGameForgetsTheItemsAndTheBattleUnitOfTheLastMap()
+    {
+        using StartHarness harness = StartHarness.Open();
+        InfoWindow info = harness.General.UI.InfoWindow;
+        info.ItemBag = new ItemHexSprite(null) { Holder = EngineFixture.Engine };
+        harness.General.CombatUnit = new TacticalBattleUnitHexSprite(null) { Holder = EngineFixture.Engine };
+
+        General.StartGame(harness.General);
+
+        Assert.Null(info.ItemBag);
+        Assert.Null(harness.General.CombatUnit);
     }
 
     private static PlayerSpellPages BookPages(SpellBook book)
