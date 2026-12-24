@@ -17,14 +17,11 @@ public sealed class UserLibraryVersionRefusalTests
         _ = Directory.CreateDirectory(Path.GetDirectoryName(fileName)!);
         File.WriteAllText(fileName, contents: """{"$format":"OpenAoW","$version":11}""");
         Action<FileLogRecord>? previousLog = FileBoundary.Log;
-        Action<string> previousMessage = LegacyApplication.MessageHandler;
         List<FileLogRecord> records = [];
-        List<string> messages = [];
         EngineObject? manager = null;
         try
         {
             FileBoundary.Log = records.Add;
-            LegacyApplication.MessageHandler = messages.Add;
             if (heroes)
             {
                 HeroLibraryManager heroManager = new(null) { Holder = EngineFixture.Engine };
@@ -41,7 +38,7 @@ public sealed class UserLibraryVersionRefusalTests
             FileLogRecord record = Assert.Single(records);
             Assert.Equal(fileName, record.Path);
             Assert.Contains("version 11", record.Report.Error?.Message, comparisonType: StringComparison.Ordinal);
-            string message = Assert.Single(messages);
+            string message = Assert.Single(EngineFixture.Engine.TakeDeferredUserMessages());
             Assert.Contains(Path.GetFileName(fileName), message, comparisonType: StringComparison.Ordinal);
             Assert.Contains("version 11", message, comparisonType: StringComparison.Ordinal);
         }
@@ -49,7 +46,6 @@ public sealed class UserLibraryVersionRefusalTests
         {
             manager?.Dispose();
             FileBoundary.Log = previousLog;
-            LegacyApplication.MessageHandler = previousMessage;
             if (File.Exists(fileName))
             {
                 File.Delete(fileName);

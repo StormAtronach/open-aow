@@ -97,7 +97,7 @@ public sealed class HeroLibraryManager : EngineObject
             }
             catch (GameFileErrorException error)
             {
-                LegacyApplication.ShowMessage($"The hero list {listed} was not loaded: {error.Message}");
+                GetEngine().DeferUserMessage($"The hero list {listed} was not loaded: {error.Message}");
                 library.Dispose();
             }
             catch

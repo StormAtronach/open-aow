@@ -96,7 +96,7 @@ public sealed class ItemLibraryManager : EngineObject
             }
             catch (GameFileErrorException error)
             {
-                LegacyApplication.ShowMessage($"The item list {listed} was not loaded: {error.Message}");
+                GetEngine().DeferUserMessage($"The item list {listed} was not loaded: {error.Message}");
                 itemLibrary.Dispose();
             }
             catch

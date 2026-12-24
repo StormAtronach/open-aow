@@ -36,6 +36,18 @@ public partial class GameEngine : OwningNode
 
     internal event EventHandler? HexSpriteSetClosing;
 
+    private readonly Queue<string> _deferredUserMessages = [];
+
+    public void DeferUserMessage(string message) => _deferredUserMessages.Enqueue(message);
+
+    public IEnumerable<string> TakeDeferredUserMessages()
+    {
+        while (_deferredUserMessages.Count != 0)
+        {
+            yield return _deferredUserMessages.Dequeue();
+        }
+    }
+
     // HSEngine.pas:5210
     // The preflight of the file boundary finishes before the current map is closed. A refused
     // file leaves the current game and the file as they were (own-formats.md 2.7 and 4.1). The
