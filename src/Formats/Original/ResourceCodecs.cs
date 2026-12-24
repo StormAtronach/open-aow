@@ -253,6 +253,7 @@ internal sealed class TerrainGridCodec(string widthName, string heightName) : Pr
     {
         (int width, int height) = Dimensions(site.Owner, parent: null, (code, message) => context.Fail(code, message, offset: start, site.Path));
         Check(width, height, length: end - start, (code, message) => context.Fail(code, message, offset: start, site.Path));
+        context.CheckItems((long)width * height, offset: start, site.Path);
         return Document(context.Data.AsSpan(start, length: end - start), width);
     }
 
@@ -278,6 +279,7 @@ internal sealed class TerrainGridCodec(string widthName, string heightName) : Pr
     {
         (int width, int height) = Dimensions(owner: null, frame.Parent, (code, message) => context.Fail(code, message, offset: start, frame.Path));
         Check(width, height, length: end - start, (code, message) => context.Fail(code, message, offset: start, frame.Path));
+        context.CheckItems((long)width * height, offset: start, frame.Path);
         return new BytesNode(context.Data.AsSpan(start, length: end - start).ToArray());
     }
 
@@ -796,7 +798,7 @@ internal sealed class ImageSequencesCodec : PropertyCodec
 {
     private static readonly string[] s_members = ["Library", "Layer", "Speed", "Mode", "ImageIndex", "OffsetX", "OffsetY", "Frames"];
 
-    private readonly EnumCodec _mode = new("SequenceMode", width: 1, signed: false);
+    private static readonly EnumCodec s_mode = new("SequenceMode", width: 1, signed: false);
 
     internal override bool AcceptsDocumentArray(int version) => true;
 
@@ -900,6 +902,7 @@ internal sealed class ImageSequencesCodec : PropertyCodec
             do
             {
                 DocumentNodePath layerPath = path.Item(i).Item(layers.Count);
+                context.CheckItems(layers.Count + 1, offset: at, path);
                 context.Need(at, count: 4, end, path: layerPath, what: "library name length");
                 int length = context.Int32(at);
                 at += 4;
@@ -918,6 +921,7 @@ internal sealed class ImageSequencesCodec : PropertyCodec
                 at += length;
                 context.Need(at, count: 15, end, path: layerPath, what: "layer");
                 byte mode = context.Data[at + 2];
+                _ = s_mode.RequireDeclared(mode, context, offset: at + 2, path: layerPath.Member("Mode"));
                 SequenceLayer layer = new()
                 {
                     Library = library,
@@ -1032,7 +1036,7 @@ internal sealed class ImageSequencesCodec : PropertyCodec
 
                 if (layer.Mode != 0)
                 {
-                    _ = item.Add("Mode", _mode.MemberText(layer.Mode, file, path: path.Item(i).Item(k).Member("Mode").ToString()));
+                    _ = item.Add("Mode", s_mode.MemberText(layer.Mode, file, path: path.Item(i).Item(k).Member("Mode").ToString()));
                 }
 
                 if (layer.ImageIndex != 0)
@@ -1132,7 +1136,7 @@ internal sealed class ImageSequencesCodec : PropertyCodec
             _ = TextCodec.Encode(context, text: text.Value, at: text, path: path.Member("Library"));
             library = text.Value;
         }
-        byte mode = layer["Mode"] is { } modeValue ? (byte)_mode.Parse(context, value: modeValue, path: path.Member("Mode"), name: "Mode") : (byte)0;
+        byte mode = layer["Mode"] is { } modeValue ? (byte)s_mode.Parse(context, value: modeValue, path: path.Member("Mode"), name: "Mode") : (byte)0;
         FrameTable? frames = null;
         if (layer["Frames"] is { } framesValue)
         {

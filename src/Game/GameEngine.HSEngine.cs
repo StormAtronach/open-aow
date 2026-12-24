@@ -558,7 +558,7 @@ public partial class GameEngine : OwningNode
             try
             {
                 stream.Position = 0;
-                compressed.LoadFromStream(stream);
+                compressed.LoadFromStream(stream, byteLimit: FormatLimits.Default.DecompressedBytes);
                 byte[] payload = compressed.ToArray();
                 GameFileTree tree = IsOwnMapDocument(payload)
                     ? ReadOwnMap(payload)

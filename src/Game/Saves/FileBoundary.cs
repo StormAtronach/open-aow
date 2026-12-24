@@ -58,8 +58,11 @@ public static class FileBoundary
                 ? GameBoundary.ReadTree(result, use: profile)
                 : prepared.Image is { } image ? GameBoundary.ReadImageTree(image, use: profile) : null;
         }
-        catch (ConversionException error)
+        catch (Exception error) when (error is not OutOfMemoryException)
         {
+            FormatDiagnostic diagnostic = error is ConversionException conversion
+                ? conversion.Diagnostic
+                : GameBoundary.UnexpectedFileError(error, fileName).Diagnostic;
             GameFileReport report = new()
             {
                 Operation = prepared.Report.Operation,
@@ -69,7 +72,7 @@ public static class FileBoundary
                 Version = prepared.Report.Version,
                 OriginalRoundTrip = prepared.Report.OriginalRoundTrip,
                 Validation = "refused",
-                Error = error.Diagnostic,
+                Error = diagnostic,
             };
             Record(RtlHost.Files, fileName: fileName, report: report);
             return null;
@@ -102,6 +105,11 @@ public static class FileBoundary
         try
         {
             bytes = ReadAll(files, fileName);
+        }
+        catch (ConversionException error)
+        {
+            Record(report: new GameFileReport { Operation = operation, Profile = profile, Error = error.Diagnostic }, files: files, fileName: fileName);
+            return null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -548,11 +556,28 @@ public static class FileBoundary
 
     private static byte[] ReadAll(IFileSystem files, string fileName)
     {
+        long limit = FormatLimits.Default.DecompressedBytes;
         using Stream stream = files.Open(fileName, mode: FileOpenMode.Read | FileOpenMode.ShareDenyWrite);
+        if (stream.CanSeek && stream.Length - stream.Position > limit)
+        {
+            throw TooLarge(fileName);
+        }
         using MemoryStream memory = new();
-        stream.CopyTo(memory);
+        byte[] buffer = new byte[81920];
+        int read;
+        while ((read = stream.Read(buffer, offset: 0, count: buffer.Length)) > 0)
+        {
+            if (memory.Length + read > limit)
+            {
+                throw TooLarge(fileName);
+            }
+            memory.Write(buffer, offset: 0, count: read);
+        }
         return memory.ToArray();
     }
+
+    private static ConversionException TooLarge(string fileName)
+        => new(new FormatDiagnostic(Codes.Limit, Message: $"The file exceeds {FormatLimits.Default.DecompressedBytes} bytes.") { File = fileName });
 
     private static string LayerOf(IFileSystem files, string fileName)
     {

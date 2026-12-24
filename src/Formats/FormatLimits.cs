@@ -10,9 +10,10 @@ public sealed record FormatLimits
     public override int GetHashCode()
         => throw new NotSupportedException("FormatLimits does not support identity hashing on the game thread (issue 417).");
 
-    public long DecompressedBytes { get; init; } = 256L * 1024 * 1024;
-    public int Depth { get; init; } = 128;
-    public long Nodes { get; init; } = 4_000_000;
+    public long DecompressedBytes { get; init; } = 128L * 1024 * 1024;
+    public int Depth { get; init; } = 256;
+    public long Nodes { get; init; } = 8_000_000;
+    public long DecodedValues { get; init; } = 8_000_000;
     public int CollectionItems { get; init; } = 1_000_000;
     public int StringBytes { get; init; } = 16 * 1024 * 1024;
 

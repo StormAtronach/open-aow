@@ -154,6 +154,10 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
         }
 
         context.CheckItems(count, offset: start, site.Path);
+        if (Element is EnumListElement defaultEnum)
+        {
+            defaultEnum.RequireDeclared(defaultValue, context, offset: start, path: site.Path.Member("default"));
+        }
         List<long> items = [with(count)];
         int at = start + width + 4;
         while (items.Count < count)
@@ -161,6 +165,10 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
             context.Need(at, count: width, end, site.Path, what: "list item");
             long v = Read(context.Data, at);
             at += width;
+            if (Element is EnumListElement itemEnum)
+            {
+                itemEnum.RequireDeclared(v, context, offset: at - width, path: site.Path.Member("items").Item(items.Count));
+            }
             if (v == defaultValue)
             {
                 context.Need(at, count: width, end, site.Path, what: "list run");
@@ -490,6 +498,7 @@ internal sealed class BitListCodec(bool indices = false) : PropertyCodec
             throw context.Fail(Codes.Corrupt, message: $"A bit list of {count} bits does not fill its {end - start} stored bytes.", offset: start, frame.Path);
         }
 
+        context.CheckItems(count, offset: start, frame.Path);
         byte defaultValue = context.Data[start];
         int[] set = Unpack(defaultValue, count, bytes: context.Data.AsSpan(start + 5, length: end - start - 5), context, tailOffset: end - 1, path: frame.Path.Member("bits"));
         return new Tree.BitListNode(defaultValue, count, indices: set) { ReadPast = ReadPast(context.Data, count, end) };
@@ -603,6 +612,7 @@ internal sealed class BitListCodec(bool indices = false) : PropertyCodec
             throw Mismatch(context, start, site, message: $"A bit list of {count} bits does not fill its {end - start} stored bytes.");
         }
 
+        context.CheckItems(count, offset: start, site.Path);
         byte defaultValue = context.Data[start];
         ReadOnlySpan<byte> bitBytes = context.Data.AsSpan(start + 5, length: end - start - 5);
         int[] set = Unpack(defaultValue, count, bytes: bitBytes, context, tailOffset: end - 1, path: site.Path.Member("bits"));

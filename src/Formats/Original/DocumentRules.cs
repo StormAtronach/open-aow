@@ -881,7 +881,11 @@ internal sealed partial class ChildrenCodec
                 throw context.Fail(Codes.Duplicate, message: $"Child slot {entry.Id} is stored twice.", offset: db + entry.Offset, frame.Path);
             }
 
-            int next = boundaries[Array.BinarySearch(boundaries, value: entry.Offset) + 1];
+            int next = PropertyTable.FollowingBoundary(boundaries, offset: entry.Offset);
+            if (next < 0)
+            {
+                throw context.Fail(Codes.Corrupt, message: $"Child {entry.Id} starts at the end of its data.", offset: db + entry.Offset, frame.Path);
+            }
             int childStart = db + entry.Offset;
             int childEnd = db + next;
             context.Need(childStart, count: 4, end: childEnd, path: frame.Path.Item(children.Count), what: "class id");

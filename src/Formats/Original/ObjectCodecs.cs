@@ -258,7 +258,11 @@ internal sealed partial class ChildrenCodec : PropertyCodec
                 throw context.Fail(Codes.Duplicate, message: $"Child slot {e.Id} is stored twice.", offset: db + e.Offset, site.Path);
             }
 
-            int next = boundaries[Array.BinarySearch(boundaries, value: e.Offset) + 1];
+            int next = PropertyTable.FollowingBoundary(boundaries, offset: e.Offset);
+            if (next < 0)
+            {
+                throw context.Fail(Codes.Corrupt, message: $"Child {e.Id} starts at the end of its data.", offset: db + e.Offset, site.Path);
+            }
             _ = array.Add(CreatedObjectCodec.DecodeCreated(site: new ValueSite { Property = site.Property, Id = e.Id, Path = site.Path.Item(k++), Owner = site.Owner }, context: context, start: db + e.Offset, end: db + next, family: null, slot: e.Id, isNull: out _));
         }
 
@@ -453,6 +457,7 @@ internal sealed partial class CampaignMapCodec : PropertyCodec
             LegacyRules = context.LegacyRules,
             File = context.File,
             Nested = site.Path.ToString(),
+            Budget = context.Budget,
         };
         (JsonObject? container, JsonObject? root) = Nested.Import(image, session);
         return new JsonObject().Add("$container", container).Add("root", root);

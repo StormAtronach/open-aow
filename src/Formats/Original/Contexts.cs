@@ -4,13 +4,19 @@ using Aow.Formats.Schema;
 
 namespace Aow.Formats.Original;
 
+internal sealed class DecodeBudget
+{
+    public long Nodes { get; set; }
+    public long Values { get; set; }
+    public long Bytes { get; set; }
+}
+
 /// <summary>The state of one original import: the bytes, the engine table and the limits.</summary>
 public sealed class DecodeContext
 {
-    private long _nodes;
     private int _depth;
 
-    internal DecodeContext(byte[] data, FormatSchema schema, string engine, string profile, string? file, FormatLimits limits, Dictionary<string, int>? legacyRules = null)
+    internal DecodeContext(byte[] data, FormatSchema schema, string engine, string profile, string? file, FormatLimits limits, Dictionary<string, int>? legacyRules = null, DecodeBudget? budget = null)
     {
         Data = data;
         Schema = schema;
@@ -19,6 +25,8 @@ public sealed class DecodeContext
         File = file;
         Limits = limits;
         LegacyRules = legacyRules ?? [with(StringComparer.Ordinal)];
+        Budget = budget ?? new DecodeBudget();
+        CheckBytes(data.LongLength, offset: 0, path: null);
     }
 
     public byte[] Data { get; }
@@ -28,6 +36,9 @@ public sealed class DecodeContext
     public string? File { get; }
     public FormatLimits Limits { get; }
     public Dictionary<string, int> LegacyRules { get; }
+    internal DecodeBudget Budget { get; }
+
+    internal long RemainingBytes => Math.Max(0, Limits.DecompressedBytes - Budget.Bytes);
 
     /// <summary>Set for a nested image: diagnostics name the enclosing property.</summary>
     public string? Nested { get; init; }
@@ -59,7 +70,7 @@ public sealed class DecodeContext
 
     public void Enter(int offset, DocumentNodePath path)
     {
-        if (++_nodes > Limits.Nodes)
+        if (++Budget.Nodes > Limits.Nodes)
         {
             throw Fail(Codes.Limit, message: "The image decodes to too many objects.", offset, path, value: null, constraint: $"at most {Limits.Nodes} decoded objects");
         }
@@ -72,12 +83,35 @@ public sealed class DecodeContext
 
     public void Leave() => _depth--;
 
-    public void CheckItems(int count, int offset, DocumentNodePath path)
+    public void CheckItems(long count, int offset, DocumentNodePath path)
     {
         if (count > Limits.CollectionItems)
         {
             throw Fail(Codes.Limit, message: "A collection has too many items.", offset, path, value: count.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"at most {Limits.CollectionItems} items");
         }
+        CheckValues(count, offset, path);
+    }
+
+    public void CheckValues(long count, int offset, DocumentNodePath? path)
+    {
+        if (count <= 0)
+        {
+            return;
+        }
+        if (Budget.Values + count > Limits.DecodedValues)
+        {
+            throw Fail(Codes.Limit, message: "The image decodes to too many values.", offset, path, value: null, constraint: $"at most {Limits.DecodedValues} decoded values");
+        }
+        Budget.Values += count;
+    }
+
+    private void CheckBytes(long count, int offset, DocumentNodePath? path)
+    {
+        if (Budget.Bytes + count > Limits.DecompressedBytes)
+        {
+            throw Fail(Codes.Limit, message: "The import has too many decompressed bytes.", offset, path, value: null, constraint: $"at most {Limits.DecompressedBytes} bytes");
+        }
+        Budget.Bytes += count;
     }
 }
 
@@ -206,6 +240,12 @@ public sealed class PropertyTable
     }
 
     public static bool IsShort(int id, int offset) => id is >= 0 and <= 127 && offset is >= 0 and <= 255;
+
+    public static int FollowingBoundary(int[] boundaries, int offset)
+    {
+        int index = Array.BinarySearch(boundaries, value: offset);
+        return index >= 0 && index + 1 < boundaries.Length ? boundaries[index + 1] : -1;
+    }
 
     /// <summary>Writes a table in the original writer's form: short entries first, then long ones.</summary>
     public static void WriteCanonical(ByteBuffer output, IReadOnlyList<(int Id, int Offset)> entries, DocumentNodePath path, EncodeContext context)

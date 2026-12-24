@@ -44,6 +44,23 @@ public sealed class StreamReadTests
     }
 
     [Fact]
+    public void UncompressedStreamHonorsItsByteLimit()
+    {
+        using CompressStream compressed = new();
+        using MemoryStream input = new(new byte[100]);
+        _ = Assert.Throws<InvalidDataException>(() => compressed.LoadFromStream(input, byteLimit: 99));
+    }
+
+    [Fact]
+    public void CompressedStreamStopsAtItsByteLimit()
+    {
+        string line = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Probes", "issue-527.txt")).Single(line => line.StartsWith("stored_hex ", comparisonType: StringComparison.Ordinal));
+        using CompressStream compressed = new();
+        using ChunkedReadStream input = new(Convert.FromHexString(line.Split(' ', count: 2)[1]));
+        _ = Assert.Throws<InvalidDataException>(() => compressed.LoadFromStream(input, byteLimit: 255));
+    }
+
+    [Fact]
     public void ShortImageDataThrows()
     {
         using LibraryImage image = new(null);

@@ -2387,3 +2387,22 @@ With `GateSwitches.EmulateOriginalBugs` each place has the price of the original
 | product tests | none. The original has no defined result to compare with |
 | oracle, scenarios, frames | unaffected. No compared run places a bridge a second time |
 | persistence | unaffected |
+
+
+## 200. Damaged original files get a bounded refusal (issue 671)
+
+**Original.** A stored collection count drives allocation and decoding without a total import budget. A long property table repeats a linear search for earlier ids. A child that starts at the end of its data and an enumeration value outside its declared members read unrelated memory. The original then drops the child, continues, or uses the value that happened to occupy that memory.
+
+**Port.** An original import has one shared budget of 128 MiB of decompressed bytes and 8,000,000 decoded values, including nested campaign maps. It also has 8,000,000 decoded nodes, depth 256, 1,000,000 items per collection, and 16 MiB per string. Bit lists, bit arrays, terrain grids, and all other variable-size collections check their counts before expansion. Fixed-size records and lists keep their declared shapes. The limits follow a census of 556 original files and 412 current own documents. The largest real payload is 14,424,536 bytes, the largest decoded document has 557,661 JSON values, the largest list has 922 items, and the deepest document has 21 levels. No census file has an undeclared enumeration value.
+
+A table with at least 32 entries checks duplicate ids through a hash set. Smaller tables keep the linear scan. The decoded entries and their order do not change. A child that starts at the end of its data gets a corrupt-file refusal in the converter, the original tree reader, and both sides of original comparison.
+
+An unexpected nonfatal exception during preflight becomes a corrupt-file refusal that names the file. The log retains the original exception and stack. `OutOfMemoryException` stays outside this catch. File reads and engine `CompressStream` inflation stop at the byte limit before further allocation. A refusal leaves the running game and the source file intact.
+
+An original file with an undeclared enumeration value is refused at load with the member and value. This covers direct members, lists, record fields, and image-sequence modes. Own documents retain the numeric representation of an undeclared value, since their validation and use are separate from original import.
+
+| layer | handling |
+|---|---|
+| product tests | `HostileOriginalTests` generates small hostile images in code, including the three-byte child list, all three missing item checks, aggregate budgets, tables of 1,000, 100,000 and 1,000,000 entries, and enum positions. `HostilePreflightTests` checks the file diagnostic, the logged original exception, and the out-of-memory exclusion. `StreamReadTests` checks compressed and uncompressed byte limits |
+| oracle, scenarios, frames | unaffected. The census found no undeclared enum value, and valid files keep their decoded content |
+| persistence | valid original files round-trip as before. Only resource abuse, a child at the end of its data, and undeclared enum values gain a refusal |

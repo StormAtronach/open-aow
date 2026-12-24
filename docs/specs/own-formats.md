@@ -521,9 +521,9 @@ required child, dangling turn order) and check each refusal's code and location 
 live map and the source file stay as they were. A removed unreferenced child is accepted, and a
 removed `rwData` property keeps the constructor default.
 
-Initial limits are 256 MiB decompressed bytes per file including embedded streams,
-depth 128, 4 million decoded nodes, 1 million items per collection and 16 MiB
-decoded bytes per string. Check arithmetic for sizes, offsets and dimension
+Initial limits are 128 MiB decompressed bytes per import including embedded streams,
+depth 256, 8 million decoded nodes, 8 million decoded values across the import,
+1 million items per collection and 16 MiB decoded bytes per string. Check arithmetic for sizes, offsets and dimension
 products before allocation. 9.7-0 reports maxima. Any required limit adjustment
 is explicit and fixed before 9.7-1 fixtures are accepted. Limit errors are located
 and never yield partial loads.
