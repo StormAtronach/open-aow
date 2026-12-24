@@ -78,6 +78,14 @@ public sealed record Migrate(int Race) : ProductionOrder
 
     public override void Cancel(ProductionControl control)
     {
+        // Migration pays no gold and no mana, so a cancel writes 0 before the refund.
+        // A running migration from an older save still holds a price this order did not pay.
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            control.Settings.Gold = 0;
+            control.Settings.Mana = 0;
+        }
+
         City? city = control.ProductionCity();
         if (city is not null)
         {

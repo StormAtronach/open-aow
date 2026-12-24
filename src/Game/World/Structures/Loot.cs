@@ -88,6 +88,15 @@ public sealed record Loot : ProductionOrder
 
     public override void Cancel(ProductionControl control)
     {
+        // Loot pays no gold and no mana, so a cancel writes 0 before the refund.
+        // A running loot from an older save still holds a price this order did not pay.
+        // The relation this cancel pays stays as it was.
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            control.Settings.Gold = 0;
+            control.Settings.Mana = 0;
+        }
+
         City? city = control.ProductionCity();
         if (city is not null)
         {

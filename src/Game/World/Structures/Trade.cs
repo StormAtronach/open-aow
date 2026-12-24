@@ -42,6 +42,17 @@ public sealed record Trade(int TurnsTotal) : ProductionOrder
         control.Status = ProductionControlStatus.Producing;
     }
 
+    public override void Cancel(ProductionControl control)
+    {
+        // Trade pays no gold and no mana, so a cancel writes 0 before the refund.
+        // A running trade from an older save still holds a price this order did not pay.
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            control.Settings.Gold = 0;
+            control.Settings.Mana = 0;
+        }
+    }
+
     public override void Completed(ProductionControl control) => control.ProductionDone();
 
     public override int ActivityImage(ProductionPlace place) => place.GetMagicSphere() != MagicSphere.None ? 48 : 47;

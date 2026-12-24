@@ -640,6 +640,98 @@ public sealed class Issue677RefundTests
         Assert.Equal(expected: "upgrade 180, wall 180, loot 180", actual: $"{upgrade}, {wall}, {loot}");
     }
 
+    // A running order loaded from an older save. Turns 5 of 5, gold 60 and mana 40.
+    // The order already started, so the start write never runs.
+    [Fact]
+    public void ARunningTradePaysNoStoredGoldBack()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        (int gold, int mana) = CancelRunning(new Trade(1));
+        Assert.Equal(expected: 1_000, actual: gold);
+        Assert.Equal(expected: 100, actual: mana);
+    }
+
+    [Fact]
+    public void EmulatingARunningTradePaysTheStoredGoldBack()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        (int gold, int mana) = CancelRunning(new Trade(1));
+        Assert.Equal(expected: 1_060, actual: gold);
+        Assert.Equal(expected: 140, actual: mana);
+    }
+
+    [Fact]
+    public void ARunningMigrationPaysNoStoredGoldBack()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        (int gold, int mana) = CancelRunning(new Migrate(1));
+        Assert.Equal(expected: 1_000, actual: gold);
+        Assert.Equal(expected: 100, actual: mana);
+    }
+
+    [Fact]
+    public void EmulatingARunningMigrationPaysTheStoredGoldBack()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        (int gold, int mana) = CancelRunning(new Migrate(1));
+        Assert.Equal(expected: 1_060, actual: gold);
+        Assert.Equal(expected: 140, actual: mana);
+    }
+
+    [Fact]
+    public void ARunningLootPaysNoStoredGoldBack()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        (int gold, int mana) = CancelRunning(new Loot());
+        Assert.Equal(expected: 1_000, actual: gold);
+        Assert.Equal(expected: 100, actual: mana);
+    }
+
+    [Fact]
+    public void EmulatingARunningLootPaysTheStoredGoldBack()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        (int gold, int mana) = CancelRunning(new Loot());
+        Assert.Equal(expected: 1_060, actual: gold);
+        Assert.Equal(expected: 140, actual: mana);
+    }
+
+    // A loot that this build started writes gold 0. Cancelling it returns the relation it took
+    // and no gold. A cancel after part of the turns returns 20 relation and no gold.
+    [Fact]
+    public void ACancelledLootReturnsTheSameRelationAndNoGold()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        string full = LootCancel(partial: false);
+        string partial = LootCancel(partial: true);
+        Assert.Equal(expected: "full gold 1000 mana 100 relation 50, partial gold 1000 mana 100 relation 40", actual: $"{full}, {partial}");
+    }
+
+    private static (int Gold, int Mana) CancelRunning(ProductionOrder order)
+    {
+        using Board board = Board.Open();
+        board.Player.MagicControl.SetMana(100);
+        board.LeaveRunning(order, gold: 60, mana: 40);
+        board.DeleteHead();
+        return (board.Gold, board.Player.MagicControl.Mana);
+    }
+
+    private static string LootCancel(bool partial)
+    {
+        using Board board = Board.Open();
+        board.Player.MagicControl.SetMana(100);
+        board.Add(new Loot());
+        if (partial)
+        {
+            board.Settings.TurnsTotal = 5;
+            board.Settings.TurnsLeft = 4;
+        }
+
+        board.DeleteHead();
+        string name = partial ? "partial" : "full";
+        return $"{name} gold {board.Gold} mana {board.Player.MagicControl.Mana} relation {board.Relation}";
+    }
+
     private static string ManaAfterCancel(ProductionOrder order)
     {
         using Board board = Board.Open();
@@ -671,6 +763,8 @@ public sealed class Issue677RefundTests
         internal City City { get; }
 
         internal int Gold => Player.Gems;
+
+        internal int Relation => Map.Races.GetRace(City.Race).GetPlayerRelationValue(PlayerId.Player1);
 
         internal ProductionSettings Settings => City.Production.Settings;
 
@@ -784,6 +878,17 @@ public sealed class Issue677RefundTests
             Settings.TurnsTotal = 3;
             Settings.TurnsLeft = 0;
             City.Production.Status = ProductionControlStatus.Idle;
+        }
+
+        // An order that is already producing, as a save from before the cancel write loads it.
+        internal void LeaveRunning(ProductionOrder order, int gold, int mana)
+        {
+            Add(order);
+            Settings.Gold = gold;
+            Settings.Mana = mana;
+            Settings.TurnsTotal = 5;
+            Settings.TurnsLeft = 5;
+            Assert.Equal(expected: ProductionControlStatus.Producing, actual: City.Production.Status);
         }
 
         internal void Add(ProductionOrder order)
