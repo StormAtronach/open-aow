@@ -473,6 +473,7 @@ public partial class GameEngine : OwningNode
     // of the classes the file holds ("tactical" for the combat resources).
     public bool WriteToFileCrc(string fileName, EngineObject? objectValue, ProgressEvent? progress, string classTable = "game")
     {
+        ArgumentNullException.ThrowIfNull(objectValue);
         MemoryStream m = new();
         try
         {

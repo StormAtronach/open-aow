@@ -12,4 +12,23 @@ internal static class TreeErrors
             Value = value,
             Constraint = constraint,
         });
+
+    public static T Narrow<T>(string name, DocumentNodePath path, long value) where T : struct
+    {
+        Type type = typeof(T);
+        Type storedType = type.IsEnum ? Enum.GetUnderlyingType(type) : type;
+        try
+        {
+            object converted = Convert.ChangeType(value, conversionType: storedType, provider: System.Globalization.CultureInfo.InvariantCulture);
+            return (T)(type.IsEnum ? Enum.ToObject(type, value: converted) : converted);
+        }
+        catch (OverflowException)
+        {
+            throw Range(name, path, value, targetType: type.Name);
+        }
+    }
+
+    public static ConversionException Range(string name, DocumentNodePath path, long value, string targetType)
+        => Fail(Codes.Range, message: $"{name} holds {value.ToString(System.Globalization.CultureInfo.InvariantCulture)}, outside the range of {targetType}.", path,
+            value: value.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: targetType);
 }

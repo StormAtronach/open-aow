@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using Aow.Formats.Json;
 using Aow.Formats.Original;
 
@@ -131,7 +132,7 @@ internal sealed class IntegerRecordField : RecordFieldInfo
         long value = move(persister, Name, persister.Loading ? 0 : Convert.ToInt64(ReadNumber<T>(image), provider: System.Globalization.CultureInfo.InvariantCulture));
         if (persister.Loading)
         {
-            WriteNumber<T>(image, value);
+            WriteNumber<T>(image, value: Convert.ToInt64(PersistNarrowing.Narrow<T>(persister, Name, value)));
         }
     }
 
@@ -196,7 +197,7 @@ internal sealed class BooleanRecordField : RecordFieldInfo
         value = persister.Byte(Name, value);
         if (persister.Loading)
         {
-            image[0] = checked((byte)value);
+            image[0] = PersistNarrowing.Narrow<byte>(persister, Name, value);
         }
     }
 }
@@ -218,9 +219,16 @@ internal sealed class EnumRecordField : RecordFieldInfo
     internal override void Transfer(IPersister persister, Span<byte> image)
     {
         object[] box = [ReadBytes(image, width: ElementWidth, signed: ElementSigned)];
-        _ = typeof(EnumRecordField).GetMethod(nameof(Move), bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)!
-            .MakeGenericMethod(ElementClrType!)
-            .Invoke(null, parameters: [persister, Name, box]);
+        try
+        {
+            _ = typeof(EnumRecordField).GetMethod(nameof(Move), bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)!
+                .MakeGenericMethod(ElementClrType!)
+                .Invoke(null, parameters: [persister, Name, box]);
+        }
+        catch (TargetInvocationException error) when (error.InnerException is not null)
+        {
+            ExceptionDispatchInfo.Capture(error.InnerException).Throw();
+        }
         if (persister.Loading)
         {
             WriteBytes(image, value: (long)box[0]!, width: ElementWidth);
@@ -365,7 +373,7 @@ internal sealed class ArrayRecordField : RecordFieldInfo
             Span<byte> slot = image.Slice(i * ElementWidth, length: ElementWidth);
             if (i < items.Count)
             {
-                WriteItem<T>(slot, value: items[i]);
+                WriteItem<T>(slot, value: Convert.ToInt64(PersistNarrowing.Narrow<T>(persister, $"{Name}[{i}]", items[i])));
             }
             else
             {

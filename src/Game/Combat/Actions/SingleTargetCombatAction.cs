@@ -23,8 +23,8 @@ public class SingleTargetCombatAction(CustomNode? owner) : CombatAction(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        SourceId = checked((byte)persister.Byte("SourceId", value: SourceId));
-        TargetId = checked((byte)persister.Byte("TargetId", value: TargetId));
+        SourceId = persister.Narrow<byte>("SourceId", persister.Byte("SourceId", value: SourceId));
+        TargetId = persister.Narrow<byte>("TargetId", persister.Byte("TargetId", value: TargetId));
         Mode = persister.Set("Mode", value: Mode);
     }
 

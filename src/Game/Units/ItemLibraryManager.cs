@@ -88,10 +88,16 @@ public sealed class ItemLibraryManager : EngineObject
         foreach (string listed in FileBoundary.FindDocuments($"{GetEngine().StartupDirectory}User\\", kind: DocumentKind.ItemList))
         {
             ItemLibrary itemLibrary = new(null) { Holder = CreationHolder() };
+            string fileName = $"{GetEngine().StartupDirectory}User\\{listed}";
             try
             {
-                itemLibrary.LoadFromFile($"{GetEngine().StartupDirectory}User\\{listed}");
+                itemLibrary.LoadFromFile(fileName);
                 itemLibrary.SetOwner(Libraries);
+            }
+            catch (GameFileErrorException error)
+            {
+                LegacyApplication.ShowMessage($"The item list {listed} was not loaded: {error.Message}");
+                itemLibrary.Dispose();
             }
             catch
             {

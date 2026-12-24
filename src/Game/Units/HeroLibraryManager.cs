@@ -89,10 +89,16 @@ public sealed class HeroLibraryManager : EngineObject
         foreach (string listed in FileBoundary.FindDocuments($"{GetEngine().StartupDirectory}User\\", kind: DocumentKind.HeroList))
         {
             HeroLibrary library = new(null) { Holder = CreationHolder() };
+            string fileName = $"{GetEngine().StartupDirectory}User\\{listed}";
             try
             {
-                library.LoadFromFile($"{GetEngine().StartupDirectory}User\\{listed}");
+                library.LoadFromFile(fileName);
                 library.SetOwner(_libraries);
+            }
+            catch (GameFileErrorException error)
+            {
+                LegacyApplication.ShowMessage($"The hero list {listed} was not loaded: {error.Message}");
+                library.Dispose();
             }
             catch
             {

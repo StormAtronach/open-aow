@@ -27,7 +27,7 @@ internal sealed partial class IntegerCodec
         long number;
         if (value is IntegerNode integer)
         {
-            if (integer.Width != width || integer.Signed != (signed || Mapping == IntegerMapping.TwosComplement) || integer.Mapping != Mapping)
+            if (integer.Width != width || integer.Signed != LogicalSigned || integer.Mapping != Mapping)
             {
                 throw site.Mismatch($"{Name(site)} is an integer.");
             }
@@ -59,7 +59,7 @@ internal sealed partial class IntegerCodec
             ? throw site.Mismatch($"{Name(site)} is an integer.", at: value)
             : number.Value < ModelMin || number.Value > ModelMax
             ? throw site.Fail(Codes.Range, message: $"{Name(site)} is outside its model range.", at: value, value: Text(number.Value), constraint: $"{ModelMin} to {ModelMax}")
-            : domain is not null ? new ReferenceNode(domain, key: (int)number.Value) : new IntegerNode(width, signed: signed || Mapping == IntegerMapping.TwosComplement, value: number.Value, Mapping);
+            : domain is not null ? new ReferenceNode(domain, key: (int)number.Value) : new IntegerNode(width, signed: LogicalSigned, value: number.Value, Mapping);
     }
 
     private static string Name(DocumentSite site) => site.Property?.Name ?? "The value";

@@ -44,7 +44,7 @@ public partial class PlayerStructure(CustomNode? owner) : Structure(owner), IFie
         base.PersistFields(persister);
         Player = persister.OptionalPlayer(name: "Player", value: Player, width: IdWidth.UnsignedByte, fallback: 0);
         _ = persister.BitList(name: "VictoryLocations", list: _victoryLocations);
-        ProductionPriority = checked((byte)persister.Byte("ProductionPriority", value: ProductionPriority));
+        ProductionPriority = persister.Narrow<byte>("ProductionPriority", persister.Byte("ProductionPriority", value: ProductionPriority));
     }
 
     // Structur.PAS:2331

@@ -240,6 +240,7 @@ internal sealed partial class IntegerCodec(int width, bool signed, string? domai
     /// <summary>True when rwData stores the integer, so a zero is present.</summary>
     internal bool Raw { get; } = raw;
     internal IntegerMapping Mapping { get; } = mapping;
+    internal bool LogicalSigned => signed || Mapping == IntegerMapping.TwosComplement;
 
     private long Min => signed ? -(1L << ((width * 8) - 1)) : 0;
     private long Max => signed ? (1L << ((width * 8) - 1)) - 1 : (1L << (width * 8)) - 1;

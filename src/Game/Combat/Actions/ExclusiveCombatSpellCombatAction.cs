@@ -21,8 +21,8 @@ public class ExclusiveCombatSpellCombatAction(CustomNode? owner) : CombatAction(
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        SourceId = checked((byte)persister.Byte("SourceId", value: SourceId));
-        TargetId = checked((byte)persister.Byte("TargetId", value: TargetId));
+        SourceId = persister.Narrow<byte>("SourceId", persister.Byte("SourceId", value: SourceId));
+        TargetId = persister.Narrow<byte>("TargetId", persister.Byte("TargetId", value: TargetId));
         ManaCost = persister.Int32("ManaCost", value: ManaCost);
         Succeeded = persister.Boolean("Succeeded", value: Succeeded);
         SpellId = persister.OptionalId("SpellId", value: SpellId, width: IdWidth.Int32, fallback: 0);

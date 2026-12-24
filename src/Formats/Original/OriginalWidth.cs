@@ -45,7 +45,7 @@ internal static class OriginalWidth
         }
 
         int bits = width * 8;
-        ulong mask = bits == 64 ? ulong.MaxValue : (1UL << bits) - 1;
+        ulong mask = (1UL << bits) - 1;
         return (long)((ulong)value & mask);
     }
 }

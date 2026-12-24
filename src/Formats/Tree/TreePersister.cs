@@ -265,6 +265,8 @@ internal sealed class MemberPersister : IPersister
 
     public bool Has(string name) => Loading && Find(name) is not null;
 
+    internal DocumentNodePath MemberPath(string name) => _path.Member(name);
+
     public void Finish()
     {
         if (!Loading)
@@ -310,7 +312,7 @@ internal sealed class MemberPersister : IPersister
                 ? fallback
                 : found is not EnumNode node || !NameTable.Names(typeof(TEnum), name: node.TypeName) || node.Width != width || node.Signed != signed
                 ? throw Type(name, expected: $"a {typeName}")
-                : (TEnum)System.Enum.ToObject(typeof(TEnum), node.Value);
+                : TreeErrors.Narrow<TEnum>(name, path: _path.Member(name), node.Value);
         }
         Store(name, new EnumNode(typeName, width, signed, value: Convert.ToInt64(value)));
         return value;
@@ -982,10 +984,10 @@ internal sealed class MemberPersister : IPersister
             items.Clear();
             foreach (long item in node.Items)
             {
-                items.Add(checked((byte)item));
+                items.Add(TreeErrors.Narrow<byte>(name, path: _path.Member(name).Item(items.Count), value: item));
             }
 
-            return checked((byte)node.Default);
+            return TreeErrors.Narrow<byte>(name, path: _path.Member(name), value: node.Default);
         }
         long[] values = new long[items.Count];
         for (int i = 0; i < values.Length; i++)

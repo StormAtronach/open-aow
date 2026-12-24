@@ -594,7 +594,16 @@ public static class FileBoundary
     }
 
     public static void RecordOriginalWriteFailure(string fileName, GameProfile profile, string operation, ConversionException error)
-        => RecordLoadFailure(fileName, profile, operation, error);
+    {
+        FormatDiagnostic diagnostic = error.Diagnostic.File is { Length: > 0 } ? error.Diagnostic : error.Diagnostic with { File = fileName };
+        Log?.Invoke(new FileLogRecord(fileName, layer: LayerOf(RtlHost.Files, fileName), report: new GameFileReport
+        {
+            Operation = operation,
+            Profile = profile,
+            Validation = "refused",
+            Error = diagnostic,
+        }));
+    }
 
     /// <summary>
     /// A load that swallowed its failure. The dialog reads <see cref="LastFailure"/>, so the

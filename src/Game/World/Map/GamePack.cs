@@ -33,7 +33,7 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     // Ability.PAS (TAoWHSSet). HSEngine.pas:3394 gives the engine set 66049.
     public new const int ClassId = 131_088;
 
-    private readonly HashSet<string> _loadedFromDocument = [];
+    private bool _loadedFromDocument;
 
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only the kinds of HSSetChild, so the read never fails. The list has no empty slots.
@@ -235,26 +235,25 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
             InlineResource(persister, member: "HeroResources", resource: HeroResources);
             InlineResource(persister, member: "ItemGraphicsResources", resource: ItemGraphicsResources);
             InlineResource(persister, member: "FaceResources", resource: FaceResources);
-            InlineResource(persister, member: "CombatResources", resource: CombatResources);
             InlineResource(persister, member: "SpellControl", resource: SpellControl);
             InlineResource(persister, member: "AbilityControl", resource: AbilityControl);
             InlineResource(persister, member: "TextControl", resource: TextControl);
         }
         else if (persister.Loading)
         {
-            _loadedFromDocument.Clear();
+            _loadedFromDocument = false;
             bool loaded = LoadResource(persister, member: "AbilityControl", resource: AbilityControl, fileName: $"{path}ABILITY.PFS");
             persister.ShowProgress(sender: this, message: AbilityRules.TranslateResourceString(GetEngine(), S: s_loadingUnitsText), percent: 70);
-            loaded = LoadResource(persister, member: "UnitResources", resource: UnitResources, fileName: $"{path}UNITRES.PFS") && loaded;
-            loaded = LoadResource(persister, member: "UnitGraphicsResources", resource: UnitGraphicsResources, fileName: $"{path}UNITGFX.PFS") && loaded;
+            loaded = loaded && LoadResource(persister, member: "UnitResources", resource: UnitResources, fileName: $"{path}UNITRES.PFS");
+            loaded = loaded && LoadResource(persister, member: "UnitGraphicsResources", resource: UnitGraphicsResources, fileName: $"{path}UNITGFX.PFS");
             persister.ShowProgress(sender: this, message: AbilityRules.TranslateResourceString(GetEngine(), S: s_loadingHeroesText), percent: 80);
-            loaded = LoadResource(persister, member: "HeroResources", resource: HeroResources, fileName: $"{path}HERORES.PFS") && loaded;
+            loaded = loaded && LoadResource(persister, member: "HeroResources", resource: HeroResources, fileName: $"{path}HERORES.PFS");
             persister.ShowProgress(sender: this, message: AbilityRules.TranslateResourceString(GetEngine(), S: s_loadingItemsText), percent: 90);
-            loaded = LoadResource(persister, member: "ItemGraphicsResources", resource: ItemGraphicsResources, fileName: $"{path}ITEMGFX.PFS") && loaded;
-            loaded = LoadResource(persister, member: "FaceResources", resource: FaceResources, fileName: $"{path}FACERES.PFS") && loaded;
-            loaded = LoadResource(persister, member: "CombatResources", resource: CombatResources, fileName: $"{path}COMB_RES.PFS", classTable: "tactical") && loaded;
-            loaded = LoadResource(persister, member: "SpellControl", resource: SpellControl, fileName: $"{path}SPELLS.PFS") && loaded;
-            loaded = LoadResource(persister, member: "TextControl", resource: TextControl, fileName: $"{path}TEXT.PFS") && loaded;
+            loaded = loaded && LoadResource(persister, member: "ItemGraphicsResources", resource: ItemGraphicsResources, fileName: $"{path}ITEMGFX.PFS");
+            loaded = loaded && LoadResource(persister, member: "FaceResources", resource: FaceResources, fileName: $"{path}FACERES.PFS");
+            loaded = loaded && LoadResource(persister, member: "CombatResources", resource: CombatResources, fileName: $"{path}COMB_RES.PFS", classTable: "tactical");
+            loaded = loaded && LoadResource(persister, member: "SpellControl", resource: SpellControl, fileName: $"{path}SPELLS.PFS");
+            loaded = loaded && LoadResource(persister, member: "TextControl", resource: TextControl, fileName: $"{path}TEXT.PFS");
             if (!loaded)
             {
                 throw new InvalidOperationException("CRC-CHECK FAILED");
@@ -290,7 +289,7 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         persister.Object(member, objectValue: resource);
         if (persister.Loading)
         {
-            _ = _loadedFromDocument.Add(member);
+            _loadedFromDocument = true;
         }
     }
 
@@ -454,7 +453,7 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         List<int> crCs = [];
         string path = ExtractFilePath(GetEngine().HssFileName);
         string setName = FileBoundary.ReadName($"{path}RELEASE.HSS");
-        if (_loadedFromDocument.Count != 0)
+        if (_loadedFromDocument)
         {
             crCs.Add(FileBoundary.ImageCrc32(setName, profile: GameProfile.ScenarioSet));
         }

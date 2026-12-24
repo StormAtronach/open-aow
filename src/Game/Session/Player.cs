@@ -404,7 +404,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         // settings there, visits and registers the leader, keeps the view, visits the leader setup
         // and does the work of the read branch.
         bool isTranslating = persister.Translating();
-        PlayerRace = checked((sbyte)persister.UnsignedByte(name: "PlayerRace", value: PlayerRace));
+        PlayerRace = persister.Narrow<sbyte>("PlayerRace", persister.UnsignedByte(name: "PlayerRace", value: PlayerRace));
         PlayerType = persister.Enum("PlayerType", value: PlayerType);
         Participating = persister.Boolean("Participating", value: Participating);
         InitialGold = persister.Int32("InitialGold", value: InitialGold);
@@ -441,7 +441,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             if (strategicMap.SeatedPlayer == PlayerIndex && strategicMap.ConnectionType != PlayerConnectionType.Network)
             {
                 strategicMap.GetViewCenter(out int x, out int y, out int mapLevel);
-                View = new MapCoordinate(unchecked((sbyte)(byte)x), unchecked((sbyte)(byte)y), unchecked((sbyte)(byte)mapLevel));
+                View = new MapCoordinate(persister.Narrow<sbyte>("View.X", x), persister.Narrow<sbyte>("View.Y", y), persister.Narrow<sbyte>("View.MapLevel", mapLevel));
                 View = persister.Coordinate(name: "View", value: View, width: CoordinateWidth.Byte);
             }
         }

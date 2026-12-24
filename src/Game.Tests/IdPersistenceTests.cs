@@ -1,4 +1,6 @@
 using Aow.Engine;
+using Aow.Formats;
+using Aow.Formats.Original;
 using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
 using Aow.Game.Combat;
@@ -142,12 +144,26 @@ public sealed class IdPersistenceTests
     }
 
     [Fact]
-    public void RequiredPlayerInt32Stored255LoadsWrappedValue()
+    public void RequiredPlayerInt32Stored255IsRefused()
     {
         ObjectNode tree = TreeWriter.Write(new Int32Probe(255), factory: Factory);
         RequiredProbe<PlayerId> after = new(default, width: IdWidth.Int32);
-        TreeReader.Read(tree, objectValue: after, factory: Factory);
-        Assert.Equal(-1, after.Value.Value);
+        ConversionException error = Assert.Throws<ConversionException>(() => TreeReader.Read(tree, objectValue: after, factory: Factory));
+        Assert.Contains("Value", error.Message, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("255", error.Message, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(255)]
+    public void APlayerByteThatDoesNotFitIsRefused(int stored)
+    {
+        ObjectNode tree = new(null, slot: null);
+        tree.Add("Value", new IntegerNode(1, signed: true, value: stored, mapping: IntegerMapping.TwosComplement));
+        OptionalProbe<PlayerId> after = new(null, width: IdWidth.UnsignedByte);
+        ConversionException error = Assert.Throws<ConversionException>(() => TreeReader.Read(tree, objectValue: after, factory: Factory));
+        Assert.Equal("root.Value", error.Diagnostic.Path);
+        Assert.Equal(stored.ToString(System.Globalization.CultureInfo.InvariantCulture), error.Diagnostic.Value);
     }
 
     [Fact]

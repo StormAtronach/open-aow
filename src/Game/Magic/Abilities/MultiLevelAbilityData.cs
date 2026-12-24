@@ -17,7 +17,7 @@ public class MultiLevelAbilityData(CustomNode? owner) : AbilityData(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        Level = checked((byte)persister.Byte("Level", value: Level));
+        Level = persister.Narrow<byte>("Level", persister.Byte("Level", value: Level));
         LevelAbilityId = persister.UInt16("LevelAbilityId", value: LevelAbilityId);
     }
 

@@ -50,14 +50,14 @@ public static class PersistSupport
         int? storedNone = StoredNone<T>(width);
         return persister.Loading && value is IOptionalOriginalValue && stored == storedNone
             ? throw new InvalidOperationException($"{name} holds the none value {stored} for required {typeof(T).Name}.")
-            : persister.Loading ? T.FromInt32(stored) : value;
+            : persister.Loading ? LoadId(persister, name, stored, candidate: T.FromInt32(stored)) : value;
     }
 
     public static T? OptionalId<T>(this IPersister persister, string name, T? value, IdWidth width, int? fallback = null) where T : struct, IOptionalOriginalId<T>
     {
         int storedNone = StoredNone<T>(width) ?? throw new InvalidOperationException($"{typeof(T).Name} none value {T.NoneValue} has no distinct stored form at {width}.");
         int stored = Transfer(persister, name, value: StoredValue<T>(value?.OriginalValue ?? T.NoneValue, width), width, fallback: StoredFallback<T>(fallback ?? T.NoneValue, width));
-        return !persister.Loading ? value : stored == storedNone ? null : T.FromInt32(stored);
+        return !persister.Loading ? value : stored == storedNone ? null : LoadId(persister, name, stored, candidate: T.FromInt32(stored));
     }
 
     /// <summary>
@@ -70,7 +70,7 @@ public static class PersistSupport
         int? storedNone = StoredNone<T>(width);
         return persister.Loading && value is IOptionalOriginalValue && stored == storedNone
             ? throw new InvalidOperationException($"{name} holds the none value {stored} for required {typeof(T).Name}.")
-            : persister.Loading ? T.FromInt32(stored) : value;
+            : persister.Loading ? LoadId(persister, name, stored, candidate: T.FromInt32(stored)) : value;
     }
 
     /// <summary>
@@ -80,7 +80,13 @@ public static class PersistSupport
     {
         int storedNone = StoredNone<T>(width) ?? throw new InvalidOperationException($"{typeof(T).Name} none value {T.NoneValue} has no distinct stored form at {width}.");
         int stored = TransferRaw(persister, name, value: StoredValue<T>(value?.OriginalValue ?? T.NoneValue, width), width);
-        return !persister.Loading ? value : stored == storedNone ? null : T.FromInt32(stored);
+        return !persister.Loading ? value : stored == storedNone ? null : LoadId(persister, name, stored, candidate: T.FromInt32(stored));
+    }
+
+    private static T LoadId<T>(IPersister persister, string name, int stored, T candidate) where T : struct, IOriginalId<T>
+    {
+        PersistNarrowing.RequireFit(persister, name, stored, fits: candidate.OriginalValue == stored, targetType: typeof(T).Name);
+        return candidate;
     }
 
     private static int Transfer(IPersister persister, string name, int value, IdWidth width, int fallback) => width switch
@@ -177,7 +183,7 @@ public static class PersistSupport
 
         for (int i = 0; i < values.Length; i++)
         {
-            values[i] = i < list.Count ? checked((ushort)list[i]) : (ushort)0;
+            values[i] = i < list.Count ? persister.Narrow<ushort>($"{name}[{i}]", list[i]) : (ushort)0;
         }
     }
 

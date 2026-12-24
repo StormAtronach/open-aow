@@ -22,8 +22,8 @@ public class CommandedAbilityData(CustomNode? owner) : AbilityData(owner)
         base.PersistFields(persister);
         AbilityId = persister.Id("AbilityId", value: AbilityId, width: IdWidth.Int32, fallback: 0);
         CommandAbilityId = persister.Id("CommandAbilityId", value: CommandAbilityId, width: IdWidth.Int32, fallback: 0);
-        SourceId = checked((byte)persister.Byte("SourceId", value: SourceId));
-        OriginalCombatPlayer = checked((byte)persister.Byte("OriginalCombatPlayer", value: OriginalCombatPlayer));
+        SourceId = persister.Narrow<byte>("SourceId", persister.Byte("SourceId", value: SourceId));
+        OriginalCombatPlayer = persister.Narrow<byte>("OriginalCombatPlayer", persister.Byte("OriginalCombatPlayer", value: OriginalCombatPlayer));
     }
 
     // AoWAb.PAS:5001

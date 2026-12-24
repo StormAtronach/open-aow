@@ -15,7 +15,7 @@ internal sealed partial class IntegerCodec
         long number;
         if (value is IntegerNode integer)
         {
-            if (integer.Width != width || integer.Signed != (signed || Mapping == IntegerMapping.TwosComplement) || integer.Mapping != Mapping)
+            if (integer.Width != width || integer.Signed != LogicalSigned || integer.Mapping != Mapping)
             {
                 throw context.Fail(Codes.Type, message: $"{ImageName(frame)} is an integer.", at: null, frame.Path);
             }
@@ -69,7 +69,7 @@ internal sealed partial class IntegerCodec
         }
         return domain is not null
             ? new ReferenceNode(domain, key: (int)number)
-            : new IntegerNode(width, signed: signed || Mapping == IntegerMapping.TwosComplement, value: number, Mapping);
+            : new IntegerNode(width, signed: LogicalSigned, value: number, Mapping);
     }
 
     private static string ImageName(ImageFrame frame) => frame.Property?.Name ?? "The value";

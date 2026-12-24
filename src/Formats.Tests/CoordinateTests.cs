@@ -106,6 +106,15 @@ public sealed class CoordinateTests : FormatsTest
         Assert.Equal("root.Location.X", read.Diagnostic.Path);
     }
 
+    [Fact]
+    public void ANarrowCoordinateRefusesAValueOutsideTheMapRange()
+    {
+        ConversionException document = Assert.Throws<ConversionException>(() => ReadDocument("Marker", json: """{"Location":{"X":300,"Y":5}}"""));
+        Assert.Equal(Codes.Range, document.Diagnostic.Code);
+        Assert.Equal("root.Location.X", document.Diagnostic.Path);
+        Assert.Equal("300", document.Diagnostic.Value);
+    }
+
     private static ObjectNode Spot(int x)
     {
         RecordNode location = new();
