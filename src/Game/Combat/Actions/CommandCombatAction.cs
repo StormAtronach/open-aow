@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -33,8 +32,9 @@ public class CommandCombatAction(CustomNode? owner) : SingleTargetCombatAction(o
     {
         if (Successful)
         {
-            CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
+            // The action names two objects of the battle, which keeps its objects until it ends.
+            CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId)!;
+            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId)!;
             source.SetExperience(source.Experience + target.Level);
             for (int i = 0; i <= 2; i++)
             {

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Combat;
 using Aow.Game.Magic.Abilities;
 
@@ -49,7 +48,7 @@ public sealed record OfferPeace(int Gold = 0, int Mana = 0) : OfferProposal(Gold
         string errorText = "";
         int sourcePlayerNumber = PlayerIdExtensions.ToOriginal(action.Source);
         int targetPlayerNumber = PlayerIdExtensions.ToOriginal(action.Target);
-        DiplomaticAction lastAction = action.GetEngine().StrategicMap.Players.GetPlayers(targetPlayerNumber).DiplomaticActions.FindLastAction(Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(targetPlayerNumber), target: PlayerId.FromOriginal(sourcePlayerNumber), otherPlayerNumber: -1);
+        DiplomaticAction? lastAction = action.GetEngine().StrategicMap.Players.GetPlayers(targetPlayerNumber).DiplomaticActions.FindLastAction(Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(targetPlayerNumber), target: PlayerId.FromOriginal(sourcePlayerNumber), otherPlayerNumber: -1);
         if (idealPeace.IndexOf((byte)sourcePlayerNumber) != -1 || (lastAction is not null && action.GetEngine().StrategicMap.Day - lastAction.Day <= 1))
         {
             _ = action.GetEngine().StrategicMap.Players.GetPlayers(targetPlayerNumber).AIControl.CanOfferPeace(PlayerId.FromOriginal((byte)sourcePlayerNumber))
@@ -94,7 +93,7 @@ public sealed record OfferPeace(int Gold = 0, int Mana = 0) : OfferProposal(Gold
         DiplomaticRelation diplomaticRelation = Relation(action.Source, second: action.Target, engine: action.GetEngine()!);
         if (diplomaticRelation is not (DiplomaticRelation.Peace or DiplomaticRelation.War))
         {
-            DiplomaticAction warDeclaration = action.GetEngine().StrategicMap.Players.GetPlayers(action.Source).CreateDiplomaticAction(new DeclareWar(), action.Target, other: null);
+            DiplomaticAction? warDeclaration = action.GetEngine().StrategicMap.Players.GetPlayers(action.Source).CreateDiplomaticAction(new DeclareWar(), action.Target, other: null);
             if (warDeclaration is not null)
             {
                 RefCountedInitialization.HandOffAndRelease(warDeclaration, handOff: () =>

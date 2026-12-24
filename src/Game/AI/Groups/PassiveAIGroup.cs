@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from MainAG.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -16,7 +15,7 @@ public class PassiveAIGroup : AIGroup, IAIGroupClass
     public new const int ClassId = 136_280;
 
     // MainAG.pas:122
-    public PassiveAIGroup(CustomNode owner) : base(owner)
+    public PassiveAIGroup(CustomNode? owner) : base(owner)
     {
         ProcessPriority = 0;
         RecruitmentPriority = 1;
@@ -54,7 +53,7 @@ public class PassiveAIGroup : AIGroup, IAIGroupClass
             result = true;
         }
 
-        selector?.Dispose();
+        selector.Dispose();
         return result;
     }
 

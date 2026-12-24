@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -19,7 +18,8 @@ public sealed class AIPlayerActionManager(CustomNode? owner) : EngineObject(owne
     public int GetCount() => _registeredClasses.Count;
 
     // AI.pas:53
-    public AIPlayerActionClass? GetRegisteredClasses(int index) => _registeredClasses.List[index];
+    // Only classes are registered, so every slot below the count holds one.
+    public AIPlayerActionClass GetRegisteredClasses(int index) => _registeredClasses.List[index]!;
 
     // AI.pas:63
     public void RegisterClasses(ReadOnlySpan<AIPlayerActionClass> classes)
@@ -46,5 +46,5 @@ public sealed class AIPlayerActionManager(CustomNode? owner) : EngineObject(owne
         }
     }
 
-    private static int CompareAIPlayerActionClasses(AIPlayerActionClass? firstClass, AIPlayerActionClass? secondClass) => secondClass.Priority - firstClass.Priority;
+    private static int CompareAIPlayerActionClasses(AIPlayerActionClass? firstClass, AIPlayerActionClass? secondClass) => secondClass!.Priority - firstClass!.Priority;
 }

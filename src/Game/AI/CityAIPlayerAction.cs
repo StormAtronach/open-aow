@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from City.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -10,7 +9,7 @@ using static Aow.Rtl.DelphiRounding;
 namespace Aow.Game.AI;
 
 // CityCount, ProductionLevelCounts, MaxProductionLevel, ProductionRatio
-public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPlayerActionClass
+public class CityAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), IAIPlayerActionClass
 {
     // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
     private readonly record struct CityPriority(City City, int Priority)
@@ -34,7 +33,7 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
         if (player.PlayerIndex != PlayerId.Independent)
         {
             AIBudgetManager manager = player.AIBudget;
-            AIBudget upgradeBudget = manager.Budgets.FindChild<AIBudget>(AICityUpgradeBudget.ClassId);
+            AIBudget? upgradeBudget = manager.Budgets.FindChild<AIBudget>(AICityUpgradeBudget.ClassId);
             upgradeBudget ??= new AICityUpgradeBudget(null)
             {
                 Holder = CreationHolder(),
@@ -43,7 +42,7 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
                 Days = 7
             };
 
-            AIBudget researchBudget = manager.Budgets.FindChild<AIBudget>(AICityResearchBudget.ClassId);
+            AIBudget? researchBudget = manager.Budgets.FindChild<AIBudget>(AICityResearchBudget.ClassId);
             if (researchBudget is not null)
             {
                 if (researchBudget.Gold + upgradeBudget.Gold > 125)
@@ -77,7 +76,7 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
             }
 
             ValidateUpgradeBudget(upgradeBudget);
-            AIBudget fortifyBudget = manager.Budgets.FindChild<AIBudget>(AICityFortifyBudget.ClassId);
+            AIBudget? fortifyBudget = manager.Budgets.FindChild<AIBudget>(AICityFortifyBudget.ClassId);
             if (fortifyBudget is not null)
             {
                 if (fortifyBudget.Ready)
@@ -223,7 +222,7 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
                     Order = new ResearchSpell(index)
                 };
                 city.Production.ExecuteAddProduction(production);
-                production?.Dispose();
+                production.Dispose();
                 index = city.ResearchCost(index);
                 if (index > researchBudget.Gold)
                 {
@@ -311,7 +310,7 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
                 Order = new Upgrade()
             };
             city.Production.ExecuteAddProduction(production);
-            production?.Dispose();
+            production.Dispose();
             _ = player.AIBudget.BudgetExpenseMade(250, mana: 0, budget, mode: AIBudgetManager.ExpenseMode.Budget);
 
             result = true;
@@ -417,7 +416,7 @@ public class CityAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPl
                 Order = new Fortify()
             };
             city.Production.ExecuteAddProduction(production);
-            production?.Dispose();
+            production.Dispose();
 
             result = true;
         }

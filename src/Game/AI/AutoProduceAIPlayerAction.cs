@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -44,7 +43,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                     {
                         if (FindAvailableTransporter() is null && !ProducingTransporter() && GetEngine().StrategicMap.Day > 5)
                         {
-                            AIBudget budget = player.AIBudget.Budgets.FindChild<AIBudget>(AITransporterBudget.ClassId);
+                            AIBudget? budget = player.AIBudget.Budgets.FindChild<AIBudget>(AITransporterBudget.ClassId);
                             if (budget is null)
                             {
                                 budget = new AITransporterBudget(null) { Holder = CreationHolder() };
@@ -240,7 +239,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
     // AI.pas:1290
     public int TransporterPriority(int unitIndex)
     {
-        UnitResource? resource = GetEngine().GamePack.UnitResources.GetUnitResource(unitIndex);
+        UnitResource? resource = GetEngine().GamePack.UnitResources.GetUnitResourceOrNull(unitIndex);
         int result;
         if (resource is not null && resource.GetTransportCapacity() != 0)
         {
@@ -295,7 +294,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                                     int x = location.X;
                                     int y = location.Y;
                                     int mapLevel = location.MapLevel;
-                                    PlayerStructure structure = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).FindNoneTransparentHexSprite<PlayerStructure>();
+                                    PlayerStructure? structure = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).FindNoneTransparentHexSprite<PlayerStructure>();
                                     int priority = TransporterPriority(control.UnitProductions.GetItem(productionIndex).UnitIndex);
                                     if (priority != -1)
                                     {
@@ -374,7 +373,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                                         int x = location.X;
                                         int y = location.Y;
                                         int mapLevel = location.MapLevel;
-                                        PlayerStructure structure = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).FindNoneTransparentHexSprite<PlayerStructure>();
+                                        PlayerStructure? structure = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).FindNoneTransparentHexSprite<PlayerStructure>();
                                         int priority = TransporterPriority(control.UnitProductions.GetItem(productionIndex).UnitIndex);
                                         if (priority != -1)
                                         {
@@ -489,7 +488,8 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
             {
                 if (control.Queue.GetItem(0).Order is ProduceUnit)
                 {
-                    result = control.Settings.Unit.GetTransportCapacity() != 0;
+                    // A control that produces a unit has it in its settings.
+                    result = control.Settings.Unit!.GetTransportCapacity() != 0;
                 }
             }
         }
@@ -512,7 +512,7 @@ public class AutoProduceAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner
                 if (control.Queue.GetItem(0).Order is ResearchSpell)
                 {
                     UnitProduction? unitProduction = control.UnitProductions.GetItem(control.Settings.UnitProductionIndex);
-                    UnitResource? resource = GetEngine().GamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex);
+                    UnitResource? resource = GetEngine().GamePack.UnitResources.GetUnitResourceOrNull(unitProduction.UnitIndex);
                     if (resource is not null)
                     {
                         result = resource.GetTransportCapacity() != 0;

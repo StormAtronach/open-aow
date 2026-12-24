@@ -213,7 +213,8 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                 RefCountedInitialization.HandOffAndRelease(flow, handOff: () => flowControl.AddEvent(flow));
                 ArmyHexSprite? armyHexSprite = ArmyHexSprite;
                 int selection = Selection;
-                bool isStored = request.ArmyId.RetrieveArmy(ref armyHexSprite, ref selection);
+                // The request that starts a new move names its army.
+                bool isStored = request.ArmyId!.RetrieveArmy(ref armyHexSprite, ref selection);
                 ArmyHexSprite = armyHexSprite;
                 Selection = selection;
                 if (isStored)

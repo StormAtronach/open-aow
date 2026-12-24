@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -45,7 +44,8 @@ public class RaceList : ControlStyleNode, IChildList<Race>
         if (races.Count != 0)
         {
             int random = Random(races.Count);
-            result = races.List[random].RaceIndex;
+            // The index is below the count.
+            result = races.List[random]!.RaceIndex;
         }
         else
         {
@@ -84,9 +84,9 @@ public class RaceList : ControlStyleNode, IChildList<Race>
         foreach (CatalogSlot<RaceResource> raceRow in CatalogSequence.Forward<RaceResource>(GetEngine().GamePack.RaceResources))
         {
             int raceIndex = raceRow.Slot;
-            if (GetEngine().GamePack.RaceResources.GetRaceResource(raceIndex) is not null)
+            if (GetEngine().GamePack.RaceResources.FindRaceResource(raceIndex) is not null)
             {
-                if (GetRace(raceIndex) is null)
+                if (FindRace(raceIndex) is null)
                 {
                     Race race = new(null)
                     {
@@ -99,7 +99,7 @@ public class RaceList : ControlStyleNode, IChildList<Race>
             }
             else
             {
-                GetRace(raceIndex)?.Dispose();
+                FindRace(raceIndex)?.Dispose();
             }
         }
     }

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -7,7 +6,7 @@ using Aow.Game.World.Structures;
 namespace Aow.Game.AI.Groups;
 
 // children
-public class AIGroupProductionLocationList(CustomNode owner) : ReferenceNode(owner), IChildList<AIGroupProductionLocation>
+public class AIGroupProductionLocationList(CustomNode? owner) : ReferenceNode(owner), IChildList<AIGroupProductionLocation>
 {
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only an AIGroupProductionLocation, so the cast never fails.
@@ -36,7 +35,7 @@ public class AIGroupProductionLocationList(CustomNode owner) : ReferenceNode(own
     public int IndexOfPC(ProductionControl control) => Locations.IndexOfPC(control);
 
     // AIGroup.pas:945
-    public AIGroupProductionLocation FindPC(ProductionControl control) => Locations.FindPC(control);
+    public AIGroupProductionLocation? FindPC(ProductionControl control) => Locations.FindPC(control);
 
     // AIGroup.pas:956
     public bool Validate(AIGroupControl control)

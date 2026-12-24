@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 
 using Aow.Game.Magic.Abilities;

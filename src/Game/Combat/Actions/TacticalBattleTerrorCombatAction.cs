@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -43,7 +42,8 @@ public class TacticalBattleTerrorCombatAction(CustomNode? owner) : CombatAction(
     {
         if (Succeeded)
         {
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(_targetId);
+            // The action names an object of the battle, which keeps its objects until it ends.
+            CombatUnit target = combat.CombatData.FindId<CombatUnit>(_targetId)!;
             _ = GetEngine().GamePack.AbilityControl[AbilityId.Panicked].Expand(target.Troop);
         }
 
@@ -54,7 +54,8 @@ public class TacticalBattleTerrorCombatAction(CustomNode? owner) : CombatAction(
     {
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {
-            CombatUnit source = combat.CombatData.FindId<CombatUnit>(_sourceId);
+            // The action names an object of the battle, which keeps its objects until it ends.
+            CombatUnit source = combat.CombatData.FindId<CombatUnit>(_sourceId)!;
             GetEngine().GamePack.SpellControl[SpellId.Terror].CastingDone(source.Troop, mana: ManaCost);
         }
     }

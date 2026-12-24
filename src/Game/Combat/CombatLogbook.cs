@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -42,6 +41,7 @@ public sealed class CombatLogbook : EngineObject, IRefCounted
     public override void Dispose()
     {
         Clear();
+        // A logbook whose constructor threw is released half built, so these tests are live.
         Actions?.Dispose();
         FinalData?.Dispose();
         InitialData?.Dispose();

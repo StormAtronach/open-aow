@@ -107,7 +107,7 @@ public sealed class TemporaryTroopTests
         production.SetU(null);
 
         Assert.False(prototype.IsDisposed);
-        Assert.Null(production.Unit);
+        Assert.Null(production.UnitOrNull);
         slot.Dispose();
         Assert.True(prototype.IsDisposed);
         predictor.Dispose();
@@ -132,7 +132,7 @@ public sealed class TemporaryTroopTests
         Assert.Same(prototype, production.Unit);
         production.Dispose();
         Assert.True(prototype.IsDisposed);
-        Assert.Null(production.Unit);
+        Assert.Null(production.UnitOrNull);
         predictor.Dispose();
     }
 
@@ -285,7 +285,7 @@ public sealed class TemporaryTroopTests
         Assert.Equal("A production prototype is stored once.", error.Message);
         Assert.False(prototype.IsDisposed);
         Assert.Same(prototype, production.Unit);
-        Assert.Null(second.Unit);
+        Assert.Null(second.UnitOrNull);
         production.Dispose();
         Assert.True(prototype.IsDisposed);
         second.Dispose();

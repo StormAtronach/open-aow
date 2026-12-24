@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -8,8 +7,9 @@ using Aow.Game.World.Structures;
 
 namespace Aow.Game.AI.Groups;
 
-public sealed class AIGroupProduction(CustomNode owner) : EngineObject(owner)
+public sealed class AIGroupProduction(CustomNode? owner) : EngineObject(owner)
 {
-    public Troop Troop { get; init; }
-    public ProductionControl Control { get; init; }
+    // The list of productions sets both in the initializer.
+    public Troop Troop { get; init; } = null!;
+    public ProductionControl Control { get; init; } = null!;
 }

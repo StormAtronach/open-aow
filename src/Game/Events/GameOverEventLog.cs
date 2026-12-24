@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from EventLog.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -12,7 +11,7 @@ using Aow.Rtl;
 namespace Aow.Game.Events;
 
 // message, inherited player
-public partial class GameOverEventLog(CustomNode owner, EngineObject holder) : EventLog(owner, holder: holder)
+public partial class GameOverEventLog(CustomNode? owner, EngineObject holder) : EventLog(owner, holder: holder)
 {
 
     // EventLog.pas:777

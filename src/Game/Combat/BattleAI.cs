@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -46,10 +45,10 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     // AoWTC.pas:762
     public void Dispose()
     {
-        _units?.Clear();
-        _allies?.Clear();
-        _enemies?.Clear();
-        _walls?.Clear();
+        _units.Clear();
+        _allies.Clear();
+        _enemies.Clear();
+        _walls.Clear();
         _siegeShooters.Clear();
         _siegeDefenders.Clear();
         for (int i = 0, last = _moves.Count - 1; i <= last; i++)
@@ -57,7 +56,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             (_moves[i] as IDisposable)?.Dispose();
         }
 
-        _moves?.Clear();
+        _moves.Clear();
     }
 
     // The node that created this battle AI. It and the nodes it creates reach the engine through it.
@@ -213,7 +212,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     }
 
     // AoWTC.pas:805
-    public int TacticalBattleDamageValueToDamageEvaluation(int sourceDamageValue, int targetDamageValue, CombatObject source, CombatObject? target)
+    public int TacticalBattleDamageValueToDamageEvaluation(int sourceDamageValue, int targetDamageValue, CombatObject source, CombatObject target)
     {
         int strength = target.GetTargetStrength();
         if (target is TacticalBattleUnit targetUnit)
@@ -389,7 +388,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                 for (int i = 0, last = path.Count - 1; i <= last; i++)
                 {
                     CombatMap combatMap = Creator.GetEngine().CombatMap;
-                    TacticalBattleUnitHexSprite hexSprite = combatMap.MapContainer.MapLevels[0].Field[path.List[i].Location.X, path.List[i].Location.Y].FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
+                    TacticalBattleUnitHexSprite? hexSprite = combatMap.MapContainer.MapLevels[0].Field[path.List[i].Location.X, path.List[i].Location.Y].FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
                     int j;
                     if (freeStrikes && (hexSprite is null || (hexSprite == unit.UnitHexSprite && i - 1 >= 0 && combatMap.MapContainer.MapLevels[0].Field[path.List[i - 1].Location.X, path.List[i - 1].Location.Y].FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null)))
                     {
@@ -638,10 +637,10 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     }
 
     // AoWTC.pas:1007
-    public void EvalHex(CombatObject? ignore, AbilityId ability, SpellId? spell, int x, int y, ref int moveValue, bool hitWalls, bool friendly, TacticalBattleUnit? unit, object? ignoreWall)
+    public void EvalHex(CombatObject? ignore, AbilityId ability, SpellId? spell, int x, int y, ref int moveValue, bool hitWalls, bool friendly, TacticalBattleUnit unit, object? ignoreWall)
     {
         AbilityDamageValues damageValue = default;
-        TacticalBattleUnitHexSprite hexSprite = Creator.GetEngine().CombatMap.MapContainer.MapLevels[0].Field[x, y].FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
+        TacticalBattleUnitHexSprite? hexSprite = Creator.GetEngine().CombatMap.MapContainer.MapLevels[0].Field[x, y].FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
         if (hexSprite is not null && hexSprite.Unit != ignore && (friendly || hexSprite.Unit.Side != unit.Side))
         {
             if (ability == AbilityId.SpellCasting)
@@ -734,17 +733,17 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             {
                 if (ability == AbilityId.SpellCasting)
                 {
-                    Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(spell))].GetCombatDamageValues(unit, target: combatMap.Combat.CombatData.Wall, values: ref damageValue);
+                    Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(spell))].GetCombatDamageValues(unit, target: combatMap.Combat.CombatData.Wall!, values: ref damageValue);
                 }
                 else
                 {
                     if (TacticalTables.AbilityTypes[ability.Value] == BattleEffectType.Touch)
                     {
-                        Creator.GetEngine().GamePack.AbilityControl[ability].TacticalBattleGetDamageValues(unit, defender: Creator.GetEngine().CombatMap.Combat.CombatData.Wall, damageValues: ref damageValue);
+                        Creator.GetEngine().GamePack.AbilityControl[ability].TacticalBattleGetDamageValues(unit, defender: Creator.GetEngine().CombatMap.Combat.CombatData.Wall!, damageValues: ref damageValue);
                     }
                     else
                     {
-                        Creator.GetEngine().GamePack.AbilityControl[ability].TacticalBattleGetDamageValues(unit, defender: Creator.GetEngine().CombatMap.Combat.CombatData.Wall, damageValues: ref damageValue);
+                        Creator.GetEngine().GamePack.AbilityControl[ability].TacticalBattleGetDamageValues(unit, defender: Creator.GetEngine().CombatMap.Combat.CombatData.Wall!, damageValues: ref damageValue);
                     }
                 }
 
@@ -757,12 +756,12 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                 {
                     if (unit.Side == CombatSideIndex.Attacker)
                     {
-                        int scaledEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, targetDamageValue: 0, source: unit, target: Creator.GetEngine().CombatMap.Combat.CombatData.Wall), multiplier: TacticalTables.WallMaxHitPoints[wall.WallType - 1], divider: wall.HitPoints);
+                        int scaledEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, targetDamageValue: 0, source: unit, target: Creator.GetEngine().CombatMap.Combat.CombatData.Wall!), multiplier: TacticalTables.WallMaxHitPoints[wall.WallType - 1], divider: wall.HitPoints);
                         TacticalArithmetic.AddTo(ref moveValue, amount: scaledEvaluation, procedure: "TCAI.EvalHex");
                     }
                     else
                     {
-                        int scaledEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, targetDamageValue: 0, source: unit, target: Creator.GetEngine().CombatMap.Combat.CombatData.Wall), multiplier: TacticalTables.WallMaxHitPoints[wall.WallType - 1], divider: wall.HitPoints);
+                        int scaledEvaluation = ScaleDamageEvaluation(TacticalBattleDamageValueToDamageEvaluation(damageValue.SourceDamage, targetDamageValue: 0, source: unit, target: Creator.GetEngine().CombatMap.Combat.CombatData.Wall!), multiplier: TacticalTables.WallMaxHitPoints[wall.WallType - 1], divider: wall.HitPoints);
                         TacticalArithmetic.SubtractFrom(ref moveValue, amount: scaledEvaluation, procedure: "TCAI.EvalHex");
                     }
                 }
@@ -825,15 +824,16 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                 {
                     for (int i = 0, last = obstacles.Count - 1; i <= last; i++)
                     {
-                        RangedObstacle? obstacleForY = obstacles[i];
+                        // The list of obstacles has no empty slot below its count.
+                        RangedObstacle obstacleForY = obstacles[i]!;
                         Point3D? pointForY = path[obstacleForY.PathIndex];
-                        RangedObstacle? obstacleForX = obstacles[i];
+                        RangedObstacle obstacleForX = obstacles[i]!;
                         HexGeometry.PixelToHex(path[obstacleForX.PathIndex].X, vertical: pointForY.Y, out int x, out int y);
                         int hexValue = 0;
                         EvalHex(ignore, ability, spell, x, y, moveValue: ref hexValue, hitWalls, friendly: true, unit, ignoreWall);
                         try
                         {
-                            RangedObstacle? chanceObstacle = obstacles[i];
+                            RangedObstacle chanceObstacle = obstacles[i]!;
                             int weighted = TacticalArithmetic.Multiply(hexValue, right: chance, procedure: "TCAI.EvalPath") / 100;
                             int term = TacticalArithmetic.Multiply(weighted, right: chanceObstacle.Chance, procedure: "TCAI.EvalPath") / 100;
                             // 0x00414fae stores the wrapped sum in Total, then jno and @IntOver.
@@ -841,13 +841,13 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         }
                         catch
                         {
-                            int obstacleChance = obstacles[i].Chance;
+                            int obstacleChance = obstacles[i]!.Chance;
                             int weighted = TacticalArithmetic.Multiply(hexValue / 100, right: chance, procedure: "TCAI.EvalPath") / 100;
                             int term = TacticalArithmetic.Multiply(obstacleChance, right: weighted, procedure: "TCAI.EvalPath");
                             TacticalArithmetic.AddTo(ref total, amount: term, procedure: "TCAI.EvalPath");
                         }
 
-                        chance = (100 - obstacles[i].Chance) * chance / 100;
+                        chance = (100 - obstacles[i]!.Chance) * chance / 100;
                     }
                 }
 
@@ -952,7 +952,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     }
 
     // AoWTC.pas:1149
-    public void CheckUnit(int targetX, int targetY, int hits, int hitPoints, CombatMoveControlSettings settings, TacticalBattleUnit unit, CombatObject? target, DelphiList<CombatAbilityRef> abilities, object? wall)
+    public void CheckUnit(int targetX, int targetY, int hits, int hitPoints, CombatMoveControlSettings settings, TacticalBattleUnit unit, CombatObject target, DelphiList<CombatAbilityRef> abilities, object? wall)
     {
         AbilityDamageValues values = default;
         MovePath movePath = [];
@@ -1106,7 +1106,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     _ = movePath.Add(basePath[i]);
                 }
 
-                ability = abilities[abilityIndex].Ability;
+                // Both reads of the list take the reference that the loop counts to.
+                ability = abilities[abilityIndex]!.Ability;
                 spell = null;
                 targetX = originalX;
                 targetY = originalY;
@@ -1124,7 +1125,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         {
                             if (target is not CombatWall || !Creator.GetEngine().CombatMap.Combat.CombatData.WallBreached)
                             {
-                                spell = abilities[abilityIndex].Spell;
+                                spell = abilities[abilityIndex]!.Spell;
                                 // AoWTC.pas:1234-1237 (int19h/aow#1). The AoWTCPCK.dpl jump table at 0x00415A09 includes Geyser and Cloud, not Blood and HailImpact.
                                 switch (TacticalTables.SpellTypes[SpellIdExtensions.ToOriginal(spell)])
                                 {
@@ -2097,9 +2098,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             }
         }
 
-        movePath?.Dispose();
-        basePath?.Dispose();
-        detourPath?.Dispose();
+        movePath.Dispose();
+        basePath.Dispose();
+        detourPath.Dispose();
     }
 
     // AoWTC.pas:2073, AoWTC.pas:2095, AoWTC.pas:2121, AoWTC.pas:2132. The original compares
@@ -2390,9 +2391,10 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                         Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(k)].GetCombatInfo(unit.Troop, info: ref spellInfo);
                                                         if (spellInfo.TargetTypes.Contains(CombatTargetTypes.Enemy))
                                                         {
+                                                            // The lines below fill in the reference that this line adds.
                                                             _ = abilities.Add(new CombatAbilityRef());
-                                                            abilities[^1].Ability = AbilityId.FromInt32(j);
-                                                            abilities[^1].Spell = SpellId.FromOriginal(k);
+                                                            abilities[^1]!.Ability = AbilityId.FromInt32(j);
+                                                            abilities[^1]!.Spell = SpellId.FromOriginal(k);
                                                         }
                                                     }
                                                 }
@@ -2404,8 +2406,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                     Creator.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(j)].GetCombatInfo(unit.Troop, info: ref aiInfo);
                                                     if ((((byte)aiInfo.TargetTypes) & 2) != 0)
                                                     {
+                                                        // The lines below fill in the reference that this line adds.
                                                         _ = abilities.Add(new CombatAbilityRef());
-                                                        abilities[^1].Ability = AbilityId.FromInt32(j);
+                                                        abilities[^1]!.Ability = AbilityId.FromInt32(j);
                                                     }
                                                 }
                                             }
@@ -2485,9 +2488,10 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                             Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(k)].GetCombatInfo(unit.Troop, info: ref spellInfo);
                                                             if (spellInfo.TargetTypes.Contains(CombatTargetTypes.Friend))
                                                             {
+                                                                // The lines below fill in the reference that this line adds.
                                                                 _ = abilities.Add(new CombatAbilityRef());
-                                                                abilities[^1].Ability = AbilityId.FromInt32(j);
-                                                                abilities[^1].Spell = SpellId.FromOriginal(k);
+                                                                abilities[^1]!.Ability = AbilityId.FromInt32(j);
+                                                                abilities[^1]!.Spell = SpellId.FromOriginal(k);
                                                             }
                                                         }
                                                     }
@@ -2499,8 +2503,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                         Creator.GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(j)].GetCombatInfo(unit.Troop, info: ref aiInfo);
                                                         if ((((byte)aiInfo.TargetTypes) & 1) != 0)
                                                         {
+                                                            // The lines below fill in the reference that this line adds.
                                                             _ = abilities.Add(new CombatAbilityRef());
-                                                            abilities[^1].Ability = AbilityId.FromInt32(j);
+                                                            abilities[^1]!.Ability = AbilityId.FromInt32(j);
                                                         }
                                                     }
                                                 }
@@ -2536,7 +2541,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     (abilities[i] as IDisposable)?.Dispose();
                                 }
 
-                                abilities?.Dispose();
+                                abilities.Dispose();
                             }
 
                             _unitIndex += 1;
@@ -2658,9 +2663,10 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                         if (spellInfo.DamageTypes.Contains(DamageTypes.Wall))
                                                         {
                                                             _flee = false;
+                                                            // The lines below fill in the reference that this line adds.
                                                             _ = abilities.Add(new CombatAbilityRef());
-                                                            abilities[^1].Ability = AbilityId.FromInt32(j);
-                                                            abilities[^1].Spell = SpellId.FromOriginal(k);
+                                                            abilities[^1]!.Ability = AbilityId.FromInt32(j);
+                                                            abilities[^1]!.Spell = SpellId.FromOriginal(k);
                                                         }
                                                     }
                                                 }
@@ -2674,8 +2680,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                 if (aiInfo.DamageTypes.Contains(DamageTypes.Wall))
                                                 {
                                                     _flee = false;
+                                                    // The lines below fill in the reference that this line adds.
                                                     _ = abilities.Add(new CombatAbilityRef());
-                                                    abilities[^1].Ability = AbilityId.FromInt32(j);
+                                                    abilities[^1]!.Ability = AbilityId.FromInt32(j);
                                                 }
                                             }
                                         }
@@ -2716,7 +2723,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                             if (unit.Troop is not Hero || _heroMoves == 0)
                                             {
                                                 int hexY = cityWall.HexY;
-                                                CheckUnit(cityWall.HexX, hexY, hits: cityWall.HitPoints, hitPoints: TacticalTables.WallMaxHitPoints[cityWall.WallType - 1] * 2, settings, unit: unit, target: Creator.GetEngine().CombatMap.Combat.CombatData.Wall, abilities, wall: cityWall);
+                                                // A map with city walls belongs to a battle with a wall type, and Initialize made its wall.
+                                                CheckUnit(cityWall.HexX, hexY, hits: cityWall.HitPoints, hitPoints: TacticalTables.WallMaxHitPoints[cityWall.WallType - 1] * 2, settings, unit: unit, target: Creator.GetEngine().CombatMap.Combat.CombatData.Wall!, abilities, wall: cityWall);
                                             }
                                         }
 
@@ -2740,7 +2748,8 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                             if (cityWall is not null)
                                             {
                                                 int hexY = cityWall.HexY;
-                                                CheckUnit(cityWall.HexX, hexY, hits: cityWall.HitPoints * 2, hitPoints: TacticalTables.WallMaxHitPoints[cityWall.WallType - 1], settings, unit: unit, target: checkUnitCombatMap.Combat.CombatData.Wall, abilities, wall: cityWall);
+                                                // A map with city walls belongs to a battle with a wall type, and Initialize made its wall.
+                                                CheckUnit(cityWall.HexX, hexY, hits: cityWall.HitPoints * 2, hitPoints: TacticalTables.WallMaxHitPoints[cityWall.WallType - 1], settings, unit: unit, target: checkUnitCombatMap.Combat.CombatData.Wall!, abilities, wall: cityWall);
                                             }
                                         }
                                     });
@@ -2752,7 +2761,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                     }
                                 }
 
-                                abilities?.Dispose();
+                                abilities.Dispose();
                             }
 
                             _unitIndex += 1;
@@ -3023,7 +3032,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                 case BattleAIMoveType.Move:
                                 case BattleAIMoveType.MoveRanged:
                                     {
-                                        TacticalBattleUnitHexSprite? tacticalBattleUnitHexSprite = move.UnitHexSprite;
+                                        TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = move.UnitHexSprite;
                                         if ((move.UnitHexSprite.Unit.Troop is Hero || (_side == CombatSideIndex.Attacker && Creator.GetEngine().CombatMap.Round == 1)) && move.UnitHexSprite.Unit.MovePoints > _minMoves)
                                         {
                                             move.UnitHexSprite.Unit.MovePoints = _minMoves;

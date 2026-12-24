@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AGCPlugins.pas.
 using Aow.Engine.Nodes;
 
@@ -14,7 +13,8 @@ namespace Aow.Game.AI.Groups;
 // control, selector, targets, mode, path step, radius, damage, factor
 public class AIGroupDefendTargetSelector : AIGroupTask
 {
-    private AIGroupControl _control;
+    // Activate sets it before the task runs.
+    private AIGroupControl _control = null!;
     private readonly AIMoveTargetSelector _selector;
     private readonly AIGroupControlTargetList _targets;
     private Modes _mode;
@@ -26,6 +26,7 @@ public class AIGroupDefendTargetSelector : AIGroupTask
     // AGCPlugins.pas:164
     public override void Dispose()
     {
+        // A task whose constructor threw is released half built, so these tests are live.
         _selector?.Dispose();
         _targets?.Dispose();
         base.Dispose();
@@ -113,7 +114,7 @@ public class AIGroupDefendTargetSelector : AIGroupTask
                 else
                 {
                     _control.SetupME();
-                    AIMoveExecutor? aiMoveExecutor = _control.MoveExecutor;
+                    AIMoveExecutor aiMoveExecutor = _control.MoveExecutor;
                     aiMoveExecutor.Mode &= ~AIMoveExecutorModes.Adjacent;
 
                     AIGroupControl aiGroupControl = _control;

@@ -37,7 +37,7 @@ public sealed class PersistRefusalTests
         Assert.Null(EngineObject.TreePersistenceRefusal(typeof(UnitList)));
         Assert.Null(EngineObject.TreePersistenceRefusal(typeof(ArmyView)));
         Assert.Null(EngineObject.TreePersistenceRefusal(typeof(DataPackage)));
-        using DataPackage package = new(null!) { Holder = EngineFixture.Engine };
+        using DataPackage package = new(null) { Holder = EngineFixture.Engine };
         ObjectNode tree = TreeWriter.Write(package, factory: new EnginePersistableFactory(EngineFixture.Engine));
         Assert.NotNull(tree);
     }

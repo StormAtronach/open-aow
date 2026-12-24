@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -10,7 +9,7 @@ using static Aow.Rtl.DelphiRounding;
 namespace Aow.Game.AI;
 
 // priority, required gold/mana, upkeep, days, daily limits, daily requirements, gold/mana
-public class AIBudget(CustomNode owner) : EngineObject(owner)
+public class AIBudget(CustomNode? owner) : EngineObject(owner)
 {
     // AI.pas:1653
     public new const int ClassId = 131_740;

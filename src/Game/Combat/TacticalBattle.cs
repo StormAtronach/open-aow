@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
 using Aow.Engine.Nodes;
 
@@ -116,7 +115,8 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
     public bool ValidateWallCombat()
     {
         CombatSide side = Sides[(int)CombatSideIndex.Attacker];
-        bool result = CombatData.Parties.GetParty(0).Wall == 0;
+        // Only the emulation of the original's bugs runs this, and it reads the party of the attacked hex without a test.
+        bool result = CombatData.Parties.GetParty(0)!.Wall == 0;
         if (!result)
         {
             result = side.FindLastIndex(static combatObject => (combatObject.WallCombatFeatures() & (WallCombatFeatures.WallBreaching | WallCombatFeatures.WallPassing)) != WallCombatFeatures.None) != -1;
@@ -162,7 +162,7 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
                 else
                 {
                     RandomBattleMapGenerator generator = new(this);
-                    CombatMap combatMap = generator.RandomMap(this, CombatData.Location.X, CombatData.Location.Y, mapLevel: CombatData.Location.MapLevel);
+                    CombatMap? combatMap = generator.RandomMap(this, CombatData.Location.X, CombatData.Location.Y, mapLevel: CombatData.Location.MapLevel);
                     if (combatMap is null)
                     {
                         // The tactical file was refused. The hold stays clear and the caller tears

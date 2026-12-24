@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -61,7 +60,7 @@ public partial class PlayerMagicEventLog(CustomNode? owner, EngineObject holder)
     }
 
     // Spells.PAS:1874
-    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         bool show = Mode switch
         {

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 
@@ -11,7 +10,7 @@ using Aow.Game.Units;
 namespace Aow.Game.AI.Groups;
 
 // hunted unit IDs
-public class HuntAIGroup(CustomNode owner) : AIGroup(owner), IAIGroupClass
+public class HuntAIGroup(CustomNode? owner) : AIGroup(owner), IAIGroupClass
 {
 
     // AIGroup.pas:1442

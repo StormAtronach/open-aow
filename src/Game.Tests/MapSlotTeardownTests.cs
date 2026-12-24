@@ -435,7 +435,7 @@ public sealed class MapSlotTeardownTests : IDisposable
         Engine.RegisterEngineClasses(tactical);
         using Cleanup unregister = new(() => Engine.UnregisterEngineClasses(tactical));
         OpenSite site = board.PlaceSite(x: 0, y: 0);
-        EventLogbook logbook = board.Map.Players.GetPlayers(PlayerId.Player1)!.EventLogbook;
+        EventLogbook logbook = board.Map.Players.GetPlayers(PlayerId.Player1).EventLogbook;
         int loggedCount = logbook.GetCount();
 
         Assert.True(site.ExecuteSearch(CombatType.Tactical));
@@ -443,7 +443,7 @@ public sealed class MapSlotTeardownTests : IDisposable
         Assert.Null(board.Map.Combat);
         Assert.Equal(loggedCount + 1, logbook.GetCount());
         CombatEventLog log = Assert.IsType<CombatEventLog>(logbook[loggedCount]);
-        Assert.StartsWith("site ", log.Logbook!.FinalData.Header, comparisonType: StringComparison.Ordinal);
+        Assert.StartsWith("site ", log.Logbook.FinalData.Header, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]

@@ -9,7 +9,7 @@ public class StructurePhase2AIPlayerAction : StructureAIPlayerAction, IAIPlayerA
 {
     // Structur.PAS:3373
     // inherited FPhase
-    public StructurePhase2AIPlayerAction(CustomNode owner) : base(owner) => Phase = 2;
+    public StructurePhase2AIPlayerAction(CustomNode? owner) : base(owner) => Phase = 2;
 
     // Structur.PAS:3379
     public static new int Priority => 15;

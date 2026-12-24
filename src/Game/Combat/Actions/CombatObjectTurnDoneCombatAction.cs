@@ -1,11 +1,10 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
 namespace Aow.Game.Combat.Actions;
 
-public class CombatObjectTurnDoneCombatAction(CustomNode owner) : CombatAction(owner)
+public class CombatObjectTurnDoneCombatAction(CustomNode? owner) : CombatAction(owner)
 {
     // Combat2.pas:1038
     public new const int ClassId = 131_772;
@@ -27,7 +26,8 @@ public class CombatObjectTurnDoneCombatAction(CustomNode owner) : CombatAction(o
 
     protected override void ExecuteCore(Battle combat)
     {
-        CombatObject combatObject = combat.CombatData.FindId(CombatObjectId);
+        // The action names an object of the battle, which keeps its objects until it ends.
+        CombatObject combatObject = combat.CombatData.FindId(CombatObjectId)!;
         combatObject.Status |= CombatObjectStatuses.TurnDone;
     }
 

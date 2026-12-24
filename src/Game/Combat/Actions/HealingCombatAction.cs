@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -18,13 +17,15 @@ public class HealingCombatAction(CustomNode? owner) : SingleTargetCombatAction(o
     protected override void ExecuteCore(Battle combat)
     {
         ExecuteSourceOnlyCore(combat);
-        CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
+        // The action names an object of the battle, which keeps its objects until it ends.
+        CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId)!;
         _ = GetEngine().GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).HealUnit(target.Troop);
     }
 
     protected override void ExecuteSourceOnlyCore(Battle combat)
     {
-        CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
+        // The action names an object of the battle, which keeps its objects until it ends.
+        CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId)!;
         GetEngine().GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing).SetEnabled(source.Troop, isEnabled: false);
     }
 

@@ -6,7 +6,7 @@ using Aow.Game.Session;
 namespace Aow.Game.AI;
 
 // No new fields
-public class BudgetManagerAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPlayerActionClass
+public class BudgetManagerAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), IAIPlayerActionClass
 {
 
     // AI.pas:2210

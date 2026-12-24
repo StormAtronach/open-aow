@@ -33,7 +33,7 @@ public class PatrolAIGroup : AIGroup, IAIGroupClass
     }
 
     // IndependentAG.pas:285
-    public PatrolAIGroup(CustomNode owner) : base(owner)
+    public PatrolAIGroup(CustomNode? owner) : base(owner)
     {
         ProcessPriority = 1;
         RecruitmentPriority = 2;

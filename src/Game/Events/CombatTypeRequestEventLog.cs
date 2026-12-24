@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -22,13 +21,14 @@ public partial class CombatTypeRequestEventLog(CustomNode? owner, EngineObject h
     private EngineObject? _tokenEvent;
 
     public bool CreateNewMove { get; set; }
-    public ArmyId ArmyId { get; set; }
+    // Only the request that starts a new move names its army.
+    public ArmyId? ArmyId { get; set; }
 
     // Combat2.pas:1
     public override void Dispose()
     {
         SetTokenEvent(null);
-        object objectValue = ArmyId;
+        object? objectValue = ArmyId;
         (objectValue as IDisposable)?.Dispose();
 
         base.Dispose();

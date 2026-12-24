@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from NetworkE.pas.
 using Aow.Engine;
 
@@ -34,7 +33,7 @@ public sealed class TokenExecutor : IDisposable
 
     internal void SetGetSyncValueHandler(GetSyncValueEvent? handler) => _getSyncValue = handler;
 
-    private Action<TokenEvent> _executeTokenEvent;
+    private Action<TokenEvent>? _executeTokenEvent;
 
     internal void SetExecuteTokenEventHandler(Action<TokenEvent> handler) => _executeTokenEvent = handler;
 
@@ -163,7 +162,7 @@ public sealed class TokenExecutor : IDisposable
         {
             // An event that finished is checked against the invariants (issue 404). An event that
             // runs on in the next frame, or one that another event executes, leaves its work half done.
-            InvariantChecks.EndTokenEvent(TokenManager?.Owner?.StrategicMap, tokenEvent: tokenEvent, result: result, shouldCheck: isCompleted && result != ExecuteResult.Retry);
+            InvariantChecks.EndTokenEvent(TokenManager?.Owner?.StrategicMapOrNull, tokenEvent: tokenEvent, result: result, shouldCheck: isCompleted && result != ExecuteResult.Retry);
         }
 
         return result;
@@ -183,11 +182,11 @@ public sealed class TokenExecutor : IDisposable
     public void Dispose()
     {
         Reset();
-        Events?.Dispose();
-        TokenControls?.Clear();
+        Events.Dispose();
+        TokenControls.Clear();
         EventsExecuted = null;
         TokenControlActivating = null;
-        SystemEvents?.Dispose();
+        SystemEvents.Dispose();
     }
 
     // NetworkE.pas:1372
@@ -263,7 +262,7 @@ public sealed class TokenExecutor : IDisposable
     public TokenEvent? ExecutingTokenEvent => State.Contains(TokenExecutorStates.Executing) && Events.Count != 0 ? Events[0] : null;
 
     // NetworkE.pas:1452
-    public bool InsertExecuteEvent(TokenEvent? tokenEvent)
+    public bool InsertExecuteEvent(TokenEvent tokenEvent)
     {
         if (State.Contains(TokenExecutorStates.Executing))
         {

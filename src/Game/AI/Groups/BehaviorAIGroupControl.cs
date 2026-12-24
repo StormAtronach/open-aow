@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from BehaviorAG.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -18,7 +17,7 @@ public class BehaviorAIGroupControl : AIGroupControl
     }
 
     // BehaviorAG.pas:144
-    public BehaviorAIGroupControl(CustomNode owner) : base(owner)
+    public BehaviorAIGroupControl(CustomNode? owner) : base(owner)
     {
         TargetSelector = RefCountedInitialization.Run(
             () => new AIGroupTargetSelector(null),

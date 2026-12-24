@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -28,7 +27,7 @@ public sealed class AIGroupManager(CustomNode? owner) : OwningNode(owner), IChil
     // AIGroup.pas:571
     public override void Dispose()
     {
-        RegisteredClasses?.Clear();
+        RegisteredClasses.Clear();
         base.Dispose();
     }
 
@@ -61,7 +60,8 @@ public sealed class AIGroupManager(CustomNode? owner) : OwningNode(owner), IChil
     }
 
     // AIGroup.pas:600
-    public AIGroup? CreateGroup(PlayerId? player, int relation, GroupBehavior behavior)
+    // The map registers a class for each behavior. For another behavior this still answers null, as the original does.
+    public AIGroup CreateGroup(PlayerId? player, int relation, GroupBehavior behavior)
     {
         // Behavior is a field. FindLastIndex is the list's own backward search.
         int index = RegisteredClasses.FindLastIndex(groupClass => behavior == groupClass.Behavior);
@@ -77,7 +77,7 @@ public sealed class AIGroupManager(CustomNode? owner) : OwningNode(owner), IChil
         }
         else
         {
-            return null;
+            return null!;
         }
 
         return result;

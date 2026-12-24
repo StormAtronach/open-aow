@@ -21,11 +21,11 @@ public sealed class PbemSaveDialogTests
     {
         using StrategicMap map = new(null, holder: EngineFixture.Engine) { FileName = "Valley.hsm" };
         using IDisposable scope = EngineFixture.UseMap(map);
-        Player player = map.Players.GetPlayers(PlayerId.Player1)!;
+        Player player = map.Players.GetPlayers(PlayerId.Player1);
         player.Status = PlayerStatus.Playing;
         player.PlayerType = PlayerType.Human;
-        player.PbemSettings!.Status = PbemPlayerStatuses.Playing;
-        player.PbemSettings.EmailGame!.Name = gameName;
+        player.PbemSettings.Status = PbemPlayerStatuses.Playing;
+        player.PbemSettings.EmailGame.Name = gameName;
         map.CurrentPlayer = PlayerId.Player1;
         List<SaveGameEventLog> asked = [];
         map.ExecutingEventLog += (_, e) => asked.Add(Assert.IsType<SaveGameEventLog>(e.Info.Log));

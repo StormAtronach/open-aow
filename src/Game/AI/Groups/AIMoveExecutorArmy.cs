@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -28,7 +27,7 @@ public sealed class AIMoveExecutorArmy(CustomNode? owner) : AIMoveExecutorUnitLi
     public PlayerId? Player { get; private set; } = PlayerId.Independent;
 
     // AIGroup.pas:4527
-    public void Setup(AIMoveExecutorUnit? transporter)
+    public void Setup(AIMoveExecutorUnit transporter)
     {
         Location = new MapCoordinate(X: transporter.Location.X, Y: transporter.Location.Y, MapLevel: transporter.Location.MapLevel);
         _destination = new MapCoordinate(X: transporter.Destination.X, Y: transporter.Destination.Y, MapLevel: transporter.Destination.MapLevel);

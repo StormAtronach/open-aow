@@ -4,7 +4,7 @@ using Aow.Engine.Nodes;
 namespace Aow.Game.AI.Groups;
 
 // children
-public class AIGroupUnitProductionList(CustomNode owner) : ReferenceNode(owner), IChildList<AIGroupUnitProduction>
+public class AIGroupUnitProductionList(CustomNode? owner) : ReferenceNode(owner), IChildList<AIGroupUnitProduction>
 {
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only an AIGroupUnitProduction, so the cast never fails.

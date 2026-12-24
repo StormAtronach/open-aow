@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
@@ -22,7 +21,11 @@ namespace Aow.Game.Combat;
 public class CombatObject(CustomNode? owner) : EngineObject(owner)
 {
 
-    public Battle Combat { get; set; }
+    // Activate and Initialize set it. An object outside a battle has none, and a reader that asks for that
+    // state reads the nullable twin.
+    [AllowNull]
+    public Battle Combat { get => field!; set; }
+    public Battle? CombatOrNull => Combat;
 
     public byte Id { get; set; }
 
@@ -394,9 +397,10 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
             || (allowRetiredTarget && target is CombatUnit targetUnit && targetUnit.IsDamageableDispelledSummon()));
         if (damage != 0 && canDamage)
         {
+            // canDamage holds only for a target.
             result = allowRetiredTarget && target is CombatUnit dispelledTarget
                 ? dispelledTarget.ExecuteDispelledSummonDamageCore(damage)
-                : target.ExecuteDamage(damage);
+                : target!.ExecuteDamage(damage);
             if (target.Status.Contains(CombatObjectStatuses.Destroyed) && !target.GetAbilityEnabled(AbilityId.Animated) && !target.GetAbilityEnabled(AbilityId.Resurrected))
             {
                 damage = Experience;
@@ -688,14 +692,14 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         }
     }
 
-    internal static DamageTypes MeleeDamageTypes(CombatObject? source)
+    internal static DamageTypes MeleeDamageTypes(CombatObject source)
     {
         return source is CombatUnit sourceUnit
             ? source.GetEngine().GamePack.AbilityControl.GetAbility<StrikeAbility>(AbilityId.Strike).GetDamageTypes(sourceUnit.Troop)
             : DamageTypes.None;
     }
 
-    internal static int StrikeDamageValue(CombatObject? source, CombatObject? target)
+    internal static int StrikeDamageValue(CombatObject source, CombatObject target)
     {
         if (source.GetAbilityEnabled(AbilityId.Strike))
         {
@@ -742,7 +746,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         }
     }
 
-    internal static StrikeCombatAction? CreateStrikeCombatAction(CombatObject? source, CombatObject? target, bool defensive)
+    internal static StrikeCombatAction? CreateStrikeCombatAction(CombatObject source, CombatObject target, bool defensive)
     {
         StrikeCombatAction result;
         if (source.GetAbilityEnabled(AbilityId.Strike))

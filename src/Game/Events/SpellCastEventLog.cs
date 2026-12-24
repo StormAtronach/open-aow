@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -43,7 +42,7 @@ public class SpellCastEventLog(CustomNode? owner, EngineObject holder) : EventLo
         show = show || (GetEngine().StrategicMap.PlayMode == PlayMode.Simultaneous && GetEngine().Registry.GetSimultaneousWindowPopupEvents().Contains(WindowPopupEvents.SpellReady));
         if (show)
         {
-            Hero hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
+            Hero? hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
             if (hero is not null && hero.CastingSpellId == SpellId && hero.CastingReady())
             {
                 string reason = "";
@@ -57,7 +56,7 @@ public class SpellCastEventLog(CustomNode? owner, EngineObject holder) : EventLo
     // Spells.PAS:843
     public override void ViewLocation()
     {
-        Troop troop = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
+        Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
         if (troop is not null)
         {
             MapCoordinate location = troop.GetLocation();

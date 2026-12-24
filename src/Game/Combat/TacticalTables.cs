@@ -1,4 +1,3 @@
-#nullable disable warnings
 
 using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
@@ -408,7 +407,8 @@ internal static class TacticalTables
                         }
                         else
                         {
-                            obstacle = obstacles[^1];
+                            // The list is not empty here, and it has no empty slot.
+                            obstacle = obstacles[^1]!;
                             if (steps == 2 && obstacle.Chance < a)
                             {
                                 obstacle.Chance = a;

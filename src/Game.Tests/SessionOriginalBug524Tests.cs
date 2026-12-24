@@ -58,11 +58,11 @@ public sealed class SessionOriginalBug524Tests
         target.PlayerType = PlayerType.Cpu1;
         for (int index = 1; index < map.Players.Count; index++)
         {
-            map.Players.GetPlayers(index)!.Status = index is 1 or 2 or 3 ? PlayerStatus.Playing : PlayerStatus.Terminated;
+            map.Players.GetPlayers(index).Status = index is 1 or 2 or 3 ? PlayerStatus.Playing : PlayerStatus.Terminated;
         }
 
-        source.DiplomaticActions!.Clear();
-        target.DiplomaticActions!.Clear();
+        source.DiplomaticActions.Clear();
+        target.DiplomaticActions.Clear();
         map.Day = 20;
         Assert.True(target.AIControl.CanOfferPeace(PlayerId.Player1));
         Assert.True(map.Players.GetDiplomaticRelationCount(PlayerId.Player1, relations: DiplomaticRelations.Peace | DiplomaticRelations.Alliance) + 1 < map.Players.GetDiplomaticRelationCount(PlayerId.Player1, relations: DiplomaticRelations.War));
@@ -213,7 +213,7 @@ public sealed class SessionOriginalBug524Tests
         int exits = 0;
         map.ExitingGame += (_, _) => exits++;
         PlayerConnectionEventLog connection = new(null, holder: map);
-        SaveGameEventLog save = new(null!, holder: map) { FileName = "" };
+        SaveGameEventLog save = new(null, holder: map) { FileName = "" };
 
         connection.ExitSaveGameCallback(save);
 
@@ -257,7 +257,7 @@ public sealed class SessionOriginalBug524Tests
         WorldMapCampaign? previousCampaign = engine.Campaign;
         using StrategicMap map = new(null, holder: EngineFixture.Engine) { FileName = "scenario.csm" };
         using IDisposable scope = EngineFixture.UseMap(map);
-        using WorldMapCampaign campaign = new(null!) { Holder = engine, FileName = "named-campaign.acg" };
+        using WorldMapCampaign campaign = new(null) { Holder = engine, FileName = "named-campaign.acg" };
         SetCampaign(engine, campaign);
         map.SetModified();
         PlayerControl control = new(null) { Holder = map };

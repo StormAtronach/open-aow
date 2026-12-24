@@ -29,7 +29,8 @@ public class MoveWallCombatAction(CustomNode? owner) : CombatAction(owner)
 
     protected override void ExecuteCore(Battle combat)
     {
-        FastBattleUnit fastBattleUnit = combat.CombatData.FindId<FastBattleUnit>(CombatObjectId);
+        // The action names an object of the battle, which keeps its objects until it ends.
+        FastBattleUnit fastBattleUnit = combat.CombatData.FindId<FastBattleUnit>(CombatObjectId)!;
         if (InsideWall == 0)
         {
             fastBattleUnit.State |= FastBattleUnitStates.OutsideWall;

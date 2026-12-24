@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -14,7 +13,7 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
 {
     // Spells.PAS:1543
     // state, casting heroes, idle heroes, pending hero IDs, candidate actions
-    public CastSpellAIPlayerAction(CustomNode owner) : base(owner)
+    public CastSpellAIPlayerAction(CustomNode? owner) : base(owner)
     {
         _castingHeroes = [];
         _idleHeroes = [];
@@ -31,7 +30,7 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
     // Spells.PAS:1551
     public override void Dispose()
     {
-        _castSpellActions?.Dispose();
+        _castSpellActions.Dispose();
         base.Dispose();
     }
 
@@ -82,9 +81,10 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
         Control.Player.MagicControl.ListSpells(spells, spellTypes: SpellTypes.Unit | SpellTypes.Global);
         for (int i = 0, last = spells.GetCount() - 1; i <= last; i++)
         {
-            if (hero.CastingTurns(spells[i]) < 8)
+            // The magic control lists only spells.
+            if (hero.CastingTurns(spells[i]!) < 8)
             {
-                spells[i].AIPrefetchCastSpellActions(hero, actions: _castSpellActions);
+                spells[i]!.AIPrefetchCastSpellActions(hero, actions: _castSpellActions);
             }
         }
     }
@@ -99,7 +99,7 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
     // Spells.PAS:1600
     public void ProcessStates()
     {
-        Hero hero;
+        Hero? hero;
         bool done;
         switch (_state)
         {
@@ -218,7 +218,7 @@ public class CastSpellAIPlayerAction : AIPlayerAction, IAIPlayerActionClass
                             }
                         }
 
-                        _castSpellActions.GetCastSpellActions(index)?.Dispose();
+                        _castSpellActions.GetCastSpellActions(index).Dispose();
                     }
 
                     _state = done ? 2 : -1;

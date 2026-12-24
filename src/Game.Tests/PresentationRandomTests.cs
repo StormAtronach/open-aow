@@ -382,7 +382,7 @@ public sealed class PresentationRandomTests
         using CombatLogbook logbook = new(null) { Holder = EngineFixture.Engine };
         using RandomCombatAction first = new() { Holder = EngineFixture.Engine };
         using RandomCombatAction second = new() { Holder = EngineFixture.Engine };
-        using NewCombatRoundCombatAction trailing = new(null!) { Holder = EngineFixture.Engine };
+        using NewCombatRoundCombatAction trailing = new(null) { Holder = EngineFixture.Engine };
         _ = logbook.Actions.AddChild(first);
         _ = logbook.Actions.AddChild(second);
         _ = logbook.Actions.AddChild(trailing);
@@ -446,7 +446,7 @@ public sealed class PresentationRandomTests
         using CombatLogbook logbook = new(null) { Holder = EngineFixture.Engine };
         using SlowCombatAction first = new() { Holder = EngineFixture.Engine };
         using SlowCombatAction second = new() { Holder = EngineFixture.Engine };
-        using NewCombatRoundCombatAction trailing = new(null!) { Holder = EngineFixture.Engine };
+        using NewCombatRoundCombatAction trailing = new(null) { Holder = EngineFixture.Engine };
         _ = logbook.Actions.AddChild(first);
         _ = logbook.Actions.AddChild(second);
         _ = logbook.Actions.AddChild(trailing);
@@ -480,7 +480,7 @@ public sealed class PresentationRandomTests
         using CombatLogbook logbook = new(null) { Holder = EngineFixture.Engine };
         using DirectDrawCombatAction first = new() { Holder = EngineFixture.Engine };
         using RandomCombatAction second = new() { Holder = EngineFixture.Engine };
-        using NewCombatRoundCombatAction trailing = new(null!) { Holder = EngineFixture.Engine };
+        using NewCombatRoundCombatAction trailing = new(null) { Holder = EngineFixture.Engine };
         _ = logbook.Actions.AddChild(first);
         _ = logbook.Actions.AddChild(second);
         _ = logbook.Actions.AddChild(trailing);
@@ -508,7 +508,7 @@ public sealed class PresentationRandomTests
         using CombatLogbook logbook = new(null) { Holder = EngineFixture.Engine };
         using DirectDrawCombatAction first = new() { Holder = EngineFixture.Engine };
         using SlowCombatAction second = new() { Holder = EngineFixture.Engine };
-        using NewCombatRoundCombatAction trailing = new(null!) { Holder = EngineFixture.Engine };
+        using NewCombatRoundCombatAction trailing = new(null) { Holder = EngineFixture.Engine };
         _ = logbook.Actions.AddChild(first);
         _ = logbook.Actions.AddChild(second);
         _ = logbook.Actions.AddChild(trailing);
@@ -544,7 +544,7 @@ public sealed class PresentationRandomTests
         using MapScope scope = new();
         using CombatLogbook logbook = new(null) { Holder = EngineFixture.Engine };
         using ThrowingCombatAction first = new() { Holder = EngineFixture.Engine };
-        using NewCombatRoundCombatAction trailing = new(null!) { Holder = EngineFixture.Engine };
+        using NewCombatRoundCombatAction trailing = new(null) { Holder = EngineFixture.Engine };
         _ = logbook.Actions.AddChild(first);
         _ = logbook.Actions.AddChild(trailing);
         const int gameSeed = 123_456;
