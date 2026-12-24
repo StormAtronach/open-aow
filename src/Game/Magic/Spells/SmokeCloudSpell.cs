@@ -49,7 +49,7 @@ public class SmokeCloudSpell : GlobalTargetSpell
                 cloud.Dispose();
             }
 
-            GetEngine().GamePack.SpellControl[SpellId].CastingDone(source, mana: BaseManaCost);
+            GetEngine().GamePack.SpellControl[SpellId].CastingDone(source, mana: targetEvent.EventMana);
         }
 
         return false;
@@ -77,7 +77,7 @@ public class SmokeCloudSpell : GlobalTargetSpell
             initialize: built =>
             {
                 built.Holder = CreationHolder();
-                built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: GetCastingManaWithOriginalSlip());
                 built.SetLocation(x.TruncateToSByte(), y.TruncateToSByte(), layer: mapLevel.TruncateToSByte());
                 tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
             });

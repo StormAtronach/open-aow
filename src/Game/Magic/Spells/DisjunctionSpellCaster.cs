@@ -37,7 +37,7 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
                     {
                         Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Disjunction];
                         int mana = GetMana();
-                        if (GetEngine().StrategicMap.Players.GetPlayers(source.Player).MagicControl.Mana + hero.CastingProgress >= spell.BaseManaCost + mana)
+                        if (GetEngine().StrategicMap.Players.GetPlayers(source.Player).MagicControl.Mana + hero.CastingProgress >= spell.GetCastingManaWithOriginalSlip() + mana)
                         {
                             return true;
                         }
@@ -86,7 +86,7 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
                     {
                         built.Holder = CreationHolder();
                         Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Disjunction];
-                        built.Initialize(CasterSpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: spell.BaseManaCost);
+                        built.Initialize(CasterSpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: spell.GetCastingManaWithOriginalSlip());
                         built.EnchantmentId = EnchantmentId;
                         built.DispelChance = DispelChance;
                         eventValueControl = strategicMap.TokenManager.GetTokenControl(source.Player);
@@ -158,7 +158,7 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
                     int mana2 = strategicMap.Players.GetPlayers(source.Player).MagicControl.Mana + hero.CastingProgress;
                     Spell? spell = GetEngine().GamePack.SpellControl[SpellId.Disjunction];
                     int mana = GetMana();
-                    if (mana2 >= spell.BaseManaCost + mana)
+                    if (mana2 >= spell.GetCastingManaWithOriginalSlip() + mana)
                     {
                         return true;
                     }

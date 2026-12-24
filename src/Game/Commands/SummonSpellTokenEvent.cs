@@ -111,8 +111,7 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
             }
 
             GamePack engineGamePack = GetEngine().GamePack;
-            Spell? spell = engineGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
-            engineGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
+            engineGamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         }
         else
         {

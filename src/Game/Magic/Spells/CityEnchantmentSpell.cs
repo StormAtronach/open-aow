@@ -55,7 +55,7 @@ public class CityEnchantmentSpell(CustomNode? owner, EngineObject holder, SpellI
             if (isAffordable)
             {
                 // The condition says that the city is there.
-                isAffordable = AIRequestCastSpellExpense(upkeep: targetCity!.AICityEnchantmentUpkeepPriority(EnchantmentId), source: source, budget: BaseManaCost, mana: ManaUpkeep);
+                isAffordable = AIRequestCastSpellExpense(upkeep: targetCity!.AICityEnchantmentUpkeepPriority(EnchantmentId), source: source, budget: GetCastingManaWithOriginalSlip(), mana: ManaUpkeep);
             }
 
             bool canCast = isAffordable;
@@ -88,8 +88,8 @@ public class CityEnchantmentSpell(CustomNode? owner, EngineObject holder, SpellI
         City? targetCity = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).FindNoneTransparentHexSprite<City>();
         if (targetCity is not null && ValidTargetCity(source, targetCity) && source.CanCastSpell(SpellId, ref reason))
         {
-            _ = AICastSpellExpenseMade(source, budget: BaseManaCost, mana: ManaUpkeep, upkeep: AIBudget);
-            if (source.CanCastSpellInstantly(SpellId, mana: BaseManaCost, ref reason))
+            _ = AICastSpellExpenseMade(source, budget: GetCastingManaWithOriginalSlip(), mana: ManaUpkeep, upkeep: AIBudget);
+            if (source.CanCastSpellInstantly(SpellId, mana: GetCastingManaWithOriginalSlip(), ref reason))
             {
                 return TargetSelected(source, x, y, mapLevel);
             }

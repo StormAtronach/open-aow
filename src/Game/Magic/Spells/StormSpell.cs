@@ -25,7 +25,7 @@ public class StormSpell : Spell
     // Storms.pas:888
     public override void AIPrefetchCastSpellActions(Troop source, AICastSpellActionList actions)
     {
-        if (AIRequestCastSpellExpense(source, budget: BaseManaCost, mana: 0, upkeep: 0))
+        if (AIRequestCastSpellExpense(source, budget: GetCastingManaWithOriginalSlip(), mana: 0, upkeep: 0))
         {
             int priority = AICastSpellPriority(source);
             if (priority != -1)
@@ -44,9 +44,9 @@ public class StormSpell : Spell
         bool result;
         if (AICastSpellPriority(source) != -1)
         {
-            _ = AICastSpellExpenseMade(source, budget: BaseManaCost, mana: ManaUpkeep, upkeep: 0);
+            _ = AICastSpellExpenseMade(source, budget: GetCastingManaWithOriginalSlip(), mana: ManaUpkeep, upkeep: 0);
             string reason = "";
-            if (source.CanCastSpellInstantly(SpellId, mana: BaseManaCost, ref reason))
+            if (source.CanCastSpellInstantly(SpellId, mana: GetCastingManaWithOriginalSlip(), ref reason))
             {
                 MapCoordinate location = source.GetLocation();
                 int x = location.X;
@@ -161,7 +161,7 @@ public class StormSpell : Spell
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
-                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: GetCastingManaWithOriginalSlip());
                     built.Location = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
                     tokenEventControl = strategicMap.TokenManager.GetTokenControl(source.Player);
                 });
@@ -192,7 +192,7 @@ public class StormSpell : Spell
                 if (storm.GetBestTarget(source.Player, x, y, mapLevel, range: 12, target: out _, out StormDamageInfo info))
                 {
                     int damage = info.EnemyDamage - info.FriendlyDamage;
-                    if ((double)(BaseManaCost * 0.75) < damage)
+                    if ((double)(GetCastingManaWithOriginalSlip() * 0.75) < damage)
                     {
                         result = (damage * 5) + 750;
                     }

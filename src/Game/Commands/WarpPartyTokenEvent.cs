@@ -104,8 +104,7 @@ public class WarpPartyTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         }
 
         GamePack gamePack = GetEngine().GamePack;
-        Spell? spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
-        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
+        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         return false;
     }
 }

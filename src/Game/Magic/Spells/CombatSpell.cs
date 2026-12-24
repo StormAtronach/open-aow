@@ -102,7 +102,7 @@ public class CombatSpell : Spell
     {
         string reason = "";
         Troop? hero = commands.Source is CombatUnit sourceUnit ? sourceUnit.Troop : null;
-        if (hero is not null && hero.CanCastSpellInstantly(SpellId, mana: BaseManaCost, ref reason))
+        if (hero is not null && hero.CanCastSpellInstantly(SpellId, mana: GetCastingManaWithOriginalSlip(), ref reason))
         {
             int distance = commands.Combat.RoundDistance;
             if (CombatInfo.Range == -1)

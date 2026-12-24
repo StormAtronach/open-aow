@@ -38,7 +38,7 @@ public class UnitSpell : Spell
     {
         if (AIValue != -1 && source.Owner is Army)
         {
-            bool canCast = AIRequestCastSpellExpense(source, budget: BaseManaCost, mana: ManaUpkeep, upkeep: 0);
+            bool canCast = AIRequestCastSpellExpense(source, budget: GetCastingManaWithOriginalSlip(), mana: ManaUpkeep, upkeep: 0);
             canCast = canCast && source.Owner is Army;
             string reason = "";
             canCast = canCast && source.CanCastSpell(SpellId, ref reason);
@@ -60,8 +60,8 @@ public class UnitSpell : Spell
         string reason = "";
         if (source.CanCastSpell(SpellId, ref reason))
         {
-            _ = AICastSpellExpenseMade(source, budget: BaseManaCost, mana: ManaUpkeep, upkeep: 0);
-            if (source.CanCastSpellInstantly(SpellId, mana: BaseManaCost, ref reason))
+            _ = AICastSpellExpenseMade(source, budget: GetCastingManaWithOriginalSlip(), mana: ManaUpkeep, upkeep: 0);
+            if (source.CanCastSpellInstantly(SpellId, mana: GetCastingManaWithOriginalSlip(), ref reason))
             {
                 int priority = default;
                 Troop? target = default;
@@ -78,7 +78,7 @@ public class UnitSpell : Spell
                         initialize: built =>
                         {
                             built.Holder = CreationHolder();
-                            built.Initialize(SpellId, source, targets: null, mana: BaseManaCost);
+                            built.Initialize(SpellId, source, targets: null, mana: GetCastingManaWithOriginalSlip());
                             built.TargetPlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player));
                             // The search above returned true, so it set the target.
                             built.TargetUnitIds.Add(target!.UnitId);
@@ -168,7 +168,7 @@ public class UnitSpell : Spell
                 action.TargetId = target.Id;
                 if (chargeMana)
                 {
-                    action.Mana = BaseManaCost;
+                    action.Mana = GetCastingManaWithOriginalSlip();
                 }
             });
         }

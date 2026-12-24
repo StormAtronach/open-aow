@@ -33,7 +33,7 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, Spel
         bool canCastSpell = AICanCastSpell(source);
         if (canCastSpell)
         {
-            canCastSpell = AIRequestCastSpellExpense(upkeep: AIUpkeepPriority(), source: source, budget: BaseManaCost, mana: ManaUpkeep);
+            canCastSpell = AIRequestCastSpellExpense(upkeep: AIUpkeepPriority(), source: source, budget: GetCastingManaWithOriginalSlip(), mana: ManaUpkeep);
         }
 
         if (canCastSpell)
@@ -50,9 +50,9 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, Spel
     {
         if (AICanCastSpell(source))
         {
-            _ = AICastSpellExpenseMade(upkeep: AIUpkeepPriority(), source: source, budget: BaseManaCost, mana: ManaUpkeep);
+            _ = AICastSpellExpenseMade(upkeep: AIUpkeepPriority(), source: source, budget: GetCastingManaWithOriginalSlip(), mana: ManaUpkeep);
             string reason = "";
-            if (source.CanCastSpellInstantly(SpellId, mana: BaseManaCost, ref reason))
+            if (source.CanCastSpellInstantly(SpellId, mana: GetCastingManaWithOriginalSlip(), ref reason))
             {
                 return Activate(source);
             }
@@ -114,7 +114,7 @@ public class GlobalEnchantmentSpell(CustomNode? owner, EngineObject holder, Spel
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
-                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: GetCastingManaWithOriginalSlip());
                     // Each spell of the game creates an enchantment. Only this base class creates none.
                     built.Enchantment = CreateEnchantment();
                     SetupEnchantment(source, built.Enchantment!);

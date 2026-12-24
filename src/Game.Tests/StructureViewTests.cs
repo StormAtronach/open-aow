@@ -292,6 +292,35 @@ public sealed class StructureViewTests(ITestOutputHelper output)
         : owner.ArmyQueries > queries || cancelled ? $"Action({Declaring(type, method)})"
         : "None";
 
+    private sealed class StructureWithAMapError() : Structure(null)
+    {
+        public override sbyte HexX => 12;
+
+        public override sbyte HexY => 34;
+
+        public override sbyte HexLevel => 0;
+
+        public override string EditName() => "Mine";
+
+        public override bool ValidateMap(DelphiStringCollection messages)
+        {
+            _ = messages.Add("An error");
+            return false;
+        }
+    }
+
+    // Structur.PAS:1569
+    [Fact]
+    public void AMapErrorNamesTheLocationWithoutSpaces()
+    {
+        using StructureWithAMapError structure = new() { Holder = EngineFixture.Engine };
+        DelphiStringList messages = [];
+
+        Assert.False(structure.MainValidateMap(messages));
+
+        Assert.Equal(["Mine at location (12,34,0)", "  An error"], actual: messages);
+    }
+
     [Fact]
     public void EveryStructureClassIsCovered()
     {

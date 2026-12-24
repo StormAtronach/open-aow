@@ -239,7 +239,7 @@ public sealed class FastBattle(CustomNode? owner) : Battle(owner)
             {
                 Spell? spell = spells[SpellId.FromInt32(magic.Spells[i])];
                 if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat)
-                    && troop.CanCastSpellInstantly(spell.SpellId, mana: spell.BaseManaCost, ref reason))
+                    && troop.CanCastSpellInstantly(spell.SpellId, mana: spell.GetCastingManaWithOriginalSlip(), ref reason))
                 {
                     values = default;
                     spell.FastBattleGetDamageValues(source, target: target, wallSituation: situation, ref values);

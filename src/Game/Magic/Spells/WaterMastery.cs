@@ -37,7 +37,7 @@ public class WaterMastery : GlobalEnchantmentSpell
         _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, mapLevel, radius: 0);
         _ = CastSounds.Play(0);
         _ = GetEngine().StrategicMap.AddEffect(WorldEffectType.WaterMastery);
-        CastingDone(source, mana: BaseManaCost);
+        CastingDone(source, mana: eventValue.EventMana);
         return false;
     }
 

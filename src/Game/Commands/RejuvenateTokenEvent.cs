@@ -37,8 +37,7 @@ public class RejuvenateTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEve
 
         _ = GetEngine().StrategicMap.ChangeTerrain(null, Location.X, Location.Y, L: Location.MapLevel, radius: 2, changeTerrainProc: RejuvenateTerrain, terrainChangedProc: null);
         GamePack gamePack = GetEngine().GamePack;
-        Spell? spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
-        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
+        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         // The original event result is zero.
         return false;
     }
