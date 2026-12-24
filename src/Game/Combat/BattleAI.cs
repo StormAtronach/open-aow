@@ -54,6 +54,11 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
         _walls.Clear();
         _siegeShooters.Clear();
         _siegeDefenders.Clear();
+        ClearMoves();
+    }
+
+    private void ClearMoves()
+    {
         for (int i = 0, last = _moves.Count - 1; i <= last; i++)
         {
             (_moves[i] as IDisposable)?.Dispose();
@@ -2124,7 +2129,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     {
         Status = AIStatus.Done;
         _currentMove = 0;
-        _moves.Clear();
+        ClearMoves();
         ReportFailure(exception, dialogText);
     }
 
@@ -2164,14 +2169,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         _units.Clear();
                         _allies.Clear();
                         _enemies.Clear();
-                        i = 0;
-                        int last = _moves.Count - 1;
-                        for (; i <= last; i += 1)
-                        {
-                            (_moves[i] as IDisposable)?.Dispose();
-                        }
-
-                        _moves.Clear();
+                        ClearMoves();
                         _walls.Clear();
                         _siegeShooters.Clear();
                         CombatMap combatMap = Creator.GetEngine().CombatMap;
@@ -3050,8 +3048,10 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             move = _moves[0];
                             int pathCost;
                             MovePath movePath;
+                            int? movePoints = null;
                             try
                             {
+                                movePoints = move.UnitHexSprite.Unit.MovePoints;
                                 switch (move.MoveType)
                                 {
                                     case BattleAIMoveType.Move:
@@ -3262,12 +3262,17 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             catch (Exception exception)
                             {
                                 // The move that failed is dropped and the next one is tried. A failure after the
-                                // move sent its event leaves that event, and the turn waits for it.
+                                // move sent its event leaves that event, and the turn waits for it. Without an
+                                // event the unit gets back the move points that the move took before it failed.
                                 ReportFailure(exception, dialogText: "Error during Pick Move");
                                 move.UnitHexSprite.SelectedAbility = -1;
                                 move.UnitHexSprite.SelectedSpell = -1;
                                 CombatMap combatMap = Creator.GetEngine().CombatMap;
                                 moved = moved || !Creator.GetEngine().StrategicMap.TokenManager.PlayerReady(combatMap.CurrentPlayer);
+                                if (!moved && movePoints is int movePointsBefore)
+                                {
+                                    move.UnitHexSprite.Unit.MovePoints = movePointsBefore;
+                                }
                             }
 
                             (
@@ -3280,14 +3285,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             Status = AIStatus.Done;
                         }
 
-                        i = 0;
-                        int last = _moves.Count - 1;
-                        for (; i <= last; i += 1)
-                        {
-                            (_moves[i] as IDisposable)?.Dispose();
-                        }
-
-                        _moves.Clear();
+                        ClearMoves();
                         _currentMove = 0;
                     }
                     catch (Exception exception)

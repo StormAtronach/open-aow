@@ -584,6 +584,7 @@
               }
             },
             "AIGroupControl._aiGroupTask": null,
+            "AIGroupControl._failedMoveCount": 0,
             "AIGroupControl._immunityTypes": 0,
             "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
@@ -15064,6 +15065,7 @@
               }
             },
             "AIGroupControl._aiGroupTask": null,
+            "AIGroupControl._failedMoveCount": 0,
             "AIGroupControl._immunityTypes": 0,
             "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,

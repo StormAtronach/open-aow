@@ -650,7 +650,7 @@ public sealed class OriginalAIBugTests
     }
 
     // Issue 657, deviations.md section 153. A move that throws ends as an invalidated move, and the group plans
-    // anew. The same plan throws again, and the unchanged port went on like this for ever.
+    // anew. A plan that throws every time went on like this for ever in the unchanged port.
     [Fact]
     public void AMoveThatFailsAgainWithoutProgressEndsTheDayOfTheGroup()
     {
@@ -660,14 +660,45 @@ public sealed class OriginalAIBugTests
         SetField(groupControl, name: "MoveExecutor", value: executor);
 
         int plans = 0;
-        while (!groupControl.Group.Status.Contains(AIGroupStatuses.Done) && plans < 10)
+        while (!groupControl.Group.Status.Contains(AIGroupStatuses.Done) && plans < 20)
         {
             plans++;
             FailMove(groupControl, executor);
         }
 
-        Assert.Equal(2, actual: plans);
+        Assert.Equal(FailedMoveLimit, actual: plans);
         Assert.Equal(-1, actual: groupControl.State);
+    }
+
+    // A move that another change of the world ends is no failure, so the failures before and after it are not
+    // in a row.
+    [Fact]
+    public void AMoveThatEndsWithoutAFailureStartsTheCountAgain()
+    {
+        using MapScope map = new();
+        using AIGroupControl groupControl = CreateGroupControl();
+        using AIMoveExecutor executor = new(null) { Holder = EngineFixture.Engine };
+        SetField(groupControl, name: "MoveExecutor", value: executor);
+
+        for (int round = 0; round < 2; round++)
+        {
+            for (int failure = 1; failure < FailedMoveLimit; failure++)
+            {
+                FailMove(groupControl, executor);
+                Assert.Equal(0, actual: groupControl.State);
+                Assert.False(groupControl.Group.Status.Contains(AIGroupStatuses.Done));
+            }
+
+            groupControl.State = 5;
+            groupControl.ResetME();
+            executor.Status = AIMoveExecutorStatus.Busy;
+            executor.InvalidateMove(null, selection: 0);
+            Assert.False(executor.Process());
+            Assert.False(executor.HasFailed);
+            Assert.Equal(0, actual: groupControl.State);
+        }
+
+        Assert.False(groupControl.Group.Status.Contains(AIGroupStatuses.Done));
     }
 
     // A group that moved between two failures is not stuck, so it plans again as in the original.
@@ -680,7 +711,8 @@ public sealed class OriginalAIBugTests
         SetField(groupControl, name: "MoveExecutor", value: executor);
         Troop troop = groupControl.Group.Units.GetUnit(0);
 
-        for (int movePoints = 8; movePoints > 0; movePoints -= 4)
+        // The unit has 10 move points, so there are more failures than the limit.
+        for (int movePoints = troop.Moves; movePoints > 0; movePoints--)
         {
             troop.SetMovePoints(movePoints);
             FailMove(groupControl, executor);
@@ -688,6 +720,40 @@ public sealed class OriginalAIBugTests
             Assert.False(groupControl.Group.Status.Contains(AIGroupStatuses.Done));
         }
     }
+
+    // Issue 657, deviations.md section 155. A place that was taken or razed after the finder listed it takes no
+    // order. The unchanged port emptied the queue of the new owner and ordered the unit there.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    [InlineData(null, false)]
+    public void OnlyAPlaceOfTheGroupStaysInTheListOfProductionPlaces(int? owner, bool isKept)
+    {
+        using AIGroupControl groupControl = CreateGroupControl();
+        using FreeProductionControl productionControl = new(null) { Holder = EngineFixture.Engine, OwningPlayer = owner is int player ? PlayerId.FromInt32(player) : null };
+        AddProductionLocation(groupControl, productionControl, movePoints: 0);
+
+        Assert.Equal(isKept, actual: groupControl.ProductionLocations.Validate(groupControl));
+
+        Assert.Equal(isKept ? 1 : 0, actual: groupControl.ProductionLocations.Count);
+    }
+
+    // The unit left production, so the entry goes even when the group lost its leader in the meantime.
+    [Fact]
+    public void AProducedUnitLeavesTheProductionListOfAGroupWithoutALeader()
+    {
+        using AIGroup group = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.FromInt32(1) };
+        using FreeProductionControl productionControl = new(null) { Holder = EngineFixture.Engine };
+        TestUnit unit = CreateUnit();
+        group.Productions.Add(productionControl, troop: unit);
+
+        group.UnitProduced(productionControl, troop: unit);
+
+        Assert.Null(group.Leader);
+        Assert.Equal(0, actual: group.Productions.Count);
+    }
+
+    private const int FailedMoveLimit = 8;
 
     private const int ShipId = 77;
 
@@ -895,6 +961,10 @@ public sealed class OriginalAIBugTests
 
     private sealed class FreeProductionControl(CustomNode? owner) : ProductionControl(owner)
     {
+        public PlayerId? OwningPlayer { get; init; } = PlayerId.FromInt32(1);
+
+        public override PlayerId? GetPlayer() => OwningPlayer;
+
         public int ProductionTime { get; init; }
 
         public override int UnitProductionGold(int index) => 0;

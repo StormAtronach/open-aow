@@ -749,9 +749,11 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
             {
                 _ = AddUnit(troop);
             }
-
-            Productions.DeleteUnit(troop);
         }
+
+        // The original keeps the entry of a group without a leader. The unit is no longer in production, and the
+        // entry would go on to name it after its death.
+        Productions.DeleteUnit(troop);
     }
 
     // AIGroup.pas:475

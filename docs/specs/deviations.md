@@ -2157,15 +2157,17 @@ A picture draw can advance a presentation counter and the presentation random st
 
 **Original.** `TTCAI.EvalBattle` (`AoWTC.pas` 1628 to 2145) plans a turn in six states, one state per frame. Each state is one `try`, and its `except` shows a message. The step to the next state is the last statement of the `try`, so a throw skips it. The next frame runs the same state with the same units again, and a throw that repeats shows its message for ever. The other player never gets a turn.
 
-**Port.** The states have one failure end, `BattleAI.EndTurnOnFailure`. A throw in the states 0 to 4 sets the status to done, drops the planned moves and starts the next turn at state 0. `CombatMap.NewFrame` then ends the turn through its normal path. The battle goes on, and the next turn of that player plans anew. In state 5 the move that failed leaves the list, the selected ability and spell of its unit are cleared, and the next move is tried. A move that failed after it sent its event counts as sent, so no second move starts beside that event. When no move is left, the turn ends as it does without a failure.
+**Port.** The states have one failure end, `BattleAI.EndTurnOnFailure`. A throw in the states 0 to 4 sets the status to done, drops the planned moves and starts the next turn at state 0. `CombatMap.NewFrame` then ends the turn through its normal path. The battle goes on, and the next turn of that player plans anew. In state 5 the move that failed leaves the list, the selected ability and spell of its unit are cleared, and the next move is tried. A selection that a player on Auto made before is cleared as well. State 5 cuts the move points of a unit before it sends the event of a move, and a move that failed before its event gives them back. A move that failed after it sent its event counts as sent, so no second move starts beside that event. When no move is left, the turn ends as it does without a failure.
 
 The report is the one of section 29 (`TacticalArithmetic.ReportFailureOnce`): the first failure of a turn logs at error and shows the original dialog, and a later failure of the same turn logs at debug and shows none. The next turn reports again. The status is set before the report, so a fault in the report still ends the turn. A checked overflow takes the same end, because the same operands overflow again. The combat tokens keep their overflow rule (section 29), because only the ranged token has checked counters and neither one repeats. The delay stores the wrapped value before it throws, so the next call goes on from another value. The other counter counts the random tries for a landing hex, and each call starts it anew.
 
 The eight catches inside the work on one unit or one target stay as they are. The state goes on to the next unit after them. A throw outside the states, such as in `TokenManager.PlayerReady`, leaves the method as before.
 
+A tactical battle has no round limit. When the computer plays both sides and both fail in every turn, the rounds go on without end, with one message for each failed turn. A player at the screen ends this with Auto off. A headless host relies on its frame limit.
+
 | layer | handling |
 |---|---|
-| product tests | `BattleAIFailureTests.AFailedPlanEndsTheTurnOnceAndTheBattleGoesOnToItsEnd` fails the first turn of a whole battle in each of the states 1 to 4, and `AFailedUnitListEndsTheTurnOnceAndTheBattleGoesOnToItsEnd` in state 0, with a checked overflow as a second case. Each reads one dialog, one error entry, a turn of the other player and the end of the battle. `AFailedMoveIsDroppedAndTheNextOneRuns` puts two failing moves before the good ones. `AFailureAfterTheMoveWasSentLeavesTheRestOfTheTurnAlone` fails the camera after the move sent its event |
+| product tests | `BattleAIFailureTests.AFailedPlanEndsTheTurnOnceAndTheBattleGoesOnToItsEnd` fails the first turn of a whole battle in each of the states 1 to 4, and `AFailedUnitListEndsTheTurnOnceAndTheBattleGoesOnToItsEnd` in state 0, with a checked overflow as a second case. Each reads one dialog, one error entry, a turn of the other player and the end of the battle. `AFailedMoveIsDroppedAndTheNextOneRuns` puts two failing moves before the good ones. `AMoveThatFailsBeforeItsEventKeepsTheMovePointsOfItsUnit` fails a move after the cut of its move points. `AFailureAfterTheMoveWasSentLeavesTheRestOfTheTurnAlone` fails the camera after the move sent its event |
 | oracle, scenarios, frames | unaffected. A battle without a failure runs the same statements and the same random draws |
 | persistence | unaffected. The plan of a turn is not stored |
 
@@ -2193,14 +2195,42 @@ The eight catches inside the work on one unit or one target stay as they are. Th
 | oracle, scenarios, frames | unaffected. A compared run with a missing ship raises the access violation in the original |
 | persistence | unaffected. The targets of a search are not stored |
 
-## 153. A group whose move fails twice without progress ends its day (issue 657)
+## 153. A group whose move fails eight times in a row ends its day (issue 657)
 
-**Original.** `TAIMoveExecuter.Process` (`AIGroup.pas` 6257) catches every exception and sets `mesInvalidated`. `TAIGroupControl.MoveExecuterDone` (`AIGroup.pas` 1084) then sets the state of the group back to 0, and the group plans its day anew. The world is the same, so the same plan fails again. The turn of the computer player never ends, and no message is shown.
+**Original.** `TAIMoveExecuter.Process` (`AIGroup.pas` 6257) catches every exception and sets `mesInvalidated`. `TAIGroupControl.MoveExecuterDone` (`AIGroup.pas` 1084) then sets the state of the group back to 0, and the group plans its day anew. Most groups make the same plan again, and it fails again. The turn of the computer player never ends, and no message is shown. A group that draws its target at random, such as a wandering, patrolling or scouting one, gets another target on each plan and goes on until one works.
 
-**Port.** `AIMoveExecutor.HasFailed` tells a move that threw from one that another change invalidated. The two reads of an empty army list that raise an access violation in the original count as a throw. After the first failure the group plans anew, as in the original. After a second failure with the same sum of move points the group did not move in between, and its day ends as `AIGroupControl.Process` ends it after a throw of its own.
+**Port.** `AIMoveExecutor.HasFailed` tells a move that threw from one that another change invalidated. The two reads of an empty army list that raise an access violation in the original count as a throw. After a failure the group plans anew, as in the original. `AIGroupControl` counts the failures in a row that leave the group with the same sum of move points. After the eighth one its day ends as `AIGroupControl.Process` ends it after a throw of its own, so a group that draws its target has seven more tries. The count starts again when the move points changed, because the group moved, and at every end of a move that is no failure.
+
+In the main phase the group stands for the rest of the day. In the loop phase `GroupControlLoopAIPlayerAction.Activate` clears the done flag of every group for each cycle, so there the group ends its cycle and is tried again in the next one.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalAIBugTests.AMoveThatFailsAgainWithoutProgressEndsTheDayOfTheGroup` reads two plans and the end of the day. `AMoveThatFailsAfterProgressIsPlannedAgain` changes the move points between two failures and reads a new plan |
-| oracle, scenarios, frames | unaffected. A run in which a move failed twice without progress does not finish in the original |
+| product tests | `OriginalAIBugTests.AMoveThatFailsAgainWithoutProgressEndsTheDayOfTheGroup` reads eight plans and the end of the day. `AMoveThatFailsAfterProgressIsPlannedAgain` changes the move points between the failures, and `AMoveThatEndsWithoutAFailureStartsTheCountAgain` puts an invalidated move between them. `FailedMoveTests.AGroupWhoseThirdTargetIsGoodMovesThere` fails two moves of a real army and reads the arrival of the third |
+| oracle, scenarios, frames | unaffected. No compared run has a move that fails eight times in a row |
 | persistence | unaffected. No stored field changes |
+
+## 154. A path search that throws leaves the path finder free (issue 657)
+
+**Original.** The map and the tactical battle have one path finder each. `TMoveControl.Activate` (`MoveT.PAS` 1460) marks it as in use and asserts that it was free, and `Deactivate` frees it. `ProcessMove`, `CanMove`, `CalculatePath` and the target finder of the computer player call `Deactivate` only when the search ends well. After a throw inside a search the path finder stays in use, and every later search fails on the assertion, the ones for the units of the player included.
+
+**Port.** Each of these searches frees the path finder in a `finally`, and `Activate` frees it when it fails after it marked it. The assertion stands before that, so a search inside another one still fails and leaves the outer one alone. Without this change the sections 150 and 153 do not help much after a throw inside a search, because the next move and the next group fail as well.
+
+| layer | handling |
+|---|---|
+| product tests | `FailedMoveTests.ASearchThatThrowsLeavesThePathFinderFree` lets each kind of search throw on a real map and reads a good path after it. `BattleAIFailureTests.AFailedMoveIsDroppedAndTheNextOneRuns` does the same for a move in a battle |
+| oracle, scenarios, frames | unaffected. A search that ends well frees the path finder at the same place |
+| persistence | unaffected. The path finder is not stored |
+
+## 155. A group gives no order to a place that it no longer owns (issue 636)
+
+**Original.** The computer player lists the places of a group that can produce units, and the group orders its units there in a later frame. `TAIGroupProductionLocation.Validate` (`AIGroup.pas` 903) always answers true. In a simultaneous game another player can take or raze a place between the two frames. The order then empties the queue of the new owner and spends the gold of the new owner. A razed place has no owner, and the order fails there.
+
+`TAIGroup.UnitProduced` (`AIGroup.pas` 446) removes the finished unit from the production list of the group only when the group has a leader. Without one, the list goes on to name a unit that is no longer in production and that can die.
+
+**Port.** `AIGroupProductionLocation.Validate` answers whether the owner of the place is the player of the group. The production step asks it before it chooses, and it chooses and orders in the same frame. `AIGroup.UnitProduced` removes the entry in every case.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.OnlyAPlaceOfTheGroupStaysInTheListOfProductionPlaces` reads a place of the group, one of another player and one without an owner. `AProducedUnitLeavesTheProductionListOfAGroupWithoutALeader` reads the list after the unit is done |
+| oracle, scenarios, frames | unaffected. The finder lists only places of the player, and in a classic game none of them changes its owner before the order |
+| persistence | unaffected. Neither list is stored |

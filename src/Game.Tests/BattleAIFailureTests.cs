@@ -120,8 +120,12 @@ public sealed class BattleAIFailureTests(ITestOutputHelper output)
     }
 
     // Two moves that fail stand before the good ones. Both are dropped with one message, and the turn goes on.
-    [InstalledManifestFact(playedSave: true)]
-    public void AFailedMoveIsDroppedAndTheNextOneRuns()
+    // The move that goes off the map throws inside the path search, and the search of the good move still runs
+    // (deviations.md section 154).
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(BattleAIMoveType.Touch)]
+    [InlineData(BattleAIMoveType.Move)]
+    public void AFailedMoveIsDroppedAndTheNextOneRuns(BattleAIMoveType moveType)
     {
         FailingTurn turn = new()
         {
@@ -130,7 +134,7 @@ public sealed class BattleAIFailureTests(ITestOutputHelper output)
             {
                 List<BattleAIMove> moves = Field<List<BattleAIMove>>(ai, name: "_moves");
                 Assert.NotEmpty(moves);
-                BattleAIMove failing = new() { MoveType = BattleAIMoveType.Touch, Ability = AbilityId.FromInt32(10_000), UnitHexSprite = moves[0].UnitHexSprite };
+                BattleAIMove failing = FailingMove(moveType, unit: moves[0].UnitHexSprite);
                 moves.InsertRange(0, collection: [failing, failing]);
                 return true;
             },
@@ -146,6 +150,55 @@ public sealed class BattleAIFailureTests(ITestOutputHelper output)
         _ = Assert.Single(entries, static entry => entry.Level == LogLevel.Debug && entry.EventId == 35_522 && entry.Message == "Error during Pick Move");
         AssertPlayedToTheEnd(outcome);
     }
+
+    // In round 1 the attacker keeps its units together and cuts the move points of a unit before the path search.
+    [InstalledManifestFact(playedSave: true)]
+    public void AMoveThatFailsBeforeItsEventKeepsTheMovePointsOfItsUnit()
+    {
+        TacticalBattleUnit? unit = null;
+        int movePointsBefore = 0;
+        int? movePointsAfter = null;
+        FailingTurn turn = new()
+        {
+            Step = 5,
+            Plant = ai =>
+            {
+                List<BattleAIMove> moves = Field<List<BattleAIMove>>(ai, name: "_moves");
+                if (moves.Count == 0 || Field<CombatSideIndex>(ai, name: "_side") != CombatSideIndex.Attacker)
+                {
+                    return false;
+                }
+
+                BattleAIMove failing = FailingMove(BattleAIMoveType.Move, unit: moves[0].UnitHexSprite);
+                moves.Clear();
+                moves.Add(failing);
+                unit = failing.UnitHexSprite.Unit;
+                movePointsBefore = unit.MovePoints;
+                Assert.Equal(1, actual: ai.Creator.GetEngine().CombatMap.Round);
+                Assert.True(movePointsBefore > 1);
+                MemberNames.Field(typeof(BattleAI), name: "_minMoves")!.SetValue(ai, value: 1);
+                return true;
+            },
+        };
+
+        (SiegeBattleTests.SiegeOutcome outcome, List<DialogRequest> dialogs, List<TokenEventFailureTests.ErrorList.Entry> entries) = Play(
+            combat =>
+            {
+                movePointsAfter ??= unit?.MovePoints;
+                turn.BeforeFrame(combat);
+            },
+            beforeAttack: null);
+        output.WriteLine($"{outcome}, move points {movePointsBefore}, then {movePointsAfter}");
+
+        Assert.Equal(1, actual: turn.FailureCount);
+        Assert.Equal(movePointsBefore, actual: movePointsAfter);
+        AssertOneReport(dialogs, entries, message: "Error during Pick Move");
+        AssertPlayedToTheEnd(outcome);
+    }
+
+    // A touch with an ability that is not there, or a way to a hex off the map.
+    private static BattleAIMove FailingMove(BattleAIMoveType moveType, TacticalBattleUnitHexSprite unit)
+        => new() { MoveType = moveType, Ability = AbilityId.FromInt32(10_000), UnitHexSprite = unit, X = -5, Y = -5 };
 
     // The camera fails after the move sent its event. No second move starts beside that event.
     [InstalledManifestFact(playedSave: true)]
