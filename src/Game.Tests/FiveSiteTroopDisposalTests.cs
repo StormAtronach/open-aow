@@ -5438,9 +5438,9 @@ public sealed class FiveSiteTroopDisposalTests
         world.Map.Players[PlayerId.Player2].Leader = leader;
         Assert.Same(army, leader.Owner);
         MapCoordinate leaderLocation = leader.GetLocation();
-        Assert.Equal((sbyte)2, leaderLocation.X);
-        Assert.Equal((sbyte)2, leaderLocation.Y);
-        Assert.Equal((sbyte)0, leaderLocation.MapLevel);
+        Assert.Equal(2, leaderLocation.X);
+        Assert.Equal(2, leaderLocation.Y);
+        Assert.Equal(0, leaderLocation.MapLevel);
 
         EngineClass campaignClass = EngineClass.Of<WorldMapCampaign>();
         bool registeredCampaign = !EngineFixture.Engine.ClassTable.ContainsKey(campaignClass.ClassId);

@@ -24,7 +24,7 @@ public class GuardAreaAIGroup : AIGroup, IAIGroupClass
         int location = persister.Int32("GuardLocation", value: StoredCoordinateImage.From(GuardLocation).ToInt32());
         if (persister.Loading)
         {
-            GuardLocation = StoredCoordinateImage.FromInt32(location).ReadCheckedLocation("GuardLocation");
+            GuardLocation = StoredCoordinateImage.FromInt32(location).ReadCheckedLocation("GuardLocation", ownDocument: persister.OwnDocument());
         }
     }
 

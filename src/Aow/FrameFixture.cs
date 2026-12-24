@@ -413,9 +413,9 @@ internal sealed class FrameFixture
                 {
                     Hero hero = world.HeroControl[i];
                     MapCoordinate coordinate1 = hero.GetLocation();
-                    sbyte x = coordinate1.X;
-                    sbyte y = coordinate1.Y;
-                    sbyte level = coordinate1.MapLevel;
+                    sbyte x = checked((sbyte)coordinate1.X);
+                    sbyte y = checked((sbyte)coordinate1.Y);
+                    sbyte level = checked((sbyte)coordinate1.MapLevel);
                     object[] Items(ItemCollection list) => [.. Enumerable.Range(0, list.Count)
                         .Select(index => list.GetItem(index))
                         .OfType<Item>()

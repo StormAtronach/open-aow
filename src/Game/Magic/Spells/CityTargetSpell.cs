@@ -57,10 +57,10 @@ public class CityTargetSpell : Spell
                     break;
                 case TargetSelectionChange.Selected:
                     bool isValid = default;
-                    ValidateTarget(targetSelection, targetSelection.Target.X, targetSelection.Target.Y, mapLevel: targetSelection.Target.MapLevel, ref isValid);
+                    ValidateTarget(targetSelection, checked((sbyte)targetSelection.Target.X), checked((sbyte)targetSelection.Target.Y), mapLevel: checked((sbyte)targetSelection.Target.MapLevel), ref isValid);
                     if (isValid)
                     {
-                        if (TargetSelected(source, targetSelection.Target.X, targetSelection.Target.Y, mapLevel: targetSelection.Target.MapLevel))
+                        if (TargetSelected(source, checked((sbyte)targetSelection.Target.X), checked((sbyte)targetSelection.Target.Y), mapLevel: checked((sbyte)targetSelection.Target.MapLevel)))
                         {
                             targetSelection.Changed -= TargetSelection_Changed;
                             targetSelection.Deactivate();

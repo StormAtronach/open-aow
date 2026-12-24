@@ -5,8 +5,6 @@ using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 
-using Aow.Rtl;
-
 namespace Aow.Game;
 
 /// <summary>
@@ -38,7 +36,7 @@ public static class GamePersistence
                 int mapLevel = body.UnsignedByte("MapLevel", value.MapLevel);
                 if (body.Loading)
                 {
-                    loaded = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
+                    loaded = new MapCoordinate(x, y, mapLevel);
                 }
             }
             else
@@ -48,18 +46,11 @@ public static class GamePersistence
                 int mapLevel = body.Int32("MapLevel", value.MapLevel);
                 if (body.Loading)
                 {
-                    loaded = new MapCoordinate((sbyte)InRange(name, component: "X", stored: x), (sbyte)InRange(name, component: "Y", stored: y), (sbyte)InRange(name, component: "MapLevel", stored: mapLevel));
+                    loaded = new MapCoordinate(x, y, mapLevel);
                 }
             }
         });
         return persister.Loading ? loaded : value;
-    }
-
-    private static int InRange(string name, string component, int stored)
-    {
-        return stored is < -128 or > 127
-            ? throw new InvalidOperationException(string.Create(System.Globalization.CultureInfo.InvariantCulture, handler: $"{name}.{component} is {stored}, outside -128 to 127."))
-            : stored.TruncateToSByte();
     }
 
     /// <summary>

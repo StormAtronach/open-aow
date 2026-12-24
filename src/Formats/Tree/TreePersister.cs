@@ -33,6 +33,20 @@ internal sealed class LoadErrorPolicy(LoadErrorHandler? handler, ICollection<Dro
             return false;
         }
 
+        if (error is ConversionException { Diagnostic.Code: Codes.Range } range && range.Data[TreeErrors.NarrowModelDataKey] is true)
+        {
+            _stopped = true;
+            if (range.Data[nameof(LoadErrorPolicy)] is true)
+            {
+                return false;
+            }
+
+            string objectName = className ?? StoredName(objectValue, factory);
+            ConversionException fatal = new(range.Diagnostic with { Message = $"{objectName}: {range.Diagnostic.Message}" });
+            fatal.Data[nameof(LoadErrorPolicy)] = true;
+            throw fatal;
+        }
+
         string message = error.Message.Length == 0 ? "Error Reading EObject" : error.Message;
         bool continueLoad = true;
         handler?.Invoke(message, out continueLoad);

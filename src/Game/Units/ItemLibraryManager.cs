@@ -28,6 +28,8 @@ public sealed class ItemLibraryManager : EngineObject
     public ItemLibrary SystemLibrary { get; }
     public OwningNode Libraries { get; }
 
+    private readonly List<string> _writeRefusals = [];
+
     // Army.PAS:4974
     public override void Dispose()
     {
@@ -82,6 +84,7 @@ public sealed class ItemLibraryManager : EngineObject
     public void ReadUserLibraries()
     {
         Libraries.Clear();
+        _writeRefusals.Clear();
         _ = Libraries.AddChild(SystemLibrary);
         // Both extensions list, and a list present in both forms loads its own document once
         // (own-formats.md 4.2).
@@ -91,7 +94,14 @@ public sealed class ItemLibraryManager : EngineObject
             string fileName = $"{GetEngine().StartupDirectory}User\\{listed}";
             try
             {
-                itemLibrary.LoadFromFile(fileName);
+                List<DroppedObject> dropped = [];
+                itemLibrary.LoadFromFile(fileName, dropped);
+                if (dropped.Count != 0)
+                {
+                    _writeRefusals.Add(listed);
+                    GetEngine().DeferUserMessage($"The item list {listed} loaded without {dropped.Count} objects. Its file will not be written again.");
+                }
+
                 itemLibrary.SetOwner(Libraries);
             }
             catch (GameFileErrorException error)
@@ -113,7 +123,17 @@ public sealed class ItemLibraryManager : EngineObject
         {
             ItemLibrary itemLibrary = this[i];
             string name = itemLibrary.GetName();
-            itemLibrary.SaveToFile($"{GetEngine().StartupDirectory}User\\{name}{FileBoundary.WriteExtension(DocumentKind.ItemList)}");
+            string extension = FileBoundary.WriteExtension(DocumentKind.ItemList);
+            string fileName = $"{name}{extension}";
+            if (_writeRefusals.Contains(fileName))
+            {
+                InvalidDataException error = new($"The item list {fileName} has dropped objects and was not written over its old file.");
+                FileBoundary.RecordRefusedWrite(fileName, profile: GameProfile.ItemList, error);
+                LegacyApplication.ShowMessage(error.Message);
+                continue;
+            }
+
+            itemLibrary.SaveToFile($"{GetEngine().StartupDirectory}User\\{fileName}");
         }
     }
 
