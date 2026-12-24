@@ -2,12 +2,12 @@
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
+using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Session;
-using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 
@@ -51,32 +51,18 @@ public class AnimateHero : Spell
         if (executeCount == 20)
         {
             // The last free hex can go between the activation and the arrival.
-            string noRoom = "";
-            if (!HeroArrival.CanReturn(this, source, messageText: ref noRoom))
+            if (HeroArrival.ListDeadWithRoom(this, source) is not { } heroes)
             {
                 HeroArrival.ShowNoRoom(this, source);
                 return false;
             }
 
-            HeroList heroes = HeroArrival.ListDeadHeroes(this, source, withRoomOnly: true);
             if (heroes.Count != 0)
             {
-                MapCoordinate coordinate52 = source.GetLocation();
-                x = coordinate52.X;
-                y = coordinate52.Y;
-                layer = coordinate52.MapLevel;
                 int count = heroes.Count;
-                Hero hero = heroes.GetHero(GetEngine().StrategicMap.Random(count));
+                Hero hero = heroes[GetEngine().StrategicMap.Random(count)];
                 hero.Animate();
-                if (hero.Place(x, y, L: layer, player: PlayerId.Independent, mode: HeroArrival.PlaceMode) is not { } army)
-                {
-                    // The list holds only heroes with a free hex. A hex that refuses the new army leaves the hero dead.
-                    hero.Killed();
-                    HeroArrival.ShowNoRoom(this, source);
-                    heroes.Dispose();
-                    return false;
-                }
-
+                ArmyHexSprite army = HeroArrival.Place(hero, source);
                 LocationTextEventLog log = RefCountedInitialization.Run(
                     () => new LocationTextEventLog(null, holder: CreationHolder()),
                     initialize: built =>
@@ -122,7 +108,6 @@ public class AnimateHero : Spell
             }
 
             CastingDone(source, mana: eventValue.EventMana);
-            heroes.Dispose();
             return false;
         }
         else
@@ -133,7 +118,7 @@ public class AnimateHero : Spell
 
     // The original starts the spell without a hex that can take the hero (deviations.md section 140).
     public override bool CanActivate(Troop source, ref string messageText)
-        => base.CanActivate(source, ref messageText) && HeroArrival.CanReturn(this, source, ref messageText);
+        => base.CanActivate(source, ref messageText) && HeroArrival.Allows(this, heroes: HeroArrival.ListDeadWithRoom(this, source), ref messageText);
 
     // GlobalSpells.pas:1166
     public override bool Activate(Troop source)

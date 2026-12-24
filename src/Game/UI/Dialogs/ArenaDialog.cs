@@ -95,6 +95,11 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
     public void SelectBtnClick()
     {
         UI.General.PlayButtonSound(0);
+        if (!Window.ValidateSubject())
+        {
+            return;
+        }
+
         if (_event.Train(out string reason))
         {
             Window.Visible = false;
@@ -211,6 +216,7 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
         _ = eventValue.AddRef();
         dialog._event = eventValue;
         dialog.UI.General.Manager.OverlayPriority = 49;
+        dialog.Window.HasSubject = () => dialog._event is null || dialog._event.HasUnitInPlay();
         dialog.Window.Visible = true;
     }
 

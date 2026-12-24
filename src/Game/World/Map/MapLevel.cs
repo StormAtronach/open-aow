@@ -49,9 +49,12 @@ public partial class MapLevel(CustomNode? owner) : CustomNode(owner), IOwned<Map
         return NodeWalk.StopBelow;
     }
 
+    // The rows of border terrain that the editor writes on each side (StrategicMap.InitializeMapLevel).
+    private const int BorderWidth = 6;
+
     /// <summary>
-    /// Every hex of the outer ring of a level is border terrain. The path search, a bridge and other walks over
-    /// neighbors step off the map without it (deviations.md section 148).
+    /// The outer six rows on every side of a level are border terrain, as the editor writes them. The path search, a
+    /// bridge and other walks from a hex inside step off the map without them (deviations.md section 148).
     /// </summary>
     public virtual NodeWalk ValidateMapBeforeChildren(MapValidationReport report)
     {
@@ -59,10 +62,14 @@ public partial class MapLevel(CustomNode? owner) : CustomNode(owner), IOwned<Map
         MapCoordinate first = MapCoordinate.None;
         for (int y = 0; y < Height; y++)
         {
-            // The rows between the first and the last have two hexes of the ring.
-            int step = y == 0 || y == Height - 1 ? 1 : Math.Max(Width - 1, val2: 1);
-            for (int x = 0; x < Width; x += step)
+            bool isInnerRow = y >= BorderWidth && y < Height - BorderWidth;
+            for (int x = 0; x < Width; x++)
             {
+                if (isInnerRow && x >= BorderWidth && x < Width - BorderWidth)
+                {
+                    continue;
+                }
+
                 if (GetField(x, y).TerrainNumber != (int)TerrainType.Border)
                 {
                     openCount += 1;

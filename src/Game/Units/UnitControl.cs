@@ -111,10 +111,10 @@ public sealed class UnitControl(CustomNode? owner) : EngineObject(owner)
     public Troop? FindUnit(int id) => UnitTable.TryGetValue(id, out Troop? found) ? found : null;
 
     /// <summary>
-    /// The unit with this id that a player can still act with, or null. A dead hero keeps its id and has no player.
+    /// The unit with this id that a player can still act with, or null. <see cref="Troop.HasLeftGame"/> says when a
+    /// unit is gone. A dead hero keeps its id.
     /// </summary>
-    public Troop? FindUnitInPlay(int id)
-        => FindUnit(id) is { } troop && !troop.UnitStatus.Contains(UnitStatuses.Killed) ? troop : null;
+    public Troop? FindUnitInPlay(int id) => FindUnit(id) is { HasLeftGame: false } troop ? troop : null;
 
     // Null when the id is missing or the stored unit is not a T.
     public T? FindUnit<T>(int id) where T : Troop

@@ -198,6 +198,13 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         GetEngine().StrategicMap.OnTurnStarted((sbyte)PlayerIdExtensions.ToOriginal(player));
         ITurnCycle.WalkCompleteTurnStartBelow(GetEngine().StrategicMap, player: player);
         GetEngine().StrategicMap.UnLockUpdateVisibility();
+        // A victory takes the armies and the structures from the losers, so the test waits for the end of the walks
+        // of the turn start. The original has no such test (deviations.md section 144).
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            GetEngine().StrategicMap.Players.GetPlayers(player).MagicControl.CheckManaVictory();
+        }
+
         StrategicMap saveHsmStrategicMap = GetEngine().StrategicMap;
         if (saveHsmStrategicMap.DebugSave)
         {

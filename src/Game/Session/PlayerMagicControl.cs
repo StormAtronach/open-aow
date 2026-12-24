@@ -14,7 +14,6 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
-using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Session;
@@ -251,7 +250,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         }
     }
 
-    private void CheckManaVictory()
+    /// <summary>Ends the game with a victory when it is won by mana and the player has enough of it.</summary>
+    public void CheckManaVictory()
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.VictoryCondition == StrategicMapVictoryCondition.AccumulateMana && strategicMap.VictoryMana <= Mana)
@@ -431,14 +431,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
             Mana = 0;
         }
 
-        // The original calls SetMana with the value that is already stored, so its victory test does not run for the
-        // income (Spells.PAS:2198). The port counts the income, as Player.SetGems does for gold (deviations.md
-        // section 144).
-        if (!GateSwitches.EmulateOriginalBugs)
-        {
-            CheckManaVictory();
-        }
-
+        // The original calls SetMana here with the value that is already stored, which does nothing (Spells.PAS:2198).
+        // PlayerControl.NewTurn counts the income for the victory (deviations.md section 144).
         Update();
     }
 

@@ -133,7 +133,8 @@ public sealed partial class UnitWindow
             }
             else
             {
-                if (h.Player == PlayerId.Independent)
+                // A dead hero has no player. The original reads the leader of player -1 here and faults.
+                if (h.Player is null || h.Player == PlayerId.Independent)
                 {
                     UI.UnitWindow.SpherePanel.Visible = false;
                     string noLeader = UI.Engine.TranslateResourceString(s_noLeaderText);

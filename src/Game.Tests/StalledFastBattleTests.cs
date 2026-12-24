@@ -17,7 +17,7 @@ namespace Aow.Game.Tests;
 public sealed class StalledFastBattleTests(ITestOutputHelper output)
 {
     // Far above the last round of every battle here. A battle without an end stops the test here.
-    private const int RoundLimit = 200;
+    private const int RoundLimit = 1_100;
 
     private sealed record FoughtBattle(CombatResult Result, int Rounds, bool HasEnded, int DefenderHitPointsLost, int WebCount);
 
@@ -167,7 +167,7 @@ public sealed class StalledFastBattleTests(ITestOutputHelper output)
     }
 
     // Each attacker holds a machine in every round and never strikes it, because the machines have many hit points
-    // and a low resistance. The original webs on without end: 200 rounds with 199 webs and no hit point lost.
+    // and a low resistance. The original webs on without end.
     [InstalledManifestTheory(playedSave: true)]
     [InlineData("Spider Queen", "Battering Ram")]
     [InlineData("Black Spider", "Battering Ram")]
@@ -182,7 +182,48 @@ public sealed class StalledFastBattleTests(ITestOutputHelper output)
             Assert.True(fought.HasEnded);
             Assert.Equal(CombatResult.CannotInflictDamage, fought.Result);
             Assert.Equal(0, fought.DefenderHitPointsLost);
-            Assert.InRange(fought.Rounds, low: 100, high: 110);
+            Assert.InRange(fought.Rounds, low: 1_000, high: 1_010);
+        }
+    }
+
+    [InstalledManifestFact(playedSave: true)]
+    public void TheEmulationKeepsTheBattleWithoutAnEnd()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        using Field field = new();
+
+        FoughtBattle fought = field.Fight(
+            [field.NewUnit("Spider Queen")],
+            defenders: [.. Enumerable.Range(0, count: 3).Select(_ => field.NewUnit("Battering Ram"))],
+            seed: 1);
+
+        Assert.False(fought.HasEnded);
+        Assert.Equal(RoundLimit, actual: fought.Rounds);
+    }
+
+    // The queens strike only when no free ram is worth more than a hit. Runs of more than 100 rounds without a hit
+    // occur with three queens, and the queens win.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(2, 5)]
+    [InlineData(3, 7)]
+    public void HoldersWinAgainstMoreMachinesThanTheyHold(int queenCount, int ramCount)
+    {
+        using Field field = new();
+        for (int index = 1; index <= 40; index++)
+        {
+            Unit damaged = field.NewUnit("Battering Ram");
+            damaged.SetHitPoints((sbyte)(damaged.GetHitPoints() - 2));
+            // The multiplier spreads the seeds, so the battles share no stretch of the random stream.
+            int seed = unchecked((int)((uint)index * 2_654_435_761u));
+
+            FoughtBattle fought = field.Fight(
+                [.. Enumerable.Range(0, count: queenCount).Select(_ => field.NewUnit("Spider Queen"))],
+                defenders: [damaged, .. Enumerable.Range(0, count: ramCount - 1).Select(_ => field.NewUnit("Battering Ram"))],
+                seed: seed);
+
+            output.WriteLine(string.Create(CultureInfo.InvariantCulture, handler: $"battle {index}: {fought}"));
+            Assert.True(fought.HasEnded);
+            Assert.Equal(CombatResult.Victory, fought.Result);
         }
     }
 

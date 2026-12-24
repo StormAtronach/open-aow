@@ -20,10 +20,11 @@ public sealed class FastBattle(CustomNode? owner) : Battle(owner)
 
     public int WallSiegeObjectCount { get; set; }
 
-    // Which enemies are held decides whether a holder strikes, so a battle can stay without a hit for a while and
-    // still be decided. In 800 such battles with the units of the game the longest run was 23 rounds, and a run
-    // gets longer by one round with a chance of about 0.8. A run of 100 rounds has a chance below 1 in a billion then.
-    private const int StalledRoundsMaximum = 100;
+    // Which enemies are held decides whether a holder strikes, so a battle can stay without a hit for a long time and
+    // still be decided. Three Spider Queens won all of 160 battles against seven Battering Rams, one of them damaged,
+    // and the longest run without a hit was 179 rounds. Against eight rams it was 428 rounds in 40 battles. The
+    // lengths fall off so fast that this limit cuts fewer than 1 in 1,000 battles of either kind.
+    private const int StalledRoundsMaximum = 1_000;
 
     // A damage command hits with a chance of 10% or more, and a touch that kills or takes over succeeds with 1% or
     // more. 2,000 rounds without any change have a chance below 1 in 100 million then, so this limit ends only a
@@ -374,7 +375,7 @@ public sealed class FastBattle(CustomNode? owner) : Battle(owner)
                 Terminate();
             }
         }
-        else
+        else if (!GateSwitches.EmulateOriginalBugs)
         {
             EndStalledBattle(before);
         }

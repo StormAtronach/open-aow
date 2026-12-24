@@ -555,7 +555,8 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     // AoWUnitWindow.pas:855
     public void Gnd3MouseDown(CheckBox sender, MouseButton button, ShiftStates shift, int X, int Y)
     {
-        if (UI.General.SelectedUnit is not null)
+        // A dead hero has no player, and nobody moves his items.
+        if (UI.General.SelectedUnit is { Player: not null })
         {
             if (!UI.Engine.StrategicMap.Players.GetPlayers(UI.General.SelectedUnit.Player).GetBusy())
             {

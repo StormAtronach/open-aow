@@ -3,6 +3,7 @@ using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
+using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
@@ -35,14 +36,13 @@ public class CallHero : Spell
         int y = coordinate55.Y;
         int layer = coordinate55.MapLevel;
         // The last free hex can go between the activation and the arrival.
-        string noRoom = "";
-        if (!HasRoomForCall(source, messageText: ref noRoom))
+        if (ListCallable(source) is not { } callable)
         {
             HeroArrival.ShowNoRoom(this, source);
             return false;
         }
 
-        Hero? hero = FindCallHero(source);
+        Hero? hero = FindCallHero(source, callable: callable);
         if (hero is not null)
         {
             if (hero.Owner is null)
@@ -50,13 +50,7 @@ public class CallHero : Spell
                 hero.SetHitPoints((sbyte)hero.GetHits());
             }
 
-            if (hero.Place(x, y, L: layer, player: PlayerId.Independent, mode: HeroArrival.PlaceMode) is not { } army)
-            {
-                // The search takes only a hero with a free hex, so this is a hex that refused the new army.
-                HeroArrival.ShowNoRoom(this, source);
-                return false;
-            }
-
+            ArmyHexSprite army = HeroArrival.Place(hero, source);
             StrategicMap strategicMap = GetEngine().StrategicMap;
             bool showSource = strategicMap.SeatedPlayer == source.Player || strategicMap.VisibleForPlayer(x, y, layer, player: strategicMap.SeatedPlayer);
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
@@ -145,28 +139,20 @@ public class CallHero : Spell
 
     // The original starts the spell without a hex that can take the hero (deviations.md section 140).
     public override bool CanActivate(Troop source, ref string messageText)
-        => base.CanActivate(source, ref messageText) && HasRoomForCall(source, ref messageText);
+        => base.CanActivate(source, ref messageText) && HeroArrival.Allows(this, heroes: ListCallable(source), ref messageText);
 
-    // With no hero to call the answer is yes, and the spell then says that no hero answered.
-    private bool HasRoomForCall(Troop source, ref string messageText)
+    // The heroes that can come: those on the map, and without one of them those that wait off the map. Null when
+    // there are heroes and no hex takes one of them.
+    private List<Hero>? ListCallable(Troop source)
     {
-        List<Hero> heroes = [];
-        HeroControl control = GetEngine().StrategicMap.HeroControl;
-        for (int i = control.GetCount() - 1; i >= 0; i--)
+        List<Hero>? onMap = HeroArrival.ListWithRoom(this, source, isWanted: IsCallableOnMap);
+        if (onMap is { Count: > 0 })
         {
-            if (IsCallableOnMap(control[i]) || IsCallableOffMap(control[i]))
-            {
-                heroes.Add(control[i]);
-            }
+            return onMap;
         }
 
-        bool hasRoom = heroes.Count == 0 || heroes.Exists(hero => HeroArrival.HasRoom(hero, source));
-        if (!hasRoom)
-        {
-            messageText = HeroArrival.NoRoomText(this);
-        }
-
-        return hasRoom;
+        List<Hero>? offMap = HeroArrival.ListWithRoom(this, source, isWanted: IsCallableOffMap);
+        return offMap is { Count: 0 } ? onMap : offMap;
     }
 
     // The test of the owner says that the army is there.
@@ -212,31 +198,9 @@ public class CallHero : Spell
     }
 
     // GlobalSpells.pas:1212
-    public Hero? FindCallHero(Troop source)
+    private Hero? FindCallHero(Troop source, List<Hero> callable)
     {
-        List<CalledHero> heroes = [];
-        Hero hero;
-        for (int i = GetEngine().StrategicMap.HeroControl.GetCount() - 1; i >= 0; i--)
-        {
-            hero = GetEngine().StrategicMap.HeroControl[i];
-            if (IsCallableOnMap(hero) && HeroArrival.HasRoom(hero, source))
-            {
-                heroes.Add(new CalledHero(hero, Weight: hero.OfferToJoin(source.Player) ? 10 : 1));
-            }
-        }
-
-        if (heroes.Count == 0)
-        {
-            for (int i = GetEngine().StrategicMap.HeroControl.GetCount() - 1; i >= 0; i--)
-            {
-                hero = GetEngine().StrategicMap.HeroControl[i];
-                if (IsCallableOffMap(hero) && HeroArrival.HasRoom(hero, source))
-                {
-                    heroes.Add(new CalledHero(hero, Weight: hero.OfferToJoin(source.Player) ? 10 : 1));
-                }
-            }
-        }
-
+        List<CalledHero> heroes = [.. callable.Select(hero => new CalledHero(hero, Weight: hero.OfferToJoin(source.Player) ? 10 : 1))];
         Hero? result;
         if (heroes.Count != 0)
         {

@@ -2133,7 +2133,7 @@ A picture draw can advance a presentation counter and the presentation random st
 
 **Original.** `Call Hero`, `Animate Hero` and `Resurrect Hero` (`GlobalSpells.pas` 1026, 1126 and 1264) look at the hexes within 29 steps of the caster and read the army of the hero at once. When no hex takes the hero, for example around a ship on a large sea or in a full cave, the read faults. The hero then counts as alive and has no place, and the mana is not charged.
 
-**Port.** `HeroArrival` tests for a hex before the cast starts and again when the hero arrives. A hero without a free hex is not chosen. When no hero has one, the spell is refused with the text of the summoning spells, `No nearby summon location found`, and it costs nothing. A spell that takes several turns stays ready. With no hero at all the spells run as before and say that nobody answers. There is no emulation switch, because the original faults.
+**Port.** `HeroArrival` lists the heroes that have a free hex, before the cast starts and again when the hero arrives. A hero without one is not chosen. When no hero has one, the spell is refused with the text of the summoning spells, `No nearby summon location found`, and it costs nothing. A spell that takes several turns stays ready. With no hero at all the spells run as before and say that nobody answers. There is no emulation switch, because the original faults.
 
 | layer | handling |
 |---|---|
@@ -2145,11 +2145,11 @@ A picture draw can advance a presentation counter and the presentation random st
 
 **Original.** The windows for healing, dispelling, disjunction, cosmagic surgery, construction and unit spells find their caster again by its id when the player confirms, and most of them read it without a test. In a simultaneous game an event of another player ends the caster while the window is open, and the read faults. The unit window keeps the freed unit itself. A queued order for a hero that is gone faults in `THeroUpdateTE.Execute` (`Hero.PAS` 2291), and the player sees an error message.
 
-**Port.** `BaseWindow.HasSubject` tells whether what the window is about is still in the game. The window closes at its next update when it is not, and a button that acts on the subject calls `ValidateSubject` first, so it closes the window and does nothing else. A dead hero counts as gone, although the game keeps its id (`UnitControl.FindUnitInPlay`). `General.SelectedUnit` reads as none for a unit that left the game. A queued order for a missing hero does nothing and gives the result that the original gives after its error message. The arena window leaves out a unit that is gone.
+**Port.** `BaseWindow.HasSubject` tells whether what the window is about is still in the game. The window closes at its next update when it is not, and a button that acts on the subject calls `ValidateSubject` first, so it closes the window and does nothing else. `Troop.HasLeftGame` is the one test for a unit that is gone. A dead hero counts as gone, although the game keeps its id. `General.SelectedUnit` reads as none for a unit that leaves the game while it is selected. A hero who was dead before is shown, for example from the hero list of the realm window, which keeps a hero who dies while it is open. That hero has no player, so the window says that he has no leader. The original reads the leader of player -1 there and faults. A queued order for a missing hero does nothing and gives the result that the original gives after its error message. The arena window leaves out a unit that is gone, does not train it, and closes without the last one.
 
 | layer | handling |
 |---|---|
-| product tests | `MissingSubject636Tests` covers each window at its update and at its button, with a unit that is not listed any more and with a dead hero. `UncheckedOwnerCastTests.UpdateTokenHaltsForANonHeroAndAMissingId` pins the queued order |
+| product tests | `MissingSubject636Tests` and `MissingSubjectWindow636Tests` cover each window at its update and at its button, with a unit that is not listed any more and with a dead hero. The second one opens a dead hero from the realm window and from a hero event. `UncheckedOwnerCastTests.UpdateTokenHaltsForANonHeroAndAMissingId` pins the queued order |
 | oracle, scenarios, frames | unaffected. A compared window has its unit |
 | persistence | unaffected. No stored field changes |
 
@@ -2169,25 +2169,25 @@ A picture draw can advance a presentation counter and the presentation random st
 
 **Original.** `TFastCombat.ExecuteCombatRound` (`AIGroup.pas` 7268) ends a battle only after a round in which no unit did anything. A web and an entanglement hold an enemy and do no damage, and their estimate counts the hit points of the target as if it died. A Spider Queen that attacks three Battering Rams with their full hit points webs one of them in every round and never strikes, and the rams never fight back. The battle does not end. Its log grows until the list is full.
 
-**Port.** `FastBattle.EndStalledBattle` ends such a battle after 100 rounds in a row in which nobody was able to decide anything: no hit point, no unit and no mana changed, and every command was a holding touch, or a holy touch on an undead unit that is immune to it, on a target that is not able to fight. The result is that of a round in which nobody does anything, `Cannot inflict damage`, so the attacker stays where it is and the defender keeps the place. A second limit of 2,000 rounds without any change ends every other battle that nobody can change. A damage command hits with a chance of 10% or more and a deadly touch succeeds with 1% or more, so a battle that still has an outcome passes that limit with a chance below 1 in 100 million.
+**Port.** With the switch off, `FastBattle.EndStalledBattle` ends such a battle after 1,000 rounds in a row in which nobody was able to decide anything: no hit point, no unit and no mana changed, and every command was a holding touch, or a holy touch on an undead unit that is immune to it, on a target that is not able to fight. The result is that of a round in which nobody does anything, `Cannot inflict damage`, so the attacker stays where it is and the defender keeps the place. A second limit of 2,000 rounds without any change ends every other battle that nobody can change. A damage command hits with a chance of 10% or more and a deadly touch succeeds with 1% or more, so a battle that still has an outcome passes that limit with a chance below 1 in 100 million. With the switch on, neither limit counts.
 
-The first limit is not smaller, because the held units decide whether the holder strikes. With one ram that lost two hit points or more the queen strikes it while the other two are held, and she wins every time. The longest run without a hit was 23 rounds in 800 such battles, so a limit of four rounds ends 39 of 40 of them without a winner. There is no emulation switch, because the original has no result to compare with.
+The first limit is that high because the held units decide whether a holder strikes. A queen strikes only when every free ram is worth less than a hit, for example a ram that lost two hit points. She wins then, after many rounds in which she only webs. Three queens won all of 160 battles against seven rams with one of them damaged. The longest run without a hit was 179 rounds, and two of the 160 battles had one of 100 or more. Against eight rams the longest was 428 rounds in 40 battles. From the way the lengths fall off, the limit cuts fewer than 1 in 1,000 battles of either kind. A battle that runs to the limit takes 0.06 to 0.23 seconds in a Release build, up to 0.9 seconds the first time. Its logbook holds 6,000 to 10,000 entries, which is 0.7 to 0.9 MiB of memory and 136 to 174 KiB in a save.
 
 | layer | handling |
 |---|---|
-| product tests | `StalledFastBattleTests` fights with the units of the installed game: a Spider Queen and a Black Spider against rams, a damaged ram, units that fight back, and two units that rarely hit |
-| oracle, scenarios, frames | unaffected. A compared battle has an end in the original |
+| product tests | `StalledFastBattleTests` fights with the units of the installed game: a Spider Queen and a Black Spider against rams, a damaged ram, two queens against five rams, three against seven, units that fight back, two units that rarely hit, and the switch on |
+| oracle, scenarios, frames | emulated. The hosts set the switch |
 | persistence | unaffected. The counts belong to a battle that runs in one event |
 
 ## 144. The mana income of a turn counts for the victory (issue 638)
 
 **Original.** `TPlayerMagicControl.NewTurn` (`Spells.PAS` 2136) stores the new amount of mana and then calls `SetMana` with the same amount. `SetMana` tests for the victory only when the amount changes, so the income of a turn does not count. The victory comes with the next spell or gift. `TPlayer.SetGems` tests at every call, so gold has no such gap.
 
-**Port.** With the switch off, `PlayerMagicControl.NewTurn` tests for the victory after the income. With the switch on, it does not.
+**Port.** With the switch off, `PlayerControl.NewTurn` tests for the victory when the start of the turn is complete. A victory gives the armies and the structures of the losers to the independents, so the test does not run inside the walk that starts the turn of every object. With the switch on, there is no test.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalRules638Tests.TheManaIncomeOfATurnCountsForTheVictory` pins both switch states above, at and below the bar |
+| product tests | `OriginalRules638Tests.TheManaIncomeOfATurnCountsForTheVictory` pins both switch states above, at and below the bar. `AVictoryByManaIncomeComesAfterTheWholeTurnStart` has a loser with a city, an army and a global enchantment, and an ally |
 | oracle, scenarios, frames | emulated. The hosts set the switch |
 | persistence | unaffected. No stored field changes |
 
@@ -2231,7 +2231,7 @@ The first limit is not smaller, because the held units decide whether the holder
 
 **Original.** The editor closes every level with six rows of border terrain (`TAoWHSMap.InitializeMapLevel`, `AoWHSMap.PAS` 2261). The path search and other walks over neighbors rely on it and have no test for the edge. Nothing tests a loaded map.
 
-**Port.** `MapLevel.ValidateMapBeforeChildren` tests that the outer ring of the level is border terrain and adds a message to the `MapValidationReport`, as the checks of cities and teleporters do. Every load of a map runs this check and writes the message to the log. The map still loads. All 96 shipped and published maps pass.
+**Port.** `MapLevel.ValidateMapBeforeChildren` tests that the outer six rows on every side of a level are border terrain, as the editor writes them, and adds a message to the `MapValidationReport`, as the checks of cities and teleporters do. The validation of a map in the editor (`StrategicMap.ValidateMap`) fails on an open edge too. Every load of a map runs the check and writes the message to the log. The map still loads. All 96 shipped and published maps pass, with six rows on each of their 212 levels.
 
 | layer | handling |
 |---|---|

@@ -12,7 +12,8 @@ public sealed partial class UnitWindow
     // AoWUnitWindow.pas:773. The cursor belongs to the rewritten main form.
     public void Gnd1Change(CheckBox check)
     {
-        if (UI.General.SelectedUnit is not Hero hero || UI.Engine.StrategicMap.Players.GetPlayers(hero.Player).GetBusy() || !check.Checked)
+        // A dead hero has no player, and nobody moves his items.
+        if (UI.General.SelectedUnit is not Hero { Player: not null } hero || UI.Engine.StrategicMap.Players.GetPlayers(hero.Player).GetBusy() || !check.Checked)
         {
             return;
         }
