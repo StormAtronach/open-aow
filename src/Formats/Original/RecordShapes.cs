@@ -9,15 +9,33 @@ namespace Aow.Formats.Original;
 /// Other records are objects of named fields. Declared padding bytes are ignored on read,
 /// written as 0 and never stored in a document.
 /// </summary>
-internal sealed partial class CatalogRecordCodec(string typeName, int size) : PropertyCodec
+internal sealed partial class CatalogRecordCodec : PropertyCodec
 {
-    public string TypeName { get; } = typeName;
+    public string TypeName { get; }
+
+    private readonly int _size;
+    private readonly Lock _gate = new();
+    private FieldTable? _table;
+
+    /// <summary>Builds the whole field table when the catalog already names the record. Otherwise the first use builds it once.</summary>
+    internal CatalogRecordCodec(string typeName, int size)
+    {
+        TypeName = typeName;
+        _size = size;
+        RecordTypeInfo? found = RecordCatalog.Find(typeName);
+        if (found is not null)
+        {
+            _ = Publish(found);
+        }
+    }
 
     /// <summary>The version 2 to 3 step builds its records from this layout and does not consult the live catalog.</summary>
-    internal CatalogRecordCodec(RecordTypeInfo pinned) : this(pinned.Name, pinned.Size) => _known = pinned;
-
-    private RecordTypeInfo? _known;
-    private readonly Dictionary<string, PropertyCodec> _codecs = [];
+    internal CatalogRecordCodec(RecordTypeInfo pinned)
+    {
+        TypeName = pinned.Name;
+        _size = pinned.Size;
+        _ = Publish(pinned);
+    }
 
     internal override bool AcceptsDocumentArray(int version) => version >= 3 && Info(null, path: "").BareSet;
 
@@ -182,33 +200,44 @@ internal sealed partial class CatalogRecordCodec(string typeName, int size) : Pr
         buffer.Span.CopyTo(target);
     }
 
-    private PropertyCodec FieldCodec(RecordFieldInfo field)
-    {
-        if (_codecs.TryGetValue(field.Name, out PropertyCodec? codec))
-        {
-            return codec;
-        }
+    private PropertyCodec FieldCodec(RecordFieldInfo field) => Table(file: null, path: "").Codecs[field.Name];
 
-        codec = field.CreateCodec();
-        _codecs.Add(field.Name, codec);
-        return codec;
+    private RecordTypeInfo Info(string? file, string path) => Table(file, path).Info;
+
+    /// <summary>The published table. A hit returns with no lock. The lock is taken only while the table is missing, and a failed build is not kept.</summary>
+    private FieldTable Table(string? file, string path) => Volatile.Read(ref _table) ?? Build(file, path);
+
+    private FieldTable Build(string? file, string path)
+    {
+        lock (_gate)
+        {
+            return Volatile.Read(ref _table) ?? Publish(RecordCatalog.Require(TypeName, file, path));
+        }
     }
 
-    private RecordTypeInfo Info(string? file, string path)
+    private FieldTable Publish(RecordTypeInfo info)
     {
-        if (_known is not null)
+        if (info.Size != _size)
         {
-            return _known;
+            throw new InvalidOperationException($"Record {TypeName} is {info.Size} bytes in the catalog and {_size} bytes in the schema.");
         }
 
-        RecordTypeInfo info = RecordCatalog.Require(TypeName, file, path);
-        if (info.Size != size)
+        Dictionary<string, PropertyCodec> codecs = [];
+        foreach (RecordFieldInfo field in info.Fields)
         {
-            throw new InvalidOperationException($"Record {TypeName} is {info.Size} bytes in the catalog and {size} bytes in the schema.");
+            codecs.Add(field.Name, value: field.CreateCodec());
         }
 
-        _known = info;
-        return info;
+        FieldTable table = new() { Info = info, Codecs = codecs };
+        Volatile.Write(ref _table, value: table);
+        return table;
+    }
+
+    private sealed class FieldTable
+    {
+        internal required RecordTypeInfo Info { get; init; }
+
+        internal required Dictionary<string, PropertyCodec> Codecs { get; init; }
     }
 
     private static void RefuseOld(DocumentSite site, JsonValue? value)
