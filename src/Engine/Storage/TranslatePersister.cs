@@ -32,7 +32,7 @@ internal sealed class TranslatePersister(TranslateVisit stream, EngineObject nod
 
     public int Int32(string name, int value, int fallback = 0) => value;
 
-    public byte Byte(string name, byte value, byte fallback = 0) => value;
+    public int Byte(string name, int value, int fallback = 0) => value;
 
     public int SByte(string name, int value, int fallback = 0) => value;
 
@@ -67,9 +67,13 @@ internal sealed class TranslatePersister(TranslateVisit stream, EngineObject nod
 
     public int RawInt32(string name, int value) => value;
 
-    public byte RawByte(string name, byte value) => value;
+    public int RawByte(string name, int value) => value;
 
     public int RawSByte(string name, int value) => value;
+
+    public int UnsignedByte(string name, int value, int fallback = 0) => value;
+
+    public int Int16AsUInt16(string name, int value, int fallback = 0) => value;
 
     public bool RawBool(string name, bool value) => value;
 

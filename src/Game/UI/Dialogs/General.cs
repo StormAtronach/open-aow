@@ -794,6 +794,10 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         finally
         {
             RestoreWindowsAfterLoad(held);
+            foreach (string message in controller.UI.Engine.TakeDeferredUserMessages())
+            {
+                LegacyApplication.ShowMessage(message);
+            }
         }
     }
 

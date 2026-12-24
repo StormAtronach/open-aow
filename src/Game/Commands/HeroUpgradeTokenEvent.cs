@@ -38,12 +38,12 @@ public class HeroUpgradeTokenEvent : TokenEvent
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        Attack = persister.UnsignedByte(name: "Attack", value: Attack.TruncateToSByte());
-        Defense = persister.UnsignedByte(name: "Defense", value: Defense.TruncateToSByte());
-        Resistance = persister.UnsignedByte(name: "Resistance", value: Resistance.TruncateToSByte());
-        Damage = persister.UnsignedByte(name: "Damage", value: Damage.TruncateToSByte());
-        Moves = persister.UnsignedByte(name: "Moves", value: Moves.TruncateToSByte());
-        Hits = persister.UnsignedByte(name: "Hits", value: Hits.TruncateToSByte());
+        Attack = persister.UnsignedByte(name: "Attack", value: Attack);
+        Defense = persister.UnsignedByte(name: "Defense", value: Defense);
+        Resistance = persister.UnsignedByte(name: "Resistance", value: Resistance);
+        Damage = persister.UnsignedByte(name: "Damage", value: Damage);
+        Moves = persister.UnsignedByte(name: "Moves", value: Moves);
+        Hits = persister.UnsignedByte(name: "Hits", value: Hits);
         persister.Object("Abilities", objectValue: Abilities);
         UnitId = persister.Int32("UnitId", value: UnitId);
         Player = persister.OptionalPlayer(name: "Player", value: Player, width: IdWidth.UnsignedByte, fallback: 0);

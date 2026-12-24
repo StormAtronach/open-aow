@@ -25,7 +25,7 @@ public class DamageCombatAction(CustomNode? owner) : SingleTargetCombatAction(ow
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        Damage = persister.Byte("Damage", value: Damage.TruncateToByte());
+        Damage = persister.Byte("Damage", value: Damage);
         Effects = persister.Record<PackedDamageTypes, DamageTypes>(name: "Effects", value: Effects);
         DamageTypes = persister.Record<PackedDamageTypes, DamageTypes>(name: "DamageTypes", value: DamageTypes);
     }

@@ -11,14 +11,14 @@ public class MultiLevelAbilityData(CustomNode? owner) : AbilityData(owner)
     public new const int ClassId = 139_265;
 
     public byte Level { get; set; }
-    public ushort LevelAbilityId { get; set; }
+    public int LevelAbilityId { get; set; }
 
     // AoWAb.PAS:231
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        Level = persister.Byte("Level", value: Level);
-        LevelAbilityId = (ushort)persister.UInt16("LevelAbilityId", value: LevelAbilityId);
+        Level = persister.Narrow<byte>("Level", persister.Byte("Level", value: Level));
+        LevelAbilityId = persister.UInt16("LevelAbilityId", value: LevelAbilityId);
     }
 
     // AoWAb.PAS:243

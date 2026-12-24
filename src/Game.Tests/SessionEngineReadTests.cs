@@ -89,7 +89,7 @@ public sealed class SessionEngineReadTests
         };
 
         using MemoryStream memory = new();
-        EngineFixture.Engine.StoreEngineObject(memory, objectValue: created, progress: null);
+        _ = EngineFixture.Engine.StoreEngineObject(memory, objectValue: created, progress: null);
         memory.Position = 0;
         DiplomaticAction loaded = Assert.IsType<DiplomaticAction>(EngineFixture.Engine.RetrieveEngineObject(memory, progress: null));
         DiplomaticAction copied = created.Copy<DiplomaticAction>(created.GetEngine());

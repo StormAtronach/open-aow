@@ -506,7 +506,7 @@ public sealed partial class PersistEquivalenceTests
             using SetupPackage package = new(null) { Holder = EngineFixture.Engine, MessageId = 5, Param1 = 2, Param2 = 9 };
             package.Data = settings.Copy(EngineFixture.Engine);
             using MemoryStream memory = new();
-            EngineFixture.Engine.StoreEngineObject(memory, objectValue: package, progress: null);
+            _ = EngineFixture.Engine.StoreEngineObject(memory, objectValue: package, progress: null);
             byte[] sent = memory.ToArray();
             memory.Position = 0;
             using SetupPackage received = Assert.IsType<SetupPackage>(EngineFixture.Engine.RetrieveEngineObject(memory, progress: null));
@@ -517,7 +517,7 @@ public sealed partial class PersistEquivalenceTests
             Assert.Equal((byte)1, (byte)PlayerIdExtensions.ToOriginal(((PlayerSetupSettings)data.GetChild(0)).PlayerId));
             Assert.True(package.Compare(received, engine: EngineFixture.Engine));
             using MemoryStream again = new();
-            EngineFixture.Engine.StoreEngineObject(again, objectValue: received, progress: null);
+            _ = EngineFixture.Engine.StoreEngineObject(again, objectValue: received, progress: null);
             EqualBytes(sent, actual: again.ToArray(), label: "setup package resent");
         }
         finally
@@ -550,7 +550,7 @@ public sealed partial class PersistEquivalenceTests
                 Day = 9,
             };
             using MemoryStream memory = new();
-            EngineFixture.Engine.StoreEngineObject(memory, objectValue: tokenEvent, progress: null);
+            _ = EngineFixture.Engine.StoreEngineObject(memory, objectValue: tokenEvent, progress: null);
             memory.Position = 0;
             using DiplomaticActionTokenEvent received = Assert.IsType<DiplomaticActionTokenEvent>(EngineFixture.Engine.RetrieveEngineObject(memory, progress: null));
             Assert.Equal(3, received.Operation);

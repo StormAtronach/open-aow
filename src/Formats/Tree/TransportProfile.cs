@@ -51,7 +51,8 @@ public static class TransportProfile
             return true;
         }
 
-        throw Unrepresentable(context, classValue, property: property, path: path);
+        context.Refuse(Unrepresentable(context, classValue, property: property, path: path));
+        return true;
     }
 
     /// <summary>

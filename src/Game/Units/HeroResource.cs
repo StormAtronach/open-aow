@@ -1,10 +1,8 @@
 // Translated from AoWE.pas.
-using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
 using Aow.Game.Magic.Abilities;
-using Aow.Rtl;
 
 namespace Aow.Game.Units;
 
@@ -53,7 +51,7 @@ public class HeroResource : TroopResource
     {
         base.PersistFields(persister);
         Name = persister.String("Name", value: Name);
-        Race = persister.UnsignedByte(name: "Race", value: Race.TruncateToSByte());
+        Race = persister.UnsignedByte(name: "Race", value: Race);
         HeroType = persister.Enum("HeroType", value: HeroType);
         Alignment = persister.Enum("Alignment", value: Alignment);
         if (Alignment > Alignment.Unaligned)
@@ -62,12 +60,12 @@ public class HeroResource : TroopResource
         }
 
         Hidden = persister.Boolean("Hidden", value: Hidden);
-        Attack = persister.UnsignedByte(name: "Attack", value: Attack.TruncateToSByte());
-        Defense = persister.UnsignedByte(name: "Defense", value: Defense.TruncateToSByte());
-        Damage = persister.UnsignedByte(name: "Damage", value: Damage.TruncateToSByte());
-        Hits = persister.UnsignedByte(name: "Hits", value: Hits.TruncateToSByte());
-        Moves = persister.UnsignedByte(name: "Moves", value: Moves.TruncateToSByte());
-        Resistance = persister.UnsignedByte(name: "Resistance", value: Resistance.TruncateToSByte());
+        Attack = persister.UnsignedByte(name: "Attack", value: Attack);
+        Defense = persister.UnsignedByte(name: "Defense", value: Defense);
+        Damage = persister.UnsignedByte(name: "Damage", value: Damage);
+        Hits = persister.UnsignedByte(name: "Hits", value: Hits);
+        Moves = persister.UnsignedByte(name: "Moves", value: Moves);
+        Resistance = persister.UnsignedByte(name: "Resistance", value: Resistance);
         persister.Object("Abilities", objectValue: Abilities);
         FaceIndex = persister.Int32("FaceIndex", value: FaceIndex);
     }

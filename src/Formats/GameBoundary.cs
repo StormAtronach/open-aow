@@ -320,6 +320,17 @@ public static class GameBoundary
         return profile.WrapRootImage(context: new EncodeContext(schema, engine: profile.Engine, profile: profile.Name, file: null, limits: FormatLimits.Default), rootImage: OriginalBackend.Write(root, classValue: classValue, schema: schema, engine: profile.Engine), classValue: classValue);
     }
 
+    public static ImageProbe ProbeImage(ObjectNode root, string className, GameProfile use)
+    {
+        FormatSchema schema = FormatSchema.Current;
+        FileProfile profile = use.Profile;
+        SchemaClass classValue = profile.RootHasClass ? schema.Get(className) : schema.Get(profile.RootFamily);
+        ImageProbe probe = OriginalBackend.WriteProbe(root, classValue: classValue, schema: schema, engine: profile.Engine);
+        return probe.Refusal is null
+            ? new ImageProbe(profile.WrapRootImage(context: new EncodeContext(schema, engine: profile.Engine, profile: profile.Name, file: null, limits: FormatLimits.Default, probe: true), rootImage: probe.Bytes, classValue: classValue), Refusal: null)
+            : new ImageProbe([], probe.Refusal);
+    }
+
     /// <summary>
     /// True when <paramref name="root"/> holds a member whose schema projection is drop.
     /// The class lookup matches <see cref="WriteImage"/>. Callers that store the own

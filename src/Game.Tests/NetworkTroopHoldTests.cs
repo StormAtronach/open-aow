@@ -607,7 +607,7 @@ public sealed class NetworkTroopHoldTests
         _ = terminate.Release();
 
         using MemoryStream wire = new();
-        EngineFixture.Engine.StoreEngineObject(wire, objectValue: outgoing, progress: null);
+        _ = EngineFixture.Engine.StoreEngineObject(wire, objectValue: outgoing, progress: null);
         byte[] bytes = wire.ToArray();
 
         // Deliver the packet once (counter 0 discarded as already executed, counters 1..3 accepted)
@@ -783,7 +783,7 @@ public sealed class NetworkTroopHoldTests
             using Leader customized = new(null) { Holder = EngineFixture.Engine, HeroName = "NetLeader" };
             using SetupPackage outgoing = new(null) { Holder = EngineFixture.Engine, MessageId = 8, Param2 = 0, Data = customized.Copy(EngineFixture.Engine) };
             using MemoryStream wire = new();
-            EngineFixture.Engine.StoreEngineObject(wire, objectValue: outgoing, progress: null);
+            _ = EngineFixture.Engine.StoreEngineObject(wire, objectValue: outgoing, progress: null);
             byte[] bytes = wire.ToArray();
 
             host.DataReceived(bytes, size: bytes.Length, senderId: 20);
@@ -876,7 +876,7 @@ public sealed class NetworkTroopHoldTests
                 Data = hostSettings.Copy(EngineFixture.Engine),
             };
             using MemoryStream wire = new();
-            EngineFixture.Engine.StoreEngineObject(wire, objectValue: outgoing, progress: null);
+            _ = EngineFixture.Engine.StoreEngineObject(wire, objectValue: outgoing, progress: null);
             byte[] bytes = wire.ToArray();
 
             bool mapSetUpCalled = false;
@@ -1110,6 +1110,10 @@ public sealed class NetworkTroopHoldTests
         }
 
         public void EjectPlayer(int remoteId)
+        {
+        }
+
+        public void SendFailed()
         {
         }
     }

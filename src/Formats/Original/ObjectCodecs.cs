@@ -481,8 +481,14 @@ internal sealed partial class CampaignMapCodec : PropertyCodec
         }
 
         // A strict export refuses the first port member. A lossy export drops a member whose projection is drop.
-        EncodeContext nested = new(context.Schema, engine: Nested.Engine, profile: Nested.Name, file: context.File, limits: context.Limits, allowLossy: context.AllowLossy, losses: context.Losses);
+        EncodeContext nested = new(context.Schema, engine: Nested.Engine, profile: Nested.Name, file: context.File, limits: context.Limits, allowLossy: context.AllowLossy, losses: context.Losses, probe: context.Probe);
         byte[] payload = Nested.ExportPayload(container, root, context: nested, out string compression, out int level);
+        if (nested.FirstRefusal is { } refusal)
+        {
+            context.Refuse(refusal);
+            payload = [];
+        }
+
         byte[] image = compression == "cfs" ? Cfs.Wrap(payload, level) : payload;
         writer.Begin(site.Id, prop: site.Property);
         writer.Data.Int32(image.Length);

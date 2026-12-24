@@ -16,7 +16,7 @@ public class UnitEnchantmentAbilityData(CustomNode? owner) : AbilityData(owner)
 
     public new const int ClassId = 131_756;
 
-    public ushort EnchantmentAbilityId { get; set; }
+    public int EnchantmentAbilityId { get; set; }
     public int EnchantmentDuration { get; set; } = -1;
     // -1 is permanent
     public PlayerId? EnchantmentPlayerIndex { get; set; } = null;
@@ -39,7 +39,7 @@ public class UnitEnchantmentAbilityData(CustomNode? owner) : AbilityData(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        EnchantmentAbilityId = (ushort)persister.UInt16("EnchantmentAbilityId", value: EnchantmentAbilityId);
+        EnchantmentAbilityId = persister.UInt16("EnchantmentAbilityId", value: EnchantmentAbilityId);
         Enchantment = persister.Created("Enchantment", objectValue: EnchantmentOrNull);
         EnchantmentPlayerIndex = persister.OptionalPlayer("EnchantmentPlayerIndex", value: EnchantmentPlayerIndex, fallback: -1, width: IdWidth.SByte);
         EnchantmentDuration = CountDomain.RequireLoaded(

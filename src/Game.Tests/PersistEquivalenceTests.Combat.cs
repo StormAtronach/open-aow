@@ -143,7 +143,7 @@ public sealed partial class PersistEquivalenceTests
             _ = logbook.Actions.AddChild(action);
             _ = action.Release();
             using MemoryStream memory = new();
-            EngineFixture.Engine.StoreEngineObject(memory, objectValue: logbook, progress: null);
+            _ = EngineFixture.Engine.StoreEngineObject(memory, objectValue: logbook, progress: null);
             byte[] sent = memory.ToArray();
             memory.Position = 0;
             CombatLogbook received = Assert.IsType<CombatLogbook>(EngineFixture.Engine.RetrieveEngineObject(memory, progress: null));
@@ -158,7 +158,7 @@ public sealed partial class PersistEquivalenceTests
                 Assert.Equal("Ambush", Assert.IsType<UpdateHeaderCombatAction>(received.Actions[0]).Header);
                 Assert.True(logbook.Compare(received, engine: EngineFixture.Engine));
                 using MemoryStream again = new();
-                EngineFixture.Engine.StoreEngineObject(again, objectValue: received, progress: null);
+                _ = EngineFixture.Engine.StoreEngineObject(again, objectValue: received, progress: null);
                 EqualBytes(sent, actual: again.ToArray(), label: "combat logbook resent");
             }
             finally

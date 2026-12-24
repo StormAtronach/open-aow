@@ -72,7 +72,7 @@ public sealed class ProductionOrderTests
     private static string Write(GameEngine engine, EngineObject value)
     {
         using MemoryStream memory = new();
-        engine.StoreEngineObject(memory, objectValue: value, progress: null);
+        _ = engine.StoreEngineObject(memory, objectValue: value, progress: null);
         return Hex(memory);
     }
 

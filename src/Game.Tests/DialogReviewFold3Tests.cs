@@ -206,6 +206,31 @@ public sealed class DialogReviewFold3Tests
     }
 
     [Fact]
+    public void ADeferredLibraryMessageWaitsForTheWindowsAfterLoad()
+    {
+        using RunningGame game = RunningGame.Open();
+        string mapFile = game.WriteSave("deferred-message.oasg");
+        ShowMagicAndRelation(game);
+        game.Engine.DeferUserMessage("An old user library was not loaded.");
+        Action<string> previousMessage = LegacyApplication.MessageHandler;
+        List<(string Text, bool MagicVisible, bool RelationVisible)> messages = [];
+        try
+        {
+            LegacyApplication.MessageHandler = text => messages.Add((text, game.Magic.Visible, game.Relation.Visible));
+            Assert.True(General.LoadGame(game.General, name: mapFile), userMessage: FileBoundary.LastFailure?.ToString());
+        }
+        finally
+        {
+            LegacyApplication.MessageHandler = previousMessage;
+        }
+
+        (string text, bool magicVisible, bool relationVisible) = Assert.Single(messages);
+        Assert.Equal("An old user library was not loaded.", text);
+        Assert.True(magicVisible);
+        Assert.True(relationVisible);
+    }
+
+    [Fact]
     public void DebugKeysLoadOverTheRunningGame()
     {
         using RunningGame game = RunningGame.Open();
@@ -344,6 +369,32 @@ public sealed class DialogReviewFold3Tests
         Assert.Equal(0, game.Probe.FadeCount);
         StrategicMap kept = game.Engine.StrategicMap ?? throw new InvalidOperationException("The running map is missing.");
         Assert.False(kept.ExitPending);
+    }
+
+    [Fact]
+    public void ANarrowLoadRefusalKeepsTheRunningGameAndShowsTheErrorAfterWindowsReturn()
+    {
+        using RunningGame game = RunningGame.Open();
+        string mapFile = game.WriteSave("narrow.oasg");
+        game.Engine.FailMapActivation = _ => throw new ConversionException(new FormatDiagnostic(Codes.Range, Message: "PlayerRace holds 300, outside the range of SByte.")
+        {
+            Path = "root.Players.Children[0].PlayerRace",
+            Value = "300",
+        });
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
+
+        Assert.False(General.LoadGame(game.General, name: mapFile));
+        Assert.Contains("PlayerRace", FileBoundary.LastFailure?.ToString(), comparisonType: StringComparison.Ordinal);
+        game.FileDialog.PresentLoadFailure(mapFile, previousFailure: previousFailure!);
+
+        Assert.Same(game.OldMap, game.Engine.HexSpriteMap);
+        Assert.True(game.Magic.Visible);
+        Assert.True(game.Relation.Visible);
+        Assert.True(game.Message.Window.Visible);
+        Assert.Contains("PlayerRace", game.Message.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("300", game.Message.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
+        Assert.Equal(0, game.Closing);
+        Assert.Equal(0, game.Probe.FadeCount);
     }
 
     [Fact]
@@ -673,6 +724,10 @@ public sealed class DialogReviewFold3Tests
         }
 
         public void Synchronize()
+        {
+        }
+
+        public void SendFailed()
         {
         }
 

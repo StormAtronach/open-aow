@@ -47,10 +47,10 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
         base.PersistFields(persister);
         AbilityId = persister.OptionalId("AbilityId", value: AbilityId, width: IdWidth.Int32, fallback: 0);
         SpellId = persister.Int32("SpellId", value: SpellId);
-        TargetX = persister.UInt16("TargetX", value: TargetX.TruncateToUInt16());
-        TargetY = persister.UInt16("TargetY", value: TargetY.TruncateToUInt16());
-        SourceX = persister.UInt16("SourceX", value: SourceX.TruncateToUInt16());
-        SourceY = persister.UInt16("SourceY", value: SourceY.TruncateToUInt16());
+        TargetX = persister.UInt16("TargetX", value: TargetX);
+        TargetY = persister.UInt16("TargetY", value: TargetY);
+        SourceX = persister.UInt16("SourceX", value: SourceX);
+        SourceY = persister.UInt16("SourceY", value: SourceY);
     }
 
     // CombatTE.pas:931

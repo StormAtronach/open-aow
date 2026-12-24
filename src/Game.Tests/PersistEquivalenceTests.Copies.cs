@@ -31,15 +31,18 @@ public sealed partial class PersistEquivalenceTests
     [MemberData(nameof(CopiedClasses))]
     public void AClassCopiesAssignsAndComparesAsTheStreamDid(string className)
     {
-        EngineClass[] enlisted = EnlistCopiedClasses();
-        try
+        WithOriginalBugs(() =>
         {
-            WithDestroyingMap(_ => CopyAlike(className));
-        }
-        finally
-        {
-            EngineFixture.Engine.UnregisterEngineClasses(enlisted);
-        }
+            EngineClass[] enlisted = EnlistCopiedClasses();
+            try
+            {
+                WithDestroyingMap(_ => CopyAlike(className));
+            }
+            finally
+            {
+                EngineFixture.Engine.UnregisterEngineClasses(enlisted);
+            }
+        });
     }
 
     // A unit of an army, with its resource in the game set.
@@ -291,7 +294,7 @@ public sealed partial class PersistEquivalenceTests
             RtlHost.Files = new LayeredFileSystem(Path.Combine(root, "root"), userDirectory: Path.Combine(root, "user"));
             string file = Path.Combine(root, "root", "HERORES.PFS");
             _ = new HeroResource(resources) { Name = "Elf" };
-            EngineFixture.Engine.WriteToFileCrc(file, objectValue: resources, progress: null);
+            _ = EngineFixture.Engine.WriteToFileCrc(file, objectValue: resources, progress: null);
             byte[] bytes;
             using (Stream stream = RtlHost.Files.Open(file, mode: FileOpenMode.Read))
             using (MemoryStream memory = new())

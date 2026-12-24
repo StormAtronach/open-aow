@@ -52,11 +52,22 @@ public sealed class ItemLibraryManager : EngineObject
         if (persister.Loading)
         {
             ReadUserLibraries();
-            GetEngine().ReadFromFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null);
+            if (persister.Has("SystemLibrary"))
+            {
+                persister.Object("SystemLibrary", objectValue: SystemLibrary);
+            }
+            else
+            {
+                GetEngine().ReadFromFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null);
+            }
         }
         else
         {
-            GetEngine().WriteToFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null);
+            if (!GetEngine().WriteToFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null))
+            {
+                persister.Object("SystemLibrary", objectValue: SystemLibrary);
+            }
+
             WriteUserLibraries();
         }
     }
@@ -77,10 +88,16 @@ public sealed class ItemLibraryManager : EngineObject
         foreach (string listed in FileBoundary.FindDocuments($"{GetEngine().StartupDirectory}User\\", kind: DocumentKind.ItemList))
         {
             ItemLibrary itemLibrary = new(null) { Holder = CreationHolder() };
+            string fileName = $"{GetEngine().StartupDirectory}User\\{listed}";
             try
             {
-                itemLibrary.LoadFromFile($"{GetEngine().StartupDirectory}User\\{listed}");
+                itemLibrary.LoadFromFile(fileName);
                 itemLibrary.SetOwner(Libraries);
+            }
+            catch (GameFileErrorException error)
+            {
+                GetEngine().DeferUserMessage($"The item list {listed} was not loaded: {error.Message}");
+                itemLibrary.Dispose();
             }
             catch
             {

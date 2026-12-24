@@ -1957,7 +1957,7 @@ Restoring a saved song seeks its order but does not restore a tempo change made 
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalDialogBugTests.WizardTowerPriceEndsWithAFullStopUnlessOriginalBugsAreEmulated` pins both switch states (deviations.md section 117) |
+| product tests | `OriginalDialogBugTests.WizardTowerPricesFollowTheOriginalOnlyUnderEmulation` pins both switch states (deviations.md section 117) |
 | oracle, scenarios, frames | unaffected. No expectation records this label |
 | persistence | unaffected. The price is a label and is not stored |
 
@@ -2133,6 +2133,20 @@ A picture draw can advance a presentation counter and the presentation random st
 | oracle, scenarios, frames | unaffected. The page is not part of a compared trace, the tooltip is not drawn into a capture, and neither the file list nor the empty seat is a compared picture |
 | persistence | unaffected. None of these values is a stored field |
 
+## 132. Original writes refuse values outside their declared fields (issue 593)
+
+**Original.** A narrow store keeps the low bits when range and overflow checks are off. A `Byte` field therefore accepts every integer and stores its low eight bits. A `Shortint` stored by `rwByte` keeps the same byte and reads back signed. Values outside the declared field are truncated in original saves, maps, packets and game set files.
+
+**Port.** The game model holds natural-width integers. Original-image writers take those integers and refuse a value outside the declared Delphi field with `E_UNREPRESENTABLE`, naming class, member, value and bounds. Own JSON documents keep the whole value. A signed value stored unsigned has a named two's-complement mapping in the schema, so logical -1 round-trips through stored 255. Plain unsigned ids do not use that mapping. With `GateSwitches.EmulateOriginalBugs` on, the original low-bit write remains for comparison. The converter never enters that switch and stays strict.
+
+An original write running beside an own save is best effort. Its refusal leaves the old original file intact, and the resource is stored inline in the new own document. The inline member is authoritative on reload. `RetrieveHssCrc` covers the whole own document whenever any resource came from it. Packet sends skip the refused packet and follow the existing connection-loss path. No packet reaches the peer, the transport stays open, and the sender retains a token the peer never receives. Campaign maps probe the real encoder and nest their own JSON form on refusal without a first-chance exception.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalWidthTests` pins refusal, probe recording and the single switch. Natural-width loads keep values above 65,535. Mapping, packet, game-set and campaign tests pin the handled paths |
+| oracle, scenarios, frames | emulated. Original writes keep the low bits as the original does |
+| persistence | own format version 12 holds natural-width integers and logical signed values. Strict original export refuses values outside the declared field. Original-representable files keep their bytes |
+
 ## 133. A message finish shows the event a notice held (issues 645, 646 and 647)
 
 **Original.** `TMessageDlg.FinishDialog` (`AoWMessageDlg.pas` 68 to 80) hides the window, runs the completion and releases the event. The original keeps no second event. A message replaces the one on screen.
@@ -2301,18 +2315,18 @@ A tactical battle has no round limit. When the computer plays both sides and bot
 | oracle, scenarios, frames | unaffected. A compared run with a missing ship raises the access violation in the original |
 | persistence | unaffected. The targets of a search are not stored |
 
-## 153. A group whose move fails eight times in a row ends its day (issue 657)
+## 153. A group whose move fails eight times without progress ends its day (issue 657)
 
-**Original.** `TAIMoveExecuter.Process` (`AIGroup.pas` 6257) catches every exception and sets `mesInvalidated`. `TAIGroupControl.MoveExecuterDone` (`AIGroup.pas` 1084) then sets the state of the group back to 0, and the group plans its day anew. Most groups make the same plan again, and it fails again. The turn of the computer player never ends, and no message is shown. A group that draws its target at random, such as a wandering, patrolling or scouting one, gets another target on each plan and goes on until one works.
+**Original.** `TAIMoveExecuter.Process` (`AIGroup.pas` 6257) catches every exception and sets `mesInvalidated`. `TAIGroupControl.MoveExecuterDone` (`AIGroup.pas` 1084) then sets the state of the group back to 0, and the group plans its day anew. Most groups make the same plan again, and it fails again. The turn of the computer player never ends, and no message is shown. A wandering group draws its target at random, so it gets another target on each plan and goes on until one works.
 
-**Port.** `AIMoveExecutor.HasFailed` tells a move that threw from one that another change invalidated. The two reads of an empty army list that raise an access violation in the original count as a throw. After a failure the group plans anew, as in the original. `AIGroupControl` counts the failures in a row that leave the group with the same sum of move points. After the eighth one its day ends as `AIGroupControl.Process` ends it after a throw of its own, so a group that draws its target has seven more tries. The count starts again when the move points changed, because the group moved, and at every end of a move that is no failure.
+**Port.** `AIMoveExecutor.HasFailed` tells a move that threw from one that another change invalidated. The two reads of an empty army list that raise an access violation in the original count as a throw. After a failure the group plans anew, as in the original. `AIGroupControl` counts the failures that leave the group with the same sum of move points. After the eighth one its day ends as `AIGroupControl.Process` ends it after a throw of its own, so a group that draws its target has seven more tries. The count starts again when the move points changed, because the group moved. A move that ends without a failure and without progress leaves the count as it is.
 
 In the main phase the group stands for the rest of the day. In the loop phase `GroupControlLoopAIPlayerAction.Activate` clears the done flag of every group for each cycle, so there the group ends its cycle and is tried again in the next one.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalAIBugTests.AMoveThatFailsAgainWithoutProgressEndsTheDayOfTheGroup` reads eight plans and the end of the day. `AMoveThatFailsAfterProgressIsPlannedAgain` changes the move points between the failures, and `AMoveThatEndsWithoutAFailureStartsTheCountAgain` puts an invalidated move between them. `FailedMoveTests.AGroupWhoseThirdTargetIsGoodMovesThere` fails two moves of a real army and reads the arrival of the third |
-| oracle, scenarios, frames | unaffected. No compared run has a move that fails eight times in a row |
+| product tests | `OriginalAIBugTests.AMoveThatFailsAgainWithoutProgressEndsTheDayOfTheGroup` reads eight plans and the end of the day. `AMoveThatFailsAfterProgressIsPlannedAgain` changes the move points between the failures, and `AMoveThatEndsWithoutAFailureDoesNotHideTheFailedOnes` puts an invalidated move between them, which does not start the count again. `FailedMoveTests.AGroupWhoseThirdTargetIsGoodMovesThere` fails two moves of a real army and reads the arrival of the third |
+| oracle, scenarios, frames | unaffected. No compared run has a move that fails eight times |
 | persistence | unaffected. No stored field changes |
 
 ## 154. A path search that throws leaves the path finder free (issue 657)
@@ -2340,3 +2354,36 @@ In the main phase the group stands for the rest of the day. In the loop phase `G
 | product tests | `OriginalAIBugTests.OnlyAPlaceOfTheGroupStaysInTheListOfProductionPlaces` reads a place of the group, one of another player and one without an owner. `AProducedUnitLeavesTheProductionListOfAGroupWithoutALeader` reads the list after the unit is done |
 | oracle, scenarios, frames | unaffected. The finder lists only places of the player, and in a classic game none of them changes its owner before the order |
 | persistence | unaffected. Neither list is stored |
+
+## 156. The doubled price of a Mastery counts everywhere (issue 661)
+
+**Original.** While a Mastery is active, a spell of the opposite sphere costs the double mana, for every player. `THero.CastingMana` (`Hero.PAS` 2098) gives that price, and only a part of the game asks for it.
+
+- In a battle the spell book tests the normal price and shows a spell as ready that a click then refuses. The computer player and the automatic battle test the normal price and charge the doubled one, so the channeling points and the mana go below what the caster has.
+- Slow, Entangle, Turn Undead, Mind Decay, Recall Spirits and Animate Dead charge the normal price in an automatic battle.
+- On the world map the book shows and tests the doubled price, and then every spell that does not act on chosen units charges the normal one. The computer player tests and charges the normal one.
+- The page of the research, the window of the magic and the window of the wizard's tower show the normal price.
+
+**Port.** `Spell.GetCastingMana` gives the price, and `Troop.CastingMana` asks it. Every test, charge and display reads it through these two or through the mana that the token of the cast carries. A hero of the computer player on the world map that lacks the points for the doubled price prepares the spell over several turns, as the hero of a player does.
+
+A spell that the hero cannot cast in a battle is grey in the book. Its line shows the reason after the price, in the words of a refused cast, in place of the number of turns and the upkeep. A battle has no later turn for a cast in preparation. The line does so for every reason, also without a Mastery.
+
+With `GateSwitches.EmulateOriginalBugs` each place has the price of the original (`Spell.GetCastingManaWithOriginalSlip`), and the book has the text of the original.
+
+| layer | handling |
+|---|---|
+| product tests | `DoubledManaTests` has the three kinds of caster in a battle, each with the exact points and with one less: `TheBookOfABattleShowsASpellAsAClickOnItAnswers`, `AComputerHeroCastsOnlyWithTheDoubledPoints` and `AHeroInAnAutomaticBattleCastsOnlyWithTheDoubledPoints`. `EverySpellOfAnAutomaticBattleTakesTheDoubledPrice` and `EverySpellOfTheWorldMapTakesTheDoubledPrice` go through all spells. `AComputerHeroOnTheWorldMapPreparesASpellThatItCannotPayAtOnce` reads the preparation. `OriginalDialogBugTests.WizardTowerPricesFollowTheOriginalOnlyUnderEmulation` reads the window of the tower |
+| oracle, scenarios, frames | emulated. The compared runs keep the prices and the texts of the original |
+| persistence | unaffected. The price is not stored, and a spell in preparation is stored as before |
+
+## 157. A placed bridge leaves the map level alone (no issue)
+
+**Original.** `TBridge.PlaceHX` (`HSEPack/Bridge.pas` 63) runs `TMapField(OldOwner.Owner).UpdateOverlayType` when the bridge already has a place. The owner of a map field is a map level, so a routine for a map field runs on the memory of a map level. Its result is undefined. No input from play was found that places a bridge a second time.
+
+**Port.** `Bridge.PlaceHex` has no such call. It updates the overlay of the new field, as the original does.
+
+| layer | handling |
+|---|---|
+| product tests | none. The original has no defined result to compare with |
+| oracle, scenarios, frames | unaffected. No compared run places a bridge a second time |
+| persistence | unaffected |

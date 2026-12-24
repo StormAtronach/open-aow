@@ -112,7 +112,11 @@ public sealed class PlayerCommunicator(CustomNode? owner) : EngineObject(owner)
         package.Sender = PlayerIdExtensions.ToOriginal(sender);
         package.Receiver = receiver;
         SendStream.Clear();
-        Engine.StoreEngineObject(SendStream, objectValue: package, progress: null);
+        if (!Engine.StoreEngineObject(SendStream, objectValue: package, progress: null))
+        {
+            Engine.StrategicMap.PlayerConnectionLost();
+            return false;
+        }
         SendStream.Position = 0;
         return PlayerCommunicationControl.SendPackageData(receiver, stream: SendStream);
     }

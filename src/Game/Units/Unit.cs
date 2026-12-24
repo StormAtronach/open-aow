@@ -49,16 +49,16 @@ public class Unit(CustomNode? owner) : Troop(owner)
     {
         base.PersistFields(persister);
         _experience = persister.Byte("Experience", value: _experience.TruncateToByte());
-        _movePoints = persister.UnsignedByte(name: "MovePoints", value: _movePoints.TruncateToSByte());
-        _hitPoints = persister.UnsignedByte(name: "HitPoints", value: _hitPoints.TruncateToSByte());
+        _movePoints = persister.UnsignedByte(name: "MovePoints", value: _movePoints);
+        _hitPoints = persister.UnsignedByte(name: "HitPoints", value: _hitPoints);
         if (persister.Loading)
         {
-            short resourceIndex = unchecked((short)persister.UInt16("UnitResourceIndex", value: 0));
+            int resourceIndex = persister.Int16AsUInt16("UnitResourceIndex", value: 0);
             UnitResource? resource = GetEngine().GamePack.UnitResources.GetUnitResourceOrNull(resourceIndex);
             UnitResource = resource;
             if (resource is null)
             {
-                throw new KeyNotFoundException($"unit resource missing ({((int)resourceIndex).ToString(CultureInfo.InvariantCulture)})");
+                throw new KeyNotFoundException($"unit resource missing ({resourceIndex.ToString(CultureInfo.InvariantCulture)})");
             }
 
             if (!persister.EmulatesOriginalBugs())
@@ -80,8 +80,8 @@ public class Unit(CustomNode? owner) : Troop(owner)
         }
         else
         {
-            short resourceIndex = UnitResourceOrNull is not null ? (short)UnitResource.UnitResourceIndex() : (short)-1;
-            _ = (ushort)persister.UInt16("UnitResourceIndex", value: unchecked((ushort)resourceIndex));
+            int resourceIndex = UnitResourceOrNull?.UnitResourceIndex() ?? -1;
+            _ = persister.Int16AsUInt16("UnitResourceIndex", resourceIndex, fallback: 0);
         }
     }
 

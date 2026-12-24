@@ -276,6 +276,8 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
     // aowSetupEvents.pas:291
     public void DPlayMessageError() => UI.Engine.StrategicMap?.PlayerConnectionLost();
 
+    public void SendFailed() => DPlayMessageError();
+
     // aowSetupEvents.pas:299
     public void DPlayDestroyPlayer(int id, int numberPlayers)
     {

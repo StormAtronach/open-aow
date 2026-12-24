@@ -1,6 +1,8 @@
 
 using System.Globalization;
 
+using Aow.Formats.Original;
+
 namespace Aow.Formats.Tree;
 
 /// <summary>One value in the persistence tree. The tree has no schema.</summary>
@@ -53,14 +55,15 @@ public abstract class TreeValue
 }
 
 /// <summary>A signed or unsigned integer of a fixed width. The document stores the number only.</summary>
-public sealed class IntegerNode(int width, bool signed, long value) : TreeValue
+public sealed class IntegerNode(int width, bool signed, long value, IntegerMapping mapping = IntegerMapping.None) : TreeValue
 {
     internal int Width { get; } = width;
     public bool Signed { get; } = signed;
     public long Value { get; } = value;
+    public IntegerMapping Mapping { get; } = mapping;
 
     public override bool ValueEquals(TreeValue other)
-        => other is IntegerNode node && node.Width == Width && node.Signed == Signed && node.Value == Value;
+        => other is IntegerNode node && node.Width == Width && node.Signed == Signed && node.Value == Value && node.Mapping == Mapping;
 }
 
 /// <summary>
@@ -147,7 +150,7 @@ public sealed class LinesNode : TreeValue
 
     internal static LinesNode FromText(string text)
     {
-        List<string>? lines = Original.StringsCodec.Lines(text);
+        List<string>? lines = StringsCodec.Lines(text);
         return lines is null ? new LinesNode(null, rawText: text) : new LinesNode(lines, rawText: null);
     }
 
@@ -177,7 +180,7 @@ public sealed class LinesWithValuesNode : TreeValue
 
     internal static LinesWithValuesNode FromText(string text, IReadOnlyList<int> objects)
     {
-        List<string>? lines = Original.StringsCodec.Lines(text);
+        List<string>? lines = StringsCodec.Lines(text);
         return lines is null ? new LinesWithValuesNode(null, rawText: text, objects) : new LinesWithValuesNode(lines, rawText: null, objects);
     }
 

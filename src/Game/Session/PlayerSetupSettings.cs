@@ -6,7 +6,6 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
 using Aow.Game.Magic.Abilities;
-using Aow.Rtl;
 
 namespace Aow.Game.Session;
 
@@ -47,8 +46,8 @@ public sealed class PlayerSetupSettings : EngineObject
         base.PersistFields(persister);
         PlayerId = persister.OptionalPlayer("PlayerId", value: PlayerId, width: IdWidth.Byte, fallback: 0);
         Behavior = persister.Record<SetupPlayerBehaviorImage, SetupPlayerBehavior>(name: "Behavior", value: Behavior);
-        Race = persister.UnsignedByte(name: "Race", value: Race.TruncateToSByte());
-        BehaviorMode = persister.RawByte("BehaviorMode", value: BehaviorMode.TruncateToByte());
+        Race = persister.UnsignedByte(name: "Race", value: Race);
+        BehaviorMode = persister.RawByte("BehaviorMode", value: BehaviorMode);
         persister.Object("Leader", objectValue: Leader);
         Status = persister.Set("Status", value: Status);
         OriginalBehavior = persister.Record<SetupPlayerBehaviorImage, SetupPlayerBehavior>(name: "OriginalBehavior", value: OriginalBehavior);

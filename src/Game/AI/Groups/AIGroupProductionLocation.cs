@@ -1,5 +1,6 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Game.Session;
 
 using Aow.Game.World.Map;
 
@@ -49,5 +50,6 @@ public sealed class AIGroupProductionLocation(CustomNode? owner) : EngineObject(
 
     // AIGroup.pas:903. The original always answers true. A place that was razed or taken since the finder listed it
     // takes no orders from this group any more (docs/specs/deviations.md section 155).
-    public bool Validate(AIGroupControl control) => ProductionControl.GetPlayer() == control.Group.Player;
+    public bool Validate(AIGroupControl control)
+        => control.Group.Player is PlayerId player && ProductionControl.GetPlayer() == player;
 }

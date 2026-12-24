@@ -131,9 +131,7 @@ public class CallHero : Spell
             }
         }
 
-        GamePack castingDoneGamePack = GetEngine().GamePack;
-        Spell? spell = castingDoneGamePack.SpellControl[SpellId];
-        castingDoneGamePack.SpellControl[SpellId].CastingDone(source, mana: spell.BaseManaCost);
+        GetEngine().GamePack.SpellControl[SpellId].CastingDone(source, mana: eventValue.EventMana);
         return false;
     }
 
@@ -175,7 +173,7 @@ public class CallHero : Spell
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
-                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: GetCastingManaWithOriginalSlip());
                     eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
                 });
             RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));

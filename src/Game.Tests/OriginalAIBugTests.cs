@@ -670,24 +670,21 @@ public sealed class OriginalAIBugTests
         Assert.Equal(-1, actual: groupControl.State);
     }
 
-    // A move that another change of the world ends is no failure, so the failures before and after it are not
-    // in a row.
+    // A move that another change of the world ends is no failure, and it is no progress either. The group plans on
+    // after it, and the failures before and after it count together, so a plan that has both kinds of move ends too.
     [Fact]
-    public void AMoveThatEndsWithoutAFailureStartsTheCountAgain()
+    public void AMoveThatEndsWithoutAFailureDoesNotHideTheFailedOnes()
     {
         using MapScope map = new();
         using AIGroupControl groupControl = CreateGroupControl();
         using AIMoveExecutor executor = new(null) { Holder = EngineFixture.Engine };
         SetField(groupControl, name: "MoveExecutor", value: executor);
 
-        for (int round = 0; round < 2; round++)
+        for (int failure = 1; failure < FailedMoveLimit; failure++)
         {
-            for (int failure = 1; failure < FailedMoveLimit; failure++)
-            {
-                FailMove(groupControl, executor);
-                Assert.Equal(0, actual: groupControl.State);
-                Assert.False(groupControl.Group.Status.Contains(AIGroupStatuses.Done));
-            }
+            FailMove(groupControl, executor);
+            Assert.Equal(0, actual: groupControl.State);
+            Assert.False(groupControl.Group.Status.Contains(AIGroupStatuses.Done));
 
             groupControl.State = 5;
             groupControl.ResetME();
@@ -696,9 +693,13 @@ public sealed class OriginalAIBugTests
             Assert.False(executor.Process());
             Assert.False(executor.HasFailed);
             Assert.Equal(0, actual: groupControl.State);
+            Assert.False(groupControl.Group.Status.Contains(AIGroupStatuses.Done));
         }
 
-        Assert.False(groupControl.Group.Status.Contains(AIGroupStatuses.Done));
+        FailMove(groupControl, executor);
+
+        Assert.True(groupControl.Group.Status.Contains(AIGroupStatuses.Done));
+        Assert.Equal(-1, actual: groupControl.State);
     }
 
     // A group that moved between two failures is not stuck, so it plans again as in the original.

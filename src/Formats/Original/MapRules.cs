@@ -249,34 +249,20 @@ internal sealed partial class CampaignMapCodec
             throw site.At(site.Path.Member("$container").Member("profile"), element: false).Fail(Codes.Profile, message: "A campaign map has profile world-hsm.", at: container["profile"] ?? container);
         }
 
-        // A dropped port member cannot sit in the original image. Taking that path without
-        // attempting the export avoids the refusal a host records as a gameplay exception.
-        // Strict export still refuses the member by name.
-        if (root is JsonObject mapRoot && HoldsDroppedMember(mapRoot, site.Schema))
+        EncodeContext nested = new(site.Schema, Nested.Engine, profile: Nested.Name, site.Context.File, site.Context.Limits, probe: true);
+        byte[] payload = Nested.ExportPayload(container, root, context: nested, out string compression, out int level);
+        if (nested.FirstRefusal is not null)
         {
-            AcceptNestedMap(mapRoot, site);
-            return new NestedDocumentNode(Nested.Name, image: OwnDocument(container, root: mapRoot));
-        }
-
-        EncodeContext nested = new(site.Schema, Nested.Engine, profile: Nested.Name, site.Context.File, site.Context.Limits);
-        try
-        {
-            byte[] payload = Nested.ExportPayload(container, root, context: nested, out string compression, out int level);
-            return new NestedDocumentNode(Nested.Name, image: compression == "cfs" ? Cfs.Wrap(payload, level) : payload);
-        }
-        catch (ConversionException error) when (GameBoundary.LacksImage(error))
-        {
-            // The image cannot carry the map. The document read accepts that state and still
-            // refuses a malformed root. The bytes are the map's own document, which the stream
-            // holds after a load. Strict export keeps the refusal above.
             if (root is not JsonObject rootObject)
             {
-                throw;
+                throw nested.FirstRefusal;
             }
 
             AcceptNestedMap(rootObject, site);
             return new NestedDocumentNode(Nested.Name, image: OwnDocument(container, root: rootObject));
         }
+
+        return new NestedDocumentNode(Nested.Name, image: compression == "cfs" ? Cfs.Wrap(payload, level) : payload);
     }
 
     private static byte[] Image(TreeValue value, Func<string, string, ConversionException> fail)
@@ -386,8 +372,14 @@ internal sealed partial class CampaignMapCodec
         }
 
         // The nested map uses the caller's lossy flag. A strict caller still refuses the first port member.
-        EncodeContext nested = new(context.Schema, engine: Nested.Engine, profile: Nested.Name, file: context.File, limits: context.Limits, allowLossy: context.AllowLossy, losses: context.Losses);
+        EncodeContext nested = new(context.Schema, engine: Nested.Engine, profile: Nested.Name, file: context.File, limits: context.Limits, allowLossy: context.AllowLossy, losses: context.Losses, probe: context.Probe);
         byte[] payload = Nested.ExportPayload(container, root: rootObject, context: nested, out string compression, out int level);
+        if (nested.FirstRefusal is { } refusal)
+        {
+            context.Refuse(refusal);
+            return [];
+        }
+
         return compression == "cfs" ? Cfs.Wrap(payload, level) : payload;
     }
 }

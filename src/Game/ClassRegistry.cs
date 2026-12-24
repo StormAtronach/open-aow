@@ -1087,19 +1087,19 @@ internal static class ClassRegistry
         FormatMapping.Register("Spell", new BoundedLevelRule("SpellLevel", field: "SpellLevel", fallback: "a spell"));
         FormatMapping.Register("Resource", new CitySizeRule());
         FormatMapping.Register("GamePack", new SpellSlotLevelRule());
-        FormatMapping.Register("Altar", new StoredCountRule("RechargeDays", field: "RechargeDays", minimum: CountDomain.AltarRechargeMinimum, maximum: CountDomain.AltarRechargeMaximum, fallback: "Altar", signExtendedByte: false));
+        FormatMapping.Register("Altar", new StoredCountRule("RechargeDays", field: "RechargeDays", minimum: CountDomain.AltarRechargeMinimum, maximum: CountDomain.AltarRechargeMaximum, fallback: "Altar"));
         FormatMapping.Register("City", new BoundedLevelRule("UpgradeLevel", field: "UpgradeLevel", fallback: "City"));
-        FormatMapping.Register("Fire", new StoredCountRule("TurnsLeft", field: "TurnsLeft", minimum: CountDomain.FireMinimum, maximum: CountDomain.FireMaximum, fallback: "Fire", signExtendedByte: true));
-        FormatMapping.Register("Hero", new StoredCountRule("Level", field: "Level", minimum: CountDomain.HeroLevelMinimum, maximum: CountDomain.HeroLevelMaximum, fallback: "Hero", signExtendedByte: false));
-        FormatMapping.Register("HolyGround", new StoredCountRule("Duration", field: "Duration", minimum: CountDomain.SignedDurationMinimum, maximum: CountDomain.SignedDurationMaximum, fallback: "HolyGround", signExtendedByte: false));
-        FormatMapping.Register("PoisonPlant", new StoredCountRule("DaysRemaining", field: "DaysRemaining", minimum: CountDomain.SignedDurationMinimum, maximum: CountDomain.SignedDurationMaximum, fallback: "PoisonPlant", signExtendedByte: false));
+        FormatMapping.Register("Fire", new StoredCountRule("TurnsLeft", field: "TurnsLeft", minimum: CountDomain.FireMinimum, maximum: CountDomain.FireMaximum, fallback: "Fire"));
+        FormatMapping.Register("Hero", new StoredCountRule("Level", field: "Level", minimum: CountDomain.HeroLevelMinimum, maximum: CountDomain.HeroLevelMaximum, fallback: "Hero"));
+        FormatMapping.Register("HolyGround", new StoredCountRule("Duration", field: "Duration", minimum: CountDomain.SignedDurationMinimum, maximum: CountDomain.SignedDurationMaximum, fallback: "HolyGround"));
+        FormatMapping.Register("PoisonPlant", new StoredCountRule("DaysRemaining", field: "DaysRemaining", minimum: CountDomain.SignedDurationMinimum, maximum: CountDomain.SignedDurationMaximum, fallback: "PoisonPlant"));
         FormatMapping.Register(
             "ProductionSettings",
-            new StoredCountRule("TurnsLeft", field: "TurnsLeft", minimum: CountDomain.TurnMinimum, maximum: CountDomain.TurnMaximum, fallback: "ProductionSettings", signExtendedByte: true),
-            new StoredCountRule("TurnsTotal", field: "TurnsTotal", minimum: CountDomain.TurnMinimum, maximum: CountDomain.TurnMaximum, fallback: "ProductionSettings", signExtendedByte: true));
-        FormatMapping.Register("RaisedMountain", new StoredCountRule("Duration", field: "Duration", minimum: CountDomain.SignedDurationMinimum, maximum: CountDomain.SignedDurationMaximum, fallback: "RaisedMountain", signExtendedByte: false));
-        FormatMapping.Register("UnholyGround", new StoredCountRule("Duration", field: "Duration", minimum: CountDomain.SignedDurationMinimum, maximum: CountDomain.SignedDurationMaximum, fallback: "UnholyGround", signExtendedByte: false));
-        FormatMapping.Register("UnitEnchantmentAbilityData", new StoredCountRule("EnchantmentDuration", field: "EnchantmentDuration", minimum: CountDomain.SignedDurationMinimum, maximum: CountDomain.SignedDurationMaximum, fallback: "UnitEnchantmentAbilityData", signExtendedByte: false));
+            new StoredCountRule("TurnsLeft", field: "TurnsLeft", minimum: CountDomain.TurnMinimum, maximum: CountDomain.TurnMaximum, fallback: "ProductionSettings"),
+            new StoredCountRule("TurnsTotal", field: "TurnsTotal", minimum: CountDomain.TurnMinimum, maximum: CountDomain.TurnMaximum, fallback: "ProductionSettings"));
+        FormatMapping.Register("RaisedMountain", new StoredCountRule("Duration", field: "Duration", minimum: CountDomain.SignedDurationMinimum, maximum: CountDomain.SignedDurationMaximum, fallback: "RaisedMountain"));
+        FormatMapping.Register("UnholyGround", new StoredCountRule("Duration", field: "Duration", minimum: CountDomain.SignedDurationMinimum, maximum: CountDomain.SignedDurationMaximum, fallback: "UnholyGround"));
+        FormatMapping.Register("UnitEnchantmentAbilityData", new StoredCountRule("EnchantmentDuration", field: "EnchantmentDuration", minimum: CountDomain.SignedDurationMinimum, maximum: CountDomain.SignedDurationMaximum, fallback: "UnitEnchantmentAbilityData"));
         EnumCatalog.RegisterReflection(typeof(ClassRegistry).Assembly);
         RecordCatalog.RegisterReflection(typeof(ClassRegistry).Assembly);
         RecordCatalog.RegisterReflection(typeof(Rect).Assembly);

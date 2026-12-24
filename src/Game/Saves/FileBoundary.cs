@@ -310,22 +310,15 @@ public static class FileBoundary
     /// <summary>
     /// The four bytes at the end of the engine image, the stored CRC of a scenario set that
     /// TAoWHSSet.RetrieveHSSCRC reads. A refusal raises, as the original's failed open did. A
-    /// document the original image cannot carry has no image and therefore no stored CRC. The
-    /// call refuses through the packet profile and does not read the document bytes.
+    /// document the original image cannot carry has no stored tail. Its canonical whole-document
+    /// CRC takes that place.
     /// </summary>
     public static int ImageTailInt32(string fileName, GameProfile profile)
     {
-        if (Prepare(fileName, profile: profile, operation: "crc") is not { } prepared)
-        {
-            throw new GameFileErrorException(LastFailure!);
-        }
-
-        if (prepared.Image is not { } image)
-        {
-            RefuseThroughPacket(prepared, profile);
-            throw new InvalidOperationException("A document without an engine image has no stored CRC.");
-        }
-        return BinaryPrimitives.ReadInt32LittleEndian(image.AsSpan(image.Length - 4));
+        Prepared prepared = Prepare(fileName, profile: profile, operation: "crc") ?? throw new GameFileErrorException(LastFailure!);
+        return prepared.Image is { } image
+            ? BinaryPrimitives.ReadInt32LittleEndian(image.AsSpan(image.Length - 4))
+            : ImageCrc32(fileName, profile);
     }
 
     // The packet profile names the member a transfer cannot carry. WritePacket throws, and the
@@ -598,6 +591,18 @@ public static class FileBoundary
             Kind = profile.WriteKind,
             Error = new FormatDiagnostic(Codes.Output, Message: $"The file cannot be written: {error.Message}") { File = fileName },
         });
+    }
+
+    public static void RecordOriginalWriteFailure(string fileName, GameProfile profile, string operation, ConversionException error)
+    {
+        FormatDiagnostic diagnostic = error.Diagnostic.File is { Length: > 0 } ? error.Diagnostic : error.Diagnostic with { File = fileName };
+        Log?.Invoke(new FileLogRecord(fileName, layer: LayerOf(RtlHost.Files, fileName), report: new GameFileReport
+        {
+            Operation = operation,
+            Profile = profile,
+            Validation = "refused",
+            Error = diagnostic,
+        }));
     }
 
     /// <summary>

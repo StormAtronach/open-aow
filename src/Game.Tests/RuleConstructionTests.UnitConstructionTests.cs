@@ -156,7 +156,7 @@ public sealed partial class RuleConstructionTests
 
             ((Troop)source).UnitId = 317;
             ((Troop)source).GroupId = 29;
-            engine.StoreEngineObject(memory, objectValue: source, progress: null);
+            _ = engine.StoreEngineObject(memory, objectValue: source, progress: null);
             memory.Position = 0;
             // The load runs on this engine. Its pack is the pack the global already holds, so a
             // pack read during the load sees that pack. The stored image is already written.

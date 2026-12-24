@@ -17,7 +17,7 @@ public class MoveWallCombatAction(CustomNode? owner) : CombatAction(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        CombatObjectId = persister.RawByte("CombatObjectId", value: CombatObjectId);
+        CombatObjectId = persister.Narrow<byte>("CombatObjectId", persister.RawByte("CombatObjectId", value: CombatObjectId));
         InsideWall = persister.RawByte("InsideWall", value: InsideWall.TruncateToByte());
     }
 

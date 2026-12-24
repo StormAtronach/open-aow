@@ -26,7 +26,8 @@ public partial class MoveControl
 
     // The original leaves the path finder activated when a search throws, and every later search fails on the first
     // assertion. Every search of the port deactivates it in that case too (docs/specs/deviations.md section 154).
-    // The assertion stands outside, so a search inside another one does not end the outer one.
+    // The assertion stands outside the try of this method and outside the try of each caller, so a search inside
+    // another one does not end the outer one.
     public bool Activate(MoveControlSettings settings)
     {
         DelphiAssert.Assert(!_status.Contains(Statuses.Activated), message: "Assertion failure", file: @"D:\AoWDev\AoWE\inc\MoveT.PAS", line: 0x7ea8);

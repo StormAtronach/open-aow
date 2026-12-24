@@ -1,6 +1,4 @@
 // Translated from AoWE.pas.
-using Aow.Engine;
-
 using Aow.Engine.Nodes;
 
 using Aow.Formats.Tree;
@@ -8,7 +6,6 @@ using Aow.Formats.Tree;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
-using Aow.Rtl;
 
 namespace Aow.Game.Magic;
 
@@ -25,7 +22,7 @@ public class Enchantment(CustomNode? owner) : EngineObject(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        DispelResistance = persister.UnsignedByte(name: "DispelResistance", value: DispelResistance.TruncateToSByte());
+        DispelResistance = persister.UnsignedByte(name: "DispelResistance", value: DispelResistance);
         Source = persister.UnsignedByte(name: "Source", value: Source);
         Upkeep = persister.Int32("Upkeep", value: Upkeep);
         EnchantmentId = persister.Int32("EnchantmentId", value: EnchantmentId);

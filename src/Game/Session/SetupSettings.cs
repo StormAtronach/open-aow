@@ -75,7 +75,7 @@ public sealed class SetupSettings : OwningNode, IChildList<PlayerSetupSettings>
         ConnectionType = persister.RawByte("ConnectionType", value: ConnectionType.TruncateToByte());
         MapCrc = persister.Int32("MapCrc", value: MapCrc);
         SetCrc = persister.Int32("SetCrc", value: SetCrc);
-        TacticalBattleAvailability = persister.RawByte("TacticalBattleAvailability", value: TacticalBattleAvailability);
+        TacticalBattleAvailability = persister.Narrow<byte>("TacticalBattleAvailability", persister.RawByte("TacticalBattleAvailability", value: TacticalBattleAvailability));
         AlwaysViewTacticalBattle = persister.Boolean("AlwaysViewTacticalBattle", value: AlwaysViewTacticalBattle);
     }
 

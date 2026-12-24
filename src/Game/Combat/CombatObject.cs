@@ -74,10 +74,10 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        Position = persister.Byte("Position", value: Position);
-        CombatPlayer = (sbyte)persister.UnsignedByte(name: "CombatPlayer", value: CombatPlayer);
+        Position = persister.Narrow<byte>("Position", persister.Byte("Position", value: Position));
+        CombatPlayer = persister.Narrow<sbyte>("CombatPlayer", persister.UnsignedByte(name: "CombatPlayer", value: CombatPlayer));
         Status = persister.Set("Status", value: Status);
-        Id = persister.RawByte("Id", value: Id);
+        Id = persister.Narrow<byte>("Id", persister.RawByte("Id", value: Id));
         // The translate stream's mode holds read, so the original ReadWrite clears the activated
         // flag there too.
         if (persister.Loading || persister.Translating())

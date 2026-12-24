@@ -33,6 +33,8 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     // Ability.PAS (TAoWHSSet). HSEngine.pas:3394 gives the engine set 66049.
     public new const int ClassId = 131_088;
 
+    private bool _loadedFromDocument;
+
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only the kinds of HSSetChild, so the read never fails. The list has no empty slots.
     public GamePackChild this[int index] => GamePackChild.Of(GetChild(index)!);
@@ -208,8 +210,8 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
 
     // Ability.PAS:131 around HSEngine.pas:3410. A load shows its progress to the load's handler at
     // the points where the original calls Stream.ShowProgress. The game set files beside the scenario
-    // set are read and written as the original does. Its text-only branch, which stores them inline,
-    // runs only under the translate stream, which visits them in place.
+    // set are read and written as the original does. The translate stream visits them in place.
+    // An original write refusal also stores the affected member inline in the own document.
     public override void PersistFields(IPersister persister)
     {
         if (persister.Loading)
@@ -232,29 +234,30 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         {
             // The translate stream's mode holds text only, under which the original visits the game
             // set inline (ids 111 to 119) and reads and writes no file.
-            persister.Object("UnitResources", objectValue: UnitResources);
-            persister.Object("UnitGraphicsResources", objectValue: UnitGraphicsResources);
-            persister.Object("HeroResources", objectValue: HeroResources);
-            persister.Object("ItemGraphicsResources", objectValue: ItemGraphicsResources);
-            persister.Object("FaceResources", objectValue: FaceResources);
-            persister.Object("SpellControl", objectValue: SpellControl);
-            persister.Object("AbilityControl", objectValue: AbilityControl);
-            persister.Object("TextControl", objectValue: TextControl);
+            InlineResource(persister, member: "UnitResources", resource: UnitResources);
+            InlineResource(persister, member: "UnitGraphicsResources", resource: UnitGraphicsResources);
+            InlineResource(persister, member: "HeroResources", resource: HeroResources);
+            InlineResource(persister, member: "ItemGraphicsResources", resource: ItemGraphicsResources);
+            InlineResource(persister, member: "FaceResources", resource: FaceResources);
+            InlineResource(persister, member: "SpellControl", resource: SpellControl);
+            InlineResource(persister, member: "AbilityControl", resource: AbilityControl);
+            InlineResource(persister, member: "TextControl", resource: TextControl);
         }
         else if (persister.Loading)
         {
-            bool loaded = GetEngine().ReadFromFileCrc($"{path}ABILITY.PFS", objectValue: AbilityControl, progress: null);
+            _loadedFromDocument = false;
+            bool loaded = LoadResource(persister, member: "AbilityControl", resource: AbilityControl, fileName: $"{path}ABILITY.PFS");
             persister.ShowProgress(sender: this, message: AbilityRules.TranslateResourceString(GetEngine(), S: s_loadingUnitsText), percent: 70);
-            loaded = loaded && GetEngine().ReadFromFileCrc($"{path}UNITRES.PFS", objectValue: UnitResources, progress: null);
-            loaded = loaded && GetEngine().ReadFromFileCrc($"{path}UNITGFX.PFS", objectValue: UnitGraphicsResources, progress: null);
+            loaded = loaded && LoadResource(persister, member: "UnitResources", resource: UnitResources, fileName: $"{path}UNITRES.PFS");
+            loaded = loaded && LoadResource(persister, member: "UnitGraphicsResources", resource: UnitGraphicsResources, fileName: $"{path}UNITGFX.PFS");
             persister.ShowProgress(sender: this, message: AbilityRules.TranslateResourceString(GetEngine(), S: s_loadingHeroesText), percent: 80);
-            loaded = loaded && GetEngine().ReadFromFileCrc($"{path}HERORES.PFS", objectValue: HeroResources, progress: null);
+            loaded = loaded && LoadResource(persister, member: "HeroResources", resource: HeroResources, fileName: $"{path}HERORES.PFS");
             persister.ShowProgress(sender: this, message: AbilityRules.TranslateResourceString(GetEngine(), S: s_loadingItemsText), percent: 90);
-            loaded = loaded && GetEngine().ReadFromFileCrc($"{path}ITEMGFX.PFS", objectValue: ItemGraphicsResources, progress: null);
-            loaded = loaded && GetEngine().ReadFromFileCrc($"{path}FACERES.PFS", objectValue: FaceResources, progress: null);
-            loaded = loaded && GetEngine().ReadFromFileCrc($"{path}COMB_RES.PFS", objectValue: CombatResources, progress: null, classTable: "tactical");
-            loaded = loaded && GetEngine().ReadFromFileCrc($"{path}SPELLS.PFS", objectValue: SpellControl, progress: null);
-            loaded = loaded && GetEngine().ReadFromFileCrc(TextListPath(engine.HssFileName), objectValue: TextControl, progress: null);
+            loaded = loaded && LoadResource(persister, member: "ItemGraphicsResources", resource: ItemGraphicsResources, fileName: $"{path}ITEMGFX.PFS");
+            loaded = loaded && LoadResource(persister, member: "FaceResources", resource: FaceResources, fileName: $"{path}FACERES.PFS");
+            loaded = loaded && LoadResource(persister, member: "CombatResources", resource: CombatResources, fileName: $"{path}COMB_RES.PFS", classTable: "tactical");
+            loaded = loaded && LoadResource(persister, member: "SpellControl", resource: SpellControl, fileName: $"{path}SPELLS.PFS");
+            loaded = loaded && LoadResource(persister, member: "TextControl", resource: TextControl, fileName: TextListPath(engine.HssFileName));
             if (!loaded)
             {
                 throw new InvalidOperationException("CRC-CHECK FAILED");
@@ -264,15 +267,15 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         }
         else
         {
-            GetEngine().WriteToFileCrc($"{path}ABILITY.PFS", objectValue: AbilityControl, progress: null);
-            GetEngine().WriteToFileCrc($"{path}UNITRES.PFS", objectValue: UnitResources, progress: null);
-            GetEngine().WriteToFileCrc($"{path}UNITGFX.PFS", objectValue: UnitGraphicsResources, progress: null);
-            GetEngine().WriteToFileCrc($"{path}HERORES.PFS", objectValue: HeroResources, progress: null);
-            GetEngine().WriteToFileCrc($"{path}ITEMGFX.PFS", objectValue: ItemGraphicsResources, progress: null);
-            GetEngine().WriteToFileCrc($"{path}FACERES.PFS", objectValue: FaceResources, progress: null);
-            GetEngine().WriteToFileCrc($"{path}COMB_RES.PFS", objectValue: CombatResources, progress: null, classTable: "tactical");
-            GetEngine().WriteToFileCrc($"{path}SPELLS.PFS", objectValue: SpellControl, progress: null);
-            GetEngine().WriteToFileCrc(TextListPath(engine.HssFileName), objectValue: TextControl, progress: null);
+            SaveResource(persister, member: "AbilityControl", resource: AbilityControl, fileName: $"{path}ABILITY.PFS");
+            SaveResource(persister, member: "UnitResources", resource: UnitResources, fileName: $"{path}UNITRES.PFS");
+            SaveResource(persister, member: "UnitGraphicsResources", resource: UnitGraphicsResources, fileName: $"{path}UNITGFX.PFS");
+            SaveResource(persister, member: "HeroResources", resource: HeroResources, fileName: $"{path}HERORES.PFS");
+            SaveResource(persister, member: "ItemGraphicsResources", resource: ItemGraphicsResources, fileName: $"{path}ITEMGFX.PFS");
+            SaveResource(persister, member: "FaceResources", resource: FaceResources, fileName: $"{path}FACERES.PFS");
+            SaveResource(persister, member: "CombatResources", resource: CombatResources, fileName: $"{path}COMB_RES.PFS", classTable: "tactical");
+            SaveResource(persister, member: "SpellControl", resource: SpellControl, fileName: $"{path}SPELLS.PFS");
+            SaveResource(persister, member: "TextControl", resource: TextControl, fileName: TextListPath(engine.HssFileName));
         }
 
         persister.Object("HeroLibraries", objectValue: HeroLibraries);
@@ -282,6 +285,34 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         {
             ImageSequences.LinkToImageLibrary();
             HssCrc = RetrieveHssCrc();
+        }
+    }
+
+    private void InlineResource(IPersister persister, string member, EngineObject resource)
+    {
+        persister.Object(member, objectValue: resource);
+        if (persister.Loading)
+        {
+            _loadedFromDocument = true;
+        }
+    }
+
+    private bool LoadResource(IPersister persister, string member, EngineObject resource, string fileName, string classTable = "game")
+    {
+        if (!persister.Has(member))
+        {
+            return GetEngine().ReadFromFileCrc(fileName, objectValue: resource, progress: null, classTable: classTable);
+        }
+
+        InlineResource(persister, member: member, resource: resource);
+        return true;
+    }
+
+    private void SaveResource(IPersister persister, string member, EngineObject resource, string fileName, string classTable = "game")
+    {
+        if (!GetEngine().WriteToFileCrc(fileName, objectValue: resource, progress: null, classTable: classTable))
+        {
+            persister.Object(member, objectValue: resource);
         }
     }
 
@@ -425,20 +456,27 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     {
         List<int> crCs = [];
         string path = ExtractFilePath(GetEngine().HssFileName);
-        // { Original includes ABILITY.PFS twice and does not free CRCs on a read error. }
-        crCs.Add(GetFileCrc($"{path}ABILITY.PFS", atEnd: false));
-        crCs.Add(GetFileCrc($"{path}ABILITY.PFS", atEnd: false));
-        crCs.Add(GetFileCrc($"{path}UNITRES.PFS", atEnd: false));
-        crCs.Add(GetFileCrc($"{path}UNITGFX.PFS", atEnd: false));
-        crCs.Add(GetFileCrc($"{path}HERORES.PFS", atEnd: false));
-        crCs.Add(GetFileCrc($"{path}ITEMGFX.PFS", atEnd: false));
-        crCs.Add(GetFileCrc($"{path}FACERES.PFS", atEnd: false));
-        crCs.Add(GetFileCrc($"{path}COMB_RES.PFS", atEnd: false));
-        crCs.Add(GetFileCrc($"{path}SPELLS.PFS", atEnd: false));
-        // The scenario set's stored CRC is the tail of its engine image, so an own document agrees
-        // with its original (own-formats.md 4.1). A document with no image has no stored CRC and
-        // the call refuses through the packet profile. The PFS files keep their original bytes.
-        crCs.Add(FileBoundary.ImageTailInt32(FileBoundary.ReadName($"{path}RELEASE.HSS"), profile: GameProfile.ScenarioSet));
+        string setName = FileBoundary.ReadName($"{path}RELEASE.HSS");
+        if (_loadedFromDocument)
+        {
+            crCs.Add(FileBoundary.ImageCrc32(setName, profile: GameProfile.ScenarioSet));
+        }
+        else
+        {
+            // { Original includes ABILITY.PFS twice and does not free CRCs on a read error. }
+            crCs.Add(GetFileCrc($"{path}ABILITY.PFS", atEnd: false));
+            crCs.Add(GetFileCrc($"{path}ABILITY.PFS", atEnd: false));
+            crCs.Add(GetFileCrc($"{path}UNITRES.PFS", atEnd: false));
+            crCs.Add(GetFileCrc($"{path}UNITGFX.PFS", atEnd: false));
+            crCs.Add(GetFileCrc($"{path}HERORES.PFS", atEnd: false));
+            crCs.Add(GetFileCrc($"{path}ITEMGFX.PFS", atEnd: false));
+            crCs.Add(GetFileCrc($"{path}FACERES.PFS", atEnd: false));
+            crCs.Add(GetFileCrc($"{path}COMB_RES.PFS", atEnd: false));
+            crCs.Add(GetFileCrc($"{path}SPELLS.PFS", atEnd: false));
+            // A representable set keeps the stored tail CRC. A document with no image covers the
+            // whole canonical document instead.
+            crCs.Add(FileBoundary.ImageTailInt32(setName, profile: GameProfile.ScenarioSet));
+        }
         int result = EngineServices.GetCrc32(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(crCs)), size: crCs.Count * 4);
         return result;
     }

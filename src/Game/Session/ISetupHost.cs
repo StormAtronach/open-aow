@@ -21,4 +21,7 @@ public interface ISetupHost
 
     // Ejects the player with the passed remote id from the network session.
     void EjectPlayer(int remoteId);
+
+    // Reports a send the original packet writer refused, through the host's existing failure path.
+    void SendFailed();
 }

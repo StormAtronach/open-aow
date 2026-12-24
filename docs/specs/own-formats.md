@@ -223,7 +223,7 @@ the one domain the game checks (`player-slot`), and the census marks the other r
 candidates for review. Two classes carry case tables (2.3). `legacyShapes` holds the one named
 legacy rule, `LEGACY_VALLEY01_SPRITE` (section 9).
 
-`src/Formats/versions.json` pins the current version (9) with the schema's SHA-256
+`src/Formats/versions.json` pins the current version (12) with the schema's SHA-256
 `8044a8ad7a6a58c940178f8b582d4ecaeaaa2a72a68c928cf6ea9156c83e4035`, the codec contracts of that
 version (`property-table-2`, `cfs-1`, `hsm-header-2`, `hss-header-2`, `stored-object-1`,
 `written-object-1`, `cp1252-frozen-1`, `enum-1`, `set-1`, `int-array-1`, `record-2`,
@@ -291,7 +291,7 @@ storage streams name the same operations by CLR type (`persistence-tree.md` 1): 
 
 | original operation | document and rule |
 | --- | --- |
-| Integer, byte, word and shortint, including `Ex` | Integer with exact storage range. Version 1 declares no enum or reference domain in the schema |
+| Integer, byte, word and shortint, including `Ex` | Version 12 stores the model's signed 32-bit integer. Original storage keeps its declared width and is checked on export. A member with `mapping: twos-complement` stores a logical signed value in an unsigned field, so -1 exports as 255. Plain unsigned members use no mapping |
 | `rwBool` | `true` for presence. Explicit `false` normalizes to absence |
 | `rwString` | String through frozen `Cp1252`. `IsMapped` checks every character. Strict input refuses unmapped characters with locations |
 | `rwStrings` | Array of lines only when the block rule below reproduces exact bytes, otherwise `{ "$text": "..." }` |
@@ -366,7 +366,7 @@ runtime iteration order.
 Reserved members have this total order wherever permitted by schema: `$format`,
 `$version`, `$kind`, `$container`, `$mods`, `$class`, `$case`, `$slot`, `$ext`,
 `$padding`, `$bits`, `$ilb`, `$text`. `$mods` and `$ext` are reserved
-for later versions, not accepted version 9 members. `$reserved`, `$residue` and
+for later versions, not accepted version 12 members. `$reserved`, `$residue` and
 `$layout` are refused as unknown reserved members. Envelope `root` follows
 reserved members. Ordinary properties follow frozen schema ordinals, initially
 inherited `ReadWrite` order with base fields first. Mapped record fields have their
@@ -462,13 +462,7 @@ identifiers of the current version. A test checks them. Golden binary/document p
 too, since unchanged mapping names do not prove unchanged code. Mapping implementation changes
 receive format-change review.
 
-Version 9 is the current version. It renames the four Cosmetic Surgery schema classes to the game's Cosmagic Surgery names (issue 363). Issue 230 deleted the migration chain of versions 1 to 5
-(`1-symbolic-enum-set-array`, `2-record-bit-primitive`, `3-lists`, `4-resources` and the member
-name step), the pinned schemas `schema-v1.json` to `schema-v4.json`, the schema's `oldNames`, the
-enum member aliases of `names.csv`, the golden historical hero lists, and the per-version history
-of `versions.json`. `VersionTests` check that the current version reads and that a newer and an
-older one fail. The production order and diplomatic proposal mappings landed inside 9.7-3, before
-any game wrote a document, so they were part of version 1.
+Version 12 is the current version. It stores natural-width integers and logical signed values in own documents. A member marked `mapping: twos-complement` uses the original unsigned byte or word only as storage. Its JSON value is the signed model value, and original import and export apply that mapping once. Plain unsigned members do not use it. Original-image writers refuse values outside their declared Delphi fields (`deviations.md` section 132). Version 11 adds the persisted order lists of `Player`, `PlayerMagicControl`, `UnitControl`, `AIGroup`, and `Army.IndependentRelation`. Version 10 adds `AIGroup.Status`, `AIGroup.UnitOrder`, `HeroControl.HeroOrder`, and `Player.StructureOrder`. Version 9 renames the four Cosmetic Surgery schema classes to the game's Cosmagic Surgery names (issue 363). Issue 230 deleted the migration chain of versions 1 to 5 (`1-symbolic-enum-set-array`, `2-record-bit-primitive`, `3-lists`, `4-resources` and the member name step), the pinned schemas `schema-v1.json` to `schema-v4.json`, the schema's `oldNames`, the enum member aliases of `names.csv`, the golden historical hero lists, and the per-version history of `versions.json`. `VersionTests` check that the current version reads and that a newer and an older one fail. The production order and diplomatic proposal mappings landed inside 9.7-3, before any game wrote a document, so they were part of version 1.
 
 9.7-1 uses `Aow.Rtl.Cp1252` from 9.5-P1b, including `IsMapped`, never `AnsiString`.
 It does not wait for 9.5-1. The table is frozen from 9.7-1 onward. Fixtures cover

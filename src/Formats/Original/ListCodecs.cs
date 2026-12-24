@@ -38,23 +38,15 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
             throw context.Fail(Codes.Limit, message: "A collection has too many items.", at: null, frame.Path, value: null, constraint: $"at most {context.Limits.CollectionItems} items");
         }
 
-        if (node.Default < Min || node.Default > Max)
-        {
-            throw context.Fail(Codes.Range, message: "A list value is outside its storage range.", at: null, path: frame.Path.Member("default"), value: Text(node.Default), constraint: $"{Min} to {Max}");
-        }
-
+        long defaultValue = OriginalWidth.Require(context, frame.Property, path: frame.Path.Member("default"), value: node.Default, width, signed: width != 1);
         List<long> items = [with(node.Items.Count)];
         for (int i = 0; i < node.Items.Count; i++)
         {
             long item = node.Items[i];
-            if (item < Min || item > Max)
-            {
-                throw context.Fail(Codes.Range, message: "A list value is outside its storage range.", at: null, path: frame.Path.Member("items").Item(i), value: Text(item), constraint: $"{Min} to {Max}");
-            }
-
+            item = OriginalWidth.Require(context, frame.Property, path: frame.Path.Member("items").Item(i), value: item, width, signed: width != 1);
             items.Add(item);
         }
-        data.Bytes(Canonical(node.Default, items));
+        data.Bytes(Canonical(defaultValue, items));
     }
 
     internal override Tree.TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
@@ -262,7 +254,7 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
                 : v is JsonInteger n && n.Value >= Min && n.Value <= Max ? n.Value
                 : throw context.Fail(v is JsonInteger ? Codes.Range : Codes.Type, message: "A list value is outside its storage range.", at: v ?? objectValue, path: p, value: null, constraint: $"{Min} to {Max}");
         }
-        long defaultValue = Item(objectValue["default"], p: site.Path.Member("default"));
+        long defaultValue = OriginalWidth.Require(context, site.Property, path: site.Path.Member("default"), value: Item(objectValue["default"], p: site.Path.Member("default")), width, signed: width != 1);
         JsonArray array = objectValue["items"] as JsonArray ?? throw context.Fail(Codes.MissingMember, message: "items is an array.", at: objectValue, site.Path);
         if (array.Items.Count > context.Limits.CollectionItems)
         {
@@ -270,7 +262,7 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
         }
 
         List<long> items = [with(array.Items.Count)];
-        items.AddRange(array.Items.Select((value, index) => Item(value, p: site.Path.Member("items").Item(index))));
+        items.AddRange(array.Items.Select((value, index) => OriginalWidth.Require(context, site.Property, path: site.Path.Member("items").Item(index), value: Item(value, p: site.Path.Member("items").Item(index)), width, signed: width != 1)));
 
         EncodeRuns(defaultValue, items, data);
     }

@@ -55,7 +55,7 @@ public class SpellCastingAbility : MultiLevelAbility
                             spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(spellId));
                             if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat))
                             {
-                                if (sourceUnit.Troop.CanCastSpellInstantly(spell.SpellId, mana: spell.BaseManaCost, reason: ref error))
+                                if (sourceUnit.Troop.CanCastSpellInstantly(spell.SpellId, mana: spell.GetCastingManaWithOriginalSlip(), reason: ref error))
                                 {
                                     spell.FastBattlePrefetchCombatCommands(commands);
                                 }
@@ -136,7 +136,7 @@ public class SpellCastingAbility : MultiLevelAbility
             {
                 int spellId = magic.Spells[i];
                 Spell? spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(spellId));
-                if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat) && source.GetCastingPointsMax() >= spell.BaseManaCost)
+                if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat) && source.GetCastingPointsMax() >= spell.GetCastingManaWithOriginalSlip())
                 {
                     spell.FastBattleGetDamageValues(attacker, target: defender, wallSituation, values: ref spellDamageValues);
                     if (damageValues.SourceDamage < spellDamageValues.SourceDamage)
@@ -162,7 +162,7 @@ public class SpellCastingAbility : MultiLevelAbility
             {
                 int spellId = magic.Spells[i];
                 Spell? spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(spellId));
-                if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat) && source.GetCastingPoints() >= spell.BaseManaCost)
+                if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat) && source.GetCastingPoints() >= spell.GetCastingManaWithOriginalSlip())
                 {
                     spell.FastBattleGetDamageValues(attacker, target: defender, wallSituation: WallSituation.None, values: ref spellDamageValues);
                     if (damageValues.SourceDamage < spellDamageValues.SourceDamage)

@@ -23,7 +23,7 @@ internal sealed class CoordinateCodec : PropertyCodec
     {
         _width = width;
         _signed = width != 1;
-        _integers = new IntegerCodec(width, signed: _signed);
+        _integers = new IntegerCodec(width, signed: _signed, mapping: width == 1 ? IntegerMapping.TwosComplement : IntegerMapping.None);
         _parts = parts;
     }
 
@@ -118,7 +118,7 @@ internal sealed class CoordinateCodec : PropertyCodec
 
             string name = _parts[index].Name;
             ValueSite site = new() { Property = frame.Property, Id = entry.Id, Path = frame.Path.Member(name), Owner = frame.Owner };
-            node.Add(name, new IntegerNode(_width, _signed, value: ReadInteger(context, entry.Start, entry.End, name, site)));
+            node.Add(name, new IntegerNode(_width, signed: _integers.LogicalSigned, value: ReadInteger(context, entry.Start, entry.End, name, site), _integers.Mapping));
         }
         return node;
     }
@@ -209,7 +209,7 @@ internal sealed class CoordinateCodec : PropertyCodec
             DocumentSite part = site.At(site.Path.Member(name), element: false);
             long number = Require(found, name, message => part.Mismatch(message));
             CheckRange(number, stored => part.Fail(Codes.Range, message: $"{name} is outside -128 to 127.", at: null, value: Text(stored), constraint: "-128 to 127"));
-            _ = json.Add(name, _integers.WriteTree(new IntegerNode(_width, _signed, value: number), site: part)!);
+            _ = json.Add(name, _integers.WriteTree(new IntegerNode(_width, signed: _integers.LogicalSigned, value: number, _integers.Mapping), site: part)!);
         }
         foreach ((string? name, _) in node.Members)
         {
@@ -267,7 +267,7 @@ internal sealed class CoordinateCodec : PropertyCodec
 
     private long Require(TreeValue found, EncodeContext context, string name, DocumentNodePath path)
     {
-        if (found is not IntegerNode integer || integer.Width != _width || integer.Signed != _signed)
+        if (found is not IntegerNode integer || integer.Width != _width || integer.Signed != _integers.LogicalSigned || integer.Mapping != _integers.Mapping)
         {
             throw context.Fail(Codes.Type, message: $"{name} is an integer.", at: null, path);
         }
@@ -278,14 +278,14 @@ internal sealed class CoordinateCodec : PropertyCodec
 
     private long Require(TreeValue found, string name, Func<string, ConversionException> mismatch)
     {
-        return found is not IntegerNode integer || integer.Width != _width || integer.Signed != _signed
+        return found is not IntegerNode integer || integer.Width != _width || integer.Signed != _integers.LogicalSigned || integer.Mapping != _integers.Mapping
             ? throw mismatch($"{name} is an integer.")
             : integer.Value;
     }
 
     private void CheckRange(long number, Func<long, ConversionException> fail)
     {
-        if (_width == 1 || number is >= -128 and <= 127)
+        if (number is >= -128 and <= 127)
         {
             return;
         }

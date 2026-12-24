@@ -40,7 +40,7 @@ public class CosmagicSurgerySpellCaster(CustomNode? owner) : SpellCaster(owner)
                 {
                     built.Holder = CreationHolder();
                     Spell? spell = GetEngine().GamePack.SpellControl[SpellId.CosmagicSurgery];
-                    built.Initialize(CasterSpellId, source, targets: null, mana: spell.BaseManaCost);
+                    built.Initialize(CasterSpellId, source, targets: null, mana: spell.GetCastingManaWithOriginalSlip());
                     built.TargetUnitIds.Add(TargetUnitId);
                     built.SpellData[0] = FaceIndex;
                     built.TargetPlayer = PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(target.Player));
