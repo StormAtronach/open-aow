@@ -2128,3 +2128,27 @@ A picture draw can advance a presentation counter and the presentation random st
 | product tests | `DrawFaultTests`, including a missing fog picture and a missing highlight picture as two records. `BattleAIOverflowShapeTests` pins the overflow warning, including the unit sprite Show, and the effect that keeps running. `RecoveryReview576Tests.NewFrameReportsTheErrorTextBeforeTheCaption` pins the world-effect dialog (deviations.md section 130) |
 | oracle, scenarios, frames | unaffected. Fail-fast hosts rethrow, and a draw that is left out writes the pixels of the items that finished |
 | persistence | unaffected. A draw failure is not saved state |
+
+## 145. A bridge over underground ice is a way (issue 655)
+
+**Original.** The movement table (`AoWEPACK.dpl`, file offset 0x1E72FC) holds -1, impassable, for underground ice with a road and with a bridge, for all eight kinds of movement. The same ice alone costs 4, and a bridge over surface ice, water, underground water, lava or coast costs 3 on foot and 4 in the air. The game ships a bridge resource for underground ice, so such a bridge stands on a map as a wall. Nobody enters it, no path crosses it, and an army on a bridge keeps the water under it from freezing.
+
+**Port.** With the switch off, `GameEngine.InitializeMovePoints` takes the two entries of each kind of movement from surface ice: 3 for walking, forestry, cave crawling and mountaineering, 4 for flying, and impassable for swimming, lava crossing and tunneling alone. Every shipped unit that crosses lava or tunnels also walks or flies. Every reader of the movement points starts from these tables, so path finding, transports, the computer players and battles agree. With the switch on, the entries stay -1. The tables are built once per engine start. No road resource exists for underground ice, so the road entry changes no map.
+
+| layer | handling |
+|---|---|
+| product tests | `FrozenBridge655Tests.UndergroundIceCostsWhatSurfaceIceCostsUnderARoadAndABridge` compares all 256 sets of movement, and `AnArmyCrossesAnUndergroundBridgeOverIce` finds the path of a walker, a flyer and a tunneler, each under both switch states. `EngineStartupSnapshot.json` holds the tables of the port |
+| oracle, scenarios, frames | emulated. The hosts set the switch before the engine starts |
+| persistence | unaffected. The tables are not saved |
+
+## 146. Ice under a bridge melts (issue 655)
+
+**Original.** A hexagon bridge keeps its terrain in a field of its own (`FTerrain`, `HxBridge.pas` 100), which a load takes from the resource and a placement from the map field. A terrain change replaces the resource only (`HxBridge.pas` 327 and `MAPOBJ.PAS` 848). When the water under a bridge freezes, the bridge takes the picture for ice and still answers water. The map field reads its terrain from the bridge, so it goes back to water, and Path of Frost, Freeze Water and Ice Storm place no melting timer. The next load takes the terrain from the resource. The hex is then ice without a timer and stays ice for the rest of the game. A Fire Storm leaves the ice under a surface bridge for the same reason. It happens on the surface and underground. `TBridge` and the roads answer the terrain of their resource and do not have the defect.
+
+**Port.** With the switch off, `HexBridge.SetResource` takes the terrain of the new resource. The hex freezes at once, holds a timer across a save and a load, and thaws like every other hex. With the switch on, the bridge keeps its old terrain. Ice without a timer in a save from before this change stays, because the save does not tell it from the ice of the map.
+
+| layer | handling |
+|---|---|
+| product tests | `FrozenBridge655Tests.ABridgeThatFreezesThawsLikeEveryOtherHex` covers the three ways to freeze, with and without a save and a load, and `AFireStormMeltsTheIceUnderASurfaceBridge` the other direction, each under both switch states. `AnArmyOnTheBridgeStaysWhenItFreezesAndThaws` keeps the army |
+| oracle, scenarios, frames | emulated. The hosts set the switch |
+| persistence | the format is unchanged. A save holds the resource of the bridge, and now also the timer of the ice under it |

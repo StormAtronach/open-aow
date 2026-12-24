@@ -5,6 +5,7 @@ using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
+using Aow.Rtl.Host;
 namespace Aow.Game.World.Hexes;
 
 // _terrain, Direction (-1 invalid), SideA, SideB
@@ -76,6 +77,18 @@ public class HexBridge(CustomNode? owner) : AbstractRoad(owner)
         }
 
         base.Disconnect();
+    }
+
+    // The resource gives the terrain. A terrain change replaces the resource, and the original keeps the old
+    // terrain until the next load (HxBridge.pas:327), so a bridge that freezes answers water and the ice
+    // under it gets no timer (deviations.md section 146).
+    public override void SetResource(MapObjectResource value)
+    {
+        base.SetResource(value);
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            _terrain = value.TerrainList.Terrain[0].ToOriginal();
+        }
     }
 
     // HxBridge.pas:327
