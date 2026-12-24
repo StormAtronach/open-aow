@@ -4,8 +4,50 @@
 # /nuget, and build output at /src/artifacts. A requested game folder is
 # /game and AOW_GAME_ROOT points at it. Without that variable the game-root
 # tests skip.
+# --processes 1, the default, runs every assembly in one process. That order
+# shows a test that passes only because an earlier test left state behind.
+# --processes N with N above 1 runs the game tests in N processes. The same
+# script is what a macOS host starts inside this image. It does not change
+# the one-process launch.
 
 set -u
+
+processes=1
+class_times=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --processes)
+            [ $# -ge 2 ] || {
+                echo "Missing process count." >&2
+                exit 2
+            }
+            processes=$2
+            shift 2
+            ;;
+        --class-times)
+            [ $# -ge 2 ] || {
+                echo "Missing class time file." >&2
+                exit 2
+            }
+            class_times=$2
+            shift 2
+            ;;
+        *)
+            echo "Unknown argument: $1" >&2
+            exit 2
+            ;;
+    esac
+done
+case "$processes" in
+    ""|*[!0-9]*)
+        echo "The process count is a positive integer." >&2
+        exit 2
+        ;;
+esac
+if [ "$processes" -lt 1 ]; then
+    echo "The process count is a positive integer." >&2
+    exit 2
+fi
 
 cd /src || exit 2
 
@@ -69,6 +111,32 @@ if [ "$build_status" -ne 0 ]; then
     exit "$build_status"
 fi
 
+# AOW_GAME_MIRROR names a directory on a container volume. The copy is opt-in.
+# The macOS launcher does not set it, so that launch keeps the mounted folder.
+if [ -n "${AOW_GAME_MIRROR:-}" ]; then
+    if [ -z "${AOW_GAME_ROOT:-}" ]; then
+        echo "A game mirror needs a game root." >&2
+        exit 2
+    fi
+    case "$AOW_GAME_MIRROR" in
+        "$AOW_GAME_ROOT"|"${AOW_GAME_ROOT}"/*)
+            echo "The game mirror is inside the game root." >&2
+            exit 2
+            ;;
+    esac
+    mkdir -p "$AOW_GAME_MIRROR" || exit 2
+    mirror_start=$(date +%s)
+    cp -a "${AOW_GAME_ROOT}/." "$AOW_GAME_MIRROR/" || {
+        echo "Failed to copy the game folder." >&2
+        exit 1
+    }
+    mirror_end=$(date +%s)
+    echo "GAME_COPY_SECONDS=$((mirror_end - mirror_start))"
+    AOW_GAME_ROOT=$AOW_GAME_MIRROR
+    export AOW_GAME_ROOT
+    echo "GAME_ROOT=$AOW_GAME_ROOT"
+fi
+
 # The test projects are the solution projects whose evaluated IsTestProject
 # property is true. The file name is not a filter. A header line is not a file.
 dotnet sln OpenAow.slnx list > /tmp/linux-tests-sln.txt || exit 1
@@ -99,6 +167,13 @@ sort -o /tmp/linux-tests-projects.txt /tmp/linux-tests-projects.txt
 
 echo "TEST_PROJECTS"
 cat /tmp/linux-tests-projects.txt
+
+if [ "$processes" -gt 1 ]; then
+    # The sourced file runs the split and returns its status through exit.
+    . /src/linux-tests/shards.sh
+    run_sharded "$processes" "$class_times"
+    exit $?
+fi
 
 any_failed=0
 ran_any=0
