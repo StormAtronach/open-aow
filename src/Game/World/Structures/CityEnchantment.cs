@@ -1,6 +1,7 @@
 // Translated from City.pas.
 using System.Collections.Immutable;
 
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -27,7 +28,7 @@ public class CityEnchantment : GlobalEnchantment
         base.PersistFields(persister);
         CityEnchantmentId = persister.Enum("CityEnchantmentId", value: CityEnchantmentId);
         int location = persister.Int32("EnchantmentLocation", value: StoredCoordinateImage.From(EnchantmentLocation).ToInt32());
-        EnchantmentLocation = StoredCoordinateImage.FromInt32(location).Location;
+        EnchantmentLocation = StoredCoordinateImage.FromInt32(location).ReadCheckedLocation("EnchantmentLocation", ownDocument: persister.OwnDocument(), refuseOriginal: false);
     }
 
     // City.pas:2716

@@ -74,13 +74,13 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
     public override bool GetSelected() => _state.Contains(States.Selected);
 
     // Animation.pas:261
-    public override sbyte HexX => Location.X;
+    public override sbyte HexX => checked((sbyte)Location.X);
 
     // Animation.pas:266
-    public override sbyte HexY => Location.Y;
+    public override sbyte HexY => checked((sbyte)Location.Y);
 
     // Animation.pas:271
-    public override sbyte HexLevel => Location.MapLevel;
+    public override sbyte HexLevel => checked((sbyte)Location.MapLevel);
 
     // Animation.pas:227
     public override bool EditMode

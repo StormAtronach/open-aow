@@ -162,7 +162,7 @@ internal readonly record struct ArmyKey(int FirstUnitId, sbyte X, sbyte Y, sbyte
 {
     public static ArmyKey Of(Army army) => new(
         FirstUnitId: army.IsDisposed || army.Count <= 0 ? -1 : army.GetChild(0) is Troop first ? first.UnitId : -1,
-        X: army.Location.X,
-        Y: army.Location.Y,
-        MapLevel: army.Location.MapLevel);
+        X: checked((sbyte)army.Location.X),
+        Y: checked((sbyte)army.Location.Y),
+        MapLevel: checked((sbyte)army.Location.MapLevel));
 }

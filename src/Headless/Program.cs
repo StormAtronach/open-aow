@@ -1147,7 +1147,7 @@ internal static class Program
 
             randomTrace?.Dispose();
         }
-        return RunOutcome.Succeeds(complete, failed: error is not null || invariantViolations.Count != 0 || debugFailures.Count != 0, transfer: nextScenario is not null, droppedChildren: dropped.Count != 0) ? 0 : 1;
+        return RunOutcome.Succeeds(complete, failed: error is not null || invariantViolations.Count != 0 || debugFailures.Count != 0, droppedChildren: dropped.Count != 0) ? 0 : 1;
     }
 
     internal static void CheckOutput(string output)

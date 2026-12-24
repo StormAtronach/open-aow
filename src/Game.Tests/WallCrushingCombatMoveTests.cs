@@ -123,16 +123,16 @@ public sealed class WallCrushingCombatMoveTests
             Assert.True(moveControlSettings.MoveFlags.HasFlag(CombatMoveModes.WallCrushing), userMessage: $"Ability {ability} did not arm WallCrushing.");
             MoveSettings settings = control.MoveSettingsList.GetMoveSettings(0);
             Assert.True(settings.Path.Count > 0, userMessage: $"Ability {ability} found no path to the wall hex.");
-            Assert.Equal((sbyte)wallX, settings.Path[0].Location.X);
-            Assert.Equal((sbyte)wallY, settings.Path[0].Location.Y);
-            Assert.Equal((sbyte)0, settings.Path[0].Location.MapLevel);
+            Assert.Equal(wallX, settings.Path[0].Location.X);
+            Assert.Equal(wallY, settings.Path[0].Location.Y);
+            Assert.Equal(0, settings.Path[0].Location.MapLevel);
 
             control.MoveSelectedRoute();
             MoveSettings routed = control.MoveSettingsList.GetMoveSettings(0);
             Assert.Equal(2, routed.Path.Count);
-            Assert.Equal((sbyte)wallX, routed.Path[0].Location.X);
-            Assert.Equal((sbyte)wallY, routed.Path[0].Location.Y);
-            Assert.Equal((sbyte)0, routed.Path[0].Location.MapLevel);
+            Assert.Equal(wallX, routed.Path[0].Location.X);
+            Assert.Equal(wallY, routed.Path[0].Location.Y);
+            Assert.Equal(0, routed.Path[0].Location.MapLevel);
         }
         finally
         {

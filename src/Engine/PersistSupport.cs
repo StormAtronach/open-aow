@@ -50,14 +50,14 @@ public static class PersistSupport
         int? storedNone = StoredNone<T>(width);
         return persister.Loading && value is IOptionalOriginalValue && stored == storedNone
             ? throw new InvalidOperationException($"{name} holds the none value {stored} for required {typeof(T).Name}.")
-            : persister.Loading ? LoadId(persister, name, stored, candidate: T.FromInt32(stored)) : value;
+            : persister.Loading ? LoadId(persister, name, stored, width, candidate: T.FromInt32(stored)) : value;
     }
 
     public static T? OptionalId<T>(this IPersister persister, string name, T? value, IdWidth width, int? fallback = null) where T : struct, IOptionalOriginalId<T>
     {
         int storedNone = StoredNone<T>(width) ?? throw new InvalidOperationException($"{typeof(T).Name} none value {T.NoneValue} has no distinct stored form at {width}.");
         int stored = Transfer(persister, name, value: StoredValue<T>(value?.OriginalValue ?? T.NoneValue, width), width, fallback: StoredFallback<T>(fallback ?? T.NoneValue, width));
-        return !persister.Loading ? value : stored == storedNone ? null : LoadId(persister, name, stored, candidate: T.FromInt32(stored));
+        return !persister.Loading ? value : stored == storedNone ? null : LoadId(persister, name, stored, width, candidate: T.FromInt32(stored));
     }
 
     /// <summary>
@@ -70,7 +70,7 @@ public static class PersistSupport
         int? storedNone = StoredNone<T>(width);
         return persister.Loading && value is IOptionalOriginalValue && stored == storedNone
             ? throw new InvalidOperationException($"{name} holds the none value {stored} for required {typeof(T).Name}.")
-            : persister.Loading ? LoadId(persister, name, stored, candidate: T.FromInt32(stored)) : value;
+            : persister.Loading ? LoadId(persister, name, stored, width, candidate: T.FromInt32(stored)) : value;
     }
 
     /// <summary>
@@ -80,12 +80,15 @@ public static class PersistSupport
     {
         int storedNone = StoredNone<T>(width) ?? throw new InvalidOperationException($"{typeof(T).Name} none value {T.NoneValue} has no distinct stored form at {width}.");
         int stored = TransferRaw(persister, name, value: StoredValue<T>(value?.OriginalValue ?? T.NoneValue, width), width);
-        return !persister.Loading ? value : stored == storedNone ? null : LoadId(persister, name, stored, candidate: T.FromInt32(stored));
+        return !persister.Loading ? value : stored == storedNone ? null : LoadId(persister, name, stored, width, candidate: T.FromInt32(stored));
     }
 
-    private static T LoadId<T>(IPersister persister, string name, int stored, T candidate) where T : struct, IOriginalId<T>
+    private static T LoadId<T>(IPersister persister, string name, int stored, IdWidth width, T candidate) where T : struct, IOriginalId<T>
     {
-        PersistNarrowing.RequireFit(persister, name, stored, fits: candidate.OriginalValue == stored, targetType: typeof(T).Name);
+        string targetType = stored == byte.MaxValue && width == IdWidth.UnsignedByte
+            ? $"{typeof(T).Name}. Version 11 stores none as 255"
+            : typeof(T).Name;
+        PersistNarrowing.RequireFit(persister, name, stored, fits: candidate.OriginalValue == stored, targetType: targetType);
         return candidate;
     }
 
@@ -263,6 +266,8 @@ public static class PersistSupport
     /// the original (<see cref="IEnginePersistableFactory.EmulateOriginalBugs"/>, deviations.md).
     /// </summary>
     public static bool EmulatesOriginalBugs(this IPersister persister) => (persister.Factory as IEnginePersistableFactory)?.EmulateOriginalBugs ?? false;
+
+    public static bool OwnDocument(this IPersister persister) => (persister.Factory as IEnginePersistableFactory)?.OwnDocument ?? false;
 
     /// <summary>
     /// A port-only set. A save with the emulation switch off stores <paramref name="live"/>, including

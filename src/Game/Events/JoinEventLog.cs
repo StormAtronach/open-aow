@@ -50,7 +50,7 @@ public class JoinEventLog(CustomNode? owner, EngineObject holder) : EventLog(own
         persister.Lines(name: "JoinMessage", lines: JoinMessage);
         Gold = persister.Int32("Gold", value: Gold);
         int location = persister.Int32("Location", value: StoredCoordinateImage.From(_location).ToInt32());
-        _location = StoredCoordinateImage.FromInt32(location).Location;
+        _location = StoredCoordinateImage.FromInt32(location).ReadCheckedLocation("Location", ownDocument: persister.OwnDocument(), refuseOriginal: false);
         JoinMode = persister.Enum("JoinMode", value: JoinMode);
         Text = persister.String("Text", value: Text);
         JoinIndex = persister.Int32("JoinIndex", value: JoinIndex, fallback: -1);

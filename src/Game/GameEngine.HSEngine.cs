@@ -37,8 +37,23 @@ public partial class GameEngine : OwningNode
     internal event EventHandler? HexSpriteSetClosing;
 
     private readonly Queue<string> _deferredUserMessages = [];
+    private int _userMessageHoldCount;
 
-    public void DeferUserMessage(string message) => _deferredUserMessages.Enqueue(message);
+    public void DeferUserMessage(string message)
+    {
+        if (_userMessageHoldCount == 0)
+        {
+            LegacyApplication.ShowMessage(message);
+        }
+        else
+        {
+            _deferredUserMessages.Enqueue(message);
+        }
+    }
+
+    public void HoldUserMessages() => _userMessageHoldCount++;
+
+    public void ReleaseUserMessages() => _userMessageHoldCount--;
 
     public IEnumerable<string> TakeDeferredUserMessages()
     {
@@ -275,7 +290,13 @@ public partial class GameEngine : OwningNode
                 HssHeader header = default;
                 // An own scenario set lists the 52-byte header of its validated image, or the header
                 // taken from the document when that image cannot carry the set (own-formats.md 4.1).
+                FileLogRecord? previousFailure = FileBoundary.LastFailure;
                 byte[] head = FileBoundary.ListingHeader(directory + entry.Name, profile: GameProfile.ScenarioSet, count: 52);
+                if (head.Length != 52 && FileBoundary.LastFailure is { } failure && !ReferenceEquals(previousFailure, failure))
+                {
+                    DeferUserMessage($"The scenario set {entry.Name} was not loaded: {failure.Report.Error?.Message}");
+                }
+
                 if (head.Length == 52)
                 {
                     header = MemoryMarshal.Read<HssHeader>(head);

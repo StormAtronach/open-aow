@@ -26,7 +26,7 @@ public class CityTargetSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owne
     {
         base.PersistFields(persister);
         int location = persister.Int32("TargetLocation", value: StoredCoordinateImage.From(_targetLocation).ToInt32());
-        _targetLocation = StoredCoordinateImage.FromInt32(location).Location;
+        _targetLocation = StoredCoordinateImage.FromInt32(location).ReadCheckedLocation("TargetLocation", ownDocument: persister.OwnDocument(), refuseOriginal: false);
         TargetPlayer = persister.OptionalPlayer(name: "TargetPlayer", value: TargetPlayer, width: IdWidth.UnsignedByte, fallback: 0);
     }
 
