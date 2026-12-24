@@ -218,7 +218,7 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
         _sortOrder = _sortOrder == 0 ? 1 : 0;
 
         SortEnchantments();
-        KeepHeldEnchantment();
+        KeepHeldEnchantment(intoView: true);
     }
 
     // AoWDisjunctionDlg.pas:128
@@ -228,7 +228,7 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
         _sortOrder = _sortOrder == 2 ? 3 : 2;
 
         SortEnchantments();
-        KeepHeldEnchantment();
+        KeepHeldEnchantment(intoView: true);
     }
 
     // The list changes while the window is open. MapEvents calls this from the global magic event.
@@ -239,12 +239,13 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
             return;
         }
 
+        bool intoView = HeldRow.IsInView(index: EnchantmentList.Selected, list: EnchantmentList);
         UpdateEnchantments();
-        KeepHeldEnchantment();
+        KeepHeldEnchantment(intoView: intoView);
     }
 
     // The original leaves the highlight on the index after a sort (deviations.md section 160).
-    private void KeepHeldEnchantment()
+    private void KeepHeldEnchantment(bool intoView)
     {
         if (GateSwitches.EmulateOriginalBugs || _caster is null)
         {
@@ -256,13 +257,14 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
         if (index >= 0)
         {
             SelectEnchantment(index);
-            HeldRow.Show(index, bar: EnchantmentsScrollBar, list: EnchantmentList, linked: [OwnerList]);
+            HeldRow.Show(index, bar: EnchantmentsScrollBar, list: EnchantmentList, intoView: intoView, linked: [OwnerList]);
             return;
         }
 
         _caster.SetEnchantmentId(-1);
         SelectEnchantment(-1);
         UpdateChance();
+        HeldRow.Show(index: -1, bar: EnchantmentsScrollBar, list: EnchantmentList, intoView: false, linked: [OwnerList]);
     }
 
     // AoWDisjunctionDlg.pas:136

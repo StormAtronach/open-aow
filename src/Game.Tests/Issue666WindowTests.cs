@@ -509,6 +509,200 @@ public sealed class Issue666WindowTests
         Assert.Same(first, ShownPlace(screen));
     }
 
+    [Fact]
+    public void ACityChangeKeepsTheMigrateButtonOnTheSecondRace()
+    {
+        using PlaceHost host = PlaceHost.Open();
+        City city = host.City(listed: true);
+        SetCityRace(city, race: 0);
+        CityScreen screen = host.Cities(city);
+        AddMigration(screen, race: 1, time: 1);
+        AddMigration(screen, race: 2, time: 9);
+        screen.SelectAction(CityAction.Migrate);
+        screen.SelectMigration(1);
+        string text = screen.MigrateInfoLabel.Text;
+        string turns = screen.MigrateTurnsLabel.Text;
+
+        // UpdateInfo orders the list, then tells SelectAction that this call is a rebuild.
+        screen.SortMigration();
+        screen.SelectAction(CityAction.Migrate, rebuilding: true);
+
+        MigrationItem selected = screen.MigrationRaceList.Items.Objects[screen.MigrationRaceList.Selected]!;
+        Assert.Equal(expected: 2, actual: selected.Race);
+        Assert.Equal(expected: 1, actual: screen.MigrationRaceList.Selected);
+        Assert.Equal(expected: text, actual: screen.MigrateInfoLabel.Text);
+        Assert.Equal(expected: turns, actual: screen.MigrateTurnsLabel.Text);
+        Assert.True(screen.CityButton1.Visible);
+        Assert.Equal(expected: "Migrate", actual: screen.CityButton1.Text);
+        city.Dispose();
+    }
+
+    [Fact]
+    public void AMigrateOrderThenTheMigrateBoxChoosesTheFirstRace()
+    {
+        using PlaceHost host = PlaceHost.Open();
+        City city = host.City(listed: true);
+        SetCityRace(city, race: 0);
+        CityScreen screen = host.Cities(city);
+        AddMigration(screen, race: 1, time: 1);
+        AddMigration(screen, race: 2, time: 9);
+        screen.SelectAction(CityAction.Migrate);
+        screen.SelectMigration(1);
+        _ = new ProductionItem(city.Production.Queue) { Order = new Migrate(1) };
+        _ = screen.QueueList.Items.Add("1. Migrate");
+        screen.QueueList.Selected = 0;
+
+        screen.QueueLBChange(screen.QueueList);
+        screen.SelectAction(CityAction.Migrate);
+
+        Assert.Equal(expected: 0, actual: screen.MigrationRaceList.Selected);
+        Assert.True(screen.CityButton1.Visible);
+        Assert.Equal(expected: "Migrate", actual: screen.CityButton1.Text);
+        MigrationItem first = screen.MigrationRaceList.Items.Objects[0]!;
+        Assert.Equal(expected: first.Time.ToString(CultureInfo.InvariantCulture), actual: screen.MigrateTurnsLabel.Text);
+        city.Dispose();
+    }
+
+    [Fact]
+    public void ARebuiltEnchantmentListLeavesTheOffset()
+    {
+        using MagicHost host = MagicHost.Open();
+        for (int i = 0; i < 10; i++)
+        {
+            NamedEnchantment enchantment = new(name: $"A{i.ToString(CultureInfo.InvariantCulture)}") { Holder = EngineFixture.Engine };
+            _ = host.Magic.Enchantments.AddChild(enchantment);
+        }
+
+        MagicWindow.RefreshMagicWindow(host.Window);
+        host.Window.SelectEnchantment(0);
+        ShowFrom(host.Window.EnchantmentList, offset: 5, linked: [host.Window.BindingList, host.Window.UpkeepList]);
+        Enchantment held = host.Window.EnchantmentList.Items.Objects[0]!;
+
+        MagicWindow.RefreshMagicWindow(host.Window);
+
+        Assert.Same(expected: held, actual: host.Window.EnchantmentList.Items.Objects[host.Window.EnchantmentList.Selected]);
+        AssertOffset(offset: 5, list: host.Window.EnchantmentList, linked: [host.Window.BindingList, host.Window.UpkeepList]);
+    }
+
+    [Fact]
+    public void ARebuiltGlobalListLeavesTheOffset()
+    {
+        using MagicHost host = MagicHost.Open();
+        for (int i = 0; i < 10; i++)
+        {
+            _ = AddGlobal(host, name: $"A{i.ToString(CultureInfo.InvariantCulture)}", id: i + 1, player: PlayerId.Player1);
+        }
+
+        MagicWindow.RefreshGlobalMagic(host.Window);
+        host.Window.SelectGlobalEnchantment(0);
+        ShowFrom(host.Window.GlobalEnchantmentList, offset: 5, linked: [host.Window.GlobalNameList, host.Window.GlobalUpkeepList]);
+        GlobalEnchantment held = host.Window.GlobalEnchantmentList.Items.Objects[0]!;
+
+        MagicWindow.RefreshGlobalMagic(host.Window);
+
+        Assert.Same(expected: held, actual: host.Window.GlobalEnchantmentList.Items.Objects[host.Window.GlobalEnchantmentList.Selected]);
+        AssertOffset(offset: 5, list: host.Window.GlobalEnchantmentList, linked: [host.Window.GlobalNameList, host.Window.GlobalUpkeepList]);
+    }
+
+    [Fact]
+    public void ARebuiltPowerListLeavesTheOffset()
+    {
+        using MagicHost host = MagicHost.Open();
+        for (int i = 0; i < 10; i++)
+        {
+            _ = host.Magic.PowerSources.AddChild(new NamedPower(name: $"A{i.ToString(CultureInfo.InvariantCulture)}", power: i + 1));
+        }
+
+        MagicWindow.RefreshMagicWindow(host.Window);
+        host.Window.SelectPowerSource(0);
+        ShowFrom(host.Window.PowerSourceList, offset: 5, linked: [host.Window.PowerValueList]);
+        PowerSource held = host.Window.PowerSourceList.Items.Objects[0]!;
+
+        MagicWindow.RefreshMagicWindow(host.Window);
+
+        Assert.Same(expected: held, actual: host.Window.PowerSourceList.Items.Objects[host.Window.PowerSourceList.Selected]);
+        AssertOffset(offset: 5, list: host.Window.PowerSourceList, linked: [host.Window.PowerValueList]);
+    }
+
+    [Fact]
+    public void ARebuiltDisjunctionListLeavesTheOffset()
+    {
+        using DisjunctionHost host = DisjunctionHost.Open();
+        _ = host.Scope.Map.GlobalMagicControl.Enchantments.RemoveChild(host.Anarchy);
+        _ = host.Scope.Map.GlobalMagicControl.Enchantments.RemoveChild(host.Sanctuary);
+        for (int i = 0; i < 10; i++)
+        {
+            _ = AddEnchantment(host.Scope.Map, name: $"A{i.ToString(CultureInfo.InvariantCulture)}", id: i + 1, player: PlayerId.Player2);
+        }
+
+        host.Dialog.RefreshWhileOpen();
+        host.Dialog.SelectEnchantment(0);
+        ShowFrom(host.Dialog.EnchantmentList, offset: 5, linked: [host.Dialog.OwnerList]);
+        int held = ObjectToInt(host.Dialog.EnchantmentList.Items.Objects[0]);
+
+        host.Dialog.RefreshWhileOpen();
+
+        Assert.Equal(expected: held, actual: ObjectToInt(host.Dialog.EnchantmentList.Items.Objects[host.Dialog.EnchantmentList.Selected]));
+        AssertOffset(offset: 5, list: host.Dialog.EnchantmentList, linked: [host.Dialog.OwnerList]);
+    }
+
+    [Fact]
+    public void ARebuiltMigrationListLeavesTheOffset()
+    {
+        using PlaceHost host = PlaceHost.Open();
+        City city = host.City(listed: true);
+        SetCityRace(city, race: 0);
+        CityScreen screen = host.Cities(city);
+        for (int i = 0; i < 10; i++)
+        {
+            AddMigration(screen, race: i + 1, time: i + 1);
+        }
+
+        screen.SelectAction(CityAction.Migrate);
+        ShowFrom(screen.MigrationRaceList, offset: 5, linked: [screen.MigrationTurnsList, screen.MigrationRelationList]);
+        screen.MigrationRaceList.Items.Clear();
+        screen.MigrationTurnsList.Items.Clear();
+        screen.MigrationRelationList.Items.Clear();
+        for (int i = 0; i < 10; i++)
+        {
+            AddMigration(screen, race: i + 1, time: i + 1);
+        }
+
+        screen.SelectAction(CityAction.Migrate, rebuilding: true);
+
+        MigrationItem selected = screen.MigrationRaceList.Items.Objects[screen.MigrationRaceList.Selected]!;
+        Assert.Equal(expected: 0, actual: screen.MigrationRaceList.Selected);
+        Assert.Equal(expected: 1, actual: selected.Race);
+        Assert.True(screen.CityButton1.Visible);
+        AssertOffset(offset: 5, list: screen.MigrationRaceList, linked: [screen.MigrationTurnsList, screen.MigrationRelationList]);
+        city.Dispose();
+    }
+
+    private static void ShowFrom(ListBox list, int offset, params ListBox[] linked)
+    {
+        list.VisibleRows = 3;
+        list.ListOffset = offset;
+        foreach (ListBox linkedList in linked)
+        {
+            linkedList.VisibleRows = 3;
+            linkedList.ListOffset = offset;
+        }
+    }
+
+    private static void AssertOffset(int offset, ListBox list, params ListBox[] linked)
+    {
+        Assert.Equal(expected: offset, actual: list.ListOffset);
+        foreach (ListBox linkedList in linked)
+        {
+            Assert.Equal(expected: offset, actual: linkedList.ListOffset);
+        }
+    }
+
+    private sealed class NamedEnchantment(string name) : Enchantment(null)
+    {
+        public override string GetName() => name;
+    }
+
     private static void SetCityRace(City city, int race)
     {
         FieldInfo field = typeof(City).GetField("<Race>k__BackingField", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)

@@ -292,6 +292,12 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     // AoWCityScreen.pas:892
     public void SortMigration()
     {
+        OrderMigration();
+        KeepHeldMigration(intoView: true);
+    }
+
+    private void OrderMigration()
+    {
         switch (_migrationSort)
         {
             case 0:
@@ -315,12 +321,10 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             default:
                 break;
         }
-
-        KeepHeldMigration();
     }
 
     // The race stays with the row across a sort and a rebuild (deviations.md section 160).
-    private void KeepHeldMigration()
+    private void KeepHeldMigration(bool intoView)
     {
         if (GateSwitches.EmulateOriginalBugs || _heldMigrationRace < 0)
         {
@@ -329,7 +333,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
         int index = HeldRow.IndexOf(MigrationRaceList.Items, holds: item => item is MigrationItem migration && migration.Race == _heldMigrationRace);
         SelectMigration(index);
-        HeldRow.Show(index, bar: MigrationScrollBar, list: MigrationRaceList, linked: [MigrationTurnsList, MigrationRelationList]);
+        HeldRow.Show(index, bar: MigrationScrollBar, list: MigrationRaceList, intoView: intoView, linked: [MigrationTurnsList, MigrationRelationList]);
     }
 
     // AoWCityScreen.pas:904
@@ -412,9 +416,9 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     }
 
     // AoWCityScreen.pas:972
-    public void SelectAction(CityAction action)
+    // A rebuild chooses the held race after the button is hidden. Every other call chooses the first race (deviations.md section 160).
+    public void SelectAction(CityAction action, bool rebuilding = false)
     {
-        bool continuing = _action == action;
         if (_mode != 1)
         {
             SetMode(1);
@@ -507,7 +511,16 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 break;
             case CityAction.Migrate:
                 MigratePanel.Visible = true;
-                if (GateSwitches.EmulateOriginalBugs || !continuing)
+                if (rebuilding && !GateSwitches.EmulateOriginalBugs)
+                {
+                    bool inView = HeldRow.IsInView(index: MigrationRaceList.Selected, list: MigrationRaceList);
+                    int index = _heldMigrationRace < 0
+                        ? -1
+                        : HeldRow.IndexOf(MigrationRaceList.Items, holds: item => item is MigrationItem migration && migration.Race == _heldMigrationRace);
+                    SelectMigration(index);
+                    HeldRow.Show(index, bar: MigrationScrollBar, list: MigrationRaceList, intoView: inView, linked: [MigrationTurnsList, MigrationRelationList]);
+                }
+                else
                 {
                     SelectMigration(0);
                 }
@@ -685,7 +698,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             }
         }
 
-        SortMigration();
+        OrderMigration();
         QueueList.Items.Clear();
         for (int i = 0, last = _city.Production.Queue.GetCount() - 1; i <= last; i++)
         {
@@ -763,7 +776,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
         if (_mode == 1 && _action != CityAction.None)
         {
-            SelectAction(_action);
+            SelectAction(_action, rebuilding: true);
         }
 
         Window.IsDrawn = false;

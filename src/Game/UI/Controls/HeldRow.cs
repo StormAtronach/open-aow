@@ -2,7 +2,8 @@ using Aow.Rtl;
 
 namespace Aow.Game.UI.Controls;
 
-// The row a list action uses. A sort keeps that row and scrolls it into view.
+// The row a list action uses. A sort scrolls that row into view. A rebuild scrolls it only when it
+// was already visible, and otherwise leaves the offset, clamped to the new length.
 internal static class HeldRow
 {
     internal static int IndexOf(DelphiStringList items, Func<object?, bool> holds)
@@ -18,27 +19,48 @@ internal static class HeldRow
         return -1;
     }
 
-    internal static void Show(int index, VerticalScrollBar bar, ListBox list, params ListBox[] linked)
+    internal static bool IsInView(int index, ListBox list)
     {
         if (index < 0)
         {
-            return;
+            return false;
         }
 
         int rows = list.VisibleRows < 1 ? 1 : list.VisibleRows;
         int start = list.ListOffset;
-        if (index < start)
+        return index >= start && index < start + rows;
+    }
+
+    internal static void Show(int index, VerticalScrollBar bar, ListBox list, bool intoView, params ListBox[] linked)
+    {
+        int start = list.ListOffset;
+        if (intoView && index >= 0)
         {
-            start = index;
-        }
-        else if (index >= start + rows)
-        {
-            start = index - rows + 1;
+            int rows = list.VisibleRows < 1 ? 1 : list.VisibleRows;
+            if (index < start)
+            {
+                start = index;
+            }
+            else if (index >= start + rows)
+            {
+                start = index - rows + 1;
+            }
         }
 
         if (start < 0)
         {
             start = 0;
+        }
+
+        int last = list.Items.Count - 1;
+        if (last < 0)
+        {
+            last = 0;
+        }
+
+        if (start > last)
+        {
+            start = last;
         }
 
         list.ListOffset = start;
@@ -47,15 +69,9 @@ internal static class HeldRow
             linkedList.ListOffset = start;
         }
 
-        int max = list.Items.Count - 1;
-        if (max < 0)
+        if (bar.Max < last)
         {
-            max = 0;
-        }
-
-        if (bar.Max < max)
-        {
-            bar.Max = max;
+            bar.Max = last;
         }
 
         bar.Position = start;
