@@ -127,7 +127,8 @@ public sealed class GamePackDocumentBackingTests
             string goodFile = Path.Combine(EngineFixture.Root, "good.ohss");
             File.WriteAllBytes(goodFile, bytes: goodBytes);
             EngineFixture.Engine.LoadHss(goodFile, edit: false, progress: null, profile: GameProfile.ScenarioSet);
-            Assert.Equal(goodFile, EngineFixture.Engine.HssFileName);
+            // The game keeps its own form of the path, with backslashes on every system.
+            Assert.Equal(goodFile, EngineFixture.Engine.HssFileName.Replace('\\', Path.DirectorySeparatorChar));
         }
         finally
         {
