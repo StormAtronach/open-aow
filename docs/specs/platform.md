@@ -141,7 +141,7 @@ process prints the usage text and exits with code 1.
 
 `--min-size WIDTHxHEIGHT` sets the minimum image, and `--target-device NAME` sets the defaults of
 `--min-size`, `--scale` and the display mode from the table in `TargetDevice.All` (issue 663). An
-explicit switch wins over the device. The mode of a device counts as forced for that run, as
+explicit switch wins over the device. `--min-size` takes 320x200 to 16384x16384. The mode of a device counts as forced for that run, as
 `--windowed` does. An unknown name or a malformed size prints the reason and the usage text, and
 the process exits with code 1.
 

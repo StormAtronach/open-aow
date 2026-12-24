@@ -637,7 +637,8 @@ switches when either dimension differs, as the original's `ChangeResolution` tes
 dimensions differed (`DisplayC.pas`), a bug the port does not keep. A size that shares one
 dimension with the current one switches too. The registry's `DisplayMode` (0 windowed, 1 full
 screen) maps to the fullscreen flag. The game clamps the toolkit's layout to at least the minimum
-image of the host, 640 by 480 by default (`DisplayResizeBackSurface`, `IDisplayHost.MinimumImage`).
+image of the window, 640 by 480 by default (`DisplayResizeBackSurface`, `IDisplayHost.MinimumImage`).
+In full screen the clamp is always 640 by 480, because the image there comes from the video settings.
 
 Mouse coordinates are mapped back through the same scale and offset to back-surface pixels, so
 `GetMousePosition` returns what the original returned on a 1:1 window. A position in the margin

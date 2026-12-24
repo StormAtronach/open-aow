@@ -28,7 +28,7 @@ public sealed class HeadlessDisplayHost(string directory, int width = 640, int h
     /// <summary>Each present, in order, with the scale and letterbox of the SDL host.</summary>
     public IReadOnlyList<PresentedView> Presented => _presented;
 
-    /// <summary>The smallest image the toolkit is laid out for. A test lowers it.</summary>
+    /// <summary>The smallest image the toolkit is laid out for in a window. A test sets another one.</summary>
     public (int Width, int Height) MinimumImage { get; init; } = (640, 480);
 
     public bool Fullscreen { get; set; }

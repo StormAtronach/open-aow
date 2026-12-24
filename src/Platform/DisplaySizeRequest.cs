@@ -7,6 +7,9 @@ namespace Aow.Platform;
 /// switches, and is null when nothing is.</summary>
 public sealed record DisplaySizeRequest(int MinimumWidth = 640, int MinimumHeight = 480, TargetDevice? Device = null, string? Error = null)
 {
+    // Below the smallest size the game's drawing leaves its surfaces, and past the largest one SDL
+    // makes no texture on common graphics hardware.
+    private const int SmallestWidth = 320, SmallestHeight = 200, LargestLength = 16_384;
     private const string MinimumSizeSwitch = "--min-size";
     private const string TargetDeviceSwitch = "--target-device";
 
@@ -31,6 +34,11 @@ public sealed record DisplaySizeRequest(int MinimumWidth = 640, int MinimumHeigh
             if (size?.Split('x') is not [string widthText, string heightText] || !TryReadLength(widthText, length: out int width) || !TryReadLength(heightText, length: out int height))
             {
                 return new(Error: $"{MinimumSizeSwitch} {size ?? "without a size"} is not a size. It takes WIDTHxHEIGHT in game pixels, such as 640x480.");
+            }
+
+            if (width < SmallestWidth || height < SmallestHeight || width > LargestLength || height > LargestLength)
+            {
+                return new(Error: $"{MinimumSizeSwitch} {size} is out of range. It takes {SmallestWidth}x{SmallestHeight} to {LargestLength}x{LargestLength}.");
             }
 
             request = request with { MinimumWidth = width, MinimumHeight = height };
