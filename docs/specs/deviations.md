@@ -2445,3 +2445,41 @@ Leader abilities and hero abilities stay on the index. The change there can be u
 | product tests | `Issue666WindowTests` reads the disjunction highlight after each sort, after another enchantment ends, and after the selected one ends, with and without the switch. It reads the migration race and its text, the magic rows and the Dispel buttons after a sort and after a rebuild, the scroll that keeps the held row in view after a sort, and the offset a rebuild leaves when that row was not in view. It reads the Migrate button after a city change and after a queue order followed by the Migrate box. It reads both walks for an empty list, a missing place, a listed place, a capture and a click, Debug Mode for both windows, and Previous and Next across three places |
 | oracle, scenarios, frames | emulated for the disjunction highlight, the mana line, the empty refusal, and the index a migration sort or a magic sort leaves behind. The place walks are not emulated. No compared run sorts those lists or opens those walks on a missing place |
 | persistence | unaffected. The highlight and the walk index are not stored |
+
+## 161. The pop-up option for a rebellion counts for a desertion (issue 670)
+
+**Original.** `TArmy.Desert` (`Army.PAS` 2104) chooses the occasions that open the window of a desertion: always a click in the logbook, and with the pop-up option "rebellion" also the event itself and, in hot seat, by e-mail and in simultaneous turns, the next start of a turn. `TArmyInfoEventLog.ReadWrite` (`Army.PAS` 273) does not store them. Every player receives a copy of the log, a copy is a write and a read, and a new log opens on all three occasions. So the window opens with the option off too. The log of a party that joins (`Army.PAS` 2389) opens only on a click, and it loses that choice in the same way.
+
+**Port.** `ArmyInfoEventLog.Triggers` is a member of the own format with the port id `1073741835`. A copy, a save and a load keep it. The member is absent when the log opens on all three occasions, so a version 12 document from before the member loads as it did. The option is read when the party deserts, as the original reads it, and not when the window opens.
+
+With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests.TheRebellionOptionDecidesTheDesertionWindow` lets a party desert in the whole game with the option on and off, for one player and in hot seat, and reads the window, the start of the next turn and the click in the logbook. `StoredMemberLoadTests.ArmyInfoLogTriggersRoundTripTheStoredValue` reads the copy, the load, the absent member and the emulation. `PortProjectionTests.TheTriggersOfAnArmyInfoLogDrop` reads the export |
+| oracle, scenarios, frames | emulated. The compared runs open the window as the original does |
+| persistence | one optional member of the own format. The export to an original file refuses it, as it refuses the other port members |
+
+## 162. A new map starts without the items and the battle unit of the last one (issue 669)
+
+**Original.** The close of a map raises no deselect event, so the start of the next game (`StartGame`, `AoWWinMan.pas` 307) deselects the army and the structure by hand. It leaves out the items on the ground. The info window tests its item bag before the structure (`AoWInfoWin.pas` 167), so after a load with items selected the center button of a structure moves the view to the place of a freed item bag. The port threw there. The selected unit of a battle also outlives a battle that ends without a deselect event.
+
+**Port.** `General.StartGame` also calls `MapEvents.TheMapItemsDeselected` and clears `General.CombatUnit`. `CombatMapEvents.CombatMapDeactivateMap` clears `General.CombatUnit` at the end of every battle.
+
+| layer | handling |
+|---|---|
+| product tests | `GameStartTests.StartGameForgetsTheItemsAndTheBattleUnitOfTheLastMap` reads both after a start. `EventWindowBattle670Tests.AWindowThatABattleHidesReportsDoneAndTheNextOneOpens` reads the unit after a battle |
+| oracle, scenarios, frames | unaffected. No compared run loads a map while items are selected |
+| persistence | unaffected. Neither is stored |
+
+## 163. Sound switched on in the dialog has the chosen volumes and music (issue 669)
+
+**Original.** A new sound system starts at full volume and plays no song. The start of the program sets the two volumes after it (`AoWUnit.pas` 287). The three sound qualities of the sound dialog (`AoWSoundDlg.pas` 264 to 328) start the system after "none" and set nothing. The effects then play at full volume until a slider moves, and the music stays silent until the next scene.
+
+**Port.** `SoundDialog.StartSoundSystem` sets both volumes from the sliders and plays the first song when music is on. A change from one quality to another keeps the running system and does not start the song again.
+
+| layer | handling |
+|---|---|
+| product tests | `SoundDialogStartTests.AQualityAfterNoneStartsWithTheSliderVolumesAndTheMusic` has the three qualities, and the highest one with music off |
+| oracle, scenarios, frames | unaffected. No compared run opens the sound dialog, and none plays sound |
+| persistence | unaffected |

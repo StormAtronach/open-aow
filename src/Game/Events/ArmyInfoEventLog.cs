@@ -20,7 +20,7 @@ public partial class ArmyInfoEventLog : EventLog
         {
             Messages = new DelphiStringList();
             ArmyView = new ArmyView(null) { Holder = CreationHolder() };
-            Triggers = ExecuteTriggers.Event | ExecuteTriggers.User | ExecuteTriggers.NewTurn;
+            Triggers = DefaultTriggers;
         }
         catch
         {
@@ -30,6 +30,8 @@ public partial class ArmyInfoEventLog : EventLog
     }
 
     public new const int ClassId = 131_817;
+
+    private const ExecuteTriggers DefaultTriggers = ExecuteTriggers.Event | ExecuteTriggers.User | ExecuteTriggers.NewTurn;
 
     public ArmyView ArmyView { get; }
 
@@ -41,6 +43,10 @@ public partial class ArmyInfoEventLog : EventLog
     public string Text { get; set; } = "";
     public string Description { get; set; } = "";
 
+    /// <summary>
+    /// The occasions that open the window of this log. The original stored no triggers, so the copy that
+    /// each player's logbook receives and a loaded log opened on every one (deviations.md section 161).
+    /// </summary>
     public ExecuteTriggers Triggers { get; set; }
 
     // Army.PAS:263
@@ -61,6 +67,11 @@ public partial class ArmyInfoEventLog : EventLog
         Title = persister.String("Title", value: Title);
         Text = persister.String("Text", value: Text);
         Description = persister.String("Description", value: Description);
+        bool hasTriggers = persister.PortSet("Triggers", live: Triggers, loaded: out ExecuteTriggers triggers, storeWhen: Triggers != DefaultTriggers);
+        if (persister.Loading)
+        {
+            Triggers = hasTriggers ? triggers : DefaultTriggers;
+        }
     }
 
     // Army.PAS:287

@@ -948,6 +948,10 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         controller.UI.RealmWindow.Window.Visible = false;
         controller.UI.MapEvents.TheMapArmyDeselected();
         controller.UI.MapEvents.TheMapStructureDeselected();
+        // The close of the last map raised no deselect event. The original cleared only the army and
+        // the structure here (deviations.md section 162).
+        controller.UI.MapEvents.TheMapItemsDeselected();
+        controller.CombatUnit = null;
         // The original call at 0x455194 targets UpdatePlayerIndicator (0x457508).
         controller.UI.TaskBar.UpdatePlayerIndicator();
         controller.UI.PlayerInfoWindow.UpdatePlayer();
