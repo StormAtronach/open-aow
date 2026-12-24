@@ -310,13 +310,19 @@ public sealed class AIMoveTargetSelector : EngineObject
             case 1:
                 _ = GetEngine().StrategicMap.MoveControl.Activate(_settings);
                 bool processing = true;
-                while (GetEngine().StrategicMap.AIExecutor.ProcessTimeLeft > 0 && processing)
+                try
                 {
-                    processing = GetEngine().StrategicMap.MoveControl.Process();
+                    while (GetEngine().StrategicMap.AIExecutor.ProcessTimeLeft > 0 && processing)
+                    {
+                        processing = GetEngine().StrategicMap.MoveControl.Process();
+                    }
+                }
+                finally
+                {
+                    GetEngine().StrategicMap.MoveControl.Deactivate();
                 }
 
                 mustYield = processing;
-                GetEngine().StrategicMap.MoveControl.Deactivate();
                 if (_settings.Status != MoveControlSettingsStatus.Processing)
                 {
                     _state = 2;
@@ -338,7 +344,6 @@ public sealed class AIMoveTargetSelector : EngineObject
                         if (_targets.IndexOfMapCoordinate(mapCoordinate) == -1 && field.GetAITarget(_control, info: TargetInfo, out data))
                         {
                             bool mustStore = false;
-                            bool mustDeactivate = false;
                             target = RefCountedInitialization.Run(
                                 () => new MoveTarget(null),
                                 initialize: built =>
@@ -352,11 +357,8 @@ public sealed class AIMoveTargetSelector : EngineObject
                                     if (Mode.Contains(AIMoveTargetSelectorModes.CreateMovePaths))
                                     {
                                         built.MovePath = [];
-                                        StrategicMap strategicMap = GetEngine().StrategicMap;
-                                        _ = strategicMap.MoveControl.Activate(_settings);
-                                        strategicMap.MoveControl.CalculatePath(built.MovePath, field.HexX, field.HexY, field.HexLevel);
+                                        GetEngine().StrategicMap.MoveControl.CalculatePath(_settings, path: built.MovePath, field.HexX, field.HexY, L: field.HexLevel);
                                         mustStore = built.MovePath.Count != 0;
-                                        mustDeactivate = true;
                                     }
                                     else
                                     {
@@ -368,11 +370,6 @@ public sealed class AIMoveTargetSelector : EngineObject
                                 if (mustStore)
                                 {
                                     _ = _bufferedTargets.AddChild(target);
-                                }
-
-                                if (mustDeactivate)
-                                {
-                                    GetEngine().StrategicMap.MoveControl.Deactivate();
                                 }
                             });
                             found = true;
@@ -440,11 +437,17 @@ public sealed class AIMoveTargetSelector : EngineObject
                 break;
             case 11:
                 _ = GetEngine().StrategicMap.MoveControl.Activate(_settings);
-                while (GetEngine().StrategicMap.MoveControl.Process() && GetEngine().StrategicMap.AIExecutor.ProcessTimeLeft > 0)
+                try
                 {
+                    while (GetEngine().StrategicMap.MoveControl.Process() && GetEngine().StrategicMap.AIExecutor.ProcessTimeLeft > 0)
+                    {
+                    }
+                }
+                finally
+                {
+                    GetEngine().StrategicMap.MoveControl.Deactivate();
                 }
 
-                GetEngine().StrategicMap.MoveControl.Deactivate();
                 if (_settings.Status != MoveControlSettingsStatus.Processing)
                 {
                     _state = 12;
@@ -484,10 +487,7 @@ public sealed class AIMoveTargetSelector : EngineObject
                                     built.TransporterId = _transporter.UnitId;
                                     built.Data = data;
                                     built.MovePath = [];
-                                    StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                                    _ = engineStrategicMap.MoveControl.Activate(_settings);
-                                    engineStrategicMap.MoveControl.CalculatePath(built.MovePath, field.HexX, field.HexY, field.HexLevel);
-                                    GetEngine().StrategicMap.MoveControl.Deactivate();
+                                    GetEngine().StrategicMap.MoveControl.CalculatePath(_settings, path: built.MovePath, field.HexX, field.HexY, L: field.HexLevel);
                                 });
                             RefCountedInitialization.HandOffAndRelease(target, handOff: () => _ = _bufferedTargets.AddChild(target));
                             found = true;

@@ -29,9 +29,9 @@ namespace Aow.Game.Tests;
 public sealed class SiegeBattleTests(ITestOutputHelper output)
 {
     // A battle that ends takes a few thousand frames. The cap stops a stalled battle.
-    private const int FrameLimit = 200_000;
+    internal const int FrameLimit = 200_000;
 
-    private sealed record SiegeOutcome(CombatResult Result, int Frames, bool HasMeleeFled, bool HasShooterFled, int DefenderHitPointsLost, string State, bool IsCityTaken)
+    internal sealed record SiegeOutcome(CombatResult Result, int Frames, bool HasMeleeFled, bool HasShooterFled, int DefenderHitPointsLost, string State, bool IsCityTaken)
     {
         // The rounds of an auto-resolved battle.
         public int Rounds { get; init; }
@@ -56,7 +56,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         public bool EmulatesOriginalBugs { get; init; }
     }
 
-    private sealed class Siege : IDisposable
+    internal sealed class Siege : IDisposable
     {
         private readonly InvariantFlowTests.InstalledSession _session = new();
         private readonly bool _wasTactical = HeadlessHooks.Tactical;
@@ -94,6 +94,9 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         }
 
         public StrategicMap Map => _session.Map;
+
+        // Called before each frame of a tactical battle.
+        public Action<CombatMap>? BeforeFrame { get; init; }
 
         // The terrain the attacked city stands on, or null for the city's own.
         public TerrainType? CityTerrain { get; set; }
@@ -221,6 +224,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
             while (Map.CombatMap is not null && frames < FrameLimit)
             {
                 CombatMap combatMap = Map.CombatMap;
+                BeforeFrame?.Invoke(combatMap);
                 Map.NewFrame();
                 frames++;
                 if (meleeCanFleeInFirstPlan is null && (meleeObject ?? shooterObject) is not null && Map.CombatMap == combatMap && (int)MemberNames.Field(typeof(BattleAI), name: "_currentMove")!.GetValue(combatMap.AI)! == 5)
@@ -473,10 +477,10 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
 
     internal readonly record struct RefusedTacticalAttack(Exception? Error, bool Hold, PlayerId CityPlayer, PlayerId Defender, string Failure, int Executions, bool CombatMapIsOpen, string Stem, PlayMode PlayMode);
 
-    private static bool IsShooter(Unit unit)
+    internal static bool IsShooter(Unit unit)
         => unit.GetAbilityEnabled(AbilityId.Archery) && IsWalker(unit);
 
-    private static bool IsMeleeOnly(Unit unit)
+    internal static bool IsMeleeOnly(Unit unit)
         => unit.GetAbilityEnabled(AbilityId.Strike) && !unit.GetAbilityEnabled(AbilityId.Archery) && IsWalker(unit)
             && !HasRangedAttack(unit);
 
@@ -501,9 +505,9 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
     }
 
     // The strongest shooter, so that it kills a weak defender in a few rounds.
-    private static int StrongestFirst(Unit first, Unit second) => (second.GetHits() * 10) + second.GetAttack() - ((first.GetHits() * 10) + first.GetAttack());
+    internal static int StrongestFirst(Unit first, Unit second) => (second.GetHits() * 10) + second.GetAttack() - ((first.GetHits() * 10) + first.GetAttack());
 
-    private static int WeakestFirst(Unit first, Unit second) => first.GetHits() - second.GetHits();
+    internal static int WeakestFirst(Unit first, Unit second) => first.GetHits() - second.GetHits();
 
     [InstalledManifestTheory(playedSave: true)]
     [InlineData(false)]

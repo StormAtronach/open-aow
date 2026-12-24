@@ -1543,7 +1543,9 @@
               }
             },
             "AIGroupControl._aiGroupTask": null,
+            "AIGroupControl._failedMoveCount": 0,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -1988,7 +1990,9 @@
               }
             },
             "AIGroupControl._aiGroupTask": null,
+            "AIGroupControl._failedMoveCount": 0,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -2323,7 +2327,9 @@
               "AIGroupControl.StrengthMax": 0,
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
+              "AIGroupControl._failedMoveCount": 0,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -12806,6 +12812,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -13303,6 +13310,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -13800,6 +13808,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -16021,6 +16030,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -16518,6 +16528,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -17015,6 +17026,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {

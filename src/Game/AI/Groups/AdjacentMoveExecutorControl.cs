@@ -129,7 +129,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                     AdjacentArmy? slowestArmy = _adjacentArmies.GetSlowestArmy();
                     if (slowestArmy is null)
                     {
-                        Executor.Status = AIMoveExecutorStatus.Invalidated;
+                        Executor.EndOnFailure();
                     }
                     else if ((double)slowestArmy.GetMovementDays() <= 1.25 && Executor.Mode.Contains(AIMoveExecutorModes.Attack))
                     {
@@ -154,7 +154,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                     AdjacentArmy? slowestArmy = _adjacentArmies.GetSlowestArmy();
                     if (slowestArmy is null)
                     {
-                        Executor.Status = AIMoveExecutorStatus.Invalidated;
+                        Executor.EndOnFailure();
                     }
                     else if ((double)slowestArmy.GetMovementDays() <= 1 && Executor.Mode.Contains(AIMoveExecutorModes.Attack))
                     {

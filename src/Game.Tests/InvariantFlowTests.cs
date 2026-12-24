@@ -422,7 +422,7 @@ public sealed class InvariantFlowTests
         return (singleSprite.Army, singleSprite.Army.Units[0]);
     }
 
-    private static (ArmyHexSprite Sprite, int UnitIndex, MapCoordinate Neighbor) FindSplittableArmyAndEmptyNeighbor(StrategicMap map, Player player, bool isNonLeaderRequired = false)
+    internal static (ArmyHexSprite Sprite, int UnitIndex, MapCoordinate Neighbor) FindSplittableArmyAndEmptyNeighbor(StrategicMap map, Player player, bool isNonLeaderRequired = false)
     {
         foreach (Army army in ArmiesOf(player))
         {

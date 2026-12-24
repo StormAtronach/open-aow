@@ -135,7 +135,7 @@ public static partial class HostLog
     /// <summary>The same call already reported this failure. A later catch logs it and shows no second dialog (issue 534).</summary>
     public static void CaughtFailureAgain(ILogger logger, Exception error, string text) => Safe(() => CaughtFailureAgainCore(logger, error: error, text: text));
 
-    // A draw, a dialog raiser, or a BattleAI evaluation can enter the same catch on later frames.
+    // A draw, a dialog raiser, or one of the eight inner catches of BattleAI can enter the same catch on later frames.
     // The first failure of a site and exception type is an error. A repeat of that pair is debug.
     private static readonly Lock s_caughtFailureSitesGate = new();
 
