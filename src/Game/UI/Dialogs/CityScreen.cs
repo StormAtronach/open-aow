@@ -18,6 +18,7 @@ using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Graphics;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiTextCompare;
 using static Aow.Rtl.IntegerObjects;
 namespace Aow.Game.UI.Dialogs;
@@ -119,6 +120,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     private int _mode;
     private MigrationList? _migrations;
     private int _migrationSort;
+    private int _heldMigrationRace = -1;
     private List<int> _images;
 
     // AoWCityScreen.pas:748
@@ -197,6 +199,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         RightShadow.Visible = UI.Engine.AnimationDetail != 0;
         Oval.Visible = UI.Engine.AnimationDetail != 0;
         _migrationSort = 0;
+        _heldMigrationRace = -1;
         _productionIndex = 0;
         QueueList.Selected = -1;
         FreePreview();
@@ -279,6 +282,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 MigrationRaceList.Selected = -1;
                 MigrationTurnsList.Selected = -1;
                 MigrationRelationList.Selected = -1;
+                _heldMigrationRace = -1;
                 break;
             default:
                 break;
@@ -287,6 +291,12 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
     // AoWCityScreen.pas:892
     public void SortMigration()
+    {
+        OrderMigration();
+        KeepHeldMigration(intoView: true);
+    }
+
+    private void OrderMigration()
     {
         switch (_migrationSort)
         {
@@ -311,6 +321,19 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             default:
                 break;
         }
+    }
+
+    // The race stays with the row across a sort and a rebuild (deviations.md section 160).
+    private void KeepHeldMigration(bool intoView)
+    {
+        if (GateSwitches.EmulateOriginalBugs || _heldMigrationRace < 0)
+        {
+            return;
+        }
+
+        int index = HeldRow.IndexOf(MigrationRaceList.Items, holds: item => item is MigrationItem migration && migration.Race == _heldMigrationRace);
+        SelectMigration(index);
+        HeldRow.Show(index, bar: MigrationScrollBar, list: MigrationRaceList, intoView: intoView, linked: [MigrationTurnsList, MigrationRelationList]);
     }
 
     // AoWCityScreen.pas:904
@@ -377,6 +400,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             CityButton1.Visible = true;
             string migrate = UI.Engine.TranslateResourceString(s_migrateText);
             CityButton1.Text = migrate;
+            _heldMigrationRace = item.Race;
         }
         else
         {
@@ -387,11 +411,13 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             MigrateTurnsLabel.Text = "-";
             UpgradeInfoLabel.Text = "";
             CityButton1.Visible = false;
+            _heldMigrationRace = -1;
         }
     }
 
     // AoWCityScreen.pas:972
-    public void SelectAction(CityAction action)
+    // A rebuild chooses the held race after the button is hidden. Every other call chooses the first race (deviations.md section 160).
+    public void SelectAction(CityAction action, bool rebuilding = false)
     {
         if (_mode != 1)
         {
@@ -399,6 +425,10 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         }
 
         _action = action;
+        if (action != CityAction.Migrate)
+        {
+            _heldMigrationRace = -1;
+        }
         UpgradePanel.Visible = false;
         UnitPanel.Visible = false;
         MigratePanel.Visible = false;
@@ -481,7 +511,20 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 break;
             case CityAction.Migrate:
                 MigratePanel.Visible = true;
-                SelectMigration(0);
+                if (rebuilding && !GateSwitches.EmulateOriginalBugs)
+                {
+                    bool inView = HeldRow.IsInView(index: MigrationRaceList.Selected, list: MigrationRaceList);
+                    int index = _heldMigrationRace < 0
+                        ? -1
+                        : HeldRow.IndexOf(MigrationRaceList.Items, holds: item => item is MigrationItem migration && migration.Race == _heldMigrationRace);
+                    SelectMigration(index);
+                    HeldRow.Show(index, bar: MigrationScrollBar, list: MigrationRaceList, intoView: inView, linked: [MigrationTurnsList, MigrationRelationList]);
+                }
+                else
+                {
+                    SelectMigration(0);
+                }
+
                 break;
             case CityAction.Loot:
                 CityButton1.Visible = true;
@@ -655,7 +698,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             }
         }
 
-        SortMigration();
+        OrderMigration();
         QueueList.Items.Clear();
         for (int i = 0, last = _city.Production.Queue.GetCount() - 1; i <= last; i++)
         {
@@ -733,7 +776,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
         if (_mode == 1 && _action != CityAction.None)
         {
-            SelectAction(_action);
+            SelectAction(_action, rebuilding: true);
         }
 
         Window.IsDrawn = false;
@@ -768,6 +811,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     {
         Reset();
         _city = city;
+        BindCitySubject();
         UpdateInfo();
         SetMode(0);
         FreePreview();
@@ -1416,9 +1460,38 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         }
     }
 
-    // AoWCityScreen.pas:704
+    // Debug Mode keeps another player's city open. A missing city still ends the walk (deviations.md section 160).
+    private void BindCitySubject()
+        => Window.HasSubject = () => _city is null || _city.Player == UI.Engine.StrategicMap.SeatedPlayer || UI.Engine.Debug;
+
+    private bool ContinueOwnedWalk()
+    {
+        BindCitySubject();
+        if (!Window.ValidateSubject())
+        {
+            return false;
+        }
+
+        StrategicMap map = UI.Engine.StrategicMap;
+        Player owner = map.Players.GetPlayers(map.SeatedPlayer);
+        int start = owner.Structures.FindChildIndex(_city);
+        if (start < 0 || owner.Structures.GetCount() == 0)
+        {
+            Window.Visible = false;
+            return false;
+        }
+
+        return true;
+    }
+
+    // AoWCityScreen.pas:1168
     public void PPrevClick()
     {
+        if (!ContinueOwnedWalk())
+        {
+            return;
+        }
+
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         int start = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Structures.FindChildIndex(_city);
         int index = start;
@@ -1448,9 +1521,14 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         }
     }
 
-    // AoWCityScreen.pas:726
+    // AoWCityScreen.pas:1190
     public void PNextClick()
     {
+        if (!ContinueOwnedWalk())
+        {
+            return;
+        }
+
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         int start = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Structures.FindChildIndex(_city);
         int index = start + 1;

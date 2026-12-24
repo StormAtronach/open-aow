@@ -7,6 +7,7 @@ using Aow.Game.Draw.Images;
 using Aow.Game.Events;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Game.Units;
@@ -557,6 +558,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
     {
         Reset();
         _place = place;
+        BindPlaceSubject();
         UpdateInfo();
         SetMode(0);
         string text = place.Description.Text;
@@ -1055,9 +1057,38 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
         }
     }
 
-    // AoWProdScreen.pas:546
+    // Debug Mode keeps another player's place open. A missing place still ends the walk (deviations.md section 160).
+    private void BindPlaceSubject()
+        => Window.HasSubject = () => _place is null || _place.Player == UI.Engine.StrategicMap.SeatedPlayer || UI.Engine.Debug;
+
+    private bool ContinueOwnedWalk()
+    {
+        BindPlaceSubject();
+        if (!Window.ValidateSubject())
+        {
+            return false;
+        }
+
+        StrategicMap map = UI.Engine.StrategicMap;
+        Player owner = map.Players.GetPlayers(map.SeatedPlayer);
+        int start = owner.Structures.FindChildIndex(_place);
+        if (start < 0 || owner.Structures.GetCount() == 0)
+        {
+            Window.Visible = false;
+            return false;
+        }
+
+        return true;
+    }
+
+    // AoWProdScreen.pas:896
     public void PPrevClick()
     {
+        if (!ContinueOwnedWalk())
+        {
+            return;
+        }
+
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         int start = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Structures.FindChildIndex(_place);
         int index = start;
@@ -1087,9 +1118,14 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
         }
     }
 
-    // AoWProdScreen.pas:568
+    // AoWProdScreen.pas:918
     public void PNextClick()
     {
+        if (!ContinueOwnedWalk())
+        {
+            return;
+        }
+
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         int start = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Structures.FindChildIndex(_place);
         int index = start + 1;
