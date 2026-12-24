@@ -31,7 +31,7 @@ public partial class EnterArenaEventLog(CustomNode? owner, EngineObject holder) 
             if (index >= 0 && index < UnitIds.Count)
             {
                 int unitId = UnitIds[index];
-                return GetEngine().StrategicMap.UnitControl.FindUnit(unitId);
+                return GetEngine().StrategicMap.UnitControl.FindUnitInPlay(unitId);
             }
             else
             {
@@ -39,6 +39,9 @@ public partial class EnterArenaEventLog(CustomNode? owner, EngineObject holder) 
             }
         }
     }
+
+    /// <summary>Whether a unit of the log is still in the game. The window closes without one.</summary>
+    public bool HasUnitInPlay() => UnitIds.Exists(unitId => GetEngine().StrategicMap.UnitControl.FindUnitInPlay(unitId) is not null);
 
     // Arena.pas:281
     public void SetSelection(int selection) => Selection = selection & Trainable;
@@ -84,7 +87,7 @@ public partial class EnterArenaEventLog(CustomNode? owner, EngineObject holder) 
             if (((1 << index) & Selection) != 0)
             {
                 int unitId = UnitIds[index];
-                Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(unitId);
+                Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnitInPlay(unitId);
                 if (troop is not null)
                 {
                     totalCost += Arena.UnitTrainCost(troop);

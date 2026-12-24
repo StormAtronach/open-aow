@@ -54,6 +54,27 @@ public partial class GameEngine : OwningNode
         InstallReadMap(map);
     }
 
+    // Every load of a map file or of a stored map ends here. A map without a closed edge still plays, and the log says so, because a path
+    // search beside that edge fails (deviations.md section 148).
+    private void RaiseMapLoaded(GameMap map)
+    {
+        MapValidationReport report = new(new DelphiStringList());
+        if (map.MapContainer is { } container)
+        {
+            for (int i = 0; i < container.LevelCount; i++)
+            {
+                _ = container.GetMapLevel(i).ValidateMapBeforeChildren(report);
+            }
+        }
+
+        if (report.HasFailed)
+        {
+            HostLog.Warning(Logger, text: $"{map.FileName}: {report.Messages.Text}");
+        }
+
+        HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(map));
+    }
+
     // A tree load that returns nothing still leaves a located failure for the dialog
     // (own-formats.md 2.8).
     private void NoteTreeFailure(string fileName, GameProfile profile, string operation, Exception error)
@@ -358,7 +379,7 @@ public partial class GameEngine : OwningNode
                 FailMapActivation?.Invoke(result);
                 ActivateEngineObject(result);
                 result.SetProgressHandler(null);
-                HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(result));
+                RaiseMapLoaded(result);
                 RecordOwnedDrop(fullName, profile, operation: "open", owned: owned);
             }
             catch (Exception error)
@@ -613,7 +634,7 @@ public partial class GameEngine : OwningNode
         NoteInstalledGame();
         try
         {
-            HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(map));
+            RaiseMapLoaded(map);
         }
         catch (Exception error) when (error is not (OutOfMemoryException or AccessViolationException))
         {

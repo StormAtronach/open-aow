@@ -351,9 +351,21 @@ internal sealed class PublishedMapSession : IDisposable
             throw new InvalidOperationException($"{MapName} is still loading.");
         }
 
-        if (Engine.HexSpriteMap is not StrategicMap)
+        if (Engine.HexSpriteMap is not StrategicMap map)
         {
             throw new InvalidOperationException($"{MapName} did not load a strategic map: {FileBoundary.LastFailure}");
+        }
+
+        // The edge of every level is closed (deviations.md section 148).
+        MapValidationReport edges = new(new DelphiStringList());
+        for (int level = 0; level < map.MapContainer.LevelCount; level++)
+        {
+            _ = map.MapContainer.GetMapLevel(level).ValidateMapBeforeChildren(edges);
+        }
+
+        if (edges.HasFailed)
+        {
+            throw new InvalidOperationException($"{MapName} has an open edge: {edges.Messages.Text}");
         }
     }
 

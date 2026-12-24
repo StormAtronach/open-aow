@@ -232,6 +232,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     {
         if (!SelectedUnitRemains())
         {
+            AbilityUseButton.Visible = false;
             CloseDepartedUnit();
             return;
         }
@@ -242,7 +243,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         if (strategicMap.CombatMap is null)
         {
-            if (UI.General.SelectedUnit.Player == strategicMap.SeatedPlayer && AbilityAbilityList.Selected > -1)
+            if (MainWindow.ValidateSubject() && UI.General.SelectedUnit.Player == strategicMap.SeatedPlayer && AbilityAbilityList.Selected > -1)
             {
                 object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
                 Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
@@ -339,7 +340,11 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     }
 
     // AoWUnitWindow.pas:586
-    public void UnitWindowCreate() => _itemType = ItemType.Use;
+    public void UnitWindowCreate()
+    {
+        _itemType = ItemType.Use;
+        MainWindow.HasSubject = () => UI.General.SelectedUnit is not null;
+    }
 
     // AoWUnitWindow.pas:591
     public void UnitWinUpdate()
@@ -435,6 +440,11 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         }
 
         UI.General.PlayButtonSound(0);
+        if (!MainWindow.ValidateSubject())
+        {
+            return;
+        }
+
         object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
         Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
         if (a is not null && a.GetEnabled(UI.General.SelectedUnit))
@@ -572,7 +582,8 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     // AoWUnitWindow.pas:855
     public void Gnd3MouseDown(CheckBox sender, MouseButton button, ShiftStates shift, int X, int Y)
     {
-        if (UI.General.SelectedUnit is not null)
+        // A dead hero has no player, and nobody moves his items.
+        if (UI.General.SelectedUnit is { Player: not null })
         {
             if (!UI.Engine.StrategicMap.Players.GetPlayers(UI.General.SelectedUnit.Player).GetBusy())
             {

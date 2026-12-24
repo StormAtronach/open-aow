@@ -42,7 +42,7 @@ public partial class Arena(CustomNode? owner) : Structure(owner)
                 {
                     int unitId = arenaTokenEvent.UnitIds[i];
                     StrategicMap strategicMap = GetEngine().StrategicMap;
-                    Troop? troop = strategicMap.UnitControl.FindUnit(unitId);
+                    Troop? troop = strategicMap.UnitControl.FindUnitInPlay(unitId);
                     if (troop is not null)
                     {
                         Player? player = strategicMap.Players.GetPlayers(tokenEvent.Param);
@@ -119,7 +119,7 @@ public partial class Arena(CustomNode? owner) : Structure(owner)
             {
                 index -= 1;
                 int unitId = unitIds[index];
-                Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(unitId);
+                Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnitInPlay(unitId);
                 if (troop is not null)
                 {
                     int cost = UnitTrainCost(troop);

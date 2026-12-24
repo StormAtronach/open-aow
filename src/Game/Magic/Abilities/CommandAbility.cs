@@ -261,11 +261,12 @@ public class CommandAbility : TouchAbility
         if (troopOwner.GetAbilityEnabled(CommandedAbilityId))
         {
             CommandedAbilityData? data = GetEngine().GamePack.AbilityControl.GetAbility<CommandedAbility>(CommandedAbilityId).GetData(troopOwner);
-            // { Original reads Data before checking it for nil. }
-            // The value can be missing here, see issue #636.
-            CombatUnit? source = target.Combat.CombatData.FindId<CombatUnit>(data!.SourceId);
+            // The original reads the data before its test (AoWAb.PAS:5361). An item or an edited unit gives the
+            // ability without its data (deviations.md section 142).
+            CombatUnit? source = null;
             if (data is not null)
             {
+                source = target.Combat.CombatData.FindId<CombatUnit>(data.SourceId);
                 target.SetCombatPlayer(data.OriginalCombatPlayer);
             }
 

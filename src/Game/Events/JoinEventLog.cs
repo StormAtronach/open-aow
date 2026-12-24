@@ -81,6 +81,9 @@ public class JoinEventLog(CustomNode? owner, EngineObject holder) : EventLog(own
         return result;
     }
 
+    /// <summary>Whether a unit of the offer is still in the game. An offer that lists no unit has none to lose.</summary>
+    public bool HasUnitInPlay() => UnitIds.Count == 0 || UnitIds.Exists(unitId => GetEngine().StrategicMap.UnitControl.FindUnitInPlay(unitId) is not null);
+
     // Diplomacy.pas:80
     /// <summary>
     /// Adds the listed units that are still in play to <paramref name="units"/> and returns the
@@ -96,7 +99,7 @@ public class JoinEventLog(CustomNode? owner, EngineObject holder) : EventLog(own
         int listedCount = 0;
         for (int i = 0; i < UnitIds.Count; i++)
         {
-            if (unitControl.FindUnit(UnitIds[i]) is not { } troop)
+            if (unitControl.FindUnitInPlay(UnitIds[i]) is not { } troop)
             {
                 // Drop the gone unit's bit and move the higher bits down one place.
                 int lowerBits = (1 << listedCount) - 1;

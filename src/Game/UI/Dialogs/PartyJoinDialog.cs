@@ -34,7 +34,7 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
     // AoWPartyJoin.pas:73
     public bool ValidateJoin()
     {
-        bool result = _joinEvent.Validate();
+        bool result = IsOfferValid();
         if (!result)
         {
             Window.Visible = false;
@@ -42,6 +42,8 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
 
         return result;
     }
+
+    private bool IsOfferValid() => _joinEvent.Validate() && _joinEvent.HasUnitInPlay();
 
     // AoWPartyJoin.pas:79
     public void FinishDialog()
@@ -231,7 +233,7 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
         if (dialog.ValidateJoin())
         {
             dialog._units.Clear();
-            dialog._faceUnit = dialog.UI.Engine.StrategicMap.UnitControl.FindUnit(dialog._joinEvent.FirstUnitId);
+            dialog._faceUnit = dialog.UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(dialog._joinEvent.FirstUnitId);
             dialog._selection = dialog._joinEvent.ListJoinUnits(dialog._units);
             string text = dialog._joinEvent.JoinMessage.Text;
             dialog.JoinMemo.Items.Text = text;
@@ -241,6 +243,7 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
     internal static void ShowPartyJoin(PartyJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent done)
     {
         ResetPartyJoin(dialog);
+        dialog.Window.HasSubject = () => dialog._joinEvent is null || dialog.IsOfferValid();
         dialog.Window.Visible = true;
         _ = eventValue.AddRef();
         dialog._joinEvent = eventValue;
@@ -258,6 +261,7 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
     internal static void ShowPrisonersJoin(PartyJoinDialog dialog, PrisonersJoinEventLog eventValue, ExecuteDoneEvent done)
     {
         ResetPartyJoin(dialog);
+        dialog.Window.HasSubject = () => dialog._joinEvent is null || dialog.IsOfferValid();
         dialog.Window.Visible = true;
         string prisonerLiberation = dialog.UI.Engine.TranslateResourceString(Dungeon.PrisonerLiberationText);
         dialog.TitleLabel.Text = prisonerLiberation;

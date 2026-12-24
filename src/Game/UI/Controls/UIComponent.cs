@@ -148,7 +148,7 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
     [Published]
     public event EventHandler? Updated;
 
-    protected void RaiseUpdate() => Updated?.Invoke(this, e: EventArgs.Empty);
+    protected virtual void RaiseUpdate() => Updated?.Invoke(this, e: EventArgs.Empty);
 
     // Nothing in the port raises OnDebugMessage. The bound handler is kept.
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Public event OnDebugMessage keeps this backing field until the port raises it.")]
@@ -397,7 +397,7 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
         {
             if (Valid && _visible)
             {
-                Updated?.Invoke(this, e: EventArgs.Empty);
+                RaiseUpdate();
 
                 for (int i = Children.Count - 1; i >= 0; i--)
                 {

@@ -13588,7 +13588,10 @@
         "Battle._terminated": null,
         "EngineObject.ConstructionHolder": null,
         "EngineObject._owner": "$owner",
-        "FastBattle.WallSiegeObjectCount": 0
+        "FastBattle.WallSiegeObjectCount": 0,
+        "FastBattle._hasDecidingCommand": false,
+        "FastBattle._stalledRounds": 0,
+        "FastBattle._unchangedRounds": 0
       }
     }
   },
@@ -13874,7 +13877,10 @@
           "Battle._terminated": null,
           "EngineObject.ConstructionHolder": null,
           "EngineObject._owner": null,
-          "FastBattle.WallSiegeObjectCount": 0
+          "FastBattle.WallSiegeObjectCount": 0,
+          "FastBattle._hasDecidingCommand": false,
+          "FastBattle._stalledRounds": 0,
+          "FastBattle._unchangedRounds": 0
         },
         "FastBattleCommandList.Source": null,
         "FastBattleCommandList.SourceSide": {

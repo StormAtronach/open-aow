@@ -96,7 +96,7 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
         UnitSelector selector = request.UnitSelector;
         _ = selector.AddRef();
         Event = selector;
-        Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnit(Event.SourceUnitId);
+        Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Event.SourceUnitId);
         if (u is not null)
         {
             SourcePanel.Visible = true;
@@ -109,6 +109,7 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
         }
 
         SelectionLabel.Text = Event.Caption;
+        Window.HasSubject = () => Event is null || UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Event.SourceUnitId) is not null;
         Window.Visible = true;
     }
 
@@ -133,6 +134,11 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
     {
         string reason = "";
         UI.General.PlayButtonSound(0);
+        if (!Window.ValidateSubject())
+        {
+            return;
+        }
+
         if (Event.CanSelect(ref reason))
         {
             _ = Event.Select();
@@ -147,6 +153,11 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
     // AoWUnitSelDlg.pas:120
     public void U1Change(CheckBox sender, int slot)
     {
+        if (!Window.ValidateSubject())
+        {
+            return;
+        }
+
         if (sender.Checked)
         {
             if (!Event.IsCanceled)
@@ -203,7 +214,7 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
         Rect r = default;
         if (Event is not null)
         {
-            Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnit(Event.SourceUnitId);
+            Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Event.SourceUnitId);
             if (u is not null)
             {
                 r.Left = SourceFace.WinLeft + SourcePanel.AbsoluteLeft;

@@ -429,6 +429,7 @@ When the listed spell is the hero's prepared spell and the preparation is ready,
 | product tests | `PreparedUnitSpellCastTests` processes the queued token. Unchanged doubled and undoubled one-target casts ask for 0 and charge 0 (mana 412, points 12). Two targets at an unchanged cost of 20 ask for 20 and charge 20. Doubling gained after the start still casts on the ready turn and charges 0. Doubling lost with one target charges 0. Doubling lost with two targets refuses at 12 points and, at 50 points, passes and charges 44. The dialog keeps the full required-mana label, and its colour follows `CanCast`, including that refusal |
 | oracle, scenarios, frames | unaffected. No compared driver reaches this check. The dispel trace uses `DisjunctionSpellCaster` |
 | persistence | unaffected. The stored progress, the prepared spell id and the player's mana are written the same way |
+
 ## 15. Pictures draw from a generator of their own (issue 457)
 
 **Original.** A picture draws with `Random` on the global `RandSeed`, the same seed the AI draws from. The draws are frame handlers, water and transition frames, spell and effect pictures, blood and decay, and the two city and production previews of a battle map. A preview calls `RandomBattleMapGenerator.RandomMap` with a null battle and leaves the seed unrestored. `GetRandomGroupBehavior` draws `Random(10)` and does not reseed, so a picture that ran first changes the next group behavior. A load sets `RandSeed` from `DefendersSeed` at the end of `StrategicMap.PersistFields`. The hex sprite set is read earlier in that method. The hexes are built in `PersistChildren` after the assignment. The network sync value is `DefendersSeed`. During play only `StrategicMap.Random` writes it.
@@ -1850,7 +1851,6 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | oracle, scenarios, frames | emulated. Multi-move execution and validation reports keep the original result |
 | persistence | unaffected. The event list is unchanged |
 
-
 ## 109. Campaign-transfer preview failure releases the map (issue 524)
 
 **Original.** `CampaignTransferSettings.SetupSelection` frees its preview after the transfer values are read (`Diplomacy.pas` 2044). An exception during those reads leaves the preview allocated. `SetupControl.PickMap` has the same gap on its accept path beside the rejected-preview leak in section 107.
@@ -1862,7 +1862,6 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | product tests | `SessionReview524Tests.CampaignTransferFailureDisposesThePreview` throws after a successful preview read and counts its destruction. `RejectedPreviewMapIsDisposed` covers the PickMap refusal arm (deviations.md section 109) |
 | oracle, scenarios, frames | unaffected. Preview content and successful transfer values are unchanged |
 | persistence | unaffected. No file changes |
-
 
 ## 110. A refused negotiation move cancels the answer's effects (issue 524)
 
@@ -1900,7 +1899,6 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | oracle, scenarios, frames | unaffected. Normal preview and layout behavior is unchanged |
 | persistence | unaffected. No stored state changes |
 
-
 ## 113. Diplomatic tokens act only while the action is unanswered (issue 524)
 
 **Original.** `DiplomaticAction.CanAccept` and `CanReject` always return true, and `CanSend` checks only resources and the proposal. A duplicate token can accept or reject an answered action, move a settled log through a null reference, or deduct resources for a second send while the first offer remains unanswered.
@@ -1912,7 +1910,6 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 | product tests | `SessionOriginalBug524Tests.SettledDiplomaticActionCannotBeAcceptedOrRejectedAgain` rejects a second answer. `DuplicateDiplomaticSendDoesNotChargeEscrowTwice` sends once, proves the second CanSend is false, and keeps gold and mana unchanged (deviations.md section 113) |
 | oracle, scenarios, frames | unaffected. Normal first-send behavior is unchanged |
 | persistence | unaffected. Reaction and the runtime sent flag supply the guard, and no field is added to stored state |
-
 
 ## 114. A failed song advances within one playlist round (issue 529)
 
@@ -1940,7 +1937,6 @@ Restoring a saved song seeks its order but does not restore a tempo change made 
 | audio | `GalaxyChecks` checks the corrected getter with a memory mixer and no audible output |
 | oracle, scenarios, frames, persistence | unaffected. The getter has no game reader and changes no saved state or presented image |
 
-
 ## 116. Save names keep dots before a final save extension (issue 531)
 
 **Original.** The save dialog and the exit-save default cut a name at its first dot (`AoWFileDialog.pas:362-363` and `:477-481`, `PlayerC.PAS:326`). A stored name such as `Mountain Clash.hsgn.asg` becomes `Mountain Clash.asg`.
@@ -1952,7 +1948,6 @@ Restoring a saved song seeks its order but does not restore a tempo change made 
 | product tests | `FileDialogRegressionTests.SaveNamesFollowTheOriginalBugSwitch` pins both switch states. `FileNamesLoseExactlyOneLastEnding` covers a file-derived default. `MapTitlesKeepTheirDots` covers a title inside the map (deviations.md section 116) |
 | oracle, scenarios, frames | emulated. Dialog text and written names keep the original first-dot truncation |
 | persistence | qualified. Port mode removes one file ending from file-derived names and preserves dots in typed names and map titles. Emulation truncates at the first dot as the original does |
-
 
 ## 117. The wizard tower price ends with a full stop (issue 631)
 
@@ -1966,7 +1961,6 @@ Restoring a saved song seeks its order but does not restore a tempo change made 
 | oracle, scenarios, frames | unaffected. No expectation records this label |
 | persistence | unaffected. The price is a label and is not stored |
 
-
 ## 118. The intro film plays at the music volume (issue 49)
 
 **Original.** `TIntroScene.InitializeSound` releases the sound system and plays the film through a DirectSound buffer of its own (`AoWIntroScene.pas` 42 to 75). It creates the buffer without volume control and never sets a volume, so a player who turned the music down or off still hears the film at full volume.
@@ -1978,7 +1972,6 @@ Restoring a saved song seeks its order but does not restore a tempo change made 
 | product tests | `SoundStreamTests.TheStreamFollowsTheMusicVolumeWhileItPlays` changes the volume and the music switch between blocks and checks the output and the position |
 | oracle, scenarios, frames | unaffected. No compared run plays the film, and none compares sound, so the switch `AOW_EMULATE_ORIGINAL_BUGS` has no part in it |
 | persistence | unaffected. The film stores nothing |
-
 
 ## 119. A bridge at the edge of the map connects (issue 521)
 
@@ -2112,7 +2105,6 @@ Restoring a saved song seeks its order but does not restore a tempo change made 
 | oracle, scenarios, frames | unaffected. The border keeps a group and a piece off the edge of a compared map |
 | persistence | unaffected. No stored field changes |
 
-
 ## 130. A failed draw is left out and the frame goes on (issue 618)
 
 **Before this change.** A draw catch logged the exception and showed a message on every failure, including the same failure on the next frame. A cursor draw that threw left the frame procedure, so that frame did not scroll the map, and the exception ended the process when it reached the display loop. A battle effect whose NewFrame threw for a reason other than a checked overflow stayed not done, and a ranged attack waiting on that flag did not go on.
@@ -2153,6 +2145,72 @@ A picture draw can advance a presentation counter and the presentation random st
 | oracle, scenarios, frames | port only. No compared picture shows a held event |
 | persistence | unaffected. The held event is not a stored field |
 
+## 140. A hero spell without room for the hero is refused (issue 636)
+
+**Original.** `Call Hero`, `Animate Hero` and `Resurrect Hero` (`GlobalSpells.pas` 1026, 1126 and 1264) look at the hexes within 29 steps of the caster and read the army of the hero at once. When no hex takes the hero, for example around a ship on a large sea or in a full cave, the read faults. The hero then counts as alive and has no place, and the mana is not charged.
+
+**Port.** `HeroArrival` lists the heroes that have a free hex, before the cast starts and again when the hero arrives. A hero without one is not chosen. When no hero has one, the spell is refused with the text of the summoning spells, `No nearby summon location found`, and it costs nothing. A spell that takes several turns stays ready. With no hero at all the spells run as before and say that nobody answers. There is no emulation switch, because the original faults.
+
+| layer | handling |
+|---|---|
+| product tests | `MissingSubject636Tests.AHeroSpellWithoutRoomIsRefusedAndCostsNothing` covers the three spells with and without room |
+| oracle, scenarios, frames | unaffected. When every hero has room, the list and the random draws are those of the original |
+| persistence | unaffected. No stored field changes |
+
+## 141. A window without its unit closes (issue 636)
+
+**Original.** The windows for healing, dispelling, disjunction, cosmagic surgery, construction and unit spells find their caster again by its id when the player confirms, and most of them read it without a test. In a simultaneous game an event of another player ends the caster while the window is open, and the read faults. The unit window keeps the freed unit itself. A queued order for a hero that is gone faults in `THeroUpdateTE.Execute` (`Hero.PAS` 2291), and the player sees an error message.
+
+**Port.** `BaseWindow.HasSubject` tells whether what the window is about is still in the game. The window closes at its next update when it is not, and a button that acts on the subject calls `ValidateSubject` first, so it closes the window and does nothing else. `Troop.HasLeftGame` is the one test for a unit that is gone. A dead hero counts as gone, although the game keeps its id. `General.SelectedUnit` reads as none for a unit that leaves the game while it is selected. A hero who was dead before is shown, for example from the hero list of the realm window, which keeps a hero who dies while it is open. That hero has no player, so the window says that he has no leader. The original reads the leader of player -1 there and faults. A queued order for a missing hero does nothing and gives the result that the original gives after its error message. The arena window leaves out a unit that is gone, does not train it, and closes without the last one.
+
+`UnitControl.FindUnitInPlay` finds a unit by its id under that test, and everything that finds a unit by id and then uses it as alive goes through it. The window for a hero's new level closes without its hero, and so does the offer of a hero to join. That offer does not open for a hero who is dead already. The offer of a party leaves out a unit that is gone and closes without the last one. The hero list of the realm window does not go to the place of a dead hero, and neither does the event of a ready spell, which does not open the spell book for him either. A queued scroll and a queued rebuild do nothing for a dead hero. The choice of a target on the map ends with its caster, for a storm too. `TStormSpell` names itself and not the caster as the source, so the original keeps the choice open and faults at the click.
+
+| layer | handling |
+|---|---|
+| product tests | `MissingSubject636Tests` and `MissingSubjectWindow636Tests` cover each window at its update and at its button, with a unit that is not listed any more and with a dead hero. The second one opens a dead hero from the realm window and from a hero event, and it covers the hero upgrade, the offers of a hero and of a party, the realm list, the ready spell, the scroll, the rebuild and the storm. `JoinUnitListTests` lists the units of an offer. `UncheckedOwnerCastTests.UpdateTokenHaltsForANonHeroAndAMissingId` pins the queued order |
+| oracle, scenarios, frames | unaffected. A compared window has its unit |
+| persistence | unaffected. No stored field changes |
+
+## 142. A missing farm, name or picture is left out (issue 636)
+
+**Original.** These reads have no test for a value that can be missing. `TCrop.EndTurn` (`Crops.pas` 136) reads the player of the farm of a crop, and a map maker can place a crop with no farm beside it. `TCommandAbility.Uncommand` (`AoWAb.PAS` 5361) reads the data of the commanded unit one line before its test. `TCosmagicSurgeryEnchantment.GetName`, `TUnitEnchantmentAbility.GetSourceName` and the face of a hero after a cosmagic surgery read a unit, a leader and a face. The pictures of faces, items and terrain transitions read an image library that a broken install or a changed game set does not have.
+
+**Port.** A crop without a farm belongs to nobody, and no army tramples it. A commanded unit without its data is set free and keeps its side. A name without its unit is empty, and a player without a leader is `Unknown`. A picture that is not there is not drawn. There is no emulation switch, because the original faults.
+
+| layer | handling |
+|---|---|
+| product tests | `MissingSubject636Tests` covers the crop, the commanded unit, the enchantment and the resources without a library |
+| oracle, scenarios, frames | unaffected. A compared game has these values |
+| persistence | unaffected. No stored field changes |
+
+## 143. A quick battle that nobody can decide ends (issue 635)
+
+**Original.** `TFastCombat.ExecuteCombatRound` (`AIGroup.pas` 7268) ends a battle only after a round in which no unit did anything. A web and an entanglement hold an enemy and do no damage, and their estimate counts the hit points of the target as if it died. A Spider Queen that attacks three Battering Rams with their full hit points webs one of them in every round and never strikes, and the rams never fight back. The battle does not end. Its log grows until the list is full.
+
+**Port.** With the switch off, `FastBattle.EndStalledBattle` ends such a battle after 1,000 rounds in a row in which nobody was able to decide anything: no hit point, no unit and no mana changed, and every command was a holding touch, or a holy touch on an undead unit that is immune to it, on a target that is not able to fight. The result is that of a round in which nobody does anything, `Cannot inflict damage`, so the attacker stays where it is and the defender keeps the place. A second limit of 2,000 rounds without any change ends every other battle that nobody can change. A damage command hits with a chance of 10% or more and a deadly touch succeeds with 1% or more, so a battle that still has an outcome passes that limit with a chance below 1 in 100 million. With the switch on, neither limit counts.
+
+The first limit is that high because the held units decide whether a holder strikes. A queen strikes only when every free ram is worth less than a hit, for example a ram that lost two hit points. She wins then, after many rounds in which she only webs. Three queens won all of 160 battles against seven rams with one of them damaged. The longest run without a hit was 179 rounds, and two of the 160 battles had one of 100 or more. Against eight rams the longest was 428 rounds in 40 battles. From the way the lengths fall off, the limit cuts fewer than 1 in 1,000 battles of either kind. For eight rams this is an estimate from those 40 battles, about 4 to 8 in 10,000, and three queens against nine or more rams were not measured and are cut more often. A battle that runs to the limit takes 0.06 to 0.23 seconds in a Release build, up to 0.9 seconds the first time. While it runs, its log holds 6,000 to 10,000 entries, which is 0.7 to 0.9 MiB of memory.
+
+The log of a battle that one of the limits ends is shortened. Every player who took part or sees the place keeps the log for three days, and a save writes each of these logs. `FastBattle.ShortenLogbook` keeps the rounds up to the last change, five rounds after it and the last five rounds, and puts one header such as `Round: 10 - 999` in place of the rounds between them. The replay shows that header and goes on with the last rounds. About 110 to 140 entries stay. With one such battle on each of 20 days and two players who keep its log, a save of 3.2 MB grows by 0.24 to 0.36 MB, and it does not grow after the third day. With the whole logs it grew by 9.9 to 13.0 MB.
+
+| layer | handling |
+|---|---|
+| product tests | `StalledFastBattleTests` fights with the units of the installed game: a Spider Queen and a Black Spider against rams, a damaged ram, two queens against five rams, three against seven, units that fight back, two units that rarely hit, and the switch on. `TheLogOfAStalledBattleLeavesOutTheRoundsInTheMiddle` reads the shortened log and plays it to its end |
+| oracle, scenarios, frames | emulated. The hosts set the switch |
+| persistence | no stored field changes. The log of a stalled battle holds fewer entries. The counts belong to a battle that runs in one event |
+
+## 144. The mana income of a turn counts for the victory (issue 638)
+
+**Original.** `TPlayerMagicControl.NewTurn` (`Spells.PAS` 2136) stores the new amount of mana and then calls `SetMana` with the same amount. `SetMana` tests for the victory only when the amount changes, so the income of a turn does not count. The victory comes with the next spell or gift. `TPlayer.SetGems` tests at every call, so gold has no such gap.
+
+**Port.** With the switch off, `PlayerControl.NewTurn` tests for the victory when the start of the turn is complete. A victory gives the armies and the structures of the losers to the independents, so the test does not run inside the walk that starts the turn of every object. With the switch on, there is no test.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalRules638Tests.TheManaIncomeOfATurnCountsForTheVictory` pins both switch states above, at and below the bar. `AVictoryByManaIncomeComesAfterTheWholeTurnStart` has a loser with a city, an army and a global enchantment, and an ally |
+| oracle, scenarios, frames | emulated. The hosts set the switch |
+| persistence | unaffected. No stored field changes |
+
 ## 145. A bridge over underground ice is a way (issue 655)
 
 **Original.** The movement table (`AoWEPACK.dpl`, file offset 0x1E72FC) holds -1, impassable, for underground ice with a road and with a bridge, for all eight kinds of movement. The same ice alone costs 4, and a bridge over surface ice, water, underground water, lava or coast costs 3 on foot and 4 in the air. The game ships a bridge resource for underground ice, so such a bridge stands on a map as a wall. Nobody enters it, no path crosses it, and an army on a bridge over underground water keeps Path of Frost from freezing that water. Freeze Water skips every hex with an army by its own rule.
@@ -2176,6 +2234,30 @@ A picture draw can advance a presentation counter and the presentation random st
 | product tests | `FrozenBridge655Tests.ABridgeThatFreezesThawsLikeEveryOtherHex` covers the three ways to freeze, with and without a save and a load, and `AFireStormMeltsTheIceUnderASurfaceBridge` the other direction, each under both switch states. `AnArmyOnTheBridgeStaysWhenItFreezesAndThaws` keeps the army under both switch states |
 | oracle, scenarios, frames | emulated. The hosts set the switch |
 | persistence | the format is unchanged. A save holds the resource of the bridge, and now also the timer of the ice under it |
+
+## 147. Land that a player never saw is not visible (issue 521)
+
+**Original.** `TAoWHSMap.TerrainVisible` (`AoWHSMap.PAS` 1559) starts with the answer yes when exploration is on. Its four siblings start with yes when exploration is off. In a game with exploration a player hears the storms of the others and gets the animations of their terrain spells on land that he never saw.
+
+**Port.** With the switch off, a hex is visible when the seated player explored it or when exploration is off. With the switch on, the test is that of the original. The answer decides sounds and animations only.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalRules638Tests.LandIsVisibleWhenItIsExploredOrExplorationIsOff` pins both switch states |
+| oracle, scenarios, frames | emulated. The hosts set the switch |
+| persistence | unaffected. No stored field changes |
+
+## 148. A loaded map reports an open edge (issue 521)
+
+**Original.** The editor closes every level with six rows of border terrain (`TAoWHSMap.InitializeMapLevel`, `AoWHSMap.PAS` 2261). The path search and other walks over neighbors rely on it and have no test for the edge. Nothing tests a loaded map.
+
+**Port.** `MapLevel.ValidateMapBeforeChildren` tests that the outer six rows on every side of a level are border terrain, as the editor writes them, and adds a message to the `MapValidationReport`, as the checks of cities and teleporters do. The validation of a map in the editor (`StrategicMap.ValidateMap`) fails on an open edge too. Every load of a map runs the check and writes the message to the log. The map still loads. All 96 shipped and published maps pass, with six rows on each of their 212 levels.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalRules638Tests.AMapReportsAnOpenEdge` and `AMapReportsOneOpenHexOnEachSide`. `PublishedCustomMapTests` tests the sixteen published maps |
+| oracle, scenarios, frames | unaffected. Every compared map has its border |
+| persistence | unaffected. No stored field changes |
 
 ## 150. A failure of the battle AI ends its turn and not the battle (issue 657)
 

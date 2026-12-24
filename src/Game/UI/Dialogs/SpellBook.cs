@@ -168,8 +168,8 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     {
         if (_activation is not null)
         {
-            _hero = UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(_activation.UnitId);
-            return _hero is not null && !_hero.UnitStatus.Contains(UnitStatuses.Killed);
+            _hero = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay<Hero>(_activation.UnitId);
+            return _hero is not null;
         }
         else
         {
@@ -817,6 +817,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         Reset();
         _ = activation.AddRef();
         _activation = activation;
+        Book.HasSubject = ValidateHero;
         Mode = 0;
         if (ValidateHero())
         {
@@ -865,6 +866,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
         Reset();
         _ = activation.AddRef();
         _activation = activation;
+        Book.HasSubject = ValidateHero;
         Mode = 1;
         if (ValidateHero())
         {
@@ -1081,7 +1083,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     {
         Rect r = new(LeftInfoPage.AbsoluteLeft + sender.WinLeft, LeftInfoPage.AbsoluteTop + sender.WinTop, LeftInfoPage.AbsoluteLeft + sender.WinLeft + sender.WinWidth, LeftInfoPage.AbsoluteTop + sender.WinTop + sender.WinHeight);
 
-        _hero.GetFace().ShowStretched(r, lockedSurface);
+        _hero?.GetFace()?.ShowStretched(r, lockedSurface);
     }
 
     // AoWSpellBook.pas:325

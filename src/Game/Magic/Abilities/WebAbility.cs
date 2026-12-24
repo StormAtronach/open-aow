@@ -19,6 +19,9 @@ public class WebAbility : TouchAbility
         SelectionTypes = AbilitySelectionTypes.Unit | AbilitySelectionTypes.UseItem;
     }
 
+    // The touch only holds the target. It does no damage.
+    public override bool FastBattleCanDecide(FastBattleCommand command) => false;
+
     // AoWAb.PAS:2901
     public override bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command)
     {

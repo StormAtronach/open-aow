@@ -192,6 +192,10 @@ public class TurnUndeadAbility : TouchAbility
         }
     }
 
+    // The prediction does not test the immunity, and the damage is holy (AoWAb.PAS:3331).
+    public override bool FastBattleCanDecide(FastBattleCommand command)
+        => command.Target?.GetImmunityTypes().Contains(DamageTypes.Holy) != true;
+
     // AoWAb.PAS:3331
     public override void FastBattleGetDamageValues(CombatObject attacker, CombatObject defender, WallSituation wallSituation, ref AbilityDamageValues damageValues)
     {

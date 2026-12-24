@@ -245,13 +245,18 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         if (mana != Mana)
         {
             Mana = mana;
-            StrategicMap strategicMap = GetEngine().StrategicMap;
-            if (strategicMap.VictoryCondition == StrategicMapVictoryCondition.AccumulateMana && strategicMap.VictoryMana <= Mana)
-            {
-                strategicMap.GameOver(Player.PlayerIndex, status: GameOverStatus.Won);
-            }
-
+            CheckManaVictory();
             Update();
+        }
+    }
+
+    /// <summary>Ends the game with a victory when it is won by mana and the player has enough of it.</summary>
+    public void CheckManaVictory()
+    {
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        if (strategicMap.VictoryCondition == StrategicMapVictoryCondition.AccumulateMana && strategicMap.VictoryMana <= Mana)
+        {
+            strategicMap.GameOver(Player.PlayerIndex, status: GameOverStatus.Won);
         }
     }
 
@@ -426,8 +431,8 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
             Mana = 0;
         }
 
-        // { Original bug: SetMana sees the value already stored and skips its victory check. }
-        SetMana(Mana);
+        // The original calls SetMana here with the value that is already stored, which does nothing (Spells.PAS:2198).
+        // PlayerControl.NewTurn counts the income for the victory (deviations.md section 144).
         Update();
     }
 

@@ -37,7 +37,7 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
     // original faults on a hero that left play while the log waited (deviations.md).
     public bool ValidateJoin()
     {
-        bool result = _joinEvent.Validate() && UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(_joinEvent.FirstUnitId) is not null;
+        bool result = IsOfferValid();
         if (!result)
         {
             Window.Visible = false;
@@ -45,6 +45,8 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
 
         return result;
     }
+
+    private bool IsOfferValid() => _joinEvent.Validate() && UI.Engine.StrategicMap.UnitControl.FindUnitInPlay<Hero>(_joinEvent.FirstUnitId) is not null;
 
     // AoWHeroJoinDlg.pas:74
     public void FinishDialog()
@@ -215,7 +217,7 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         if (dialog.ValidateJoin())
         {
             dialog._units.Clear();
-            dialog._faceUnit = dialog.UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(dialog._joinEvent.FirstUnitId);
+            dialog._faceUnit = dialog.UI.Engine.StrategicMap.UnitControl.FindUnitInPlay<Hero>(dialog._joinEvent.FirstUnitId);
             dialog._selection = dialog._joinEvent.ListJoinUnits(dialog._units);
             int level = dialog._faceUnit.GetLevel();
             string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.LevelFormat), arguments: [level.ToString(CultureInfo.InvariantCulture)]);
@@ -224,6 +226,25 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
             string text = dialog._joinEvent.JoinMessage.Text;
             dialog.JoinMemo.Items.Text = text;
         }
+    }
+
+    private static void ShowOffer(HeroJoinDialog dialog)
+    {
+        UpdateHeroJoin(dialog);
+        if (dialog._joinEvent is null)
+        {
+            return;
+        }
+
+        if (!dialog.IsOfferValid())
+        {
+            // The window was hidden already, so its hide event did not end the offer.
+            dialog.FinishDialog();
+            return;
+        }
+
+        dialog.Window.HasSubject = () => dialog._joinEvent is null || dialog.IsOfferValid();
+        dialog.Window.Visible = true;
     }
 
     internal static void ShowHeroJoin(HeroJoinDialog dialog, HeroJoinEventLog eventValue, ExecuteDoneEvent done)
@@ -237,7 +258,7 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         dialog.MiddleButton.Visible = false;
         string cancel = dialog.UI.Engine.TranslateResourceString(GameText.CancelText);
         dialog.RightButton.Text = cancel;
-        OpenHeroJoin(dialog);
+        ShowOffer(dialog);
     }
 
     internal static void ShowHeroNegotiation(HeroJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent done)
@@ -252,7 +273,7 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         dialog.MiddleButton.Text = attack;
         string cancel = dialog.UI.Engine.TranslateResourceString(GameText.CancelText);
         dialog.RightButton.Text = cancel;
-        OpenHeroJoin(dialog);
+        ShowOffer(dialog);
     }
 
     internal static void ResetHeroJoin(HeroJoinDialog dialog)
@@ -273,20 +294,6 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         dialog.MiddleButton.Visible = false;
         string reject = dialog.UI.Engine.TranslateResourceString(GameText.RejectText);
         dialog.RightButton.Text = reject;
-        OpenHeroJoin(dialog);
-    }
-
-    // A hero who left play finishes the offer here. ValidateJoin only hides a window that is
-    // already visible, so the finish has to be explicit, as CityJoinDialog does it.
-    private static void OpenHeroJoin(HeroJoinDialog dialog)
-    {
-        if (!dialog.ValidateJoin())
-        {
-            dialog.FinishDialog();
-            return;
-        }
-
-        UpdateHeroJoin(dialog);
-        dialog.Window.Visible = true;
+        ShowOffer(dialog);
     }
 }

@@ -165,7 +165,8 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         AbilityControl = new AbilityControl(null) { Holder = CreationHolder() };
         SpellControl = new SpellControl(null) { Holder = CreationHolder() };
         TextControl = new TextControl(null) { Holder = CreationHolder() };
-        // A library file that is not there links no library, so each of these can be missing, see issue #636.
+        // A library file that is not there links no library, so each of these can be missing. The manager logs the
+        // file, and every draw goes through ImageDraw, which tests the library and names it.
         GeneralImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "GENERAL.ILB")!;
         CursorImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "CURSORS.ILB")!;
         CombatImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "COMBAT.ILB")!;

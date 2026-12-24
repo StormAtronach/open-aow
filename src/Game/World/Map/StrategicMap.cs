@@ -1229,9 +1229,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:1559
     public bool TerrainVisible(int X, int Y, int L, int radius)
     {
-        // { Original returns true immediately when exploration is enabled. }
+        // The original has the test the wrong way round: with exploration on, every hex counts as seen
+        // (deviations.md section 147). Visible and its siblings test it as the port does.
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        bool result = strategicMap.ExplorationEnabled;
+        bool result = GateSwitches.EmulateOriginalBugs ? strategicMap.ExplorationEnabled : !strategicMap.ExplorationEnabled;
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
         while (walk.Radius <= radius && !result)

@@ -167,6 +167,12 @@ public class Ability(AbilityId abilityId, CustomNode? owner) : EngineObject(owne
     {
     }
 
+    /// <summary>
+    /// Whether the command can take hit points, end a unit or change its side. A quick battle in which no such
+    /// command is left ends (deviations.md section 143).
+    /// </summary>
+    public virtual bool FastBattleCanDecide(FastBattleCommand command) => true;
+
     // Ability.PAS:1574. The one caller, FastBattleUnit.FastBattleExecute, passes that unit.
     public virtual bool FastBattleExecuteCombatCommand(FastBattleUnit source, FastBattleCommand command) => false;
 

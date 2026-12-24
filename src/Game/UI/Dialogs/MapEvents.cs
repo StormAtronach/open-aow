@@ -870,7 +870,7 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
         _ = (dialog.Caster?.Release());
         _ = caster.AddRef();
         dialog.Caster = caster;
-        Hero hero = dialog.UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(dialog.Caster.CasterSourceId);
+        Hero hero = dialog.UI.Engine.StrategicMap.UnitControl.FindUnitInPlay<Hero>(dialog.Caster.CasterSourceId);
         if (hero is null)
         {
             dialog.Window.Visible = false;
@@ -926,6 +926,7 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
         dialog.Unit7CheckBox.Checked = false;
         dialog.Unit8CheckBox.Checked = false;
         dialog.SelectionInfoLabel.Text = "";
+        dialog.Window.HasSubject = () => dialog.Caster is null || dialog.Caster.Valid();
         dialog.Window.Visible = true;
     }
 
