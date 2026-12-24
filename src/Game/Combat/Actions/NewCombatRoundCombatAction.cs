@@ -3,7 +3,7 @@ using Aow.Engine.Nodes;
 
 namespace Aow.Game.Combat.Actions;
 
-public class NewCombatRoundCombatAction(CustomNode owner) : CombatAction(owner)
+public class NewCombatRoundCombatAction(CustomNode? owner) : CombatAction(owner)
 {
     // Combat2.pas:1009
     public new const int ClassId = 131_771;

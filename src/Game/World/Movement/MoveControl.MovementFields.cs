@@ -21,9 +21,9 @@ public partial class MoveControl
         SetMapL(Map.MapContainer.GetMapLevel(level));
         MapField? field = MapLevel.GetField(x, y);
         int points = Settings.GetMovePoints(field.HexX, field.HexY, field.HexLevel);
-        bool failed = points == 0xffffff;
+        bool hasFailed = points == 0xffffff;
         MapField? neighbor = null;
-        while (field is not null && (field.HexX != Source.X || field.HexY != Source.Y || field.HexLevel != Source.MapLevel) && !failed)
+        while (field is not null && (field.HexX != Source.X || field.HexY != Source.Y || field.HexLevel != Source.MapLevel) && !hasFailed)
         {
             _ = path.AddMapCoordinate(field.HexX, field.HexY, field.HexLevel);
             int cost = _movePoint(field, 1);
@@ -36,8 +36,8 @@ public partial class MoveControl
                     continue;
                 }
 
-                bool source = neighbor.HexX == Source.X && neighbor.HexY == Source.Y && neighbor.HexLevel == Source.MapLevel;
-                int over = source || (neighbor.FieldFlags & MapField.MoveOverFlag) == 0 ? 1 : neighbor.CanMoveOver(this);
+                bool isSource = neighbor.HexX == Source.X && neighbor.HexY == Source.Y && neighbor.HexLevel == Source.MapLevel;
+                int over = isSource || (neighbor.FieldFlags & MapField.MoveOverFlag) == 0 ? 1 : neighbor.CanMoveOver(this);
                 found = over != 0 && ((field.FieldFlags & MapField.MoveOnFlag) == 0 || field.CanMoveOn(this, defaultCode: cost, moveOverCode: over) != -1);
             }
             MapField? previous;
@@ -50,7 +50,7 @@ public partial class MoveControl
             else
             {
                 previous = FindSubMoveOrigin(field);
-                if (previous is not null && path.IndexOfMapCoordinate(previous.HexX, previous.HexY, L: previous.HexLevel) == -1)
+                if (previous is not null && path.IndexOfMapCoordinate(previous.HexX, previous.HexY, mapLevel: previous.HexLevel) == -1)
                 {
                     points = Settings.GetMovePoints(previous.HexX, previous.HexY, previous.HexLevel);
                     SetMapL(previous.Owner);
@@ -63,9 +63,9 @@ public partial class MoveControl
             }
 
             field = previous;
-            failed = !found;
+            hasFailed = !found;
         }
-        if (failed)
+        if (hasFailed)
         {
             path.Clear();
         }
@@ -92,8 +92,8 @@ public partial class MoveControl
         int initialOverCode = moveOverCode;
         int count = 0, points = Settings.GetMovePoints(origin.HexX, origin.HexY, origin.HexLevel);
         MapField field = origin;
-        bool continueMove = true;
-        while (continueMove)
+        bool canContinue = true;
+        while (canContinue)
         {
             field = NeighborField(field, direction);
             int cost = _movePoint(field, moveOverCode);
@@ -103,13 +103,13 @@ public partial class MoveControl
             }
 
             points += cost;
-            int old = Settings.GetMovePoints(field.HexX, field.HexY, field.HexLevel);
-            if (old <= points || points > MovePointsLimit)
+            int oldPoints = Settings.GetMovePoints(field.HexX, field.HexY, field.HexLevel);
+            if (oldPoints <= points || points > MovePointsLimit)
             {
                 break;
             }
 
-            if (Mode.Contains(MoveModes.LogProcessedMapFields) && old == 0xff_ff_ff)
+            if (Mode.Contains(MoveModes.LogProcessedMapFields) && oldPoints == 0xff_ff_ff)
             {
                 _ = _processedMapFields.Add(field);
             }
@@ -122,8 +122,8 @@ public partial class MoveControl
             Settings.SetMovePoints(field.HexX, field.HexY, field.HexLevel, value: points);
             moveOverCode = (field.FieldFlags & MapField.MoveOverFlag) == 0 ? 1 : field.CanMoveOver(this);
 
-            continueMove = moveOverCode != 0;
-            if (continueMove)
+            canContinue = moveOverCode != 0;
+            if (canContinue)
             {
                 count++;
             }

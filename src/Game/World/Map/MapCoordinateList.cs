@@ -14,10 +14,10 @@ public sealed class MapCoordinateList : DefaultItemList<MapCoordinate>
     public int AddMapCoordinate(int x, int y, int mapLevel) => Add(new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel));
 
     // HSEngine.pas:1698
-    public int IndexOfXY(int X, int Y)
+    public int IndexOfXY(int x, int y)
     {
         int result = 0;
-        while (result < Count && (List[result].X != X || List[result].Y != Y))
+        while (result < Count && (List[result].X != x || List[result].Y != y))
         {
             result += 1;
         }
@@ -26,10 +26,10 @@ public sealed class MapCoordinateList : DefaultItemList<MapCoordinate>
     }
 
     // HSEngine.pas:1709
-    public int IndexOfMapCoordinate(int X, int Y, int L)
+    public int IndexOfMapCoordinate(int x, int y, int mapLevel)
     {
         int result = 0;
-        while (result < Count && (List[result].X != X || List[result].Y != Y || List[result].MapLevel != L))
+        while (result < Count && (List[result].X != x || List[result].Y != y || List[result].MapLevel != mapLevel))
         {
             result += 1;
         }
@@ -42,46 +42,46 @@ public sealed class MapCoordinateList : DefaultItemList<MapCoordinate>
     {
         if (List.Length != 0 && Count > 0)
         {
-            QuickSortMapCoordinate(List, L: 0, R: Count - 1, sCompare: compare);
+            QuickSortMapCoordinate(List, first: 0, last: Count - 1, comparison: compare);
         }
     }
 
-    private static void QuickSortMapCoordinate(Span<MapCoordinate> sortList, int L, int R, Comparison<MapCoordinate> sCompare)
+    private static void QuickSortMapCoordinate(Span<MapCoordinate> sortList, int first, int last, Comparison<MapCoordinate> comparison)
     {
-        int i;
+        int leftIndex;
         do
         {
-            i = L;
-            int j = R;
-            MapCoordinate p = sortList[(L + R) >>> 1];
+            leftIndex = first;
+            int rightIndex = last;
+            MapCoordinate pivot = sortList[(first + last) >>> 1];
             do
             {
-                while (sCompare(sortList[i], p) < 0)
+                while (comparison(sortList[leftIndex], pivot) < 0)
                 {
-                    i += 1;
+                    leftIndex += 1;
                 }
 
-                while (sCompare(sortList[j], p) > 0)
+                while (comparison(sortList[rightIndex], pivot) > 0)
                 {
-                    j -= 1;
+                    rightIndex -= 1;
                 }
 
-                if (i <= j)
+                if (leftIndex <= rightIndex)
                 {
-                    (sortList[j], sortList[i]) = (sortList[i], sortList[j]);
-                    i += 1;
-                    j -= 1;
+                    (sortList[rightIndex], sortList[leftIndex]) = (sortList[leftIndex], sortList[rightIndex]);
+                    leftIndex += 1;
+                    rightIndex -= 1;
                 }
             }
-            while (!(i > j));
-            if (L < j)
+            while (!(leftIndex > rightIndex));
+            if (first < rightIndex)
             {
-                QuickSortMapCoordinate(sortList, L, R: j, sCompare);
+                QuickSortMapCoordinate(sortList, first, last: rightIndex, comparison);
             }
 
-            L = i;
+            first = leftIndex;
         }
-        while (!(i >= R));
+        while (!(leftIndex >= last));
     }
 
     // Delphi marked the reached locations in the flag byte of a working list. The marks are a
@@ -99,9 +99,9 @@ public sealed class MapCoordinateList : DefaultItemList<MapCoordinate>
                 {
                     if (!reached[i])
                     {
-                        MapCoordinate item = locations[i];
+                        MapCoordinate candidate = locations[i];
                         MapCoordinate packMapCoordinate = new((sbyte)walk.X, (sbyte)walk.Y, mapCoordinate.MapLevel);
-                        if (item == packMapCoordinate)
+                        if (candidate == packMapCoordinate)
                         {
                             reached[i] = true;
                             Connect(locations[i]);

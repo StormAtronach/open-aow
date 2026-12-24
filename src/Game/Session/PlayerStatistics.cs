@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -19,7 +18,7 @@ public sealed class PlayerStatistics : EngineObject
     // Player.PAS:188
     public override void Dispose()
     {
-        TurnInfo?.Dispose();
+        TurnInfo.Dispose();
         base.Dispose();
     }
 

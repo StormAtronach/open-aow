@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
 using Aow.Game.World.Map;
@@ -13,7 +13,10 @@ namespace Aow.Game.AI.Groups;
 public sealed class AIMoveExecutorMove(CustomNode? owner) : AIMoveExecutorUnitList(owner)
 {
 
-    public MovePath? Path { get; private set; } = [];
+    // Only a disposed move has none, and Dispose asks the nullable twin.
+    [AllowNull]
+    public MovePath Path { get => field!; private set; } = [];
+    public MovePath? PathOrNull => Path;
     public int MovePoints { get; set; }
     public int Moves { get; set; }
     public MapCoordinate Source { get; set; }
@@ -23,7 +26,7 @@ public sealed class AIMoveExecutorMove(CustomNode? owner) : AIMoveExecutorUnitLi
     public override void Dispose()
     {
         // { Original retains this empty exception frame when the path is already nil. }
-        if (Path is null)
+        if (PathOrNull is null)
         {
             try
             {
@@ -36,7 +39,7 @@ public sealed class AIMoveExecutorMove(CustomNode? owner) : AIMoveExecutorUnitLi
         }
 
         // { Original handler consumes the exception after showing the message. }
-        Path?.Dispose();
+        PathOrNull?.Dispose();
         Path = null;
         base.Dispose();
     }
@@ -68,7 +71,7 @@ public sealed class AIMoveExecutorMove(CustomNode? owner) : AIMoveExecutorUnitLi
     }
 
     // AIGroup.pas:4484
-    public bool RetrieveArmy(out ArmyHexSprite? army, out int selection)
+    public bool RetrieveArmy([NotNullWhen(true)] out ArmyHexSprite? army, out int selection)
     {
         army = GetEngine().StrategicMap.MapContainer.GetField(Source.X, Source.Y, Source.MapLevel).GetArmyHexSprite();
         if (army is not null)

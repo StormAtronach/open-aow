@@ -55,28 +55,28 @@ public sealed class TerrainList : IDisposable
     public (sbyte Terrain, sbyte Overlay) GetStoredPair(int index) => _list[index];
 
     // HSEngine.pas:1453
-    public void SetOverlay(int index, int value)
+    public void SetOverlay(int index, int overlayNumber)
     {
         if (index >= _count)
         {
             SetCount(index + 1);
         }
 
-        _list[index].Overlay = (sbyte)value;
+        _list[index].Overlay = (sbyte)overlayNumber;
     }
 
     // HSEngine.pas:1459. The pair as one word: the terrain byte low, the overlay byte high.
     public int GetTandO(int index) => index < _count ? (byte)_list[index].Terrain | ((byte)_list[index].Overlay << 8) : 65_278;
 
     // HSEngine.pas:1467
-    public void SetTandO(int index, int value)
+    public void SetTandO(int index, int terrainAndOverlay)
     {
         if (index >= _count)
         {
             SetCount(index + 1);
         }
 
-        _list[index] = ((sbyte)value, (sbyte)(value >> 8));
+        _list[index] = ((sbyte)terrainAndOverlay, (sbyte)(terrainAndOverlay >> 8));
     }
 
     // HSEngine.pas:1473. The original masks the word with $8080: a pair is unused when both bytes
@@ -134,20 +134,20 @@ public sealed class TerrainList : IDisposable
         int hexX = default;
         int hexY = default;
         List<ushort> result = [];
-        for (int i = 0, last = _count - 1; i <= last; i++)
+        for (int hexNumber = 0, last = _count - 1; hexNumber <= last; hexNumber++)
         {
-            if (GetTerrain(i).Value is not null)
+            if (GetTerrain(hexNumber).Value is not null)
             {
-                HexGeometry.HexNumberToHex(i, ref hexX, ref hexY);
+                HexGeometry.HexNumberToHex(hexNumber, ref hexX, ref hexY);
                 HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, hexX, hexY, radius: 1);
                 while (walk.HexNumber != 7)
                 {
-                    int hexNumber = HexGeometry.HexToHexNumber(walk.X, walk.Y);
-                    if (hexNumber >= _count || (hexNumber < _count && GetTerrain(hexNumber).Value is null))
+                    int neighbourHexNumber = HexGeometry.HexToHexNumber(walk.X, walk.Y);
+                    if (neighbourHexNumber >= _count || (neighbourHexNumber < _count && GetTerrain(neighbourHexNumber).Value is null))
                     {
-                        if (result.IndexOf((ushort)hexNumber) == -1)
+                        if (result.IndexOf((ushort)neighbourHexNumber) == -1)
                         {
-                            result.Add(hexNumber.TruncateToUInt16());
+                            result.Add(neighbourHexNumber.TruncateToUInt16());
                         }
                     }
 
@@ -163,29 +163,29 @@ public sealed class TerrainList : IDisposable
     public bool CompareTerrain(TerrainList list, TerrainCompareModes mode)
     {
         bool result = true;
-        int i = 0;
-        int n = _count >= list._count ? _count : list._count;
+        int hexNumber = 0;
+        int count = _count >= list._count ? _count : list._count;
 
-        while (result && i != n)
+        while (result && hexNumber != count)
         {
-            FootprintCell<TerrainType> t1 = GetTerrain(i);
-            FootprintCell<TerrainType> t2 = list.GetTerrain(i);
-            if (!(t1.Value is null && t2.Value is null))
+            FootprintCell<TerrainType> leftTerrain = GetTerrain(hexNumber);
+            FootprintCell<TerrainType> rightTerrain = list.GetTerrain(hexNumber);
+            if (!(leftTerrain.Value is null && rightTerrain.Value is null))
             {
-                result = t1.Value is not null && t2.Value is not null && (!mode.Contains(TerrainCompareModes.SameTerrainType) || t1 == t2);
+                result = leftTerrain.Value is not null && rightTerrain.Value is not null && (!mode.Contains(TerrainCompareModes.SameTerrainType) || leftTerrain == rightTerrain);
             }
 
             if (result)
             {
-                FootprintCell<OverlayType> o1 = GetOverlay(i);
-                FootprintCell<OverlayType> o2 = list.GetOverlay(i);
-                if (!(o1.Value is null && o2.Value is null))
+                FootprintCell<OverlayType> leftOverlay = GetOverlay(hexNumber);
+                FootprintCell<OverlayType> rightOverlay = list.GetOverlay(hexNumber);
+                if (!(leftOverlay.Value is null && rightOverlay.Value is null))
                 {
-                    result = !mode.Contains(TerrainCompareModes.SameOverlayType) || o1 == o2;
+                    result = !mode.Contains(TerrainCompareModes.SameOverlayType) || leftOverlay == rightOverlay;
                 }
             }
 
-            i += 1;
+            hexNumber += 1;
         }
 
         return result;

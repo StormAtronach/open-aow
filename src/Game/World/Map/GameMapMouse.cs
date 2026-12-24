@@ -22,24 +22,24 @@ public class GameMapMouse : HexSpriteMapMouse
     }
 
     // AoWHSMap.PAS:1123
-    public override void Down(MouseButton button, ShiftStates shift, int X, int Y)
+    public override void Down(MouseButton button, ShiftStates shift, int viewX, int viewY)
     {
-        base.Down(button, shift, X, Y);
+        base.Down(button, shift, viewX, viewY);
         if (Capture is null && !HexSpriteMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            StartRectangleSelection(HexSpriteMap.ViewPixelX + X - 2, HexSpriteMap.ViewPixelY + Y - 3);
+            StartRectangleSelection(HexSpriteMap.ViewPixelX + viewX - 2, HexSpriteMap.ViewPixelY + viewY - 3);
         }
     }
 
     // AoWHSMap.PAS:1130
-    public override void Up(MouseButton button, ShiftStates shift, int X, int Y)
+    public override void Up(MouseButton button, ShiftStates shift, int viewX, int viewY)
     {
-        base.Up(button, shift, X, Y);
+        base.Up(button, shift, viewX, viewY);
         if (Capture is null && SelectionRectangle.Left != -1)
         {
-            if (X != -1 && Y != -1)
+            if (viewX != -1 && viewY != -1)
             {
-                StopRectangleSelection(HexSpriteMap.ViewPixelX + X - 2, HexSpriteMap.ViewPixelY + Y - 3);
+                StopRectangleSelection(HexSpriteMap.ViewPixelX + viewX - 2, HexSpriteMap.ViewPixelY + viewY - 3);
             }
             else
             {
@@ -49,12 +49,12 @@ public class GameMapMouse : HexSpriteMapMouse
     }
 
     // AoWHSMap.PAS:1141
-    public override void Move(ShiftStates shift, int X, int Y)
+    public override void Move(ShiftStates shift, int viewX, int viewY)
     {
-        base.Move(shift, X, Y);
+        base.Move(shift, viewX, viewY);
         if (Capture is null)
         {
-            UpdateRectangleSelection(HexSpriteMap.ViewPixelX + X - 2, HexSpriteMap.ViewPixelY + Y - 3);
+            UpdateRectangleSelection(HexSpriteMap.ViewPixelX + viewX - 2, HexSpriteMap.ViewPixelY + viewY - 3);
         }
     }
 
@@ -139,22 +139,22 @@ public class GameMapMouse : HexSpriteMapMouse
     // AoWHSMap.PAS:1104
     public void StopRectangleSelection(int pixelX, int pixelY)
     {
-        Rect r = default;
+        Rect normalizedRectangle = default;
         Rect selectionRectangle = SelectionRectangle;
         selectionRectangle.Right = pixelX;
         SelectionRectangle = selectionRectangle;
         Rect selectionRectangle2 = SelectionRectangle;
         selectionRectangle2.Bottom = pixelY;
         SelectionRectangle = selectionRectangle2;
-        r.Left = SelectionRectangle.Left < SelectionRectangle.Right ? SelectionRectangle.Left : SelectionRectangle.Right;
+        normalizedRectangle.Left = SelectionRectangle.Left < SelectionRectangle.Right ? SelectionRectangle.Left : SelectionRectangle.Right;
 
-        r.Right = SelectionRectangle.Right > SelectionRectangle.Left ? SelectionRectangle.Right : SelectionRectangle.Left;
+        normalizedRectangle.Right = SelectionRectangle.Right > SelectionRectangle.Left ? SelectionRectangle.Right : SelectionRectangle.Left;
 
-        r.Top = SelectionRectangle.Top < SelectionRectangle.Bottom ? SelectionRectangle.Top : SelectionRectangle.Bottom;
+        normalizedRectangle.Top = SelectionRectangle.Top < SelectionRectangle.Bottom ? SelectionRectangle.Top : SelectionRectangle.Bottom;
 
-        r.Bottom = SelectionRectangle.Bottom > SelectionRectangle.Top ? SelectionRectangle.Bottom : SelectionRectangle.Top;
+        normalizedRectangle.Bottom = SelectionRectangle.Bottom > SelectionRectangle.Top ? SelectionRectangle.Bottom : SelectionRectangle.Top;
 
-        SelectionRectangle = r;
+        SelectionRectangle = normalizedRectangle;
         EventHandler? handlers = RectangleSelected;
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(RectangleSelected));
         handlers?.Invoke(this, e: EventArgs.Empty);

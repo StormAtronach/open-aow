@@ -54,15 +54,15 @@ public partial class TerrainMapObject
                 continue;
             }
 
-            bool compatible = true;
-            int j = resource.TerrainList.Count;
-            while (compatible && j != 0)
+            bool isCompatible = true;
+            int hexNumber = resource.TerrainList.Count;
+            while (isCompatible && hexNumber != 0)
             {
-                j--;
-                int overlay = resource.TerrainList.GetOverlay(j).ToOriginal();
-                compatible = overlay < 0 || overlay == overlayType;
+                hexNumber--;
+                int overlay = resource.TerrainList.GetOverlay(hexNumber).ToOriginal();
+                isCompatible = overlay < 0 || overlay == overlayType;
             }
-            if (compatible)
+            if (isCompatible)
             {
                 _ = candidates.Add(resource);
             }

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 
 using Aow.Game.Net;
 using Aow.Game.Session;
@@ -21,8 +20,8 @@ public sealed partial class TacticalBattle
         // original's no-map branches (issue 335, G5 guard rule).
         // A throw from the map release still runs the base finalize, which clears the executing
         // flag. The first exception leaves the method.
-        GameEngine? engine = GetEngine();
-        World.Map.StrategicMap? strategicMap = engine?.StrategicMap;
+        GameEngine? engine = FindEngine();
+        World.Map.StrategicMap? strategicMap = engine?.StrategicMapOrNull;
         CombatMap? combatMap = null;
         TeardownSequence teardown = new();
         teardown.Step("restore connections", step: () =>
@@ -48,7 +47,8 @@ public sealed partial class TacticalBattle
         {
             if (combatMap is not null)
             {
-                engine.StrategicMap.ReleaseCombatMap();
+                // The engine that has the combat map also has the strategic map.
+                engine!.StrategicMap.ReleaseCombatMap();
             }
         });
         teardown.Step("finalize battle", step: FinalizeBattle);

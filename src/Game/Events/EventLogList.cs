@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from EventLog.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -70,7 +69,8 @@ public class EventLogList(CustomNode? owner) : OwningNode(owner), IChildList<Eve
         int result = DropChild(child);
         if (result != -1)
         {
-            child.SetOwner(null);
+            // The list held it, so it is a log.
+            child!.SetOwner(null);
             _ = child.Release();
             OnChanged();
         }
@@ -85,7 +85,8 @@ public class EventLogList(CustomNode? owner) : OwningNode(owner), IChildList<Eve
         // it. The original stored first. The check runs before the reference, and after the
         // reference only the store runs, whose check repeats this one.
         CheckChild(child);
-        if (child.AddRef() == -1)
+        // As in the original a null fails here.
+        if (child!.AddRef() == -1)
         {
             throw new NotSupportedException("EObject doesn't support ReferenceCounting");
         }

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -13,7 +12,7 @@ namespace Aow.Game.Events;
 
 // { Interface declaration run owned by P5. }
 // FirstUnitID, UnitIDs, Location, Selection, JoinIndex, JoinMessage, Gold, JoinMode, Text
-public class JoinEventLog(CustomNode owner, EngineObject holder) : EventLog(owner, holder: holder)
+public class JoinEventLog(CustomNode? owner, EngineObject holder) : EventLog(owner, holder: holder)
 {
 
     public int FirstUnitId { get; set; }
@@ -37,7 +36,7 @@ public class JoinEventLog(CustomNode owner, EngineObject holder) : EventLog(owne
     // Diplomacy.pas:12
     public override void Dispose()
     {
-        JoinMessage?.Dispose();
+        JoinMessage.Dispose();
         base.Dispose();
     }
 
@@ -66,7 +65,7 @@ public class JoinEventLog(CustomNode owner, EngineObject holder) : EventLog(owne
         {
             index -= 1;
             int unitId = UnitIds[index];
-            Troop troop = GetEngine().StrategicMap.UnitControl.FindUnit(unitId);
+            Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(unitId);
             // { Original behavior: missing and dead units do not invalidate the offer. }
             if (troop is not null && troop.Player == PlayerId.Independent)
             {

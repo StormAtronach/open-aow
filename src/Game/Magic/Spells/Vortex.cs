@@ -30,30 +30,30 @@ public class Vortex : GlobalTargetSpell
     }
 
     // GlobalTargetSpells.pas:2100
-    public override bool TargetSelected(Troop source, int X, int Y, int L)
+    public override bool TargetSelected(Troop source, int x, int y, int mapLevel)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (!strategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
             // The initialize step below sets it.
-            TokenControl eventValueControl = null!;
-            VortexTokenEvent eventValue = RefCountedInitialization.Run(
+            TokenControl tokenControl = null!;
+            VortexTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new VortexTokenEvent(null),
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
                     built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-                    built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-                    ArmyHexSprite? army = strategicMap.MapContainer.GetField(X, Y, L).GetArmyHexSprite();
-                    if (army is not null)
+                    built.SetLocation(x.TruncateToSByte(), y.TruncateToSByte(), layer: mapLevel.TruncateToSByte());
+                    ArmyHexSprite? armyHexSprite = strategicMap.MapContainer.GetField(x, y, mapLevel).GetArmyHexSprite();
+                    if (armyHexSprite is not null)
                     {
-                        built.ArmyId = army.Army.CreateId(255);
+                        built.ArmyId = armyHexSprite.Army.CreateId(255);
                     }
-                    eventValueControl = strategicMap.TokenManager.GetTokenControl(source.Player);
+                    tokenControl = strategicMap.TokenManager.GetTokenControl(source.Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
             {
-                eventValueControl.AddEvent(eventValue);
+                tokenControl.AddEvent(tokenEvent);
                 // Original queues through AddEvent
             });
             return true;
@@ -79,17 +79,17 @@ public class Vortex : GlobalTargetSpell
     }
 
     // GlobalTargetSpells.pas:2088
-    public void ValidateTargetEvent(TargetSelectionControl target, sbyte X, sbyte Y, sbyte layer, ref bool valid)
+    public void ValidateTargetEvent(TargetSelectionControl target, sbyte x, sbyte y, sbyte mapLevel, ref bool isValid)
     {
-        if (X != -1)
+        if (x != -1)
         {
-            MapLevel mapLevel = GetEngine().StrategicMap.MapContainer.MapLevels[layer];
-            MapField fieldValue = mapLevel.GetField(X, Y);
-            valid = fieldValue.TerrainNumber is (sbyte)TerrainType.Water or (sbyte)TerrainType.UndergroundWater;
+            MapLevel level = GetEngine().StrategicMap.MapContainer.MapLevels[mapLevel];
+            MapField field = level.GetField(x, y);
+            isValid = field.TerrainNumber is (sbyte)TerrainType.Water or (sbyte)TerrainType.UndergroundWater;
         }
         else
         {
-            valid = false;
+            isValid = false;
         }
     }
 }

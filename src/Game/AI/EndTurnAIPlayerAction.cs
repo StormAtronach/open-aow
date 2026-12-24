@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -18,7 +17,8 @@ public class EndTurnAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), I
         if (!Control.Player.SingleProcessCycle)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            TokenControl eventValueControl = null;
+            // The initialize step below sets it.
+            TokenControl eventValueControl = null!;
             EndTurnTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new EndTurnTokenEvent(null),
                 initialize: built =>

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 
 using Aow.Game.AI.Groups;
 using Aow.Game.Host;
@@ -393,7 +392,7 @@ public sealed partial class AIPlayerControl
     {
         for (int i = s_reportedThrows.Count - 1; i >= 0; i--)
         {
-            if (!s_reportedThrows[i].TryGetTarget(out AIPlayerAction reported))
+            if (!s_reportedThrows[i].TryGetTarget(out AIPlayerAction? reported))
             {
                 s_reportedThrows.RemoveAt(i);
             }

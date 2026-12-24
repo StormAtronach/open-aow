@@ -182,8 +182,8 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
                 Map.SynchronizeEnd();
                 // The fast battle's result and rounds, from the attacker's combat event log.
                 EventLogbook logbook = Map.Players.GetPlayers(attackingPlayer)!.EventLogbook;
-                CombatData? data = logbook.GetCount() > 0 && logbook[logbook.GetCount() - 1] is CombatEventLog { Logbook: { } combatLogbook } ? combatLogbook.FinalData : null;
-                CombatLogbook? actionLogbook = logbook.GetCount() > 0 && logbook[logbook.GetCount() - 1] is CombatEventLog { Logbook: { } actions } ? actions : null;
+                CombatData? data = logbook.GetCount() > 0 && logbook[logbook.GetCount() - 1] is CombatEventLog { LogbookOrNull: { } combatLogbook } ? combatLogbook.FinalData : null;
+                CombatLogbook? actionLogbook = logbook.GetCount() > 0 && logbook[logbook.GetCount() - 1] is CombatEventLog { LogbookOrNull: { } actions } ? actions : null;
                 return new SiegeOutcome((CombatResult)(data?.CombatResult ?? 0), Frames: 0, HasMeleeFled: false, HasShooterFled: false, DefenderHitPointsLost: DefenderHitPointsLost(defender, defenderHitPoints), State: "fast", IsCityTaken: city.Player == attackingPlayer)
                 {
                     Rounds = data?.Round ?? -1,
@@ -196,7 +196,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
             {
                 Map.SynchronizeEnd();
                 EventLogbook logbook = Map.Players.GetPlayers(attackingPlayer)!.EventLogbook;
-                CombatLogbook? actionLogbook = logbook.GetCount() > 0 && logbook[logbook.GetCount() - 1] is CombatEventLog { Logbook: { } actions } ? actions : null;
+                CombatLogbook? actionLogbook = logbook.GetCount() > 0 && logbook[logbook.GetCount() - 1] is CombatEventLog { LogbookOrNull: { } actions } ? actions : null;
                 return new SiegeOutcome(CombatResult.CannotBreachWall, Frames: 0, HasMeleeFled: false, HasShooterFled: false, DefenderHitPointsLost: 0, State: "refused", IsCityTaken: false)
                 {
                     ChoiceTrace = ChoiceTrace(actionLogbook),
@@ -593,7 +593,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
             walker.UnitId = -1;
             siege.Map.UnitControl.RegisterUnit(walker);
             Assert.True(walker.ExpandAbility(AbilityId.WindWalking));
-            Assert.Equal(terrain != TerrainType.Dirt, actual: CityWall.CanCross(walker, terrain: (int)terrain));
+            Assert.Equal(terrain != TerrainType.Dirt, actual: CityWall.CanCross(walker, terrainNumber: (int)terrain));
         });
         output.WriteLine($"walker {walker.GetName()} on {terrain}, emulation {emulatesOriginalBugs}, defender {defender.GetName()}: {outcome}");
 

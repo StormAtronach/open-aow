@@ -42,7 +42,7 @@ public class HealingTokenEvent(CustomNode? owner) : TokenEvent(owner)
             HealingAbility ability = GetEngine().GamePack.AbilityControl.GetAbility<HealingAbility>(AbilityId.Healing);
             if (ability.GetEnabled(source))
             {
-                ability.SetEnabled(source, enabled: false);
+                ability.SetEnabled(source, isEnabled: false);
                 _ = ability.HealUnit(target);
                 MapCoordinate location = target.GetLocation();
                 int x = location.X;

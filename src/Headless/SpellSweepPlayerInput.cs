@@ -398,7 +398,7 @@ internal sealed class SpellSweepPlayerInput : IPlayerInput
                 && sourceUnit.UnitHexSprite is { } sourceSprite
                 && candidate is TacticalBattleUnit targetUnit
                 && targetUnit.UnitHexSprite is { } targetSprite
-                && HexGeometry.DeltaHexToRadius(sourceSprite.HexX, y1: sourceSprite.HexY, x2: targetSprite.HexX, y2: targetSprite.HexY) <= range);
+                && HexGeometry.DeltaHexToRadius(sourceSprite.HexX, sourceY: sourceSprite.HexY, targetX: targetSprite.HexX, targetY: targetSprite.HexY) <= range);
 
     // CombatSpell.FastBattleGetDamageValues lets a walled target through when the range is the field or at least 8.
     private static bool WallAllows(Battle battle, CombatObject source, CombatObject candidate, SpellCombatInfo info)

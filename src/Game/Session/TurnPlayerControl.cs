@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine.Collections;
@@ -309,8 +308,9 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
                 engineStrategicMap.AIExecutor.DeactivatePlayer(player);
             }
 
-            EventLogbook logbook = null;
-            StrategicMap addEventStrategicMap = null;
+            // The initialize step below sets both.
+            EventLogbook logbook = null!;
+            StrategicMap addEventStrategicMap = null!;
             EndTurnEventLog log = RefCountedInitialization.Run(
                 () => new EndTurnEventLog(null, holder: CreationHolder()),
                 initialize: built =>

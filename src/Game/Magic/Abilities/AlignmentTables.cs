@@ -23,21 +23,21 @@ internal static class AlignmentTables
 
     internal static ImmutableArray<ImmutableArray<sbyte>> AlignmentToStatusValue { get; } = [[100, 90, 30, 40, 10, 0, 50], [90, 90, 40, 50, 10, 10, 50], [30, 40, 70, 50, 40, 30, 50], [40, 50, 50, 50, 50, 40, 50], [10, 10, 40, 50, 90, 90, 50], [0, 10, 30, 40, 90, 100, 50], [50, 50, 50, 50, 50, 50, 50]];
 
-    internal static DiplomaticRelation AlignmentToDiplomaticRelation(Alignment A, Alignment B)
+    internal static DiplomaticRelation AlignmentToDiplomaticRelation(Alignment leftAlignment, Alignment rightAlignment)
     {
-        return A is Alignment.PureGood or Alignment.Good
-            ? B is Alignment.PureGood or Alignment.Good
+        return leftAlignment is Alignment.PureGood or Alignment.Good
+            ? rightAlignment is Alignment.PureGood or Alignment.Good
                 ? DiplomaticRelation.Peace
-                : B is Alignment.PureNeutral or Alignment.Neutral or Alignment.Unaligned
+                : rightAlignment is Alignment.PureNeutral or Alignment.Neutral or Alignment.Unaligned
                     ? DiplomaticRelation.Unknown
                     : DiplomaticRelation.War
-            : A is Alignment.Evil or Alignment.PureEvil
-                ? B is Alignment.Evil or Alignment.PureEvil
+            : leftAlignment is Alignment.Evil or Alignment.PureEvil
+                ? rightAlignment is Alignment.Evil or Alignment.PureEvil
                     ? DiplomaticRelation.Peace
-                    : B is Alignment.PureNeutral or Alignment.Neutral or Alignment.Unaligned
+                    : rightAlignment is Alignment.PureNeutral or Alignment.Neutral or Alignment.Unaligned
                         ? DiplomaticRelation.Unknown
                         : DiplomaticRelation.War
-                : A == Alignment.PureNeutral && B == Alignment.PureNeutral ? DiplomaticRelation.Peace : DiplomaticRelation.Unknown;
+                : leftAlignment == Alignment.PureNeutral && rightAlignment == Alignment.PureNeutral ? DiplomaticRelation.Peace : DiplomaticRelation.Unknown;
     }
 
     internal static DiplomaticRelation StatusToDiplomaticRelation(Status status)

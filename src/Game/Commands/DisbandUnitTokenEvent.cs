@@ -74,18 +74,18 @@ public class DisbandUnitTokenEvent(CustomNode? owner) : TokenEvent(owner)
                         int behaviorRoll = GetEngine().StrategicMap.Random(10);
                         GroupBehavior behavior = behaviorRoll == 0 ? GroupBehavior.GuardArea : behaviorRoll < 7 ? GroupBehavior.Scout : GroupBehavior.Raid;
 
-                        int unitIndex = armyHexSprite.Army.Units.IndexOfBehavior(behavior);
-                        if (unitIndex == -1)
+                        int groupTroopIndex = armyHexSprite.Army.Units.IndexOfBehavior(behavior);
+                        if (groupTroopIndex == -1)
                         {
                             int troopIndex = armyHexSprite.Army.Units.IndexOf(troop);
                             armyHexSprite.Army.SetBehavior((1 << troopIndex).TruncateToByte(), behavior);
                         }
                         else
                         {
-                            Troop groupUnit = armyHexSprite.Army.Units.GetUnit(unitIndex);
+                            Troop groupTroop = armyHexSprite.Army.Units.GetUnit(groupTroopIndex);
                             int troopIndex = armyHexSprite.Army.Units.IndexOf(troop);
                             // A unit without a group fails in AddUnit as before.
-                            armyHexSprite.Army.SetGroup((1 << troopIndex).TruncateToByte(), groupUnit.Group!);
+                            armyHexSprite.Army.SetGroup((1 << troopIndex).TruncateToByte(), groupTroop.Group!);
                         }
                     }
                     else if (troop.Owner is null)

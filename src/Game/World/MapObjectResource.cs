@@ -45,7 +45,7 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     // MAPOBJ.PAS:470
     public override void PersistFields(IPersister persister)
     {
-        bool complex = default;
+        bool isComplex = default;
         base.PersistFields(persister);
         ShowPriorityOffset = persister.Int32("ShowPriorityOffset", value: ShowPriorityOffset);
         _level = persister.Byte("Level", value: _level.TruncateToByte());
@@ -55,8 +55,8 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
         persister.ImageLibrary(name: "ImageLibrary", library: ImageLibrary);
         if (persister.Loading)
         {
-            complex = persister.Boolean("Complex", value: complex);
-            if (complex)
+            isComplex = persister.Boolean("Complex", value: isComplex);
+            if (isComplex)
             {
                 ImageSequenceList ??= new ImageSequenceList(null, ImageLibrary);
             }
@@ -68,11 +68,11 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
         }
         else
         {
-            complex = ImageSequenceList is not null;
-            complex = persister.Boolean("Complex", value: complex);
+            isComplex = ImageSequenceList is not null;
+            isComplex = persister.Boolean("Complex", value: isComplex);
         }
 
-        if (complex)
+        if (isComplex)
         {
             persister.ImageSequences(name: "ImageSequenceList", list: ImageSequenceList);
         }
@@ -100,30 +100,30 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     //   around the drop point with its users, clearing the terrain first when IsOverwriting is set }
     public void EditDrop(EditorDrop drop)
     {
-        bool placed = true;
+        bool isPlaced = true;
         MapContainer map = drop.Map;
         int hexLevel = drop.Level;
         int radius = drop.BrushRadius;
         HexGeometry.PixelToHex(drop.PixelX, vertical: drop.PixelY, out int hexX, out int hexY);
-        bool clear = drop.IsOverwriting;
+        bool isOverwriting = drop.IsOverwriting;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, hexX, hexY, radius: 0);
         while (walk.Radius <= radius)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < map.Width && walk.Y < map.Height)
             {
-                if (clear)
+                if (isOverwriting)
                 {
                     ClearTerrain(walk.X, walk.Y, hexLevel);
                 }
 
                 // The editor drops the resource on the map that the engine runs.
-                placed = placed && PlaceResourceUser(Engine.HexSpriteMap!, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), hexLevel.TruncateToSByte()) is not null;
+                isPlaced = isPlaced && PlaceResourceUser(Engine.HexSpriteMap!, walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), hexLevel.TruncateToSByte()) is not null;
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
 
-        drop.IsPlaced = placed;
+        drop.IsPlaced = isPlaced;
     }
 
     public virtual NodeWalk RegisterWithControlsBeforeChildren() => NodeWalk.Continue;
@@ -135,19 +135,19 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     // MAPOBJ.PAS:450
     public virtual LibraryImage? GetCellImage()
     {
-        int i = 0;
+        int index = 0;
         LibraryImage? result = null;
-        while (i != ImageLibrary.Count && result is null)
+        while (index != ImageLibrary.Count && result is null)
         {
-            result = ImageLibrary.Get(i);
-            i += 1;
+            result = ImageLibrary.Get(index);
+            index += 1;
         }
 
         return result is null && ImageSequenceList is not null ? ImageSequenceList.GetPreviewImage() : result;
     }
 
     // MAPOBJ.PAS:465
-    public virtual void SetCellImage(LibraryImage value) => ImageLibrary.SetImage(0, image: value);
+    public virtual void SetCellImage(LibraryImage image) => ImageLibrary.SetImage(0, image: image);
 
     // MAPOBJ.PAS:525
     // The user class is a map object. Another class throws, and a class id of zero stays null.
@@ -166,35 +166,35 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     }
 
     // MAPOBJ.PAS:420
-    public virtual void Draw(Canvas canvas, Rect rectangle, BlitMode mode, int scaleX, int scaleY, Color bkColor, Color color)
+    public virtual void Draw(Canvas canvas, Rect rectangle, BlitMode mode, int scaleX, int scaleY, Color backgroundColor, Color color)
     {
         Rect drawRectangle = default;
-        int i = 0;
+        int index = 0;
         LibraryImage? image = null;
-        while (i != ImageLibrary.Count && image is null)
+        while (index != ImageLibrary.Count && image is null)
         {
-            image = ImageLibrary.Get(i);
-            i += 1;
+            image = ImageLibrary.Get(index);
+            index += 1;
         }
 
         if (image is null && ImageSequenceList is not null)
         {
-            i = 0;
+            index = 0;
             ImageSequence? sequence = null;
-            while (i != ImageSequenceList.Count && sequence is null)
+            while (index != ImageSequenceList.Count && sequence is null)
             {
-                sequence = ImageSequenceList.GetImageSequence(i);
+                sequence = ImageSequenceList.GetImageSequence(index);
                 if (sequence is null)
                 {
-                    i += 1;
+                    index += 1;
                 }
             }
 
-            BlitImageSequence(canvas, sequence, frame: 0, rectangle, mode, scaleX, scaleY, bkColor, color, selected: false, in drawRectangle);
+            BlitImageSequence(canvas, sequence, frame: 0, rectangle, mode, scaleX, scaleY, backgroundColor, color, selected: false, in drawRectangle);
         }
         else
         {
-            LibraryDrawing.BlitLibraryImage(canvas, image, rectangle, mode, scaleX, scaleY, backgroundColor: bkColor, color, selected: false, in drawRectangle);
+            LibraryDrawing.BlitLibraryImage(canvas, image, rectangle, mode, scaleX, scaleY, backgroundColor: backgroundColor, color, selected: false, in drawRectangle);
         }
     }
 
@@ -245,7 +245,7 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     public virtual MapObjectResourceTerrainControl? TerrainControl => null;
 
     // MAPOBJ.PAS:507
-    public void ShowComplexImage(int X, int Y, in LockedSurface lockedSurface, int index, uint offset)
+    public void ShowComplexImage(int x, int y, in LockedSurface lockedSurface, int index, uint offset)
     {
         // An index below 0 is in front of the list (docs/specs/deviations.md section 56).
         if (index < 0)
@@ -262,7 +262,7 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
             int frame = sequence.GetFrameIndex(Engine.HexSpriteMap!.Frame, offset: (int)offset);
             if (frame != -1)
             {
-                ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
             }
 
             sequence = sequence.Next;
@@ -270,15 +270,15 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     }
 
     // MAPOBJ.PAS:571
-    public void ClearTerrain(int X, int Y, int hexLevel)
+    public void ClearTerrain(int centerHexX, int centerHexY, int hexLevel)
     {
         int hexX = default;
         int hexY = default;
-        for (int i = TerrainList.Count - 1; i >= 0; i--)
+        for (int hexNumber = TerrainList.Count - 1; hexNumber >= 0; hexNumber--)
         {
-            if (TerrainList.GetTerrain(i).Value is not null)
+            if (TerrainList.GetTerrain(hexNumber).Value is not null)
             {
-                HexGeometry.CenterHexNumberToHex(X, Y, hexNumber: i, ref hexX, ref hexY);
+                HexGeometry.CenterHexNumberToHex(centerHexX, centerHexY, hexNumber: hexNumber, ref hexX, ref hexY);
                 // The editor clears the terrain of the map that the engine runs.
                 Engine.HexSpriteMap!.ClearTerrain(hexX, hexY, L: hexLevel, radius: 0, terrainType: -1);
             }
@@ -300,6 +300,6 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     // MAPOBJ.PAS:415
     public override string ResourceEditName() => "";
 
-    internal static void BlitImageSequence(Canvas canvas, ImageSequence? sequence, int frame, Rect rectangle, BlitMode mode, int scaleX, int scaleY, Color bkColor, Color color, bool selected, ref readonly Rect drawRectangle) => throw new NotImplementedException();
+    internal static void BlitImageSequence(Canvas canvas, ImageSequence? sequence, int frame, Rect rectangle, BlitMode mode, int scaleX, int scaleY, Color backgroundColor, Color color, bool selected, ref readonly Rect drawRectangle) => throw new NotImplementedException();
 
 }

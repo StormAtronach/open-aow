@@ -56,11 +56,11 @@ public class CityTargetSpell : Spell
                     targetSelection.Deactivate();
                     break;
                 case TargetSelectionChange.Selected:
-                    bool valid = default;
-                    ValidateTarget(targetSelection, targetSelection.Target.X, targetSelection.Target.Y, L: targetSelection.Target.MapLevel, ref valid);
-                    if (valid)
+                    bool isValid = default;
+                    ValidateTarget(targetSelection, targetSelection.Target.X, targetSelection.Target.Y, mapLevel: targetSelection.Target.MapLevel, ref isValid);
+                    if (isValid)
                     {
-                        if (TargetSelected(source, targetSelection.Target.X, targetSelection.Target.Y, L: targetSelection.Target.MapLevel))
+                        if (TargetSelected(source, targetSelection.Target.X, targetSelection.Target.Y, mapLevel: targetSelection.Target.MapLevel))
                         {
                             targetSelection.Changed -= TargetSelection_Changed;
                             targetSelection.Deactivate();
@@ -95,31 +95,31 @@ public class CityTargetSpell : Spell
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height && targetCity.Resource.TerrainList.Used[walk.HexNumber])
             {
                 StrategicMap strategicMap = GetEngine().StrategicMap;
-                bool condition = source.Player == strategicMap.SeatedPlayer;
-                if (!condition)
+                bool isVisible = source.Player == strategicMap.SeatedPlayer;
+                if (!isVisible)
                 {
                     int targetCityHexLevel = targetCity.HexLevel;
-                    condition = strategicMap.TerrainVisible(walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), L: targetCityHexLevel, radius: 0);
+                    isVisible = strategicMap.TerrainVisible(walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), L: targetCityHexLevel, radius: 0);
                 }
 
-                if (condition)
+                if (isVisible)
                 {
                     // { Original passes the city layer before the radius. }
-                    ImageSequenceAnimation a = new(null) { Holder = CreationHolder() };
-                    a.SetImageSequence(GetEngine().GamePack.SpellControl[SpellId].CastImages.ImageSequences[0]);
-                    a.FrameCounter = PresentationRandom.Draw(5);
-                    a.AnimationLevel = 27;
+                    ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
+                    animation.SetImageSequence(GetEngine().GamePack.SpellControl[SpellId].CastImages.ImageSequences[0]);
+                    animation.FrameCounter = PresentationRandom.Draw(5);
+                    animation.AnimationLevel = 27;
                     int targetCityHexLevel = targetCity.HexLevel;
-                    _ = GetEngine().StrategicMap.PlaceHex(a, walk.X, walk.Y, L: targetCityHexLevel);
+                    _ = GetEngine().StrategicMap.PlaceHex(animation, walk.X, walk.Y, L: targetCityHexLevel);
                     StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                    bool test = source.Player == engineStrategicMap.SeatedPlayer;
-                    if (!test)
+                    bool isWatched = source.Player == engineStrategicMap.SeatedPlayer;
+                    if (!isWatched)
                     {
                         int hexLevel2 = targetCity.HexLevel;
-                        test = engineStrategicMap.WatchingTerrain(walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), L: hexLevel2, radius: 0);
+                        isWatched = engineStrategicMap.WatchingTerrain(walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), L: hexLevel2, radius: 0);
                     }
 
-                    if (test)
+                    if (isWatched)
                     {
                         playSound = true;
                     }
@@ -148,11 +148,11 @@ public class CityTargetSpell : Spell
         targetSelection.SourceImage = gamePack.SpellControl[SpellId].CastImages.ImageSequences[20].GetPreviewImage();
         targetSelection.ValidTargetImage = gamePack.SpellControl[SpellId].CastImages.ImageSequences[21].GetPreviewImage();
         targetSelection.InvalidTargetImage = gamePack.SpellControl[SpellId].CastImages.ImageSequences[22].GetPreviewImage();
-        MapCoordinate coordinate58 = source.GetLocation();
-        int x = coordinate58.X;
-        int y = coordinate58.Y;
-        int l = coordinate58.MapLevel;
-        targetSelection.SourceLocation = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)l);
+        MapCoordinate location = source.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
+        targetSelection.SourceLocation = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
         targetSelection.Range = 12;
         if (targetSelection.ChangedHandlerCount > 1)
         {
@@ -165,29 +165,29 @@ public class CityTargetSpell : Spell
     }
 
     // CitySpells.pas:359
-    public virtual bool TargetSelected(Troop source, int X, int Y, int L)
+    public virtual bool TargetSelected(Troop source, int x, int y, int mapLevel)
     {
         bool result = false;
         if (!GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
-            bool accepted = false;
+            bool isAccepted = false;
             // The initialize step below sets it when the spell accepts the target, and the hand off reads it only then.
-            TokenControl eventControl = null!;
-            CityTargetSpellTokenEvent eventValue = RefCountedInitialization.Run(
+            TokenControl tokenControl = null!;
+            CityTargetSpellTokenEvent tokenEvent = RefCountedInitialization.Run(
                 CreateTokenEvent,
                 initialize: built =>
                 {
-                    accepted = SetupTokenEvent(built, source, X, Y, L);
-                    if (accepted)
+                    isAccepted = SetupTokenEvent(built, source, x, y, mapLevel);
+                    if (isAccepted)
                     {
-                        eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                        tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
                     }
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () =>
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
             {
-                if (accepted)
+                if (isAccepted)
                 {
-                    eventControl.AddEvent(eventValue);
+                    tokenControl.AddEvent(tokenEvent);
                     result = true;
                 }
                 else
@@ -211,11 +211,11 @@ public class CityTargetSpell : Spell
         result = result && (!targetCity.GetRazed() || CityTargetMode.Contains(CityTargetModes.Razed));
         if (result && CityTargetMode.Contains(CityTargetModes.SkipSource))
         {
-            MapCoordinate coordinate59 = source.GetLocation();
-            int x = coordinate59.X;
-            int y = coordinate59.Y;
-            int l = coordinate59.MapLevel;
-            City? found = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<City>();
+            MapCoordinate location = source.GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
+            City? found = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).FindNoneTransparentHexSprite<City>();
             return targetCity != found;
         }
 
@@ -232,36 +232,36 @@ public class CityTargetSpell : Spell
     public sealed override bool ExecuteTokenEvent(SpellTokenEvent eventValue, Troop source, int executeCount)
         => ExecuteTokenEvent((CityTargetSpellTokenEvent)eventValue, source: source, executeCount: executeCount);
 
-    protected virtual bool ExecuteTokenEvent(CityTargetSpellTokenEvent eventValue, Troop source, int executeCount) => false;
+    protected virtual bool ExecuteTokenEvent(CityTargetSpellTokenEvent tokenEvent, Troop source, int executeCount) => false;
 
     // CitySpells.pas:351
-    public virtual bool SetupTokenEvent(CityTargetSpellTokenEvent eventValue, Troop source, int X, int Y, int L)
+    public virtual bool SetupTokenEvent(CityTargetSpellTokenEvent tokenEvent, Troop source, int x, int y, int mapLevel)
     {
-        eventValue.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-        eventValue.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), L.TruncateToSByte());
-        eventValue.TargetPlayer = eventValue.GetSelectedCity().Player;
+        tokenEvent.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+        tokenEvent.SetLocation(x.TruncateToSByte(), y.TruncateToSByte(), mapLevel.TruncateToSByte());
+        tokenEvent.TargetPlayer = tokenEvent.GetSelectedCity().Player;
         return true;
     }
 
     // CitySpells.pas:262
-    public void ValidateTarget(TargetSelectionControl targetSelection, sbyte X, sbyte Y, sbyte L, ref bool valid)
+    public void ValidateTarget(TargetSelectionControl targetSelection, sbyte x, sbyte y, sbyte mapLevel, ref bool isValid)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        MapLevel level = strategicMap.MapContainer.GetMapLevel(L);
+        MapLevel level = strategicMap.MapContainer.GetMapLevel(mapLevel);
         Troop? source = strategicMap.UnitControl.FindUnit(_sourceId);
-        if (source is not null && X >= 0 && Y >= 0 && X < level.Width && Y < level.Height)
+        if (source is not null && x >= 0 && y >= 0 && x < level.Width && y < level.Height)
         {
-            MapField field = level.GetField(X, Y);
-            valid = !strategicMap.ExplorationEnabled || field.GetExplored(source.Player);
-            if (valid)
+            MapField field = level.GetField(x, y);
+            isValid = !strategicMap.ExplorationEnabled || field.GetExplored(source.Player);
+            if (isValid)
             {
                 City? targetCity = field.FindNoneTransparentHexSprite<City>();
-                valid = targetCity is not null && ValidTargetCity(source, targetCity);
+                isValid = targetCity is not null && ValidTargetCity(source, targetCity);
             }
         }
         else
         {
-            valid = false;
+            isValid = false;
         }
     }
 

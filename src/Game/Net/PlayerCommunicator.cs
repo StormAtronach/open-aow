@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from NetworkE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Session;
@@ -21,12 +21,12 @@ public sealed class PlayerCommunicator(CustomNode? owner) : EngineObject(owner)
     // NetworkE.pas:629
     public bool ActivatePlayerCommunicationControl(PlayerCommunicationControl playerCommunicationControl)
     {
-        PlayerCommunicationControl?.Release();
+        PlayerCommunicationControlOrNull?.Release();
         PlayerCommunicationControl = null;
 
         PlayerCommunicationControl = playerCommunicationControl;
         bool result;
-        if (PlayerCommunicationControl is not null)
+        if (PlayerCommunicationControlOrNull is not null)
         {
             PlayerCommunicationControl.AddRef();
             result = PlayerCommunicationControl.Activate(this);
@@ -60,10 +60,10 @@ public sealed class PlayerCommunicator(CustomNode? owner) : EngineObject(owner)
     public override void Dispose()
     {
         Received = null;
-        SendStream?.Dispose();
-        ReceiveStream?.Dispose();
+        SendStream.Dispose();
+        ReceiveStream.Dispose();
         Processed = null;
-        PlayerCommunicationControl?.Release();
+        PlayerCommunicationControlOrNull?.Release();
         PlayerCommunicationControl = null;
 
         base.Dispose();
@@ -117,8 +117,13 @@ public sealed class PlayerCommunicator(CustomNode? owner) : EngineObject(owner)
         return PlayerCommunicationControl.SendPackageData(receiver, stream: SendStream);
     }
 
-    public GameEngine? Engine { get; init; }
+    // The map gives its engine in the initializer.
+    public GameEngine Engine { get; init; } = null!;
 
     public DataPackage? ReceivedPackage { get; private set; }
-    public PlayerCommunicationControl? PlayerCommunicationControl { get; private set; }
+    // The setup of a map activates a control before the game reads it. Before that step and after the map
+    // is disposed it is null, and a reader that asks for that state reads the nullable twin.
+    [AllowNull]
+    public PlayerCommunicationControl PlayerCommunicationControl { get => field!; private set; }
+    public PlayerCommunicationControl? PlayerCommunicationControlOrNull => PlayerCommunicationControl;
 }

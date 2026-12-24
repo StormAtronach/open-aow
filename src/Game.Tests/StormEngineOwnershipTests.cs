@@ -29,7 +29,7 @@ public sealed class StormEngineOwnershipTests
         StrategicMap.Current = globalMap;
 
         Storm storm = new(null!) { Holder = engine };
-        bool found = storm.GetBestTarget(PlayerId.Independent, x: 0, y: 0, L: 0, range: 1, target: out MapCoordinate target, info: out _);
+        bool found = storm.GetBestTarget(PlayerId.Independent, x: 0, y: 0, mapLevel: 0, range: 1, target: out MapCoordinate target, info: out _);
 
         Assert.False(found);
         Assert.Equal(MapCoordinate.None, target);

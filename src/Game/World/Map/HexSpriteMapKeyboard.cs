@@ -190,17 +190,17 @@ public sealed class HexSpriteMapKeyboard(CustomNode? owner) : EngineObject(owner
                 break;
             case HexSpriteMapKeyboardMode.Cheat:
                 _cheatText += Cp1252.Text((byte)key);
-                int i = 10;
-                bool complete = false;
-                bool prefix = false;
-                while (i != 0 && !complete)
+                int cheatIndex = 10;
+                bool isComplete = false;
+                bool isPrefix = false;
+                while (cheatIndex != 0 && !isComplete)
                 {
-                    i -= 1;
-                    prefix = prefix || CompareText(_cheatText, DelphiStrings.Copy(s_cheatNames[i], index: 1, count: _cheatText.Length)) == 0;
-                    complete = CompareText(_cheatText, s_cheatNames[i]) == 0;
+                    cheatIndex -= 1;
+                    isPrefix = isPrefix || CompareText(_cheatText, DelphiStrings.Copy(s_cheatNames[cheatIndex], index: 1, count: _cheatText.Length)) == 0;
+                    isComplete = CompareText(_cheatText, s_cheatNames[cheatIndex]) == 0;
                 }
 
-                if (complete && GetEngine().StrategicMap.SeatedPlayer is not null && !GetEngine().StrategicMap.Players.GetPlayers(GetEngine().StrategicMap.SeatedPlayer).GetBusy())
+                if (isComplete && GetEngine().StrategicMap.SeatedPlayer is not null && !GetEngine().StrategicMap.Players.GetPlayers(GetEngine().StrategicMap.SeatedPlayer).GetBusy())
                 {
                     StrategicMap strategicMap = GetEngine().StrategicMap;
                     // The initialize step below sets it.
@@ -211,7 +211,7 @@ public sealed class HexSpriteMapKeyboard(CustomNode? owner) : EngineObject(owner
                         {
                             built.Holder = CreationHolder();
                             built.Player = strategicMap.SeatedPlayer;
-                            built.CheatId = i;
+                            built.CheatId = cheatIndex;
                             cheatControl = strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer);
                         });
                     RefCountedInitialization.HandOffAndRelease(cheat, handOff: () => cheatControl.AddEvent(cheat));
@@ -220,7 +220,7 @@ public sealed class HexSpriteMapKeyboard(CustomNode? owner) : EngineObject(owner
                 }
                 else
                 {
-                    if (!prefix)
+                    if (!isPrefix)
                     {
                         Mode = HexSpriteMapKeyboardMode.Default;
                         _cheatText = "";

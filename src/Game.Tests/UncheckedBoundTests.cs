@@ -123,8 +123,8 @@ public sealed class UncheckedBoundTests
         StrategicMap map = new(null, holder: EngineFixture.Engine);
         using IDisposable mapScope = EngineFixture.UseMap(map);
         map.LockExecuteEventLog();
-        MessageEventLog message = new(null!, holder: EngineFixture.Engine);
-        PasswordEventLog password = new(null!, holder: EngineFixture.Engine);
+        MessageEventLog message = new(null, holder: EngineFixture.Engine);
+        PasswordEventLog password = new(null, holder: EngineFixture.Engine);
         MessageEventLog? seenMessage = null;
         PasswordEventLog? seenPassword = null;
         map.TriggerTypedExecuteEventLog(message, immediate: false, done: stored => seenMessage = stored);
@@ -174,7 +174,7 @@ public sealed class UncheckedBoundTests
         LockedSurface surface = default;
         foreach (int hexNumber in pastArray)
         {
-            spell.ShowTargetSelection(selection, hexNumber: hexNumber, xs: 0, ys: 0, lockedSurface: surface);
+            spell.ShowTargetSelection(selection, hexNumber: hexNumber, surfaceX: 0, surfaceY: 0, lockedSurface: surface);
         }
     }
 
@@ -212,7 +212,7 @@ public sealed class UncheckedBoundTests
         LockedSurface surface = default;
         foreach (int hexNumber in atWidth)
         {
-            spell.ShowTargetSelection(selection, hexNumber: hexNumber, xs: 0, ys: 0, lockedSurface: surface);
+            spell.ShowTargetSelection(selection, hexNumber: hexNumber, surfaceX: 0, surfaceY: 0, lockedSurface: surface);
         }
     }
 

@@ -34,7 +34,7 @@ public sealed class EmailGameSecurityIdTests
             EmailGameControl control = new(null) { Holder = EngineFixture.Engine };
             EmailGame game = control.CreateEmailGame("oracle-pbem", emailAddress: "seat1@example.invalid");
             int created = game.SecurityId;
-            EmailGame incoming = new(null!)
+            EmailGame incoming = new(null)
             {
                 Holder = EngineFixture.Engine,
                 UniqueLocalId = game.UniqueLocalId,
@@ -42,7 +42,7 @@ public sealed class EmailGameSecurityIdTests
                 SecurityId = created
             };
             Assert.True(control.UpdateGame(incoming));
-            return (game, created, incoming.SecurityId, control.EmailGameRestarted(new(null!) { Holder = EngineFixture.Engine, UniqueLocalId = game.UniqueLocalId, UniqueId = game.UniqueId, SecurityId = created }));
+            return (game, created, incoming.SecurityId, control.EmailGameRestarted(new(null) { Holder = EngineFixture.Engine, UniqueLocalId = game.UniqueLocalId, UniqueId = game.UniqueId, SecurityId = created }));
         }
         finally
         {

@@ -201,7 +201,7 @@ public sealed class PbemDialogTests : IDisposable
         UIContext ui = new(EngineFixture.Engine);
         SmtpDialog dialog = new(ui);
         DialogControls.Fill(dialog, owner: owner);
-        SmtpEventLog log = new(null!, holder: EngineFixture.Engine);
+        SmtpEventLog log = new(null, holder: EngineFixture.Engine);
         List<EventLog?> done = [];
 
         SmtpDialog.ShowSmtpEvent(dialog, eventValue: log, done: done.Add);

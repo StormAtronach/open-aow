@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -39,21 +38,23 @@ public partial class AIMoveExecutorControl : EngineObject
     // the same quicksort on the points, so the order of equal points is the original's.
     private readonly record struct SurroundCandidate(MapCoordinate Location, int MovePoints);
 
-    public AIMoveExecutor Executor { get; private set; }
+    // The executor sets itself when it activates the control.
+    public AIMoveExecutor Executor { get; private set; } = null!;
     public int State { get; protected set; }
 
     // AIGroup.pas:4732
     public override void Dispose()
     {
-        MoveControl?.Dispose();
+        MoveControl.Dispose();
         base.Dispose();
     }
 
     // AIGroup.pas:4738
-    public virtual (AIMoveExecutorMove, byte MoveResult) CreateMove(AIMoveExecutorArmy army, int selection, int x, int y, int mapLevel, CreateMoveModes mode)
+    public virtual (AIMoveExecutorMove?, byte MoveResult) CreateMove(AIMoveExecutorArmy army, int selection, int x, int y, int mapLevel, CreateMoveModes mode)
     {
         AIMoveExecutorMove? move = null;
-        army.RetrieveArmy(selection, army: out ArmyHexSprite armyHexSprite, out int armySelection);
+        // The units of the executor stand on the field that their entries name, so the field has their army.
+        army.RetrieveArmy(selection, army: out ArmyHexSprite? armyHexSprite, out int armySelection);
         byte moveResult = 0;
         MoveControlSettings settings = RefCountedInitialization.Run(
             () => new MoveControlSettings(null),
@@ -64,7 +65,7 @@ public partial class AIMoveExecutorControl : EngineObject
             if (mode.Contains(CreateMoveModes.SurroundNearest))
             {
                 settings.MovePointsMax = army.MovePoints(255);
-                settings.SetupArmy(armyHexSprite, selection: armySelection);
+                settings.SetupArmy(armyHexSprite!, selection: armySelection);
                 GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
                 MapLevel level = GetEngine().StrategicMap.MapContainer.GetMapLevel(mapLevel);
                 RecordList<SurroundCandidate> candidates = [];
@@ -100,13 +101,13 @@ public partial class AIMoveExecutorControl : EngineObject
             else
             {
                 settings.MovePointsMax = Executor.MovePointsMax;
-                settings.SetupArmy(armyHexSprite, selection: armySelection);
+                settings.SetupArmy(armyHexSprite!, selection: armySelection);
                 settings.SetDestinationPosition(x, y, mapLevel);
                 GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
             }
             if (settings.Path.Count != 0)
             {
-                points = armyHexSprite.Army.MovePoints(armySelection);
+                points = armyHexSprite!.Army.MovePoints(armySelection);
                 int position = settings.Path.MovePointsToPosition(points);
                 if (!mode.Contains(CreateMoveModes.Surround) && settings.Path[position].Location.X == Executor.Destination.X && settings.Path[position].Location.Y == Executor.Destination.Y && settings.Path[position].Location.MapLevel == Executor.Destination.MapLevel)
                 {
@@ -188,7 +189,7 @@ public partial class AIMoveExecutorControl : EngineObject
         int capacity = 8;
         bool isAllowed = true;
         MapField mapField = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel);
-        ArmyHexSprite armyHexSprite = mapField.GetArmyHexSprite();
+        ArmyHexSprite? armyHexSprite = mapField.GetArmyHexSprite();
         int result = 0;
         int position;
         if (armyHexSprite is not null && armyHexSprite.Army.Player == army.Player)

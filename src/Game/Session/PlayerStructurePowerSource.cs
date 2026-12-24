@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -10,7 +9,8 @@ namespace Aow.Game.Session;
 
 public class PlayerStructurePowerSource(CustomNode? owner) : PowerSource(owner)
 {
-    private PlayerStructure _structure;
+    // The structure that creates the source calls Setup at once.
+    private PlayerStructure _structure = null!;
 
     // Structur.PAS:2509
     public override string Name() => _structure.GetName();

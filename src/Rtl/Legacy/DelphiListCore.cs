@@ -148,7 +148,7 @@ internal static class DelphiListCore
     {
         if (count > 0)
         {
-            QuickSort(items, 0, count - 1, compare: new TypedCompare<T>(compare));
+            QuickSort(items, first: 0, last: count - 1, compare: new TypedCompare<T>(compare));
         }
     }
 
@@ -162,7 +162,7 @@ internal static class DelphiListCore
     {
         if (count > 0)
         {
-            QuickSort(items, 0, count - 1, compare: new NarrowCompare<T, TItem>(compare));
+            QuickSort(items, first: 0, last: count - 1, compare: new NarrowCompare<T, TItem>(compare));
         }
     }
 
@@ -189,15 +189,15 @@ internal static class DelphiListCore
     }
 
     // CLASSES.PAS TList.QuickSort. Pivot is the stored element. Equal keys keep the Delphi swap order.
-    private static void QuickSort<T, TCompare>(T[] items, int left, int right, TCompare compare)
+    private static void QuickSort<T, TCompare>(T[] items, int first, int last, TCompare compare)
         where TCompare : ICompare<T>
     {
         int leftIndex;
         do
         {
-            leftIndex = left;
-            int rightIndex = right;
-            T pivot = items[(left + right) >> 1];
+            leftIndex = first;
+            int rightIndex = last;
+            T pivot = items[(first + last) >> 1];
             do
             {
                 while (compare.Compare(items[leftIndex], pivot) < 0)
@@ -218,13 +218,13 @@ internal static class DelphiListCore
                 }
             }
             while (leftIndex <= rightIndex);
-            if (left < rightIndex)
+            if (first < rightIndex)
             {
-                QuickSort(items, left, rightIndex, compare);
+                QuickSort(items, first, last: rightIndex, compare);
             }
 
-            left = leftIndex;
+            first = leftIndex;
         }
-        while (leftIndex < right);
+        while (leftIndex < last);
     }
 }

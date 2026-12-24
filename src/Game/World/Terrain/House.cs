@@ -42,10 +42,10 @@ public class House(CustomNode? owner) : CombatStructure(owner)
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-        int difference = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "THouse.Show");
-        pixelXSurface = difference;
-        int difference2 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "THouse.Show");
-        pixelYSurface = difference2;
+        int surfaceX = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "THouse.Show");
+        pixelXSurface = surfaceX;
+        int surfaceY = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "THouse.Show");
+        pixelYSurface = surfaceY;
         ImageSequence? sequence;
         int imageIndex;
         int terrainOffset;
@@ -69,11 +69,11 @@ public class House(CustomNode? owner) : CombatStructure(owner)
                     imageIndex = sequence.GetUnloopedFrameIndex(sum);
                     if (imageIndex != -1)
                     {
-                        int sum4 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "THouse.Show");
-                        int sum5 = TacticalArithmetic.Add(sum4, right: 16, procedure: "THouse.Show");
-                        int sum2 = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "THouse.Show");
-                        int sum3 = TacticalArithmetic.Add(sum2, right: 16, procedure: "THouse.Show");
-                        ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(sum3, sum5, lockedSurface);
+                        int sequenceY = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "THouse.Show");
+                        int imageY = TacticalArithmetic.Add(sequenceY, right: 16, procedure: "THouse.Show");
+                        int sequenceX = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "THouse.Show");
+                        int imageX = TacticalArithmetic.Add(sequenceX, right: 16, procedure: "THouse.Show");
+                        ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(imageX, imageY, lockedSurface);
                     }
 
                     sequence = sequence.Next;
@@ -91,9 +91,9 @@ public class House(CustomNode? owner) : CombatStructure(owner)
                 5 or 7 or 12 => 40,
                 _ => 0,
             };
-            int sum6 = TacticalArithmetic.Add(terrainOffset, right: _race, procedure: "THouse.Show");
+            int sequenceIndex = TacticalArithmetic.Add(terrainOffset, right: _race, procedure: "THouse.Show");
             // The house resources of the game set all have image sequences.
-            sequence = ((MapObject)this).Resource.ImageSequenceList!.GetImageSequence(sum6);
+            sequence = ((MapObject)this).Resource.ImageSequenceList!.GetImageSequence(sequenceIndex);
             if (sequence is not null)
             {
                 do
@@ -108,13 +108,13 @@ public class House(CustomNode? owner) : CombatStructure(owner)
                                 {
                                     int hexX2 = HexX;
                                     int hexY2 = HexY;
-                                    int sum11 = TacticalArithmetic.Add(hexX2, right: GetEngine().StrategicMap.Frame, procedure: "THouse.Show");
-                                    int sum12 = TacticalArithmetic.Add(sum11, right: hexY2 * 100, procedure: "THouse.Show");
-                                    int sum9 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "THouse.Show");
-                                    int sum10 = TacticalArithmetic.Add(sum9, right: 16, procedure: "THouse.Show");
-                                    int sum7 = TacticalArithmetic.Add(pixelXSurface, right: 21, procedure: "THouse.Show");
-                                    int sum8 = TacticalArithmetic.Add(sum7, right: sequence.OffsetX, procedure: "THouse.Show");
-                                    GetEngine().GamePack.FlagControl.ShowStructureFlag(sum8, sum10, frameOffset: sum12, flagId: (byte)_flagId, lockedSurface, showBase: false);
+                                    int shiftedFrame = TacticalArithmetic.Add(hexX2, right: GetEngine().StrategicMap.Frame, procedure: "THouse.Show");
+                                    int frameOffset = TacticalArithmetic.Add(shiftedFrame, right: hexY2 * 100, procedure: "THouse.Show");
+                                    int sequenceY = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "THouse.Show");
+                                    int flagY = TacticalArithmetic.Add(sequenceY, right: 16, procedure: "THouse.Show");
+                                    int shiftedX = TacticalArithmetic.Add(pixelXSurface, right: 21, procedure: "THouse.Show");
+                                    int flagX = TacticalArithmetic.Add(shiftedX, right: sequence.OffsetX, procedure: "THouse.Show");
+                                    GetEngine().GamePack.FlagControl.ShowStructureFlag(flagX, flagY, frameOffset: frameOffset, flagId: (byte)_flagId, lockedSurface, showBase: false);
                                 }
                             }
 
@@ -124,9 +124,9 @@ public class House(CustomNode? owner) : CombatStructure(owner)
                                 imageIndex = sequence.GetFrameIndex(GetEngine().CombatMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                                 if (imageIndex != -1)
                                 {
-                                    int sum14 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "THouse.Show");
-                                    int sum13 = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "THouse.Show");
-                                    ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(sum13, sum14, lockedSurface);
+                                    int imageY = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "THouse.Show");
+                                    int imageX = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "THouse.Show");
+                                    ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(imageX, imageY, lockedSurface);
                                 }
                             }
 
@@ -145,10 +145,10 @@ public class House(CustomNode? owner) : CombatStructure(owner)
         if (HitPoints > 0)
         {
             HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-            int difference3 = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "THouse.ShowShadow");
-            pixelXSurface = difference3;
-            int difference4 = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "THouse.ShowShadow");
-            pixelYSurface = difference4;
+            int surfaceX = TacticalArithmetic.Subtract(pixelX, right: pixelXSurface, procedure: "THouse.ShowShadow");
+            pixelXSurface = surfaceX;
+            int surfaceY = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "THouse.ShowShadow");
+            pixelYSurface = surfaceY;
             // The house resources of the game set all have image sequences.
             ImageSequence? sequence = ((MapObject)this).Resource.ImageSequenceList!.GetImageSequence(_race + 60);
             if (sequence is not null)
@@ -158,9 +158,9 @@ public class House(CustomNode? owner) : CombatStructure(owner)
                     int imageIndex = sequence.GetFrameIndex(GetEngine().CombatMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                     if (imageIndex != -1)
                     {
-                        int sum16 = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "THouse.ShowShadow");
-                        int sum15 = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "THouse.ShowShadow");
-                        ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(sum15, sum16, lockedSurface);
+                        int imageY = TacticalArithmetic.Add(pixelYSurface, right: sequence.OffsetY, procedure: "THouse.ShowShadow");
+                        int imageX = TacticalArithmetic.Add(pixelXSurface, right: sequence.OffsetX, procedure: "THouse.ShowShadow");
+                        ImageDraw.Required(sequence.ImageLibrary, index: imageIndex).Show(imageX, imageY, lockedSurface);
                     }
 
                     sequence = sequence.Next;

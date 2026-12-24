@@ -16,7 +16,7 @@ public sealed class HuntingPlayerTests
 
     private static HuntAIGroup Group(params int[] targetUnitIds)
     {
-        HuntAIGroup group = new(null!) { Holder = EngineFixture.Engine };
+        HuntAIGroup group = new(null) { Holder = EngineFixture.Engine };
         group.TargetUnitIds.AddRange(targetUnitIds);
         return group;
     }

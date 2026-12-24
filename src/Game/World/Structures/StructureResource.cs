@@ -84,7 +84,7 @@ public class StructureResource : FixedImageLibraryTerrainMapObjectResource
     public override int ResourceUserClassId() => Structure.ClassId;
 
     // Structur.PAS:1940
-    public virtual void Show(int X, int Y, in LockedSurface lockedSurface, Structure structure)
+    public virtual void Show(int x, int y, in LockedSurface lockedSurface, Structure structure)
     {
         // An image index below 0 is in front of the list (docs/specs/deviations.md section 56).
         if (structure.ImageIndex < 0)
@@ -107,11 +107,11 @@ public class StructureResource : FixedImageLibraryTerrainMapObjectResource
                         LibraryImage frameImage = ImageDraw.Required(sequence.ImageLibrary, index: frameIndex);
                         if (frameImage.ShowInfo.ShowMode == ShowMode.Opaque)
                         {
-                            frameImage.ShowTransparent(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                            frameImage.ShowTransparent(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
                         }
                         else
                         {
-                            frameImage.Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+                            frameImage.Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
                         }
                     }
 
@@ -120,18 +120,18 @@ public class StructureResource : FixedImageLibraryTerrainMapObjectResource
             }
             else
             {
-                ImageDraw.Required(ImageLibrary, index: index).ShowTransparent(X + ImageOffsetX, Y + ImageOffsetY, lockedSurface);
+                ImageDraw.Required(ImageLibrary, index: index).ShowTransparent(x + ImageOffsetX, y + ImageOffsetY, lockedSurface);
             }
         }
         else
         {
             if (ImageSequenceList is null)
             {
-                ImageDraw.Required(ImageLibrary, index: structure.ImageIndex).Show(X, Y, lockedSurface);
+                ImageDraw.Required(ImageLibrary, index: structure.ImageIndex).Show(x, y, lockedSurface);
             }
             else
             {
-                ShowComplexImage(X, Y, lockedSurface, index: structure.ImageIndex, offset: (uint)(structure.Owner.HexX + (structure.Owner.HexY * 16)));
+                ShowComplexImage(x, y, lockedSurface, index: structure.ImageIndex, offset: (uint)(structure.Owner.HexX + (structure.Owner.HexY * 16)));
             }
         }
     }

@@ -87,31 +87,31 @@ public class DeathMasteryEnchantment : GlobalEnchantment, ITurnCycle
         byte[] flags = [];
         int mask = MapField.ExploredFlag(player);
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        for (int l = 0, last = strategicMap.MapContainer.LevelCount - 1; l <= last; l++)
+        for (int mapLevel = 0, last = strategicMap.MapContainer.LevelCount - 1; mapLevel <= last; mapLevel++)
         {
-            MapLevel mapLevel = strategicMap.MapContainer.GetMapLevel(l);
+            MapLevel level = strategicMap.MapContainer.GetMapLevel(mapLevel);
             int index = 0;
-            Array.Resize(ref flags, newSize: mapLevel.Width * mapLevel.Height);
+            Array.Resize(ref flags, newSize: level.Width * level.Height);
             Array.Clear(flags);
-            for (int y = 1, lastY = mapLevel.Height - 1; y <= lastY; y++)
+            for (int y = 1, lastY = level.Height - 1; y <= lastY; y++)
             {
-                for (int x = 1, lastX = mapLevel.Width - 2; x <= lastX; x++)
+                for (int x = 1, lastX = level.Width - 2; x <= lastX; x++)
                 {
-                    if ((mapLevel.GetField(x, y).FieldFlags & mask) != 0)
+                    if ((level.GetField(x, y).FieldFlags & mask) != 0)
                     {
-                        bool border = false;
+                        bool isBorder = false;
                         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 1);
-                        while (walk.Radius == 1 && !border)
+                        while (walk.Radius == 1 && !isBorder)
                         {
-                            if (walk.X >= 0 && walk.X < mapLevel.Width && walk.Y >= 0 && walk.Y < mapLevel.Height)
+                            if (walk.X >= 0 && walk.X < level.Width && walk.Y >= 0 && walk.Y < level.Height)
                             {
-                                border = (mapLevel.GetField(walk.X, walk.Y).FieldFlags & mask) == 0;
+                                isBorder = (level.GetField(walk.X, walk.Y).FieldFlags & mask) == 0;
                             }
 
                             HexNumberWalkData.WalkToNextHexNumber(ref walk);
                         }
 
-                        if (border)
+                        if (isBorder)
                         {
                             flags[index] = 1;
                         }
@@ -122,13 +122,13 @@ public class DeathMasteryEnchantment : GlobalEnchantment, ITurnCycle
             }
 
             index = 0;
-            for (int y = 1, lastY = mapLevel.Height - 1; y <= lastY; y++)
+            for (int y = 1, lastY = level.Height - 1; y <= lastY; y++)
             {
-                for (int x = 1, lastX = mapLevel.Width - 2; x <= lastX; x++)
+                for (int x = 1, lastX = level.Width - 2; x <= lastX; x++)
                 {
                     if (flags[index] != 0)
                     {
-                        mapLevel.GetField(x, y).SetExplored(player, value: false);
+                        level.GetField(x, y).SetExplored(player, value: false);
                     }
 
                     index += 1;

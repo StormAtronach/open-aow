@@ -177,8 +177,8 @@ public sealed partial class HeroInventory : ObservableNode, IChildList<Item>, II
             case HeroItemPosition.InventorySlot6:
             case HeroItemPosition.InventorySlot7:
             case HeroItemPosition.InventorySlot8:
-                int i = (int)position - (int)HeroItemPosition.InventorySlot1;
-                return i < Items.Count && i >= 0 ? Items.GetItem(i) : null;
+                int slotIndex = (int)position - (int)HeroItemPosition.InventorySlot1;
+                return slotIndex < Items.Count && slotIndex >= 0 ? Items.GetItem(slotIndex) : null;
             case HeroItemPosition.AttackSlot:
             case HeroItemPosition.HeadSlot:
             case HeroItemPosition.DefenseSlot:

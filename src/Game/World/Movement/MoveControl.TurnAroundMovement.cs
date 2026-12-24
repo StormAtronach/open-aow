@@ -13,25 +13,25 @@ public partial class MoveControl
         int rightDirection = start.MapLevel, leftDirection = start.MapLevel;
         int rightPoints = 0, leftPoints = 0;
         int rightOver = rightField.CanMoveOver(this), leftOver = rightOver;
-        bool rightActive = true, leftActive = true, rightFound = false, leftFound = false, done = false;
+        bool isRightActive = true, isLeftActive = true, isRightFound = false, isLeftFound = false, done = false;
         int index = gapIndex;
         while (!done)
         {
-            if (rightActive)
+            if (isRightActive)
             {
-                Step(true, field: ref rightField, direction: ref rightDirection, total: ref rightPoints, over: ref rightOver, active: ref rightActive, found: ref rightFound);
+                Step(true, field: ref rightField, direction: ref rightDirection, total: ref rightPoints, over: ref rightOver, isActive: ref isRightActive, found: ref isRightFound);
             }
 
-            if (leftActive)
+            if (isLeftActive)
             {
-                Step(false, field: ref leftField, direction: ref leftDirection, total: ref leftPoints, over: ref leftOver, active: ref leftActive, found: ref leftFound);
+                Step(false, field: ref leftField, direction: ref leftDirection, total: ref leftPoints, over: ref leftOver, isActive: ref isLeftActive, found: ref isLeftFound);
             }
         }
         gapIndex = index;
-        return leftFound ? leftPoints : rightFound ? rightPoints : -1;
+        return isLeftFound ? leftPoints : isRightFound ? rightPoints : -1;
 
-        void Step(bool right, ref MapField field, ref int direction, ref int total,
-            ref int over, ref bool active, ref bool found)
+        void Step(bool isRight, ref MapField field, ref int direction, ref int total,
+            ref int over, ref bool isActive, ref bool found)
         {
             int attempts = 0, points, nextOver;
             MapField next;
@@ -49,7 +49,7 @@ public partial class MoveControl
                         points = -1;
                     }
                 }
-                direction += right ? 1 : -1;
+                direction += isRight ? 1 : -1;
                 if (direction > 6)
                 {
                     direction = 1;
@@ -62,7 +62,7 @@ public partial class MoveControl
 
                 attempts++;
             } while (points < 0 && attempts <= 6);
-            direction += (right ? -1 : 1) * (over == 2 ? 3 : 2);
+            direction += (isRight ? -1 : 1) * (over == 2 ? 3 : 2);
             if (direction <= 0)
             {
                 direction += 6;
@@ -76,7 +76,7 @@ public partial class MoveControl
             over = nextOver == 2 ? 2 : 1;
             total += points;
             field = next;
-            if ((right ? total <= MovePointsLimit : total < MovePointsLimit) && points >= 0)
+            if ((isRight ? total <= MovePointsLimit : total < MovePointsLimit) && points >= 0)
             {
                 int end = GapEnds.IndexOfXY(field.HexX, field.HexY);
                 if (end != -1 && end >= index)
@@ -84,12 +84,12 @@ public partial class MoveControl
                     index = end;
                     found = true;
                     done = true;
-                    active = false;
+                    isActive = false;
                 }
                 if (field.HexX == start.X && field.HexY == start.Y)
                 {
-                    active = false;
-                    if (right ? !leftActive : !rightActive)
+                    isActive = false;
+                    if (isRight ? !isLeftActive : !isRightActive)
                     {
                         done = true;
                     }
@@ -97,8 +97,8 @@ public partial class MoveControl
             }
             else
             {
-                active = false;
-                if (right ? !leftActive : !rightActive)
+                isActive = false;
+                if (isRight ? !isLeftActive : !isRightActive)
                 {
                     done = true;
                 }

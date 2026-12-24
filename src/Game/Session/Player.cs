@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -122,10 +122,10 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     public PlayerStructureList Structures { get; }
 
     // The stored orders of a load. ApplyStoredLoad writes them after activation.
-    private int[] _pendingStructureOrder;
-    private int[] _pendingGroupOrder;
-    private int[] _pendingHeroesOrder;
-    private int[] _pendingArmyOrder;
+    private int[]? _pendingStructureOrder;
+    private int[]? _pendingGroupOrder;
+    private int[]? _pendingHeroesOrder;
+    private int[]? _pendingArmyOrder;
 
     private readonly PlayerStructureList _victoryLocations;
 
@@ -140,7 +140,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     public MapCoordinate View { get; set; }
 
     private string _password = "";
-    private DelphiStringList? _messages;
+    private DelphiStringList _messages;
 
     /// <summary>
     /// The relations of an old save, by player index, read on load only and never saved. A player
@@ -190,8 +190,16 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     public AIGroupList AIGroups { get; }
     public AIPlayerControl AIControl { get; }
     public AIBudgetManager AIBudget { get; }
-    public DiplomaticActionList? DiplomaticActions { get; private set; }
-    public BitList? AIValidAttackPlayers { get; private set; }
+
+    // The constructor sets the two members below. Only a disposed player has none, and a reader that asks for
+    // that state reads the nullable twin.
+    [AllowNull]
+    public DiplomaticActionList DiplomaticActions { get => field!; private set; }
+    public DiplomaticActionList? DiplomaticActionsOrNull => DiplomaticActions;
+    [AllowNull]
+    public BitList AIValidAttackPlayers { get => field!; private set; }
+    public BitList? AIValidAttackPlayersOrNull => AIValidAttackPlayers;
+
     /// <summary>The day each player was first seen, by player index. A player not yet seen is -1.</summary>
     public List<int> FirstDaySeen { get; }
 
@@ -209,7 +217,11 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     /// </summary>
     public int LastDaySeenDefault { get; set; } = -1;
 
-    public PbemPlayerSettings? PbemSettings { get; private set; }
+    // The constructor sets it. Only a disposed player has none, and a reader that asks for that state reads
+    // the nullable twin.
+    [AllowNull]
+    public PbemPlayerSettings PbemSettings { get => field!; private set; }
+    public PbemPlayerSettings? PbemSettingsOrNull => PbemSettings;
 
     public bool HeroEmerging { get; set; }
     public sbyte PlayerRace { get; set; }
@@ -252,7 +264,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             UpkeepChanged = null;
             try
             {
-                StrategicMap strategicMap = GetEngine()?.StrategicMap;
+                StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
                 if (strategicMap is not null && strategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
                 {
                     Assert(_victoryLocations.Count == 0, message: "Victory Locations not correctly cleared (TPlayer)", file: "Player.PAS", line: 326);
@@ -278,14 +290,15 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             {
                 HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
             }
-            _messages = null;
-            DiplomaticActions?.Dispose();
+            // Nothing reads the messages of a disposed player.
+            _messages = null!;
+            DiplomaticActionsOrNull?.Dispose();
             DiplomaticActions = null;
             AIValidAttackPlayers = null;
             try
             {
                 LogbookChanged = null;
-                EventLogbook?.Dispose();
+                EventLogbook.Dispose();
                 LogbookChanged = null;
             }
             catch (Exception error)
@@ -295,7 +308,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
             try
             {
-                DiplomaticRelations?.Dispose();
+                DiplomaticRelations.Dispose();
             }
             catch (Exception error)
             {
@@ -304,7 +317,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
             try
             {
-                AIControl?.Dispose();
+                AIControl.Dispose();
             }
             catch (Exception error)
             {
@@ -313,7 +326,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
             try
             {
-                Statistics?.Dispose();
+                Statistics.Dispose();
             }
             catch (Exception error)
             {
@@ -322,7 +335,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
             try
             {
-                MagicControl?.Dispose();
+                MagicControl.Dispose();
             }
             catch (Exception error)
             {
@@ -331,7 +344,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
             try
             {
-                LeaderSetup?.Dispose();
+                LeaderSetup.Dispose();
             }
             catch (Exception error)
             {
@@ -340,7 +353,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
             try
             {
-                Heroes?.Dispose();
+                Heroes.Dispose();
             }
             catch (Exception error)
             {
@@ -350,12 +363,12 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             try
             {
                 _armies.Dispose();
-                AIGroups?.Dispose();
-                AIBudget?.Dispose();
-                Structures?.Dispose();
-                _victoryLocations?.Dispose();
-                _incomeSources?.Dispose();
-                KnownStructures?.Dispose();
+                AIGroups.Dispose();
+                AIBudget.Dispose();
+                Structures.Dispose();
+                _victoryLocations.Dispose();
+                _incomeSources.Dispose();
+                KnownStructures.Dispose();
             }
             catch (Exception error)
             {
@@ -371,7 +384,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
             }
 
-            PbemSettings?.Dispose();
+            PbemSettingsOrNull?.Dispose();
             PbemSettings = null;
             IncomeChanged = null;
             GemsChanged = null;
@@ -562,7 +575,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     // membership play held. The power source is unregistered with the hero.
     private void DropHeroesTheStoredListOmits()
     {
-        int[] stored = _pendingHeroesOrder;
+        int[]? stored = _pendingHeroesOrder;
         if (stored is null)
         {
             return;
@@ -595,7 +608,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     /// <summary>Stages stored orders for a reorder test. A null argument leaves that pending list.</summary>
-    internal void StageStoredLoad(int[] structureOrder = null, int[] groupOrder = null, int[] heroesOrder = null, int[] armyOrder = null)
+    internal void StageStoredLoad(int[]? structureOrder = null, int[]? groupOrder = null, int[]? heroesOrder = null, int[]? armyOrder = null)
     {
         if (structureOrder is not null)
         {
@@ -618,7 +631,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         }
     }
 
-    private static void MovePending(int[] order, int count, Func<int, int> idAt, Action<int, int> move)
+    private static void MovePending(int[]? order, int count, Func<int, int> idAt, Action<int, int> move)
     {
         if (order is null)
         {
@@ -684,7 +697,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         int place = 0;
         for (int index = 0; index < Structures.GetCount(); index++)
         {
-            ProductionControl control = ControlOf(Structures[index]);
+            ProductionControl? control = ControlOf(Structures[index]);
             if (control is null)
             {
                 continue;
@@ -705,7 +718,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         }
     }
 
-    private static ProductionControl ControlOf(PlayerStructure structure)
+    private static ProductionControl? ControlOf(PlayerStructure structure)
         => structure switch
         {
             City city => city.Production,
@@ -808,7 +821,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     {
         bool result = _busyCount != 0 || !GetEngine().StrategicMap.TokenManager.PlayerReady(PlayerIndex);
         result = result || (GetEngine().StrategicMap.Combat is null && GetEngine().StrategicMap.PlayMode == PlayMode.Turn && GetEngine().StrategicMap.CurrentPlayer != PlayerIndex);
-        result = result || (GetEngine().StrategicMap.Combat is not null && GetEngine().StrategicMap.Combat.CombatData.Players.GetPlayers((sbyte)GetEngine().StrategicMap.Combat.CombatData.CurrentPlayer).Player != PlayerIdExtensions.ToOriginal(PlayerIndex));
+        // The first read of the battle tests it, and nothing runs between the reads.
+        result = result || (GetEngine().StrategicMap.Combat is not null && GetEngine().StrategicMap.Combat!.CombatData.Players.GetPlayers((sbyte)GetEngine().StrategicMap.Combat!.CombatData.CurrentPlayer).Player != PlayerIdExtensions.ToOriginal(PlayerIndex));
         result = result || GameOverStatus != GameOverStatus.None || !GetLocal();
         return result || (PlayerType == PlayerType.Human && GetEngine().StrategicMap.TurnTimerEnabled && GetEngine().StrategicMap.TurnTimeLeft <= 0);
     }
@@ -924,7 +938,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     {
         if (!GetBusy() && GameOverStatus == GameOverStatus.None)
         {
-            TokenControl tokenEventControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenEventControl = null!;
             GameOverTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new GameOverTokenEvent(null),
                 initialize: built =>
@@ -948,7 +963,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     {
         if (!GetBusy() && GameOverStatus == GameOverStatus.None)
         {
-            TokenControl tokenEventControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenEventControl = null!;
             GameOverTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new GameOverTokenEvent(null),
                 initialize: built =>
@@ -968,7 +984,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     // Player.PAS:515
-    public bool Validate(DelphiStringCollection? errors)
+    public bool Validate(DelphiStringCollection errors)
     {
         bool result;
         if (PlayerIdExtensions.ToOriginal(PlayerIndex) > 0)
@@ -976,7 +992,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             result = true;
             string message;
             string leaderName;
-            if (Leader.SphereCount != GetEngine().StrategicMap.SphereCount)
+            // ValidateLeader gives every player of the edited map a leader.
+            if (Leader!.SphereCount != GetEngine().StrategicMap.SphereCount)
             {
                 string raceNames = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNames[PlayerRace]);
                 leaderName = AbilityRules.Format(s_leaderFormat, arguments: [raceNames]);
@@ -1027,7 +1044,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     // Player.PAS:558
-    public void LogbookChangedEvent(object sender)
+    public void LogbookChangedEvent(object? sender)
     {
         if (_updateCount == 0)
         {
@@ -1400,7 +1417,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         {
             MapCoordinateList locations = [];
             index = Structures.Count - 1;
-            Structure structure;
+            Structure? structure;
             for (; index >= 0; index -= 1)
             {
                 structure = Structures.GetStructure(index);
@@ -1459,7 +1476,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 });
             }
 
-            locations?.Dispose();
+            locations.Dispose();
         }
     }
 
@@ -1556,7 +1573,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     // Player.PAS:865
     public void ValidateLeader()
     {
-        if (GetEngine()?.StrategicMap is not null && PlayerIndex != PlayerId.Independent)
+        if (FindEngine()?.StrategicMapOrNull is not null && PlayerIndex != PlayerId.Independent)
         {
             HeroType heroType = HeroType.HeroLeader;
             int resourceIndex;
@@ -1733,10 +1750,10 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     // Player.PAS:1146
     public bool GetLocal()
     {
-        PlayerCommunicationControl? control = GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControl;
+        PlayerCommunicationControl? control = GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControlOrNull;
         if (control is not null)
         {
-            PlayerCommunicationSettings? settings = control.GetPlayers(PlayerIdExtensions.ToOriginal(PlayerIndex));
+            PlayerCommunicationSettings settings = control.GetPlayers(PlayerIdExtensions.ToOriginal(PlayerIndex));
             return settings.ConnectionMode is ConnectionMode.Local or ConnectionMode.Global;
         }
         else
@@ -1811,7 +1828,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             {
                 if (logbook[index] is DiplomaticActionEventLog diplomatic)
                 {
-                    DiplomaticAction? action = diplomatic.Action;
+                    DiplomaticAction action = diplomatic.Action;
                     result = action.Proposal.ToFields().Kind == kind && action.Source == PlayerIndex && action.Target == target && (other is null || action.OtherPlayer == other);
                 }
             }
@@ -1980,7 +1997,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     {
         if (!GetBusy())
         {
-            TokenControl tokenControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenControl = null!;
             ChangePlayerSettingsTokenEvent tokenEvent = RefCountedInitialization.Run(
                 () => new ChangePlayerSettingsTokenEvent(null),
                 initialize: built =>

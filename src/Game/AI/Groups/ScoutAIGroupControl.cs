@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from IndependentAG.pas.
 using Aow.Engine.Nodes;
 
@@ -8,7 +7,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.AI.Groups;
 
-public class ScoutAIGroupControl(CustomNode owner) : AIGroupControl(owner)
+public class ScoutAIGroupControl(CustomNode? owner) : AIGroupControl(owner)
 {
 
     // IndependentAG.pas:671

@@ -43,9 +43,9 @@ public class WallCombatant(CustomNode? owner) : Troop(owner)
     public override UnitType GetUnitType() => UnitType.Machine;
 
     // Unit.PAS:2494
-    public void SetWallType(WallType value)
+    public void SetWallType(WallType wallType)
     {
-        _wallType = value;
+        _wallType = wallType;
         Hits = _wallType == WallType.Stone ? 10 : 5;
 
         HitPoints = Hits;

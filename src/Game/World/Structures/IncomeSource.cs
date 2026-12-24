@@ -20,14 +20,14 @@ public class IncomeSource(CustomNode? owner) : EngineObject(owner)
     // Player.PAS:219
     public virtual void CenterToLocation()
     {
-        MapCoordinate coordinate33 = Location;
-        int x = coordinate33.X;
-        int y = coordinate33.Y;
-        int l = coordinate33.MapLevel;
+        MapCoordinate location = Location;
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
         if (x != -1)
         {
-            GetEngine().StrategicMap.CenterViewTo(x, y, l);
-            GetEngine().StrategicMap.PlayCenterAnimation(x, y, l);
+            GetEngine().StrategicMap.CenterViewTo(x, y, mapLevel);
+            GetEngine().StrategicMap.PlayCenterAnimation(x, y, L: mapLevel);
         }
     }
 }

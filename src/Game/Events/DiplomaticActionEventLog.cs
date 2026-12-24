@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 
 using System.Diagnostics.CodeAnalysis;
@@ -21,12 +20,16 @@ public partial class DiplomaticActionEventLog(CustomNode? owner, EngineObject ho
     // Diplomacy.pas:1199
     public new const int ClassId = 131_347;
 
-    public DiplomaticAction? Action { get; set; }
+    // SetDiplomaticAction files it when the log is created, and a stored log loads its own. Before that and
+    // after Dispose it is null, and a reader that asks for that state reads the nullable twin.
+    [AllowNull]
+    public DiplomaticAction Action { get => field!; set; }
+    public DiplomaticAction? ActionOrNull => Action;
 
     // Diplomacy.pas:1170
     public override void Dispose()
     {
-        DiplomaticAction? action = Action;
+        DiplomaticAction? action = ActionOrNull;
         if (action is not null)
         {
             _ = action.Release();
@@ -123,7 +126,7 @@ public partial class DiplomaticActionEventLog(CustomNode? owner, EngineObject ho
     {
         get
         {
-            DiplomaticAction? action = Action;
+            DiplomaticAction action = Action;
             if (!action.Proposal.SignedAsOtherPlayer)
             {
                 bool isPlayerValid = PlayerIdExtensions.ToOriginal(action.Source) > 0;
@@ -154,7 +157,7 @@ public partial class DiplomaticActionEventLog(CustomNode? owner, EngineObject ho
     {
         get
         {
-            DiplomaticAction? action = Action;
+            DiplomaticAction action = Action;
             bool isPlayerValid = PlayerIdExtensions.ToOriginal(action.Target) > 0;
             if (isPlayerValid)
             {
@@ -176,7 +179,7 @@ public partial class DiplomaticActionEventLog(CustomNode? owner, EngineObject ho
     public override void NotifyLogged(EventLogbook logbook)
     {
         base.NotifyLogged(logbook);
-        DiplomaticAction? action = Action;
+        DiplomaticAction? action = ActionOrNull;
         action?.EventLogId = Id;
     }
 
@@ -204,9 +207,9 @@ public partial class DiplomaticActionEventLog(CustomNode? owner, EngineObject ho
     }
 
     // Diplomacy.pas:1188
-    public void SetDiplomaticAction(DiplomaticAction action)
+    public void SetDiplomaticAction(DiplomaticAction? action)
     {
-        DiplomaticAction? previousAction = Action;
+        DiplomaticAction? previousAction = ActionOrNull;
         if (previousAction != action)
         {
             _ = (previousAction?.Release());

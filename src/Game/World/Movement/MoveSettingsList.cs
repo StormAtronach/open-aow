@@ -73,17 +73,17 @@ public sealed class MoveSettingsList(CustomNode? owner) : OwningNode(owner), ICh
             if (validate(this, index))
             {
                 GetMoveSettings(index).Valid = true;
-                for (int i = 0, last = GetCount() - 1; i <= last; i++)
+                for (int otherIndex = 0, last = GetCount() - 1; otherIndex <= last; otherIndex++)
                 {
-                    if (index != i)
+                    if (index != otherIndex)
                     {
                         MapCoordinate moveLocation = GetMoveSettings(index).MoveLocation;
-                        MapCoordinate moveLocation2 = GetMoveSettings(i).MoveLocation;
-                        if (moveLocation == moveLocation2)
+                        MapCoordinate otherMoveLocation = GetMoveSettings(otherIndex).MoveLocation;
+                        if (moveLocation == otherMoveLocation)
                         {
-                            if (GetMoveSettings(index).GetMovePrio() < GetMoveSettings(i).GetMovePrio())
+                            if (GetMoveSettings(index).GetMovePrio() < GetMoveSettings(otherIndex).GetMovePrio())
                             {
-                                GetMoveSettings(i).Valid = false;
+                                GetMoveSettings(otherIndex).Valid = false;
                             }
                         }
                     }

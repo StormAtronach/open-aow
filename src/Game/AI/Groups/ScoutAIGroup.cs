@@ -11,7 +11,7 @@ public class ScoutAIGroup : AIGroup, IAIGroupClass
     public new const int ClassId = 136_277;
 
     // IndependentAG.pas:643
-    public ScoutAIGroup(CustomNode owner) : base(owner)
+    public ScoutAIGroup(CustomNode? owner) : base(owner)
     {
         ProcessPriority = 10;
         RecruitmentPriority = 10;

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from City.pas.
 using Aow.Engine.Nodes;
 
@@ -13,11 +12,11 @@ public partial class CityProductionEventLog(CustomNode? owner, EngineObject hold
     public new const int ClassId = 131_834;
 
     // City.pas:3205
-    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         if (trigger == ExecuteTrigger.User)
         {
-            City city = GetCity();
+            City? city = GetCity();
             if (city is not null && GetEngine().StrategicMap.SeatedPlayer == city.Player)
             {
                 GetEngine().StrategicMap.CenterViewTo(Location.X, Location.Y, Location.MapLevel);
@@ -29,6 +28,6 @@ public partial class CityProductionEventLog(CustomNode? owner, EngineObject hold
     }
 
     // City.pas:3200
-    public City GetCity() => GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindNoneTransparentHexSprite<City>();
+    public City? GetCity() => GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).FindNoneTransparentHexSprite<City>();
 
 }

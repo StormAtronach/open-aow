@@ -60,8 +60,8 @@ public sealed partial class StrategicMap
             PlayerId? localHuman = GetEngine().StrategicMap.Players.FirstLocalHuman();
             if (localHuman is not null)
             {
-                int player = PlayerIdExtensions.ToOriginal(localHuman);
-                WriteTokenLog($"Local Player: {player.ToString(CultureInfo.InvariantCulture)}");
+                int playerNumber = PlayerIdExtensions.ToOriginal(localHuman);
+                WriteTokenLog($"Local Player: {playerNumber.ToString(CultureInfo.InvariantCulture)}");
                 WriteTokenLog($"Local Race: {AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[GetEngine().StrategicMap.Players.GetPlayers(localHuman).PlayerRace])}");
             }
             TokenEventLogging = true;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
@@ -30,6 +29,8 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
 
     private int _capacity;
     private Strike[] _strikes = [];
+    // A round compares two objects of a battle or two units. The calculation that starts it sets the pair, and
+    // the strikes read only that pair.
     private CombatObject? _attacker;
     private CombatObject? _defender;
     private int _attackerDamageValue;
@@ -100,17 +101,17 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
         SetCount(_attackerStrikes + _defenderStrikes);
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            Troop? source;
-            Troop? target;
+            Troop source;
+            Troop target;
             if (side == CombatSideIndex.Attacker)
             {
-                source = _attackerUnit;
-                target = _defenderUnit;
+                source = _attackerUnit!;
+                target = _defenderUnit!;
             }
             else
             {
-                source = _defenderUnit;
-                target = _attackerUnit;
+                source = _defenderUnit!;
+                target = _attackerUnit!;
             }
 
             ref Strike strike = ref _strikes[i];
@@ -195,7 +196,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
     }
 
     // AoWAb.PAS:1600
-    public void CalculateFreeUnitSwing(Troop attacker, Troop? defender)
+    public void CalculateFreeUnitSwing(Troop attacker, Troop defender)
     {
         Reset();
         _attackerUnit = attacker;
@@ -249,17 +250,17 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
         SetCount(_attackerStrikes + _defenderStrikes);
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            CombatObject? source;
-            CombatObject? target;
+            CombatObject source;
+            CombatObject target;
             if (side == CombatSideIndex.Attacker)
             {
-                source = _attacker;
-                target = _defender;
+                source = _attacker!;
+                target = _defender!;
             }
             else
             {
-                source = _defender;
-                target = _attacker;
+                source = _defender!;
+                target = _attacker!;
             }
 
             ref Strike strike = ref _strikes[i];
@@ -344,7 +345,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
     }
 
     // AoWAb.PAS:1711
-    public void Calculate(CombatObject? attacker, CombatObject? defender)
+    public void Calculate(CombatObject attacker, CombatObject defender)
     {
         Reset();
         _attacker = attacker;
@@ -403,7 +404,8 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
             switch (strike.Side)
             {
                 case CombatSideIndex.Attacker:
-                    if (!_attacker.GetLocked())
+                    // The round has strikes, so its calculation set both objects.
+                    if (!_attacker!.GetLocked())
                     {
                         result = new StrikeCombatAction(null);
                         _ = RefCountedInitialization.Run(result, initialize: hold =>
@@ -417,7 +419,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
 
                             int damage = _attacker.GetDamage();
                             int attack = _attacker.GetAttack();
-                            result.Generate(_attacker, target: _defender, attack: (attack + _strikes[index].AttackBonus).TruncateToSByte(), damage: (damage + _strikes[index].DamageBonus).TruncateToSByte(), damageTypes: AttackerDamageTypes);
+                            result.Generate(_attacker, target: _defender!, attack: (attack + _strikes[index].AttackBonus).TruncateToSByte(), damage: (damage + _strikes[index].DamageBonus).TruncateToSByte(), damageTypes: AttackerDamageTypes);
                             if (_attacker.GetAbilityEnabled(AbilityId.LifeStealing))
                             {
                                 result.StrikeMode |= StrikeModes.LifeStealing;
@@ -427,7 +429,8 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
 
                     break;
                 case CombatSideIndex.Defender:
-                    if (!_defender.GetLocked())
+                    // The round has strikes, so its calculation set both objects.
+                    if (!_defender!.GetLocked())
                     {
                         result = new StrikeCombatAction(null);
                         _ = RefCountedInitialization.Run(result, initialize: hold =>
@@ -442,7 +445,7 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
                             result.SetDefensive(true);
                             int damage = _defender.GetDamage();
                             int attack = _defender.GetAttack();
-                            result.Generate(_defender, target: _attacker, attack: (attack + _strikes[index].AttackBonus).TruncateToSByte(), damage: (damage + _strikes[index].DamageBonus).TruncateToSByte(), damageTypes: _defenderDamageTypes);
+                            result.Generate(_defender, target: _attacker!, attack: (attack + _strikes[index].AttackBonus).TruncateToSByte(), damage: (damage + _strikes[index].DamageBonus).TruncateToSByte(), damageTypes: _defenderDamageTypes);
                         });
                     }
 
@@ -475,8 +478,9 @@ public sealed class MeleeRound(EngineObject creator) : IDisposable
         }
         else
         {
-            isLifeStealing = _attackerUnit.GetAbilityEnabled(AbilityId.LifeStealing);
-            if (isLifeStealing && _defenderUnit.GetUnitType() == UnitType.Machine)
+            // A round without objects compares two units.
+            isLifeStealing = _attackerUnit!.GetAbilityEnabled(AbilityId.LifeStealing);
+            if (isLifeStealing && _defenderUnit!.GetUnitType() == UnitType.Machine)
             {
                 isLifeStealing = false;
             }

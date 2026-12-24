@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Collections;
 using Aow.Game.Magic.Abilities;
 using Aow.Rtl;

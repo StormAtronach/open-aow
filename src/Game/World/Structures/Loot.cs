@@ -32,8 +32,8 @@ public sealed record Loot : ProductionOrder
             return base.CanExecute(control, ref reason);
         }
 
-        (bool allowed, reason) = city.CanLoot();
-        return allowed;
+        (bool isAllowed, reason) = city.CanLoot();
+        return isAllowed;
     }
 
     public override void Executed(ProductionControl control)

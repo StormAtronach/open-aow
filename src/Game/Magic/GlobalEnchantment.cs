@@ -169,12 +169,12 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
         if (CanDispel(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player)), ref reason))
         {
             MapCoordinate location = GetLocation();
-            for (int i = 1, last = GetEngine().StrategicMap.Players.GetCount() - 1; i <= last; i++)
+            for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.GetCount() - 1; playerNumber <= last; playerNumber++)
             {
-                if (VisibleForPlayer(PlayerId.FromOriginal((sbyte)i)))
+                if (VisibleForPlayer(PlayerId.FromOriginal((sbyte)playerNumber)))
                 {
                     // The initializer below sets it.
-                    EventLogbook logControl = null!;
+                    EventLogbook logbook = null!;
                     GlobalEnchantmentEventLog log = RefCountedInitialization.Run(
                         () => new GlobalEnchantmentEventLog(null, holder: CreationHolder()),
                         initialize: built =>
@@ -184,9 +184,9 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
                             built.SetLocation(location);
                             string name = GetName();
                             built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_dispelledFormat), arguments: [name]);
-                            logControl = GetEngine().StrategicMap.Players.GetPlayers(i).EventLogbook;
+                            logbook = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).EventLogbook;
                         });
-                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => logbook.AddEvent(log));
                 }
             }
 
@@ -216,12 +216,12 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
         if (CanRemove(PlayerId.FromOriginal((sbyte)PlayerIdExtensions.ToOriginal(player)), ref reason))
         {
             MapCoordinate location = GetLocation();
-            for (int i = 1, last = GetEngine().StrategicMap.Players.GetCount() - 1; i <= last; i++)
+            for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.GetCount() - 1; playerNumber <= last; playerNumber++)
             {
-                if (VisibleForPlayer(PlayerId.FromOriginal((sbyte)i)))
+                if (VisibleForPlayer(PlayerId.FromOriginal((sbyte)playerNumber)))
                 {
                     // The initializer below sets it.
-                    EventLogbook logControl = null!;
+                    EventLogbook logbook = null!;
                     GlobalEnchantmentEventLog log = RefCountedInitialization.Run(
                         () => new GlobalEnchantmentEventLog(null, holder: CreationHolder()),
                         initialize: built =>
@@ -231,9 +231,9 @@ public class GlobalEnchantment(CustomNode? owner) : EngineObject(owner)
                             built.SetLocation(location);
                             string name = GetName();
                             built.Text = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.RemovedFormat), arguments: [name]);
-                            logControl = GetEngine().StrategicMap.Players.GetPlayers(i).EventLogbook;
+                            logbook = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).EventLogbook;
                         });
-                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => logControl.AddEvent(log));
+                    RefCountedInitialization.HandOffAndRelease(log, handOff: () => logbook.AddEvent(log));
                 }
             }
 

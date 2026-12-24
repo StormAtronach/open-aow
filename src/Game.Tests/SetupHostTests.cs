@@ -147,7 +147,7 @@ public sealed class SetupHostTests
     {
         List<string> log = [];
         using SetupControl control = HostControl(log);
-        using RemotePlayer player = new(null!) { Holder = EngineFixture.Engine, RemoteId = 5, Version = 0x0100_0000 };
+        using RemotePlayer player = new(null) { Holder = EngineFixture.Engine, RemoteId = 5, Version = 0x0100_0000 };
 
         Receive(control, messageId: 1, data: player);
 
@@ -245,7 +245,7 @@ public sealed class SetupHostTests
             cpu.Behavior = cpu.Behavior with { PlayerType = 1 };
             cpu.SetOwner(control.Settings);
             control.Settings.RemotePlayers.GetPlayers(control.Settings.RemotePlayers.IndexOfRemoteId(7)).MapValidation = MapValidationInfo.Valid;
-            RemotePlayer gone = new(null!) { Holder = EngineFixture.Engine, Name = "Gone", RemoteId = 5, MapValidation = MapValidationInfo.Valid };
+            RemotePlayer gone = new(null) { Holder = EngineFixture.Engine, Name = "Gone", RemoteId = 5, MapValidation = MapValidationInfo.Valid };
             gone.SetOwner(control.Settings.RemotePlayers);
             control.PlayerSetupCompleted += _ => log.Add("PlayerSetupCompleted");
 
@@ -280,7 +280,7 @@ public sealed class SetupHostTests
             PlayerSetupSettings setting = new(null) { Holder = EngineFixture.Engine };
             setting.Behavior = setting.Behavior with { Flags = 5 };
             setting.SetOwner(control.Settings);
-            RemotePlayer gone = new(null!) { Holder = EngineFixture.Engine, Name = "Gone", RemoteId = 5, MapValidation = MapValidationInfo.InvalidMap };
+            RemotePlayer gone = new(null) { Holder = EngineFixture.Engine, Name = "Gone", RemoteId = 5, MapValidation = MapValidationInfo.InvalidMap };
             gone.SetOwner(control.Settings.RemotePlayers);
 
             Assert.False(control.ValidateSendMap());

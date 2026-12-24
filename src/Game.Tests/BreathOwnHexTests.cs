@@ -158,7 +158,7 @@ public sealed class BreathOwnHexTests
         {
             GamePack pack = EngineFixture.CreateGamePack(new ImageLibraryManager(null));
             _packScope = EngineFixture.UsePack(pack);
-            pack.AbilityControl.RegisterAbility(new FlameThrowingAbility(null!, holder: EngineFixture.Engine));
+            pack.AbilityControl.RegisterAbility(new FlameThrowingAbility(null, holder: EngineFixture.Engine));
             CombatMap map = new(null, holder: EngineFixture.Engine);
             _combatScope = EngineFixture.UseCombatMap(map);
             _container = new MapContainer(null) { Holder = EngineFixture.Engine };
@@ -180,8 +180,8 @@ public sealed class BreathOwnHexTests
             }
 
             Combat = new TacticalBattle(null) { Holder = EngineFixture.Engine };
-            CombatPlayer attacker = new(null!) { Holder = EngineFixture.Engine, SideIndex = 0 };
-            CombatPlayer defender = new(null!) { Holder = EngineFixture.Engine, SideIndex = 1 };
+            CombatPlayer attacker = new(null) { Holder = EngineFixture.Engine, SideIndex = 0 };
+            CombatPlayer defender = new(null) { Holder = EngineFixture.Engine, SideIndex = 1 };
             attacker.SetOwner(Combat.CombatData.Players);
             defender.SetOwner(Combat.CombatData.Players);
             map.SetCombat(Combat);

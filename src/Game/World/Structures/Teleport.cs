@@ -42,16 +42,16 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
         if (visit.HexNumber == 0 && destination.HexX == Destination.X && destination.HexY == Destination.Y && destination.HexLevel == Destination.MapLevel)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            bool notFogEnabled = !strategicMap.FogEnabled;
-            if (!notFogEnabled)
+            bool isVisible = !strategicMap.FogEnabled;
+            if (!isVisible)
             {
                 int hexLevel = HexLevel;
                 int hexY = HexY;
                 int hexX = HexX;
-                notFogEnabled = strategicMap.VisibleForPlayer(hexX, hexY, hexLevel, player: strategicMap.SeatedPlayer);
+                isVisible = strategicMap.VisibleForPlayer(hexX, hexY, hexLevel, player: strategicMap.SeatedPlayer);
             }
 
-            if (notFogEnabled || GetEngine().StrategicMap.VisibleForPlayer(Destination.X, Destination.Y, Destination.MapLevel, player: GetEngine().StrategicMap.SeatedPlayer))
+            if (isVisible || GetEngine().StrategicMap.VisibleForPlayer(Destination.X, Destination.Y, Destination.MapLevel, player: GetEngine().StrategicMap.SeatedPlayer))
             {
                 _ = AudioPlayback.PlaySample("SFX\\PLACES\\TELEPORT.WAV");
             }
@@ -65,8 +65,8 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
     {
         if (info.HexNumber == 0 && !State.Contains(States.Razed))
         {
-            MapField fieldValue = GetEngine().StrategicMap.MapContainer.GetField(Destination.X, Destination.Y, Destination.MapLevel);
-            ((MoveControl)info.Sender).ExecuteExternalMove(info.MapField, target: fieldValue, movePoints: 0);
+            MapField destinationField = GetEngine().StrategicMap.MapContainer.GetField(Destination.X, Destination.Y, Destination.MapLevel);
+            ((MoveControl)info.Sender).ExecuteExternalMove(info.MapField, target: destinationField, movePoints: 0);
         }
     }
 
@@ -170,25 +170,25 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
                 _ = path.AddMapCoordinate(Destination.X, Destination.Y, Destination.MapLevel);
                 _ = path.AddMapCoordinate(mapLevel: HexLevel, y: HexY, x: HexX);
                 MapField field = GetEngine().StrategicMap.MapContainer.GetField(Destination.X, Destination.Y, Destination.MapLevel);
-                bool condition = field.GetMoveAction(armyHexSprite.Army.Player) != MoveAction.Attack || PlayerIdExtensions.ToOriginal(field.GetPlayer()) <= 0;
-                if (!condition)
+                bool canEnter = field.GetMoveAction(armyHexSprite.Army.Player) != MoveAction.Attack || PlayerIdExtensions.ToOriginal(field.GetPlayer()) <= 0;
+                if (!canEnter)
                 {
-                    sbyte playerLocal = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
-                    DiplomaticRelation diplomaticRelation = GetEngine().StrategicMap.Players.GetDiplomaticRelation(armyHexSprite.Army.Player, otherPlayer: PlayerId.FromOriginal(playerLocal));
-                    condition = diplomaticRelation is DiplomaticRelation.War or DiplomaticRelation.Unknown;
+                    sbyte fieldPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
+                    DiplomaticRelation diplomaticRelation = GetEngine().StrategicMap.Players.GetDiplomaticRelation(armyHexSprite.Army.Player, otherPlayer: PlayerId.FromOriginal(fieldPlayerNumber));
+                    canEnter = diplomaticRelation is DiplomaticRelation.War or DiplomaticRelation.Unknown;
                 }
 
-                if (condition)
+                if (canEnter)
                 {
                     if (PlayerIdExtensions.ToOriginal(field.GetPlayer()) > -1 && field.GetPlayer() != armyHexSprite.Army.Player)
                     {
                         if (!GetEngine().StrategicMap.Players.GetPlayers(armyHexSprite.Army.Player).GetBusy())
                         {
                             // { Original passes action before mode. }
-                            TokenEvent? eventValue = ArmyHexSprite.CreateArmyMoveTokenEvent(armyHexSprite, selection: 255, path, action: MoveAction.Attack, mode: ArmyMoveModes.None);
-                            if (eventValue is not null)
+                            TokenEvent? tokenEvent = ArmyHexSprite.CreateArmyMoveTokenEvent(armyHexSprite, selection: 255, path, action: MoveAction.Attack, mode: ArmyMoveModes.None);
+                            if (tokenEvent is not null)
                             {
-                                RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => GetEngine().StrategicMap.TokenManager.GetTokenControl(armyHexSprite.Army.Player).AddEvent(eventValue));
+                                RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => GetEngine().StrategicMap.TokenManager.GetTokenControl(armyHexSprite.Army.Player).AddEvent(tokenEvent));
                                 result = true;
                             }
                             else
@@ -214,9 +214,9 @@ public partial class Teleport(CustomNode? owner) : Structure(owner)
                 }
                 else
                 {
-                    sbyte playerLocal = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
-                    Player? playerPlayerRace = GetEngine().StrategicMap.Players.GetPlayers(playerLocal);
-                    string raceNamesPlural = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[playerPlayerRace.PlayerRace]);
+                    sbyte fieldPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
+                    Player? fieldPlayer = GetEngine().StrategicMap.Players.GetPlayers(fieldPlayerNumber);
+                    string raceNamesPlural = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.RaceNamesPluralTexts[fieldPlayer.PlayerRace]);
                     string messageText = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.NoWarDeclaredFormat), args: [raceNamesPlural]);
                     GetEngine().StrategicMap.ShowMessage(messageText);
                     result = false;

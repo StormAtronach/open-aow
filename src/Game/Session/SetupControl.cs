@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWSetup.pas.
 
 using System.Globalization;
@@ -25,7 +24,9 @@ namespace Aow.Game.Session;
 
 public sealed class SetupControl : Component
 {
-    private readonly GameEngine? _engine;
+    // The dialog that owns the control gives the engine. A construction test passes no dialog, and its control
+    // runs nothing that reads the engine.
+    private readonly GameEngine _engine;
     private readonly ISetupHost _host;
     private readonly ISetupTransport _transport;
 
@@ -52,6 +53,7 @@ public sealed class SetupControl : Component
     // AoWSetup.pas:448
     public override void Dispose()
     {
+        // The owner disposes a control whose constructor threw, so these tests are live.
         Settings?.Dispose();
         RemotePlayer?.Dispose();
         Stream?.Dispose();
@@ -69,7 +71,7 @@ public sealed class SetupControl : Component
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
         // The engine of the dialog module that owns the control, as the original read the engine
         // global.
-        _engine = (owner as UIModule)?.UI.Engine;
+        _engine = (owner as UIModule)?.UI.Engine!;
         Settings = new SetupSettings(null) { Holder = _engine };
         RemotePlayer = new RemotePlayer(null)
         {
@@ -93,7 +95,7 @@ public sealed class SetupControl : Component
         }
         finally
         {
-            stream?.Dispose();
+            stream.Dispose();
         }
     }
 
@@ -115,7 +117,7 @@ public sealed class SetupControl : Component
             package.Param2 = param2;
             package.Param1 = param1;
             SendPackage(package, recipient);
-            package?.Dispose();
+            package.Dispose();
         }
     }
 
@@ -145,7 +147,7 @@ public sealed class SetupControl : Component
                 PackageReceived(package, senderId: RemotePlayer.RemoteId);
             }
 
-            package?.Dispose();
+            package.Dispose();
         }
     }
 
@@ -172,10 +174,10 @@ public sealed class SetupControl : Component
         {
             // { Original swallows the exception and frees the stream again below. }
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
-            stream?.Dispose();
+            stream.Dispose();
         }
 
-        stream?.Dispose();
+        stream.Dispose();
     }
 
     // AoWSetup.pas:530
@@ -187,7 +189,7 @@ public sealed class SetupControl : Component
     }
 
     // AoWSetup.pas:537
-    public void ConnectPlayer(RemotePlayer? player)
+    public void ConnectPlayer(RemotePlayer player)
     {
         if (_phase == SetupPhase.SetupPlayers && (ValidateCompatibleVersion(player.Version) || RemotePlayer.RemoteId == player.RemoteId))
         {
@@ -225,13 +227,13 @@ public sealed class SetupControl : Component
                 ResetPlayerSettings(PlayerId.FromInt32(settingsIndex));
             }
 
-            Settings.RemotePlayers.GetPlayers(remotePlayerIndex)?.Dispose();
+            Settings.RemotePlayers.GetPlayers(remotePlayerIndex).Dispose();
             UpdateSettings();
         }
     }
 
     // AoWSetup.pas:569
-    public void UpdatePlayer(RemotePlayer? player)
+    public void UpdatePlayer(RemotePlayer player)
     {
         int remotePlayerIndex = Settings.RemotePlayers.IndexOfRemoteId(player.RemoteId);
         if (remotePlayerIndex != -1)
@@ -322,7 +324,8 @@ public sealed class SetupControl : Component
         {
             case SetupMessage.ConnectPlayer:
                 // Message id 1 carries a remote player in Data, and the cast stays.
-                ConnectPlayer((RemotePlayer?)package.Data);
+                // The sender puts the player into the package.
+                ConnectPlayer((RemotePlayer)package.Data!);
                 break;
             case SetupMessage.DisconnectPlayer:
                 if (GetHost())
@@ -335,14 +338,16 @@ public sealed class SetupControl : Component
                 if (GetHost())
                 {
                     // Message id 3 carries a remote player in Data, and the cast stays.
-                    UpdatePlayer((RemotePlayer?)package.Data);
+                    // The sender puts the player into the package.
+                    UpdatePlayer((RemotePlayer)package.Data!);
                 }
 
                 break;
             case SetupMessage.Settings:
                 if (!GetHost() && _phase == SetupPhase.SetupPlayers)
                 {
-                    Settings.Assign(package.Data, _engine);
+                    // The host puts its settings into the package.
+                    Settings.Assign(package.Data!, _engine);
                     remotePlayerIndex = Settings.RemotePlayers.IndexOfRemoteId(RemotePlayer.RemoteId);
                     if (remotePlayerIndex != -1)
                     {
@@ -365,7 +370,8 @@ public sealed class SetupControl : Component
             case SetupMessage.LoadMap:
                 if (!GetHost())
                 {
-                    Settings.Assign(package.Data, _engine);
+                    // The host puts its settings into the package.
+                    Settings.Assign(package.Data!, _engine);
                     remotePlayerIndex = Settings.RemotePlayers.IndexOfRemoteId(RemotePlayer.RemoteId);
                     if (remotePlayerIndex != -1)
                     {
@@ -391,7 +397,8 @@ public sealed class SetupControl : Component
                 if (GetHost())
                 {
                     // Message 8 carries the customized leader in Data. The id selects the class, and the cast stays.
-                    LeaderCustomized(PlayerId.FromOriginal(package.Param2), leader: (Leader?)package.Data);
+                    // The sender puts the leader into the package.
+                    LeaderCustomized(PlayerId.FromOriginal(package.Param2), leader: (Leader)package.Data!);
                 }
 
                 break;
@@ -405,7 +412,8 @@ public sealed class SetupControl : Component
             case SetupMessage.SetupMap:
                 if (!GetHost())
                 {
-                    Settings.Assign(package.Data, _engine);
+                    // The host puts its settings into the package.
+                    Settings.Assign(package.Data!, _engine);
                     SetupMap();
                 }
 
@@ -474,7 +482,7 @@ public sealed class SetupControl : Component
             }
             finally
             {
-                stream?.Dispose();
+                stream.Dispose();
             }
 
             return false;
@@ -516,7 +524,7 @@ public sealed class SetupControl : Component
     {
         if (GetHost())
         {
-            PlayerSetupSettings? setting = Settings.GetSettings(playerIndex.Value);
+            PlayerSetupSettings setting = Settings.GetSettings(playerIndex.Value);
             Settings.GetSettings(playerIndex.Value).Status = setting.Status | PlayerSetupStatuses.Loaded;
             if (!ValidateSetupMap())
             {
@@ -571,12 +579,12 @@ public sealed class SetupControl : Component
     }
 
     // AoWSetup.pas:768
-    public void LeaderCustomized(PlayerId? index, Leader? leader)
+    public void LeaderCustomized(PlayerId? index, Leader leader)
     {
         if (GetHost())
         {
             Settings.GetSettings(PlayerIdExtensions.ToOriginal(index)).Leader.Assign(leader, _engine);
-            PlayerSetupSettings? setting = Settings.GetSettings(PlayerIdExtensions.ToOriginal(index));
+            PlayerSetupSettings setting = Settings.GetSettings(PlayerIdExtensions.ToOriginal(index));
             Settings.GetSettings(PlayerIdExtensions.ToOriginal(index)).Status = setting.Status | PlayerSetupStatuses.LeaderCustomized;
             if (!ValidateSetupMap())
             {
@@ -607,11 +615,11 @@ public sealed class SetupControl : Component
                 });
             RefCountedInitialization.HandOffAndRelease(leaderControl, handOff: () =>
             {
-                PlayerSetupSettings? settingForRace = Settings.GetSettings(settingsIndex);
+                PlayerSetupSettings settingForRace = Settings.GetSettings(settingsIndex);
                 leaderControl.Items.Add(settingForRace.Race);
-                PlayerSetupSettings? settingForLeader = Settings.GetSettings(settingsIndex);
+                PlayerSetupSettings settingForLeader = Settings.GetSettings(settingsIndex);
                 leaderControl.Leader.Assign(settingForLeader.Leader, _engine);
-                PlayerSetupSettings? setting = Settings.GetSettings(settingsIndex);
+                PlayerSetupSettings setting = Settings.GetSettings(settingsIndex);
                 leaderControl.OriginalLeader.Assign(setting.Leader, _engine);
                 if (GetRemote())
                 {
@@ -651,7 +659,7 @@ public sealed class SetupControl : Component
 
         if (Status.Contains(SetupStatuses.Busy))
         {
-            PlayerSetupSettings? setting = Settings.GetSettings(PlayerIdExtensions.ToOriginal(control.PlayerIndex));
+            PlayerSetupSettings setting = Settings.GetSettings(PlayerIdExtensions.ToOriginal(control.PlayerIndex));
             Settings.GetSettings(PlayerIdExtensions.ToOriginal(control.PlayerIndex)).Status = setting.Status | PlayerSetupStatuses.LeaderCustomized;
             _ = CustomizeLeaders();
         }
@@ -701,7 +709,8 @@ public sealed class SetupControl : Component
                     player.Armies.GetArmy(j).SetPlayer(PlayerId.Independent);
                 }
 
-                player.Leader.SetOwner(null);
+                // ValidateLeader gave the player a leader when the map was read.
+                player.Leader!.SetOwner(null);
                 player.Status = PlayerStatus.Terminated;
             }
         }
@@ -713,7 +722,7 @@ public sealed class SetupControl : Component
         _phase = SetupPhase.SetupMap;
         for (int i = 0, last = Settings.GetCount() - 1; i <= last; i++)
         {
-            PlayerSetupSettings? settingForPlayerId = Settings.GetSettings(i);
+            PlayerSetupSettings settingForPlayerId = Settings.GetSettings(i);
             Player? mapPlayer = _engine.StrategicMap.Players.GetPlayers((sbyte)PlayerIdExtensions.ToOriginal(settingForPlayerId.PlayerId));
             mapPlayer.PlayerType = (PlayerType)Settings.GetSettings(i).Behavior.PlayerType;
             mapPlayer.Behavior = (PlayerBehavior)Settings.GetSettings(i).BehaviorMode;
@@ -721,13 +730,13 @@ public sealed class SetupControl : Component
             {
                 if (CompareText(b: _engine.Registry.GetLocalEmailAddress(), a: Settings.GetSettings(i).EmailAddress) != 0)
                 {
-                    PlayerSetupSettings? setting = Settings.GetSettings(i);
+                    PlayerSetupSettings setting = Settings.GetSettings(i);
                     mapPlayer.PbemSettings.EmailGame.EmailAddress = setting.EmailAddress;
                     mapPlayer.PbemSettings.EmailGame.Name = Settings.EmailGameName;
                 }
                 else
                 {
-                    PlayerSetupSettings? setting = Settings.GetSettings(i);
+                    PlayerSetupSettings setting = Settings.GetSettings(i);
                     EmailGame emailGame = _engine.EmailGames.CreateEmailGame(Settings.EmailGameName, setting.EmailAddress);
                     mapPlayer.PbemSettings.SetGame(emailGame);
                 }
@@ -735,10 +744,11 @@ public sealed class SetupControl : Component
 
             if (Settings.MapDay == 0)
             {
-                mapPlayer.Leader.UpdateFromLibraryBegin();
+                // ValidateLeader gave the player a leader when the map was read.
+                mapPlayer.Leader!.UpdateFromLibraryBegin();
                 try
                 {
-                    PlayerSetupSettings? setting = Settings.GetSettings(i);
+                    PlayerSetupSettings setting = Settings.GetSettings(i);
                     mapPlayer.Leader.Assign(setting.Leader, _engine);
                 }
                 finally
@@ -752,12 +762,13 @@ public sealed class SetupControl : Component
             {
                 if (Settings.GetSettings(i).Behavior.PlayerType == 0 && (Settings.MapDay != 0 || !Settings.CustomizeLeaders))
                 {
-                    PlayerSetupSettings? setting = Settings.GetSettings(i);
+                    PlayerSetupSettings setting = Settings.GetSettings(i);
                     int index = Settings.RemotePlayers.IndexOfRemoteId(setting.Behavior.Flags);
                     if (index != -1)
                     {
                         RemotePlayer player = Settings.RemotePlayers.GetPlayers(index);
-                        mapPlayer.Leader.HeroName = player.Name;
+                        // ValidateLeader gave the player a leader when the map was read.
+                        mapPlayer.Leader!.HeroName = player.Name;
                     }
                 }
             }
@@ -790,7 +801,7 @@ public sealed class SetupControl : Component
                         remotePlayerCommunicationControl.SetConnectionMode((sbyte)PlayerIdExtensions.ToOriginal(Settings.GetSettings(i).PlayerId), mode: ConnectionMode.Remote);
                     }
 
-                    PlayerSetupSettings? setting = Settings.GetSettings(i);
+                    PlayerSetupSettings setting = Settings.GetSettings(i);
                     remotePlayerCommunicationControl.SetSystemId((sbyte)PlayerIdExtensions.ToOriginal(Settings.GetSettings(i).PlayerId), systemId: setting.Behavior.Flags);
                 }
             }
@@ -978,7 +989,7 @@ public sealed class SetupControl : Component
         {
             if (Settings.GetSettings(index.Value).OriginalBehavior.PlayerType != 0)
             {
-                PlayerSetupSettings? setting = Settings.GetSettings(index.Value);
+                PlayerSetupSettings setting = Settings.GetSettings(index.Value);
                 Settings.GetSettings(index.Value).Behavior = setting.OriginalBehavior;
             }
             else
@@ -991,7 +1002,7 @@ public sealed class SetupControl : Component
             Settings.GetSettings(index.Value).Behavior = s_freeBehavior;
         }
 
-        PlayerSetupSettings? settingForStatus = Settings.GetSettings(index.Value);
+        PlayerSetupSettings settingForStatus = Settings.GetSettings(index.Value);
         Settings.GetSettings(index.Value).Status = settingForStatus.Status & ~PlayerSetupStatuses.Forced;
     }
 
@@ -1023,7 +1034,7 @@ public sealed class SetupControl : Component
                                 needsAnotherPass = true;
                             }
 
-                            PlayerSetupSettings? targetSettings = Settings.GetSettings(targetIndex);
+                            PlayerSetupSettings targetSettings = Settings.GetSettings(targetIndex);
                             RemotePlayer player = Settings.RemotePlayers.GetPlayers(i);
                             targetSettings.Behavior = targetSettings.Behavior with { PlayerType = 0, Flags = player.RemoteId };
                             result = true;
@@ -1160,7 +1171,7 @@ public sealed class SetupControl : Component
         {
             settingsIndex -= 1;
             result = Settings.GetSettings(settingsIndex).Behavior.PlayerType != 5;
-            PlayerSetupSettings? settingForBehavior = Settings.GetSettings(settingsIndex);
+            PlayerSetupSettings settingForBehavior = Settings.GetSettings(settingsIndex);
             if (settingForBehavior.Behavior.PlayerType is (>= (byte)PlayerType.Human and <= (byte)PlayerType.Cpu3) or (byte)PlayerType.Cpu4 or (byte)PlayerType.Cpu5)
             {
                 playerCount += 1;
@@ -1169,7 +1180,7 @@ public sealed class SetupControl : Component
             hasHuman = hasHuman || Settings.GetSettings(settingsIndex).Behavior.PlayerType == 0;
             if (result && Settings.GetSettings(settingsIndex).Behavior.PlayerType == 0 && GetRemote())
             {
-                PlayerSetupSettings? setting = Settings.GetSettings(settingsIndex);
+                PlayerSetupSettings setting = Settings.GetSettings(settingsIndex);
                 int remotePlayerIndex = Settings.RemotePlayers.IndexOfRemoteId(setting.Behavior.Flags);
                 bool isMapChecked = remotePlayerIndex != -1;
                 if (isMapChecked)
@@ -1196,7 +1207,7 @@ public sealed class SetupControl : Component
             result = true;
             if (result && Settings.GetSettings(settingsIndex).Behavior.PlayerType == 0 && GetRemote())
             {
-                PlayerSetupSettings? setting = Settings.GetSettings(settingsIndex);
+                PlayerSetupSettings setting = Settings.GetSettings(settingsIndex);
                 int remotePlayerIndex = Settings.RemotePlayers.IndexOfRemoteId(setting.Behavior.Flags);
                 if (remotePlayerIndex != -1)
                 {
@@ -1226,6 +1237,7 @@ public sealed class SetupControl : Component
                         RemotePlayer player = Settings.RemotePlayers.GetPlayers(i);
                         _host.EjectPlayer(player.RemoteId);
 
+                        // The ejection can take the player out of the list, so this test is live.
                         Settings.RemotePlayers.GetPlayers(i)?.Dispose();
                     }
                 }
@@ -1382,12 +1394,12 @@ public sealed class SetupControl : Component
             Settings.GetSettings(playerIndex).Behavior = behavior;
             if (forced && behavior.PlayerType != 5)
             {
-                PlayerSetupSettings? setting = Settings.GetSettings(playerIndex);
+                PlayerSetupSettings setting = Settings.GetSettings(playerIndex);
                 Settings.GetSettings(playerIndex).Status = setting.Status | PlayerSetupStatuses.Forced;
             }
             else
             {
-                PlayerSetupSettings? setting = Settings.GetSettings(playerIndex);
+                PlayerSetupSettings setting = Settings.GetSettings(playerIndex);
                 Settings.GetSettings(playerIndex).Status = setting.Status & ~PlayerSetupStatuses.Forced;
             }
 
@@ -1438,8 +1450,8 @@ public sealed class SetupControl : Component
     {
         List<DroppedObject> dropped = [];
         string fullName = _engine.StartupDirectory + fileName;
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
-        StrategicMap preview = _engine.CreatePreviewHsm<StrategicMap>(fullName, profile: GameProfile.WorldMap, dropped: dropped);
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
+        StrategicMap? preview = _engine.CreatePreviewHsm<StrategicMap>(fullName, profile: GameProfile.WorldMap, dropped: dropped);
         try
         {
             // A drop is recorded when the preview exists, or when the read stored nothing. A throw
@@ -1547,7 +1559,7 @@ public sealed class SetupControl : Component
             int remotePlayerIndex = Settings.RemotePlayers.IndexOfRemoteId(remoteId);
             if (remotePlayerIndex != -1)
             {
-                Settings.RemotePlayers.GetPlayers(remotePlayerIndex)?.Dispose();
+                Settings.RemotePlayers.GetPlayers(remotePlayerIndex).Dispose();
                 _host.EjectPlayer(remoteId);
 
                 int settingsIndex = Settings.IndexOfRemoteId(remoteId);

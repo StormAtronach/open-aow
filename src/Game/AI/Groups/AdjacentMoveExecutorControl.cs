@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -36,7 +35,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
     // AIGroup.pas:5123
     public override void Dispose()
     {
-        _adjacentArmies?.Dispose();
+        _adjacentArmies.Dispose();
         base.Dispose();
     }
 
@@ -96,12 +95,13 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
 
                         settings.Reset();
                         settings.MovePointsMax = Executor.MovePointsMax;
-                        settings.SetupArmy(armyHexSprite, selection: armySelection);
+                        // The units of the executor stand on the field that their entries name, so the field has their army.
+                        settings.SetupArmy(armyHexSprite!, selection: armySelection);
                         settings.SetDestinationPosition(Executor.Destination);
                         GetEngine().StrategicMap.MoveControl.ProcessMove(settings);
                         AdjacentArmy adjacent = new(_adjacentArmies);
                         adjacent.Path.Assign(settings.Path);
-                        adjacent.Moves = armyHexSprite.Army.Moves(armySelection);
+                        adjacent.Moves = armyHexSprite!.Army.Moves(armySelection);
                         adjacent.MovePoints = armyHexSprite.Army.MovePoints(armySelection);
                         adjacent.Location = aiMoveExecutorArmyList.GetArmies(armyIndex).Location;
                     });
@@ -120,7 +120,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                     }
                 }
 
-                aiMoveExecutorArmyList?.Dispose();
+                aiMoveExecutorArmyList.Dispose();
                 break;
             case 1:
                 // GetSlowestArmy is -1 on an empty list. The dereference of the -1 slot raises an access violation and the executor catch sets Invalidated (AIGroup.pas:6269).
@@ -242,7 +242,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                                     Executor.Moves.Reset();
                                 }
 
-                                move?.Dispose();
+                                move.Dispose();
                             }
                             else
                             {
@@ -279,7 +279,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                     State = 3;
                 }
 
-                aiMoveExecutorArmyList?.Dispose();
+                aiMoveExecutorArmyList.Dispose();
                 break;
             case 3:
                 Done();
@@ -337,7 +337,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                     armyIndex += 1;
                 }
 
-                aiMoveExecutorArmyList?.Dispose();
+                aiMoveExecutorArmyList.Dispose();
                 if (ready > 4 || failed == 0)
                 {
                     armyIndex = 0;
@@ -354,7 +354,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                         armyIndex += 1;
                     }
 
-                    aiMoveExecutorArmyList?.Dispose();
+                    aiMoveExecutorArmyList.Dispose();
                 }
 
                 Done();
@@ -408,7 +408,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
                 Executor.Moves.Reset();
             }
         }
-        armies?.Dispose();
+        armies.Dispose();
         return result;
     }
 
@@ -461,7 +461,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
             }
         }
 
-        armies?.Dispose();
+        armies.Dispose();
         return result;
     }
 
@@ -502,7 +502,7 @@ public class AdjacentMoveExecutorControl : AIMoveExecutorControl
         {
             Executor.ExecuteMoves();
         }
-        armies?.Dispose();
+        armies.Dispose();
         return result;
     }
 }

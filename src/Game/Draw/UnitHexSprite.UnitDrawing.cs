@@ -71,11 +71,11 @@ public partial class UnitHexSprite
         }
     }
 
-    public virtual void ShowShadow(int X, int Y, in LockedSurface lockedSurface)
+    public virtual void ShowShadow(int x, int y, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
-        X = pixelX - X;
-        Y = pixelY - Y;
+        x = pixelX - x;
+        y = pixelY - y;
         if (MoveStep != -1)
         {
             int deltaX = default;
@@ -83,8 +83,8 @@ public partial class UnitHexSprite
             HexGeometry.HexNumberToPixel(Direction, ref deltaX, ref deltaY);
             int moveSteps = GetMoveSteps();
             float progress = (float)((double)MoveStep / moveSteps);
-            X += Round((double)deltaX * progress);
-            Y += Round((double)deltaY * progress);
+            x += Round((double)deltaX * progress);
+            y += Round((double)deltaY * progress);
         }
 
         ImageSequence? sequence = Direction == 0
@@ -94,7 +94,7 @@ public partial class UnitHexSprite
         while (sequence is not null)
         {
             int index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
-            ImageDraw.Required(sequence.ImageLibrary, index: index).Show(X + sequence.OffsetX, Y + sequence.OffsetY, lockedSurface);
+            ImageDraw.Required(sequence.ImageLibrary, index: index).Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
             sequence = sequence.Next;
         }
     }

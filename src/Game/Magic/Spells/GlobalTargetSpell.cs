@@ -32,11 +32,11 @@ public class GlobalTargetSpell : Spell
         bool result = base.CanActivate(source, ref messageText);
         if (result && AboveGroundOnly)
         {
-            MapCoordinate coordinate68 = source.GetLocation();
-            _ = coordinate68.X;
-            _ = coordinate68.Y;
-            int layer = coordinate68.MapLevel;
-            if (layer != 0)
+            MapCoordinate location = source.GetLocation();
+            _ = location.X;
+            _ = location.Y;
+            int mapLevel = location.MapLevel;
+            if (mapLevel != 0)
             {
                 result = false;
                 messageText = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CannotCastSpellInUndergroundText);
@@ -66,7 +66,7 @@ public class GlobalTargetSpell : Spell
     }
 
     // GlobalTargetSpells.pas:445
-    public virtual void ShowTargetSelection(TargetSelectionControl target, int hexNumber, int xs, int ys, in LockedSurface lockedSurface)
+    public virtual void ShowTargetSelection(TargetSelectionControl target, int hexNumber, int surfaceX, int surfaceY, in LockedSurface lockedSurface)
     {
         int x = default;
         int y = default;
@@ -82,11 +82,11 @@ public class GlobalTargetSpell : Spell
             {
                 int radius = HexGeometry.HexNumberToRadius(hexNumber);
                 int intensity = (Math.Abs(((strategicMap.Frame + radius) % 9) - 4) * 20) + 20;
-                ImageDraw.Required(target.ImageLibrary, index: 0).ShowBlended(xs - 8, ys, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
+                ImageDraw.Required(target.ImageLibrary, index: 0).ShowBlended(surfaceX - 8, surfaceY, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
             }
             else
             {
-                ImageDraw.Required(target.ImageLibrary, index: 1).Show(xs - 8, ys, lockedSurface);
+                ImageDraw.Required(target.ImageLibrary, index: 1).Show(surfaceX - 8, surfaceY, lockedSurface);
             }
         }
     }
@@ -96,10 +96,10 @@ public class GlobalTargetSpell : Spell
     {
         targetSelection.Initialize(source);
         targetSelection.TargetMode |= TargetSelectionModes.OwnerDraw | TargetSelectionModes.ValidateDistance | TargetSelectionModes.ExternalFloater;
-        MapCoordinate coordinate69 = source.GetLocation();
-        int unitX = coordinate69.X;
-        int unitY = coordinate69.Y;
-        int unitLayer = coordinate69.MapLevel;
+        MapCoordinate location = source.GetLocation();
+        int unitX = location.X;
+        int unitY = location.Y;
+        int unitLayer = location.MapLevel;
         targetSelection.SourceLocation = new MapCoordinate((sbyte)unitX, (sbyte)unitY, (sbyte)unitLayer);
         targetSelection.Range = 12;
         targetSelection.Changed += TargetSelection_Changed;
@@ -115,7 +115,7 @@ public class GlobalTargetSpell : Spell
     }
 
     // GlobalTargetSpells.pas:544
-    public virtual bool TargetSelected(Troop source, int X, int Y, int L) => false;
+    public virtual bool TargetSelected(Troop source, int x, int y, int mapLevel) => false;
 
     // GlobalTargetSpells.pas:487
     public virtual bool ValidTargetSelection(TargetSelectionControl targetSelection) => true;
@@ -146,7 +146,7 @@ public class GlobalTargetSpell : Spell
             target.Deactivate();
         }
         else if (e.Change == TargetSelectionChange.Selected && ValidTargetSelection(target) &&
-            TargetSelected(caster, target.Target.X, target.Target.Y, L: target.Target.MapLevel))
+            TargetSelected(caster, target.Target.X, target.Target.Y, mapLevel: target.Target.MapLevel))
         {
             target.Changed -= TargetSelection_Changed;
             target.Deactivate();
@@ -158,11 +158,11 @@ public class GlobalTargetSpell : Spell
         bool result = spell.CanActivateStatic(caster, ref messageText);
         if (result && spell.AboveGroundOnly)
         {
-            MapCoordinate coordinate70 = caster.GetLocation();
-            _ = coordinate70.X;
-            _ = coordinate70.Y;
-            int layer = coordinate70.MapLevel;
-            if (layer != 0)
+            MapCoordinate location = caster.GetLocation();
+            _ = location.X;
+            _ = location.Y;
+            int mapLevel = location.MapLevel;
+            if (mapLevel != 0)
             {
                 result = false;
                 messageText = AbilityRules.TranslateResourceString(spell.GetEngine(), S: GameText.CannotCastSpellInUndergroundText);

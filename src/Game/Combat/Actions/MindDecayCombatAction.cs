@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 
@@ -17,8 +16,9 @@ public class MindDecayCombatAction(CustomNode? owner) : ExclusiveCombatSpellComb
         base.ExecuteCore(combat);
         if (Succeeded)
         {
-            CombatObject source = combat.CombatData.FindId(SourceId);
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
+            // The action names two objects of the battle, which keeps its objects until it ends.
+            CombatObject source = combat.CombatData.FindId(SourceId)!;
+            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId)!;
             source.SetExperience(source.Experience + target.Level);
             for (int i = 0; i <= 2; i++)
             {

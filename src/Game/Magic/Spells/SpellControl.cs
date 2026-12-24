@@ -55,8 +55,8 @@ public sealed class SpellControl(CustomNode? owner) : EngineObject(owner)
             }
             if (index.Value < RegisteredSpells.Count)
             {
-                Spell? p = RegisteredSpells[index.Value];
-                return p!;
+                Spell? spell = RegisteredSpells[index.Value];
+                return spell!;
             }
             else
             {

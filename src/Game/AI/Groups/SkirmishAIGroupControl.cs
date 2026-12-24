@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from BehaviorAG.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -7,7 +6,7 @@ using Aow.Game.Session;
 
 namespace Aow.Game.AI.Groups;
 
-public class SkirmishAIGroupControl(CustomNode owner) : BehaviorAIGroupControl(owner)
+public class SkirmishAIGroupControl(CustomNode? owner) : BehaviorAIGroupControl(owner)
 {
 
     // BehaviorAG.pas:738
@@ -90,7 +89,7 @@ public class SkirmishAIGroupControl(CustomNode owner) : BehaviorAIGroupControl(o
                 }
 
                 GroupBehavior randomGroupBehavior = GetEngine().StrategicMap.Players.GetPlayers(Group.Player).AIControl.GetRandomGroupBehavior();
-                AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: 0, behavior: randomGroupBehavior);
+                AIGroup group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: 0, behavior: randomGroupBehavior);
                 RefCountedInitialization.HandOffAndRelease(group, handOff: () => _ = group.AddUnits(Group.Units));
                 Done();
                 break;

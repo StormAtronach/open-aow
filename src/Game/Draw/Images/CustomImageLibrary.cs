@@ -59,9 +59,9 @@ public partial class CustomImageLibrary : Component
     }
 
     // ImageLib.pas:9717
-    internal void SetCount(int count)
+    internal void SetCount(int newCount)
     {
-        _count = count;
+        _count = newCount;
         if (_count > Capacity)
         {
             SetCapacity(_count);

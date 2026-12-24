@@ -14,11 +14,11 @@ public class RebuildConstructionControl(CustomNode? owner) : ConstructionControl
     // AoWAb.PAS:5404
     public Structure? GetStructure(Troop troop)
     {
-        MapCoordinate coordinate36 = troop.GetLocation();
-        int x = coordinate36.X;
-        int y = coordinate36.Y;
-        int l = coordinate36.MapLevel;
-        Structure? result = GetEngine().StrategicMap.MapContainer.GetField(x, y, l).FindNoneTransparentHexSprite<Structure>();
+        MapCoordinate location = troop.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
+        Structure? result = GetEngine().StrategicMap.MapContainer.GetField(x, y, mapLevel).FindNoneTransparentHexSprite<Structure>();
         if (result is not null)
         {
             if (!result.GetRazed() || result.Building)

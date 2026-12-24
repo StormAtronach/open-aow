@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
 using Aow.Engine.Nodes;
 
@@ -14,7 +13,7 @@ public sealed class TacticalBattlePlayer(CustomNode? owner) : CombatPlayer(owner
 
     public int LastX { get; set; }
     public int LastY { get; set; }
-    public TacticalBattleUnit LastUnit { get; set; }
+    public TacticalBattleUnit? LastUnit { get; set; }
 
     // AoWTC.pas:6419
     public void SetAuto(bool auto)

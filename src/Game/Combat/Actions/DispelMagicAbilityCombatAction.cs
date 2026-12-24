@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -21,10 +20,10 @@ public class DispelMagicAbilityCombatAction(CustomNode? owner) : DispelMagicComb
 
     protected override void ExecuteSourceOnlyCore(Battle combat)
     {
-        CombatUnit source = combat.CombatData.FindId<CombatUnit>(SourceId);
+        CombatUnit? source = combat.CombatData.FindId<CombatUnit>(SourceId);
         if (source is { Troop.IsRetired: false })
         {
-            GetEngine().GamePack.AbilityControl.GetAbility<DispelMagicAbility>(AbilityId.DispelMagic).SetEnabled(source.Troop, enabled: false);
+            GetEngine().GamePack.AbilityControl.GetAbility<DispelMagicAbility>(AbilityId.DispelMagic).SetEnabled(source.Troop, isEnabled: false);
         }
     }
 }

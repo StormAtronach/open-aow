@@ -230,7 +230,7 @@ internal static class Verification
                         case "boolean": bool flag = true; registry.Boolean(section, name, value: ref flag, mode: GameSettings.ReadWriteMode.Read); Equal(true, actual: flag, label: "missing bool keeps getter default"); break;
                         case "string": string text = "default"; registry.String(section, name, ref text, mode: GameSettings.ReadWriteMode.Read); Equal("default", text, label: "missing string keeps getter default"); break;
                         case "rectangle": Rect rectangle = new() { Left = 7, Top = 8, Right = 9, Bottom = 10 }; registry.Rectangle(section, name, ref rectangle, mode: GameSettings.ReadWriteMode.Read); Equal(7, rectangle.Left, label: "missing rectangle keeps getter default"); break;
-                        case "bytes": byte[] bytes = [0x5A]; registry.Bytes(section, name, bytes, size: 1, mode: GameSettings.ReadWriteMode.Read); Equal((byte)0x5A, bytes[0], label: "missing bytes keep getter default"); break;
+                        case "bytes": byte[] bytes = [0x5A]; registry.Bytes(section, name, buffer: bytes, byteCount: 1, mode: GameSettings.ReadWriteMode.Read); Equal((byte)0x5A, bytes[0], label: "missing bytes keep getter default"); break;
                         default:
                             break;
                     }

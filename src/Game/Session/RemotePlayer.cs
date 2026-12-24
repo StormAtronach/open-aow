@@ -6,7 +6,7 @@ using Aow.Rtl;
 
 namespace Aow.Game.Session;
 
-public sealed class RemotePlayer(CustomNode owner) : EngineObject(owner)
+public sealed class RemotePlayer(CustomNode? owner) : EngineObject(owner)
 {
     // AoWSetup.pas:266
     public new const int ClassId = 131_682;

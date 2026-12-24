@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
@@ -45,6 +44,7 @@ public class AIGroupDefenseControl : AIGroupTask
     // AIGroup.pas:1816
     public override void Dispose()
     {
+        // A task whose constructor threw is released half built, so this test is live.
         _selector?.Dispose();
         base.Dispose();
     }
@@ -86,7 +86,7 @@ public class AIGroupDefenseControl : AIGroupTask
                             }
 
                             int index = units.IndexOfBehavior(GroupBehavior.Passive);
-                            AIGroup? group;
+                            AIGroup group;
                             if (index == -1)
                             {
                                 group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(GroupControl.Group.Player, relation: GroupControl.Group.IndependentRelation, behavior: GroupBehavior.Passive);
@@ -98,11 +98,12 @@ public class AIGroupDefenseControl : AIGroupTask
                             }
                             else
                             {
-                                group = units.GetUnit(index).Group;
+                                // The list found the unit by the behavior of its group.
+                                group = units.GetUnit(index).Group!;
                                 _ = group.AddUnits(_selector.Defenders.Units);
                             }
 
-                            units?.Dispose();
+                            units.Dispose();
                             Done();
                             break;
                         case GroupDefendMode.Wait:

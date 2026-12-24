@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from NetworkE.pas.
 using Aow.Engine.Nodes;
 
@@ -8,7 +7,7 @@ namespace Aow.Game.Net;
 
 // FLocalSystemID, FPackageDataList, FOnSendData. The control of a network game: the transport
 // sends through the setup transport and hands what arrives to DataReceived
-public sealed class RemotePlayerCommunicationControl(EngineObject? creator, Func<ReadOnlyMemory<byte>, int, bool> sendData) : PlayerCommunicationControl(creator)
+public sealed class RemotePlayerCommunicationControl(EngineObject creator, Func<ReadOnlyMemory<byte>, int, bool> sendData) : PlayerCommunicationControl(creator)
 {
 
     private int _localSystemId;
@@ -85,7 +84,7 @@ public sealed class RemotePlayerCommunicationControl(EngineObject? creator, Func
     // NetworkE.pas:765
     public override void Dispose()
     {
-        PackageDataList?.Dispose();
+        PackageDataList.Dispose();
         base.Dispose();
     }
 

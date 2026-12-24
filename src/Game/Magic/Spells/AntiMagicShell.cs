@@ -33,16 +33,16 @@ public class AntiMagicShell : CityEnchantmentSpell
     {
         base.PlayDefaultCityEffects(source, targetCity);
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        bool condition = source.Player == strategicMap.SeatedPlayer;
-        if (!condition)
+        bool isWatched = source.Player == strategicMap.SeatedPlayer;
+        if (!isWatched)
         {
             int hexLevel = targetCity.HexLevel;
             int hexY = targetCity.HexY;
             int hexX = targetCity.HexX;
-            condition = strategicMap.WatchingTerrain(hexX, hexY, L: hexLevel, radius: 1);
+            isWatched = strategicMap.WatchingTerrain(hexX, hexY, L: hexLevel, radius: 1);
         }
 
-        if (condition)
+        if (isWatched)
         {
             _ = GetEngine().GamePack.SpellControl[SpellId].CastSounds.Play(1, volume: -1, looped: false, delay: 30, panning: SamplePanning.Center, callback: null);
         }

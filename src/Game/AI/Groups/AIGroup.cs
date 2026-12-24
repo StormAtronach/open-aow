@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -35,7 +34,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     int IChildSink<Troop>.AddChild(Troop child) => AddChild(child);
 
     // Unit.PAS:2188
-    public virtual bool CanAddUnit(Troop? troop) => troop.CanAddToList(Units);
+    public virtual bool CanAddUnit(Troop troop) => troop.CanAddToList(Units);
 
     // AIGroup.pas:57
     public AIGroup(CustomNode? owner) : base(owner)
@@ -66,7 +65,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     // The stored status and unit order of a load. ApplyStoredLoad writes them after activation.
     private bool _hasPendingStatus;
     private AIGroupStatuses _pendingStatus;
-    private int[] _pendingUnitOrder;
+    private int[]? _pendingUnitOrder;
 
     private int _refCount;
 
@@ -96,8 +95,8 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     public override void Dispose()
     {
         // A group that reaches no engine skips this check, which only raises and swallows an exception.
-        StrategicMap strategicMap = GetEngine()?.StrategicMap;
-        if (strategicMap is not null && strategicMap.UnitControl is null && Units.Count != 0)
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
+        if (strategicMap is not null && strategicMap.UnitControlOrNull is null && Units.Count != 0)
         {
             // { Original diagnostic raises and immediately swallows its exception. }
             try
@@ -115,6 +114,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         }
 
         Clear();
+        // A group whose constructor threw is released half built, so this test is live.
         Productions?.Dispose();
         base.Dispose();
     }
@@ -162,7 +162,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     /// </summary>
     internal void ApplyStoredLoad()
     {
-        int[] order = _pendingUnitOrder;
+        int[]? order = _pendingUnitOrder;
         _pendingUnitOrder = null;
         if (order is not null)
         {
@@ -214,7 +214,8 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         int result = base.RemoveChild(child);
         if (result != -1)
         {
-            _ = child.Release();
+            // The group held it, so it is a troop.
+            _ = child!.Release();
         }
 
         return result;
@@ -225,9 +226,10 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     {
         // The check refuses a child that is not a troop before the troop is read.
         CheckChild(child);
-        if (CanAddUnit((Troop?)child))
+        // As in the original a null fails here.
+        if (CanAddUnit((Troop)child!))
         {
-            _ = child.AddRef();
+            _ = child!.AddRef();
             return base.AddChild(child);
         }
 
@@ -291,7 +293,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
             && (engine.Status & HexSpriteEngineStatuses.LoadingHsm) != HexSpriteEngineStatuses.None;
 
     // AIGroup.pas:365
-    public virtual bool AddUnit(Troop? troop)
+    public virtual bool AddUnit(Troop troop)
     {
         bool result;
         if (Units.IndexOf(troop) == -1)
@@ -490,7 +492,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         }
 
         bool result = MapCoordinateList.LocationsConnected(locations);
-        locations?.Dispose();
+        locations.Dispose();
         return result;
     }
 
@@ -500,7 +502,8 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         if (Units.IndexOf(troop) != -1)
         {
             Leader = troop;
-            LeaderId = troop.UnitId;
+            // The group holds the troop, so there is one.
+            LeaderId = troop!.UnitId;
         }
     }
 
@@ -592,7 +595,8 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
 
         if (location != MapCoordinate.None && transporterId != -1)
         {
-            AddTransporter(GetEngine().StrategicMap.UnitControl.FindUnit(transporterId));
+            // The value can be missing here, see issue #636: a transporter that dies after the finder chose it is gone from the map.
+            AddTransporter(GetEngine().StrategicMap.UnitControl.FindUnit(transporterId)!);
         }
         else
         {
@@ -635,7 +639,8 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
 
         if (target is not null && target.TransporterId != -1)
         {
-            AddTransporter(GetEngine().StrategicMap.UnitControl.FindUnit(target.TransporterId));
+            // The value can be missing here, see issue #636: a transporter that dies after the finder chose it is gone from the map.
+            AddTransporter(GetEngine().StrategicMap.UnitControl.FindUnit(target.TransporterId)!);
         }
         else
         {
@@ -669,7 +674,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     }
 
     // AIGroup.pas:337
-    public void AddTransporter(Troop? troop)
+    public void AddTransporter(Troop troop)
     {
         Troop? oldTransporter = Transporter;
         if (oldTransporter != troop)
@@ -698,7 +703,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     }
 
     // AIGroup.pas:446
-    public void UnitProduced(ProductionControl control, Troop? troop)
+    public void UnitProduced(ProductionControl control, Troop troop)
     {
         if (Leader is not null)
         {

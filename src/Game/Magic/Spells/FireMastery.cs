@@ -31,12 +31,12 @@ public class FireMastery : GlobalEnchantmentSpell
     {
         if (executeCount == 0)
         {
-            MapCoordinate coordinate66 = source.GetLocation();
-            int x = coordinate66.X;
-            int y = coordinate66.Y;
-            int l = coordinate66.MapLevel;
+            MapCoordinate location = source.GetLocation();
+            int x = location.X;
+            int y = location.Y;
+            int mapLevel = location.MapLevel;
             SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Fire, engine: GetEngine());
-            _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
+            _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, mapLevel, radius: 0);
             StrategicMap strategicMap = GetEngine().StrategicMap;
             Animation animation = new(null, show: ShowAnimation)
             {

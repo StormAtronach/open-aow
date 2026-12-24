@@ -164,10 +164,10 @@ public static class AbilityRules
             }
 
             result = ExpectedDamageCapped(damage, attackDefense: attack, maximum: limit);
-            int limit100 = limit * 100;
-            if (result > limit100)
+            int limitInHundredths = limit * 100;
+            if (result > limitInHundredths)
             {
-                return limit100;
+                return limitInHundredths;
             }
         }
         else
@@ -181,16 +181,16 @@ public static class AbilityRules
     internal static int RoadConstructionCost(PlayerId? player, MovePath path, int movePoints, GameEngine engine)
     {
         int result = 0;
-        int i = path.Count;
+        int stepIndex = path.Count;
         int points = 0;
-        while (i != 0 && points <= movePoints)
+        while (stepIndex != 0 && points <= movePoints)
         {
-            i -= 1;
-            points += path[i].MoveCost;
+            stepIndex -= 1;
+            points += path[stepIndex].MoveCost;
             if (points <= movePoints)
             {
-                PathStep item = path[i];
-                MapField field = engine.StrategicMap.MapContainer.GetFieldMapCoordinate(item.Location);
+                PathStep step = path[stepIndex];
+                MapField field = engine.StrategicMap.MapContainer.GetFieldMapCoordinate(step.Location);
                 if (CanConstructRoad(player, field))
                 {
                     result += 10;
@@ -201,15 +201,15 @@ public static class AbilityRules
         return result;
     }
 
-    internal static string Format(string S, params ReadOnlySpan<FormatArg> arguments)
+    internal static string Format(string format, params ReadOnlySpan<FormatArg> arguments)
     {
         try
         {
-            return DelphiFormat.Format(S, args: arguments);
+            return DelphiFormat.Format(format, args: arguments);
         }
         catch
         {
-            return S;
+            return format;
         }
     }
 
@@ -226,21 +226,21 @@ public static class AbilityRules
         }
     }
 
-    internal static Troop.Morale MoraleValueToMorale(int value)
+    internal static Troop.Morale MoraleValueToMorale(int moraleValue)
     {
-        if (value <= 20)
+        if (moraleValue <= 20)
         {
             return Troop.Morale.Terrible;
         }
         else
         {
-            if (value > 80)
+            if (moraleValue > 80)
             {
                 return Troop.Morale.High;
             }
             else
             {
-                switch (value)
+                switch (moraleValue)
                 {
                     case >= 21 and <= 40:
                         return Troop.Morale.Poor;
@@ -259,7 +259,7 @@ public static class AbilityRules
         return Troop.Morale.Ok;
     }
 
-    internal static int PlaceRandomUnits(int X, int Y, int L, PlayerId? player, UnitIndexList units, int level, int value, UnitTypes types, GameEngine engine)
+    internal static int PlaceRandomUnits(int x, int y, int L, PlayerId? player, UnitIndexList units, int level, int value, UnitTypes types, GameEngine engine)
     {
         int result = 0;
         if (units.Count != 0)
@@ -272,24 +272,24 @@ public static class AbilityRules
                 if (index != -1 && types.Contains(engine.GamePack.UnitResources.GetUnitResource(index).UnitType.ToFlag()) && engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() + result > value && engine.GamePack.UnitResources.GetUnitResource(index).Level <= level)
                 {
                     int bestIndex = index;
-                    int i = 20;
-                    int difference = Math.Abs(engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() - (value - result));
+                    int attemptsLeft = 20;
+                    int bestDifference = Math.Abs(engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() - (value - result));
                     do
                     {
                         index = units.Items[Random(units.Count)];
                         if (index != -1 && types.Contains(engine.GamePack.UnitResources.GetUnitResource(index).UnitType.ToFlag()))
                         {
-                            int delta = Math.Abs(engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() - (value - result));
-                            if (delta < difference)
+                            int difference = Math.Abs(engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() - (value - result));
+                            if (difference < bestDifference)
                             {
-                                difference = delta;
+                                bestDifference = difference;
                                 bestIndex = index;
                             }
                         }
 
-                        i -= 1;
+                        attemptsLeft -= 1;
                     }
-                    while (!(i == 0));
+                    while (!(attemptsLeft == 0));
                     index = bestIndex;
                 }
 
@@ -297,7 +297,7 @@ public static class AbilityRules
                 {
                     Unit unit = new(null) { Holder = engine };
                     unit.SetUnitResource(engine.GamePack.UnitResources.GetUnitResource(index));
-                    if (unit.Place(X, Y, L, player, mode: UnitPlaceModes.None) is not null)
+                    if (unit.Place(x, y, L, player, mode: UnitPlaceModes.None) is not null)
                     {
                         result += unit.GetObtainValue();
                         tries = 50;
@@ -331,27 +331,27 @@ public static class AbilityRules
     {
         if (player == PlayerId.Independent || otherPlayer == PlayerId.Independent)
         {
-            int race = player != PlayerId.Independent ? engine.StrategicMap.Players.GetPlayers(player).PlayerRace
+            int raceIndex = player != PlayerId.Independent ? engine.StrategicMap.Players.GetPlayers(player).PlayerRace
                 : independentRelation >= 0 ? independentRelation : -1;
 
-            int otherRace = otherPlayer != PlayerId.Independent ? engine.StrategicMap.Players.GetPlayers(otherPlayer).PlayerRace
+            int otherRaceIndex = otherPlayer != PlayerId.Independent ? engine.StrategicMap.Players.GetPlayers(otherPlayer).PlayerRace
                 : otherIndependentRelation >= 0 ? otherIndependentRelation : -1;
 
-            if (race == -1 || otherRace == -1)
+            if (raceIndex == -1 || otherRaceIndex == -1)
             {
-                Alignment alignment = race != -1
-                    ? engine.GamePack.RaceResources.GetRaceResource(race).Alignment
+                Alignment alignment = raceIndex != -1
+                    ? engine.GamePack.RaceResources.GetRaceResource(raceIndex).Alignment
                     : IndependentRelationToAlignment(independentRelation, engine: engine);
 
-                Alignment otherAlignment = otherRace != -1
-                    ? engine.GamePack.RaceResources.GetRaceResource(otherRace).Alignment
+                Alignment otherAlignment = otherRaceIndex != -1
+                    ? engine.GamePack.RaceResources.GetRaceResource(otherRaceIndex).Alignment
                     : IndependentRelationToAlignment(otherIndependentRelation, engine: engine);
 
                 return AlignmentTables.AlignmentToDiplomaticRelation(alignment, otherAlignment);
             }
             else
             {
-                return AlignmentTables.StatusToDiplomaticRelation(engine.StrategicMap.Races.GetRace(race).GetRelation(otherRace));
+                return AlignmentTables.StatusToDiplomaticRelation(engine.StrategicMap.Races.GetRace(raceIndex).GetRelation(otherRaceIndex));
             }
         }
         else
@@ -382,11 +382,11 @@ public static class AbilityRules
         }
     }
 
-    internal static void PolarToCartesian(int degrees, int radius, out int X, out int Y)
+    internal static void PolarToCartesian(int degrees, int radius, out int x, out int y)
     {
         float radians = (float)((double)(degrees * Math.PI) / 180);
-        X = Round((double)Math.Cos(radians) * radius);
-        Y = Round((double)Math.Sin(radians) * radius);
+        x = Round((double)Math.Cos(radians) * radius);
+        y = Round((double)Math.Sin(radians) * radius);
     }
 
     internal static string Encode(string text)
@@ -407,11 +407,11 @@ public static class AbilityRules
         {
             int distance = Round(range * 0.5);
             result = 0;
-            int i = movePath.Count - 1;
+            int stepIndex = movePath.Count - 1;
             UnitUserList? units = null;
-            if (movePath.Count - targetRange < i)
+            if (movePath.Count - targetRange < stepIndex)
             {
-                i = movePath.Count - targetRange;
+                stepIndex = movePath.Count - targetRange;
             }
 
             BattleFieldInfo.SetupBattleFieldInfo(out BattleFieldInfo info, player, relation: independentRelation, requests: BattleFieldInfoRequests.None, damageTypes: s_allDamageTypes & ~DamageTypes.Wall);
@@ -420,11 +420,11 @@ public static class AbilityRules
             if (step > 0)
             {
                 units = new UnitUserList(null) { Holder = engine };
-                PathStep item = movePath[^1];
-                MapLevel level = engine.StrategicMap.MapContainer.MapLevels[item.Location.MapLevel];
-                PathStep movePathItem = movePath[^1];
-                PathStep item2 = movePath[^1];
-                HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, item2.Location.X, movePathItem.Location.Y, radius: 0);
+                PathStep stepForLevel = movePath[^1];
+                MapLevel level = engine.StrategicMap.MapContainer.MapLevels[stepForLevel.Location.MapLevel];
+                PathStep stepForY = movePath[^1];
+                PathStep stepForX = movePath[^1];
+                HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, stepForX.Location.X, stepForY.Location.Y, radius: 0);
                 while (walk.Radius <= step)
                 {
                     if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
@@ -432,10 +432,10 @@ public static class AbilityRules
                         MapField field = level.GetField(walk.X, walk.Y);
                         if (field.HasBattleFieldInfo)
                         {
-                            ArmyHexSprite? army = field.GetArmyHexSprite();
-                            if (army is not null && army.Army.Player != player)
+                            ArmyHexSprite? armyHexSprite = field.GetArmyHexSprite();
+                            if (armyHexSprite is not null && armyHexSprite.Army.Player != player)
                             {
-                                _ = units.AddUnits(army.Army.Units);
+                                _ = units.AddUnits(armyHexSprite.Army.Units);
                             }
                         }
                     }
@@ -446,54 +446,54 @@ public static class AbilityRules
                 info.Units = units.Units;
             }
 
-            while (i >= 0)
+            while (stepIndex >= 0)
             {
                 info.Strength = 0;
-                PathStep item = movePath[i];
-                PathStep movePathItem = movePath[i];
-                PathStep item2 = movePath[i];
-                engine.StrategicMap.RetrieveBattleFieldInfo(item2.Location.X, movePathItem.Location.Y, item.Location.MapLevel, radius: range, ref info);
+                PathStep stepForLevel = movePath[stepIndex];
+                PathStep stepForY = movePath[stepIndex];
+                PathStep stepForX = movePath[stepIndex];
+                engine.StrategicMap.RetrieveBattleFieldInfo(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel, radius: range, ref info);
                 if (info.Strength > result)
                 {
                     result = info.Strength;
                 }
 
-                int j = i;
+                int scanIndex = stepIndex;
                 while (true)
                 {
-                    bool condition = j >= 0;
-                    if (condition)
+                    bool isSameLevel = scanIndex >= 0;
+                    if (isSameLevel)
                     {
-                        PathStep item3 = movePath[j];
-                        PathStep item4 = movePath[i];
-                        condition = item3.Location.MapLevel == item4.Location.MapLevel;
+                        PathStep scannedStep = movePath[scanIndex];
+                        PathStep currentStep = movePath[stepIndex];
+                        isSameLevel = scannedStep.Location.MapLevel == currentStep.Location.MapLevel;
                     }
 
-                    if (!(condition && j > i - distance))
+                    if (!(isSameLevel && scanIndex > stepIndex - distance))
                     {
                         break;
                     }
 
-                    j -= 1;
+                    scanIndex -= 1;
                 }
 
-                bool test = j == 0;
-                if (!test)
+                bool isSegmentEnd = scanIndex == 0;
+                if (!isSegmentEnd)
                 {
-                    PathStep item3 = movePath[i];
-                    PathStep item4 = movePath[j];
-                    test = item3.Location.MapLevel != item4.Location.MapLevel;
+                    PathStep currentStep = movePath[stepIndex];
+                    PathStep scannedStep = movePath[scanIndex];
+                    isSegmentEnd = currentStep.Location.MapLevel != scannedStep.Location.MapLevel;
                 }
 
-                if (test)
+                if (isSegmentEnd)
                 {
-                    if (j - 1 != i)
+                    if (scanIndex - 1 != stepIndex)
                     {
                         info.Strength = 0;
-                        PathStep item3 = movePath[j + 1];
-                        PathStep item4 = movePath[j + 1];
-                        PathStep item5 = movePath[j + 1];
-                        engine.StrategicMap.RetrieveBattleFieldInfo(item5.Location.X, item4.Location.Y, item3.Location.MapLevel, radius: range, ref info);
+                        PathStep nextStepForLevel = movePath[scanIndex + 1];
+                        PathStep nextStepForY = movePath[scanIndex + 1];
+                        PathStep nextStepForX = movePath[scanIndex + 1];
+                        engine.StrategicMap.RetrieveBattleFieldInfo(nextStepForX.Location.X, nextStepForY.Location.Y, nextStepForLevel.Location.MapLevel, radius: range, ref info);
                         if (info.Strength > result)
                         {
                             result = info.Strength;
@@ -501,7 +501,7 @@ public static class AbilityRules
                     }
                 }
 
-                i = j;
+                stepIndex = scanIndex;
             }
 
             units?.Dispose();
@@ -551,7 +551,7 @@ public static class AbilityRules
     internal static bool EndPlayerTurn(PlayerId? player, GameEngine engine)
     {
         StrategicMap strategicMap = engine.StrategicMap;
-        EndTurnTokenEvent eventValue = RefCountedInitialization.Run(
+        EndTurnTokenEvent tokenEvent = RefCountedInitialization.Run(
             () => new EndTurnTokenEvent(null),
             initialize: built =>
             {
@@ -560,7 +560,7 @@ public static class AbilityRules
                 built.Day = strategicMap.Day;
                 built.Mode = EndTurnTokenEventMode.EndTurn;
             });
-        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => strategicMap.TokenManager.TokenControls[player].AddEvent(eventValue));
+        RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => strategicMap.TokenManager.TokenControls[player].AddEvent(tokenEvent));
         return true;
     }
 

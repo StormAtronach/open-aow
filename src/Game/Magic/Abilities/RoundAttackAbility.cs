@@ -64,7 +64,8 @@ public class RoundAttackAbility : TouchAbility
         int count = GetEngine().StrategicMap.Random(2) + 1;
         while (count != 0 && targets.Count != 0)
         {
-            other = targets[GetEngine().StrategicMap.Random(targets.Count)];
+            // The index is below the count, and the list holds only targets.
+            other = targets[GetEngine().StrategicMap.Random(targets.Count)]!;
             action = CombatObject.CreateStrikeCombatAction(source, target: other, defensive: false);
             if (action is not null)
             {

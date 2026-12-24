@@ -35,13 +35,13 @@ public sealed partial class ArmyId(CustomNode? owner) : EngineObject(owner)
             ArmyHexSprite? armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).GetArmyHexSprite();
             if (armyHexSprite is not null && armyHexSprite.Army.Player == Player)
             {
-                int i = UnitIds.Count;
+                int idIndex = UnitIds.Count;
                 result = true;
-                while (result && i != 0)
+                while (result && idIndex != 0)
                 {
-                    i -= 1;
-                    int item = UnitIds[i];
-                    result = armyHexSprite.Army.Units.IndexOfId(item) != -1;
+                    idIndex -= 1;
+                    int unitId = UnitIds[idIndex];
+                    result = armyHexSprite.Army.Units.IndexOfId(unitId) != -1;
                 }
             }
             else
@@ -67,13 +67,13 @@ public sealed partial class ArmyId(CustomNode? owner) : EngineObject(owner)
             armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(Location.X, Location.Y, Location.MapLevel).GetArmyHexSprite();
             if (armyHexSprite is not null && armyHexSprite.Army.Player == Player)
             {
-                int i = UnitIds.Count;
+                int idIndex = UnitIds.Count;
                 result = true;
-                while (result && i != 0)
+                while (result && idIndex != 0)
                 {
-                    i -= 1;
-                    int item = UnitIds[i];
-                    int index = armyHexSprite.Army.Units.IndexOfId(item);
+                    idIndex -= 1;
+                    int unitId = UnitIds[idIndex];
+                    int index = armyHexSprite.Army.Units.IndexOfId(unitId);
                     // { Original shifts by the missing unit index before reporting failure. }
                     selection = (selection | (1 << index)).TruncateToByte();
                     result = index != -1;

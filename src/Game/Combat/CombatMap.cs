@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas and AoWTC.pas.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -118,6 +117,7 @@ public class CombatMap : GameMap
     // Every step runs, and the first exception leaves the method. The registration clear names
     // this map, including a dispose outside the engine slot. An older map leaves a newer map in
     // Current and in the engine slot.
+    // A map whose constructor threw is disposed half built, so the null tests of its members are live.
     public override void Dispose()
     {
         GameEngine? slotEngine = _slotEngine;
@@ -182,7 +182,7 @@ public class CombatMap : GameMap
     private protected sealed override void InitializeBeforeInherited(CustomNode? owner)
     {
         Current = this;
-        GameEngine? engine = owner?.GetEngine() ?? ConstructionHolder?.GetEngine();
+        GameEngine? engine = owner?.FindEngine() ?? ConstructionHolder?.FindEngine();
         _slotEngine = engine;
         engine?.CombatMap = this;
     }
@@ -238,7 +238,8 @@ public class CombatMap : GameMap
             }
         }
 
-        HexControl control = Engine.GamePack.HexControl;
+        // The line above read the same engine.
+        HexControl control = Engine!.GamePack.HexControl;
         for (int x = 0, last = MapContainer.Width - 1; x <= last; x++)
         {
             for (int y = 0; y <= 5; y++)
@@ -270,7 +271,7 @@ public class CombatMap : GameMap
     public override void DrawDynamicScene(ref LockedSurface lockedSurface)
     {
         base.DrawDynamicScene(ref lockedSurface);
-        if (GetEngine()?.StrategicMap is not null)
+        if (FindEngine()?.StrategicMapOrNull is not null)
         {
             DrawFog(lockedSurface);
         }
@@ -300,7 +301,7 @@ public class CombatMap : GameMap
                 {
                     _ = DynamicFixedVisibleHexSprite.RemoveChild(effect);
                     _ = DynamicVisibleHexSprite.RemoveChild(effect);
-                    effect?.Dispose();
+                    effect.Dispose();
                     Effects.RemoveAt(index);
                 }
                 else
@@ -311,7 +312,7 @@ public class CombatMap : GameMap
         }
 
         base.NewFrame();
-        if (!Status.Contains(HexSpriteMapStatuses.Editting) && Combat is not null)
+        if (!Status.Contains(HexSpriteMapStatuses.Editting) && CombatOrNull is not null)
         {
             UpdateCursor();
             // AoWTC.pas:2447. HandSeatToAI keeps a real human on the Auto checkbox and lets a driven human use the battle AI.
@@ -346,7 +347,7 @@ public class CombatMap : GameMap
     }
 
     // AoWTC.pas:2515
-    public override void DropHeroItem(Hero hero, Item? item)
+    public override void DropHeroItem(Hero hero, Item item)
     {
         int x = -1;
         int y = -1;
@@ -365,7 +366,7 @@ public class CombatMap : GameMap
 
         if (x > -1)
         {
-            ItemHexSprite hexSprite = MapContainer.GetField(x, y, mapLevel).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
+            ItemHexSprite? hexSprite = MapContainer.GetField(x, y, mapLevel).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
             if (hexSprite is null)
             {
                 hexSprite = new TacticalBattleItemHexSprite(null) { Holder = CreationHolder() };
@@ -390,7 +391,7 @@ public class CombatMap : GameMap
         GetUnitLocation(hero, out int x, ref y, ref mapLevel);
         if (x > -1)
         {
-            ItemHexSprite hexSprite = MapContainer.GetField(x, y, mapLevel).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
+            ItemHexSprite? hexSprite = MapContainer.GetField(x, y, mapLevel).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
             if (hexSprite is not null)
             {
                 return hexSprite.Items;
@@ -404,7 +405,7 @@ public class CombatMap : GameMap
     public void SetCombat(TacticalBattle? combat)
     {
         Combat = combat;
-        if (Combat is not null)
+        if (CombatOrNull is not null)
         {
             Players.Players = Combat.CombatData.Players;
         }
@@ -418,7 +419,7 @@ public class CombatMap : GameMap
             Mouse.CursorMode = 0;
             int hexY = Mouse.HexY;
             int hexX = Mouse.HexX;
-            TacticalBattleUnitHexSprite hexSprite = MapContainer.MapLevels[0].Field[hexX, hexY].FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
+            TacticalBattleUnitHexSprite? hexSprite = MapContainer.MapLevels[0].Field[hexX, hexY].FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
             if (hexSprite is not null)
             {
                 Mouse.CursorMode = 257;
@@ -549,7 +550,8 @@ public class CombatMap : GameMap
             TacticalBattleEndTurnTokenEvent? tokenEvent = CreateTacticalBattleEndTurnTokenEvent((sbyte)PlayerIdExtensions.ToOriginal(CurrentPlayer));
             if (tokenEvent is not null)
             {
-                TokenControl tokenControl = null;
+                // The initialize step below sets it.
+                TokenControl tokenControl = null!;
                 _ = RefCountedInitialization.Run(tokenEvent, initialize: () => tokenControl = strategicMap.TokenManager.GetTokenControl(CurrentPlayer));
                 RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
                 result = true;
@@ -744,7 +746,8 @@ public class CombatMap : GameMap
         if (GetEngine().StrategicMap.TokenManager.PlayerReady(GetEngine().CombatMap.CurrentPlayer) && CurrentCombatPlayer == SeatedCombatPlayer)
         {
             UnitSelection.Unselect();
-            TokenControl tokenControl = null;
+            // The initialize step below sets it.
+            TokenControl tokenControl = null!;
             TacticalBattleEndCombatTokenEvent tokenEvent = RefCountedInitialization.Run(
                 CreateTacticalBattleEndCombatTokenEvent,
                 initialize: built => tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(CurrentPlayer));
@@ -779,7 +782,7 @@ public class CombatMap : GameMap
         int startY = unitLocation.Y;
         int hexNumber = 0;
         int overlay;
-        TacticalBattleUnitHexSprite occupant;
+        TacticalBattleUnitHexSprite? occupant;
         do
         {
             HexGeometry.CenterHexNumberToHex(startX, startY, hexNumber: hexNumber, ref x, ref y);
@@ -792,7 +795,7 @@ public class CombatMap : GameMap
         bool placed = map.PlaceHex(hexSprite, x, y, L: 0);
         if (!placed)
         {
-            hexSprite?.Dispose();
+            hexSprite.Dispose();
         }
 
         return placed;

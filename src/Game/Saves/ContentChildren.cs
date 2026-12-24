@@ -6,9 +6,9 @@ namespace Aow.Game.Saves;
 
 internal static class ContentChildren
 {
-    public static int Count(JsonObject value, string family)
+    public static int Count(JsonObject document, string family)
     {
-        if (value["Children"] is not JsonArray children)
+        if (document["Children"] is not JsonArray children)
         {
             return 0;
         }
@@ -16,7 +16,7 @@ internal static class ContentChildren
         int count = 0;
         foreach (JsonValue child in children.Items)
         {
-            if (child is JsonObject c && c["$class"] is JsonString name && GameFiles.Schema.Find(name.Value) is { } classValue && classValue.InheritsFrom(family))
+            if (child is JsonObject childObject && childObject["$class"] is JsonString name && GameFiles.Schema.Find(name.Value) is { } schemaClass && schemaClass.InheritsFrom(family))
             {
                 count++;
             }

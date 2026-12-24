@@ -58,16 +58,16 @@ public sealed class UnitIndexListCollection : IDisposable
 
     // Unit.PAS:2450
     // Every caller reads below GetCollectionCount, inside the stored items.
-    public int GetU(int collection, int index) => Units.Items[index + (collection * _collectionSize)];
+    public int GetU(int collectionIndex, int index) => Units.Items[index + (collectionIndex * _collectionSize)];
 
     // Unit.PAS:2454
-    public bool AddUnit(int collection, int unitIndex)
+    public bool AddUnit(int collectionIndex, int unitIndex)
     {
-        int n = GetCollectionCount(collection);
-        if (n < _collectionSize)
+        int unitCount = GetCollectionCount(collectionIndex);
+        if (unitCount < _collectionSize)
         {
             // A group past the stored items grows the list and fills the gap with the default, as TIntegerList.Put does.
-            Units.Items.SetGrowing(n + (collection * _collectionSize), value: unitIndex, fill: Units.Default);
+            Units.Items.SetGrowing(unitCount + (collectionIndex * _collectionSize), value: unitIndex, fill: Units.Default);
             return true;
         }
         else
@@ -77,15 +77,15 @@ public sealed class UnitIndexListCollection : IDisposable
     }
 
     // Unit.PAS:2466
-    public void DeleteUnit(int collection, int index)
+    public void DeleteUnit(int collectionIndex, int index)
     {
-        int n = GetCollectionCount(collection);
-        if (index < n)
+        int unitCount = GetCollectionCount(collectionIndex);
+        if (index < unitCount)
         {
-            int offset = collection * _collectionSize;
+            int offset = collectionIndex * _collectionSize;
             int unitIndex = offset + index;
             Units.Items.RemoveAt(unitIndex);
-            Units.Items.Insert(offset + n - 1, item: -1);
+            Units.Items.Insert(offset + unitCount - 1, item: -1);
         }
     }
 

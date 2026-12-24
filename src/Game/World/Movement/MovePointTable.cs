@@ -21,11 +21,11 @@ public struct MovePointTable
     // Every entry set to one value (the Delphi FillChar of the whole table).
     public void Fill(sbyte points)
     {
-        for (int terrain = 0; terrain < TerrainCount; terrain++)
+        for (int terrainNumber = 0; terrainNumber < TerrainCount; terrainNumber++)
         {
             for (int overlay = 0; overlay < OverlayCount; overlay++)
             {
-                this[terrain][overlay] = points;
+                this[terrainNumber][overlay] = points;
             }
         }
     }
@@ -35,15 +35,15 @@ public struct MovePointTable
     // entry.
     public void Maximize(in MovePointTable other)
     {
-        for (int overlay = 0; overlay <= 12; overlay++)
+        for (int overlayNumber = 0; overlayNumber <= 12; overlayNumber++)
         {
-            for (int terrain = 0; terrain < TerrainCount; terrain++)
+            for (int terrainNumber = 0; terrainNumber < TerrainCount; terrainNumber++)
             {
-                sbyte oldValue = this[terrain][overlay];
-                sbyte value = other[terrain][overlay];
-                if (oldValue != -1 && (oldValue < value || value == -1))
+                sbyte cost = this[terrainNumber][overlayNumber];
+                sbyte otherCost = other[terrainNumber][overlayNumber];
+                if (cost != -1 && (cost < otherCost || otherCost == -1))
                 {
-                    this[terrain][overlay] = value;
+                    this[terrainNumber][overlayNumber] = otherCost;
                 }
             }
         }

@@ -156,15 +156,15 @@ public sealed partial class HeroItems : ObservableNode, IChildList<Item>, IItemH
 
     // Hero.PAS:454
     public MoveTypes GetMoveTypes()
-        => Items.Aggregate(MoveTypes.None, func: static (flags, item) => item is not null ? flags | item.GetAbilityMoveTypesAll() : flags);
+        => Items.Aggregate(MoveTypes.None, func: static (moveTypes, item) => item is not null ? moveTypes | item.GetAbilityMoveTypesAll() : moveTypes);
 
     // Hero.PAS:465
     public DamageTypes GetImmunityTypes()
-        => Items.Aggregate(DamageTypes.None, func: static (flags, item) => item is not null ? flags | item.GetAbilityImmunityTypesAll() : flags);
+        => Items.Aggregate(DamageTypes.None, func: static (immunityTypes, item) => item is not null ? immunityTypes | item.GetAbilityImmunityTypesAll() : immunityTypes);
 
     // Hero.PAS:476
     public DamageTypes GetProtectionTypes()
-        => Items.Aggregate(DamageTypes.None, func: static (flags, item) => item is not null ? flags | item.GetAbilityProtectionTypesAll() : flags);
+        => Items.Aggregate(DamageTypes.None, func: static (protectionTypes, item) => item is not null ? protectionTypes | item.GetAbilityProtectionTypesAll() : protectionTypes);
 
     // Hero.PAS:487
     public int GetAbilityCount()

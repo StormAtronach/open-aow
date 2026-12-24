@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from NetworkE.pas.
 using Aow.Game.Session;
 
@@ -21,7 +20,7 @@ public sealed class TokenManager : IDisposable
     public TokenManager(GameEngine? owner, Action<object, string>? message) : this(owner) => _message = message;
 
     private readonly List<TokenControl?> _tokenControls;
-    private readonly Action<object, string> _message;
+    private readonly Action<object, string>? _message;
 
     // NetworkE.pas:1642
     public TokenExecutor CreateTokenExecutor() => new(this);
@@ -49,7 +48,7 @@ public sealed class TokenManager : IDisposable
     }
 
     // NetworkE.pas:1657
-    public void Process() => TokenExecutor?.Process();
+    public void Process() => TokenExecutor.Process();
 
     // NetworkE.pas:1694
     // { A player is ready when nothing of his waits: no system events, no token events, and his events
@@ -58,7 +57,8 @@ public sealed class TokenManager : IDisposable
     {
         if (PlayerIdExtensions.ToOriginal(player) < _tokenControls.Count && _tokenControls[PlayerIdExtensions.ToOriginal(player)] is not null)
         {
-            bool isBusy = TokenExecutor.SystemEvents.Count != 0 || _tokenControls[PlayerIdExtensions.ToOriginal(player)].GetCount() != 0;
+            // The test above found the control.
+            bool isBusy = TokenExecutor.SystemEvents.Count != 0 || _tokenControls[PlayerIdExtensions.ToOriginal(player)]!.GetCount() != 0;
             if (!isBusy)
             {
                 TokenControl? tokenControl = _tokenControls[PlayerIdExtensions.ToOriginal(player)];
@@ -116,8 +116,8 @@ public sealed class TokenManager : IDisposable
     public void Dispose()
     {
         ClearPlayers();
-        _tokenControls?.Clear();
-        TokenExecutor?.Dispose();
+        _tokenControls.Clear();
+        TokenExecutor.Dispose();
     }
 
     // NetworkE.pas:1623

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Buffers;
 using Aow.Engine.Nodes;
@@ -35,7 +34,7 @@ public sealed class GroupDefenseSelector : IDisposable
     public MapCoordinate DefenseLocation { get; private set; }
 
     // AIGroup.pas:1646
-    public void Dispose() => Defenders?.Dispose();
+    public void Dispose() => Defenders.Dispose();
 
     // AIGroup.pas:1652
     public bool GetDefenders(PlayerId? player, int x, int y, int mapLevel, UnitUserList units)
@@ -75,7 +74,7 @@ public sealed class GroupDefenseSelector : IDisposable
     }
 
     // AIGroup.pas:1687
-    public bool UsefulUnit(Troop? troop, ReadOnlySpan<int> strengths)
+    public bool UsefulUnit(Troop troop, ReadOnlySpan<int> strengths)
     {
         bool result = default;
         for (int damageTypeOrdinal = (int)DamageType.Fire; damageTypeOrdinal <= (int)DamageType.NonSpecific; damageTypeOrdinal++)
@@ -197,7 +196,7 @@ public sealed class GroupDefenseSelector : IDisposable
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
 
-        candidates?.Dispose();
+        candidates.Dispose();
         bool result;
         if (units is not null)
         {
@@ -219,7 +218,8 @@ public sealed class GroupDefenseSelector : IDisposable
 
     private static int CompareDefenseUnits(Troop firstTroop, Troop secondTroop)
     {
-        int comparison = firstTroop.Group.RecruitmentPriority - secondTroop.Group.RecruitmentPriority;
+        // GetDefenders lists only units of AI groups.
+        int comparison = firstTroop.Group!.RecruitmentPriority - secondTroop.Group!.RecruitmentPriority;
         if (comparison == 0)
         {
             comparison = firstTroop.GroupId - secondTroop.GroupId;

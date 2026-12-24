@@ -292,7 +292,7 @@ internal sealed record EmailGameFacts(int UniqueLocalId, int UniqueId, int Secur
 
     public static EmailGameFacts Of(StrategicMap map, PlayerId? seat)
     {
-        PbemPlayerSettings settings = map.Players.GetPlayers(seat)?.PbemSettings ?? throw new InvalidOperationException("The seat has no email settings.");
+        PbemPlayerSettings settings = map.Players.FindPlayer(seat)?.PbemSettingsOrNull ?? throw new InvalidOperationException("The seat has no email settings.");
         EmailGame game = settings.EmailGame;
         return new(game.UniqueLocalId, UniqueId: game.UniqueId, SecurityId: game.SecurityId, LastDay: game.LastDay, Status: settings.Status.ToString());
     }

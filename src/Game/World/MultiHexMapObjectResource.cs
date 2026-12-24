@@ -30,16 +30,16 @@ public class MultiHexMapObjectResource : MapObjectResource
     }
 
     // MAPOBJ.PAS:1244
-    public virtual void SetMainPointOffsetX(int value)
+    public virtual void SetMainPointOffsetX(int offsetX)
     {
-        _mainPointOffsetX = value;
+        _mainPointOffsetX = offsetX;
         CalculateShowPriorityOffset(_mainPointOffsetX, _mainPointOffsetY, Level);
     }
 
     // MAPOBJ.PAS:1250
-    public virtual void SetMainPointOffsetY(int value)
+    public virtual void SetMainPointOffsetY(int offsetY)
     {
-        _mainPointOffsetY = value;
+        _mainPointOffsetY = offsetY;
         CalculateShowPriorityOffset(_mainPointOffsetX, _mainPointOffsetY, Level);
     }
 

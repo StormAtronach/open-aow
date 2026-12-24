@@ -339,7 +339,7 @@ public sealed class HeadlessSeatTests
         using SeatMap seats = new();
         Player human = seats.Player(1);
         human.DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.Peace);
-        BitList attacks = human.AIValidAttackPlayers ?? throw new InvalidOperationException("The attack table is missing.");
+        BitList attacks = human.AIValidAttackPlayersOrNull ?? throw new InvalidOperationException("The attack table is missing.");
         attacks[PlayerIdExtensions.ToOriginal(PlayerId.Player2)] = true;
 
         Assert.False(human.ValidAttackRelation(PlayerId.Player2, independentRelation: 0));
@@ -404,7 +404,7 @@ public sealed class HeadlessSeatTests
             Army army = sprite.Army ?? throw new InvalidOperationException("The army is missing.");
             army.Player = PlayerId.Player1;
             seats.Map.ExplorationEnabled = true;
-            AIMoveExecutor executor = seats.Player(1).AIControl.MoveExecutor ?? throw new InvalidOperationException("The move executor is missing.");
+            AIMoveExecutor executor = seats.Player(1).AIControl.MoveExecutorOrNull ?? throw new InvalidOperationException("The move executor is missing.");
             executor.Status = AIMoveExecutorStatus.Busy;
             MovePath path = [];
             _ = path.AddMapCoordinate(0, 0, mapLevel: 0);

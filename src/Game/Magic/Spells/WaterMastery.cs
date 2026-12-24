@@ -29,12 +29,12 @@ public class WaterMastery : GlobalEnchantmentSpell
     {
         // { Original ignores the event step. }
         _ = base.ExecuteTokenEvent(eventValue, source, executeCount: 0);
-        MapCoordinate coordinate86 = source.GetLocation();
-        int x = coordinate86.X;
-        int y = coordinate86.Y;
-        int l = coordinate86.MapLevel;
+        MapCoordinate location = source.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
         SpellTargets.NotifySpellSphere(source.Player, sphere: MagicSphere.Water, engine: GetEngine());
-        _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
+        _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, mapLevel, radius: 0);
         _ = CastSounds.Play(0);
         _ = GetEngine().StrategicMap.AddEffect(WorldEffectType.WaterMastery);
         CastingDone(source, mana: BaseManaCost);

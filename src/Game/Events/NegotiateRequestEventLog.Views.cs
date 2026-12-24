@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -18,7 +17,7 @@ public partial class NegotiateRequestEventLog
 
         if (Object == NegotiateObject.Army)
         {
-            ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(Hex.X, Hex.Y, Hex.MapLevel).GetArmyHexSprite();
+            ArmyHexSprite? armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(Hex.X, Hex.Y, Hex.MapLevel).GetArmyHexSprite();
             if (armyHexSprite is not null)
             {
                 int joinSelection = armyHexSprite.Army.GetJoinSelection(Player);

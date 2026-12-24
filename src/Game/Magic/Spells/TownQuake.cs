@@ -25,12 +25,12 @@ public class TownQuake : CityTargetSpell
     }
 
     // CitySpells.pas:820
-    protected override bool ExecuteTokenEvent(CityTargetSpellTokenEvent eventValue, Troop source, int executeCount)
+    protected override bool ExecuteTokenEvent(CityTargetSpellTokenEvent tokenEvent, Troop source, int executeCount)
     {
         City targetCity;
         if (executeCount == 0)
         {
-            targetCity = eventValue.GetSelectedCity();
+            targetCity = tokenEvent.GetSelectedCity();
             PlayDefaultCityEffects(source, targetCity);
             targetCity.StartTownQuake();
             _ = targetCity.ValidateObservation(source.Player);
@@ -40,7 +40,7 @@ public class TownQuake : CityTargetSpell
         {
             if (executeCount == 50)
             {
-                targetCity = eventValue.GetSelectedCity();
+                targetCity = tokenEvent.GetSelectedCity();
                 targetCity.StopTownQuake();
                 ArmyHSList armies = new(null)
                 {
@@ -54,11 +54,11 @@ public class TownQuake : CityTargetSpell
                 _ = targetCity.ListArmies(armies);
                 for (int i = 0, last = armies.Count - 1; i <= last; i++)
                 {
-                    TriggerArmyDamage(source, army: armies[i]);
+                    TriggerArmyDamage(source, armyHexSprite: armies[i]);
                 }
 
                 armies.Dispose();
-                CastingDone(source, mana: eventValue.EventMana);
+                CastingDone(source, mana: tokenEvent.EventMana);
                 return false;
             }
             else
@@ -76,7 +76,7 @@ public class TownQuake : CityTargetSpell
     }
 
     // CitySpells.pas:773
-    public void TriggerArmyDamage(Troop source, ArmyHexSprite army)
+    public void TriggerArmyDamage(Troop source, ArmyHexSprite armyHexSprite)
     {
         ArmyEventLog log = RefCountedInitialization.Run(
             () => new ArmyEventLog(null, holder: CreationHolder()),
@@ -90,13 +90,13 @@ public class TownQuake : CityTargetSpell
             string townQuake = AbilityRules.TranslateResourceString(GetEngine(), S: s_townQuakeText);
             _ = log.ArmyMessages.Add(townQuake);
             log.ArmyIcon = 2;
-            log.ArmyView.Setup(army.Army, selection: 255);
-            using (army.Army.BeginUpdate())
+            log.ArmyView.Setup(armyHexSprite.Army, selection: 255);
+            using (armyHexSprite.Army.BeginUpdate())
             {
-                bool damaged = false;
-                for (int i = 0, last = army.Army.Units.Count - 1; i <= last; i++)
+                bool isDamaged = false;
+                for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
                 {
-                    Troop? troop = army.Army.Units.GetUnit(i);
+                    Troop? troop = armyHexSprite.Army.Units.GetUnit(i);
                     int damage = troop.ExecuteDamageRole(7, damage: 5, damageTypes: DamageTypes.Physical);
                     if (damage > troop.GetHitPoints())
                     {
@@ -106,21 +106,21 @@ public class TownQuake : CityTargetSpell
                     if (damage > 0)
                     {
                         troop.SetHitPoints((sbyte)(troop.GetHitPoints() - damage));
-                        damaged = true;
+                        isDamaged = true;
                     }
 
                     log.DamageValues.Add(damage.TruncateToByte());
                     log.DamageTypes.Add(7);
                 }
 
-                if (damaged)
+                if (isDamaged)
                 {
                     log.ValidateGameOver();
-                    EventLog.DistributeLocationEventLog(y: army.HexY, level: army.HexLevel, x: army.HexX, log: log, player: army.Army.Player, execute: true);
+                    EventLog.DistributeLocationEventLog(y: armyHexSprite.HexY, level: armyHexSprite.HexLevel, x: armyHexSprite.HexX, log: log, player: armyHexSprite.Army.Player, execute: true);
                 }
 
                 releaseLog();
-                army.Army.Validate();
+                armyHexSprite.Army.Validate();
             }
         });
     }

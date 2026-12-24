@@ -457,7 +457,7 @@ public sealed class BattleAIOverflowShapeTests
             resource.Sequences.SetImageSequence(sprite.Direction + 23, sequence: sequence);
             using IDisposable mapScope = EngineFixture.UseMap(map);
 
-            sprite.ShowShadow(0, Y: -9, lockedSurface: default);
+            sprite.ShowShadow(0, y: -9, lockedSurface: default);
 
             Assert.Equal(1, actual: image.Shows);
         }
@@ -861,8 +861,8 @@ public sealed class BattleAIOverflowShapeTests
             }
 
             Combat = new TacticalBattle(null) { Holder = EngineFixture.Engine };
-            CombatPlayer attacker = new(null!) { Holder = EngineFixture.Engine, SideIndex = 0 };
-            CombatPlayer defender = new(null!) { Holder = EngineFixture.Engine, SideIndex = 1 };
+            CombatPlayer attacker = new(null) { Holder = EngineFixture.Engine, SideIndex = 0 };
+            CombatPlayer defender = new(null) { Holder = EngineFixture.Engine, SideIndex = 1 };
             attacker.SetOwner(Combat.CombatData.Players);
             defender.SetOwner(Combat.CombatData.Players);
             map.SetCombat(Combat);
@@ -870,7 +870,7 @@ public sealed class BattleAIOverflowShapeTests
             BattleAI = new BattleAI(creator);
             MovePointTable table = default;
             table.Fill(3);
-            Settings = new CombatMoveControlSettings(null!) { Holder = EngineFixture.Engine, MovePointTable = table };
+            Settings = new CombatMoveControlSettings(null) { Holder = EngineFixture.Engine, MovePointTable = table };
         }
 
         public TacticalBattle Combat { get; }

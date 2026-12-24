@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -29,8 +28,9 @@ public class InvokeDeathCombatAction(CustomNode? owner) : SingleTargetCombatActi
     {
         if (Successful)
         {
-            CombatObject source = combat.CombatData.FindId(SourceId);
-            CombatObject target = combat.CombatData.FindId(TargetId);
+            // The action names two objects of the battle, which keeps its objects until it ends.
+            CombatObject source = combat.CombatData.FindId(SourceId)!;
+            CombatObject target = combat.CombatData.FindId(TargetId)!;
             _ = source.DoDamage(target, damage: target.HitPoints);
         }
     }

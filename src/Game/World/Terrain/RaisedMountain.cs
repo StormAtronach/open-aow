@@ -98,16 +98,16 @@ public class RaisedMountain(CustomNode? owner) : ImageLibraryTerrainMapObject(ow
         // { Original tests the base mountain ID, although this object is raised terrain. }
         if (this == field.FindOwnedChild(MountainMapObject.ClassId) && animation.FrameCounter == 0)
         {
-            bool condition = PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer) == animation.Tag;
-            if (!condition)
+            bool isWatched = PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer) == animation.Tag;
+            if (!isWatched)
             {
                 int hexLevel2 = HexLevel;
                 int hexY2 = HexY;
                 int hexX2 = HexX;
-                condition = strategicMap.WatchingTerrain(hexX2, hexY2, L: hexLevel2, radius: 0);
+                isWatched = strategicMap.WatchingTerrain(hexX2, hexY2, L: hexLevel2, radius: 0);
             }
 
-            if (condition)
+            if (isWatched)
             {
                 _ = GetEngine().GamePack.SpellControl[SpellId.RaiseTerrain].CastSounds.Play(0);
             }

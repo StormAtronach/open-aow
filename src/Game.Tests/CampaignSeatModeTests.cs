@@ -27,8 +27,8 @@ public sealed class CampaignSeatModeTests
 
         CampaignSeatMode.RestoreLocal(scope.Map, seat: 1);
 
-        Assert.Equal(ConnectionMode.Global, control.GetPlayers(0)!.ConnectionMode);
-        Assert.Equal(ConnectionMode.Local, control.GetPlayers(1)!.ConnectionMode);
+        Assert.Equal(ConnectionMode.Global, control.GetPlayers(0).ConnectionMode);
+        Assert.Equal(ConnectionMode.Local, control.GetPlayers(1).ConnectionMode);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class CampaignSeatModeTests
 
         CampaignSeatMode.RestoreLocal(scope.Map, seat: 1);
 
-        Assert.Equal(ConnectionMode.Global, control.GetPlayers(1)!.ConnectionMode);
+        Assert.Equal(ConnectionMode.Global, control.GetPlayers(1).ConnectionMode);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class CampaignSeatModeTests
 
         CampaignSeatMode.RestoreLocal(scope.Map, seat: null);
 
-        Assert.Equal(ConnectionMode.Global, control.GetPlayers(1)!.ConnectionMode);
+        Assert.Equal(ConnectionMode.Global, control.GetPlayers(1).ConnectionMode);
     }
 
     [Fact]

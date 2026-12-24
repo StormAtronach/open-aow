@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from MainAG.pas.
 
 using Aow.Game.World.Map;

@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -58,7 +58,9 @@ public class Battle : EngineObject
 
     public CombatResult CombatResult { get; protected set; }
 
-    public CombatLogbook? Logbook { get; private set; }
+    // The constructor makes it, and a stored battle loads its own.
+    [AllowNull]
+    public CombatLogbook Logbook { get => field!; private set; }
 
     public CombatSide[] Sides { get; } = new CombatSide[2];
 
@@ -66,13 +68,13 @@ public class Battle : EngineObject
 
     private int _executedLock;
 
-    private Action<Battle> _executed;
+    private Action<Battle>? _executed;
 
     internal void SetExecutedHandler(Action<Battle> handler) => _executed = handler;
 
     public bool Terminated { get; private set; }
 
-    private NotifyEvent<Battle> _terminated;
+    private NotifyEvent<Battle>? _terminated;
 
     protected void SetTerminatedHandler(NotifyEvent<Battle> handler) => _terminated = handler;
 
@@ -94,9 +96,9 @@ public class Battle : EngineObject
         }
 
         Executed = null;
-        Sides[(int)CombatSideIndex.Attacker]?.Dispose();
-        Sides[(int)CombatSideIndex.Defender]?.Dispose();
-        CombatData?.Dispose();
+        Sides[(int)CombatSideIndex.Attacker].Dispose();
+        Sides[(int)CombatSideIndex.Defender].Dispose();
+        CombatData.Dispose();
         _ = Logbook.Release();
         base.Dispose();
     }
@@ -256,7 +258,8 @@ public class Battle : EngineObject
 
         if (CombatData.Parties.GetParty(0) is not null)
         {
-            CombatParty? party = CombatData.Parties.GetParty(0);
+            // The test above found the party.
+            CombatParty party = CombatData.Parties.GetParty(0)!;
             CombatData.WallType = party.Wall;
         }
 
@@ -453,8 +456,9 @@ public class Battle : EngineObject
             target >>>= 4;
             if (source < 7 && target < 7)
             {
-                CombatParty? sourceParty = CombatData.Parties.GetParty((byte)source);
-                CombatParty? targetParty = CombatData.Parties.GetParty((byte)target);
+                // The positions of two objects of the battle name the parties that they stand in.
+                CombatParty sourceParty = CombatData.Parties.GetParty((byte)source)!;
+                CombatParty targetParty = CombatData.Parties.GetParty((byte)target)!;
                 return (sourceParty.Wall != 0) ^ (targetParty.Wall != 0);
             }
             else
@@ -469,14 +473,14 @@ public class Battle : EngineObject
     }
 
     // AIGroup.pas:7195
-    public WallSituation GetWallSituation(CombatObject source, CombatObject? target)
+    public WallSituation GetWallSituation(CombatObject source, CombatObject target)
     {
         return GetWallInBetween(source.Position, target: target.Position)
             ? source.Side == CombatSideIndex.Defender ? WallSituation.Source : WallSituation.Target
             : WallSituation.None;
     }
 
-    public void ExecuteCombatAction(CombatAction? action)
+    public void ExecuteCombatAction(CombatAction action)
     {
         CombatAction.ParticipantStatus status = action.PrepareAndRecordGate(this);
         if (status == CombatAction.ParticipantStatus.Cancel)
@@ -500,7 +504,8 @@ public class Battle : EngineObject
         {
             if (CombatData.Parties.GetParty((byte)i) is not null)
             {
-                CombatParty? party = CombatData.Parties.GetParty((byte)i);
+                // The test above found the party.
+                CombatParty party = CombatData.Parties.GetParty((byte)i)!;
                 CombatPlayer combatPlayer = CombatData.Players.GetPlayers((sbyte)party.PlayerIndex);
                 if (types.Contains(GetEngine().StrategicMap.Players.GetPlayers(combatPlayer.Player).PlayerType.ToFlag()))
                 {
@@ -587,7 +592,7 @@ public class Battle : EngineObject
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
-                ArmyHexSprite armyHexSprite = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
+                ArmyHexSprite? armyHexSprite = level.GetField(walk.X, walk.Y).GetArmyHexSprite();
                 if (armyHexSprite is not null)
                 {
                     CombatSideIndex side;
@@ -596,7 +601,7 @@ public class Battle : EngineObject
                         CombatPlayer defenderForRelation = data.Players.GetPlayers(data.DefenderPlayer);
                         CombatPlayer defender = data.Players.GetPlayers(data.DefenderPlayer);
                         CombatPlayer attacker = data.Players.GetPlayers(data.AttackerPlayer);
-                        side = CombatAbilityTables.GetCombatSide(data.Players.GetPlayers(data.AttackerPlayer).Player, attackerRelation: ((byte)attacker.IndependentRelation).TruncateToSByte(), defender: PlayerId.FromOriginal(defender.Player), defenderRelation: defenderForRelation.IndependentRelation.TruncateToSByte(), player: (sbyte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player), relation: armyHexSprite.Army.IndependentRelation, engine: engine);
+                        side = CombatAbilityTables.GetCombatSide(data.Players.GetPlayers(data.AttackerPlayer).Player, attackerRelation: ((byte)attacker.IndependentRelation).TruncateToSByte(), defender: PlayerId.FromOriginal(defender.Player), defenderRelation: defenderForRelation.IndependentRelation.TruncateToSByte(), playerNumber: (sbyte)PlayerIdExtensions.ToOriginal(armyHexSprite.Army.Player), relation: armyHexSprite.Army.IndependentRelation, engine: engine);
                     }
                     else
                     {
@@ -664,7 +669,7 @@ public class Battle : EngineObject
     }
 
     // Combat.pas:6303
-    public CombatParty AddArmy(Army? army, CombatSideIndex side, int x, int y, int L)
+    public CombatParty AddArmy(Army army, CombatSideIndex side, int x, int y, int L)
     {
         ProbeCombatArmy(army, side);
         CombatParty party;
@@ -749,7 +754,7 @@ public class Battle : EngineObject
         CombatPlayer defenderForRelation = data.Players.GetPlayers(data.DefenderPlayer);
         CombatPlayer defender = data.Players.GetPlayers(data.DefenderPlayer);
         CombatPlayer attacker = data.Players.GetPlayers(data.AttackerPlayer);
-        CombatSideIndex side = CombatAbilityTables.GetCombatSide(data.Players.GetPlayers(data.AttackerPlayer).Player, attackerRelation: ((byte)attacker.IndependentRelation).TruncateToSByte(), defender: PlayerId.FromOriginal(defender.Player), defenderRelation: defenderForRelation.IndependentRelation.TruncateToSByte(), player: (sbyte)playerNumber, relation: independentRelation.TruncateToSByte(), engine: engine);
+        CombatSideIndex side = CombatAbilityTables.GetCombatSide(data.Players.GetPlayers(data.AttackerPlayer).Player, attackerRelation: ((byte)attacker.IndependentRelation).TruncateToSByte(), defender: PlayerId.FromOriginal(defender.Player), defenderRelation: defenderForRelation.IndependentRelation.TruncateToSByte(), playerNumber: (sbyte)playerNumber, relation: independentRelation.TruncateToSByte(), engine: engine);
         byte combatPlayerIndex = (byte)CombatData.Players.IndexOf(playerNumber, relation: independentRelation);
         if (combatPlayerIndex == 255)
         {
@@ -767,14 +772,14 @@ public class Battle : EngineObject
     }
 
     // Combat.pas:6385
-    public void InitializeDefaultArmies(Army? army, int x, int y, int L)
+    public void InitializeDefaultArmies(Army army, int x, int y, int L)
     {
         CombatData data = CombatData;
         if (GetPartyPosition(x, y, layer: L) == 7)
         {
             ExplorationSite = 2;
             _ = AddArmy(army, side: CombatSideIndex.Attacker, x, y, L);
-            ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(data.Location.X, data.Location.Y, data.Location.MapLevel).GetArmyHexSprite();
+            ArmyHexSprite? armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(data.Location.X, data.Location.Y, data.Location.MapLevel).GetArmyHexSprite();
             if (armyHexSprite is not null)
             {
                 _ = AddArmy(armyHexSprite.Army, side: CombatSideIndex.Defender, data.Location.X, data.Location.Y, L: data.Location.MapLevel);

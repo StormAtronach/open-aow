@@ -78,14 +78,14 @@ public sealed class NegotiationAndSetupTests
             Map.Players[1].SetGems(100);
             PlayerCommunicationControl communicationControl = new(Map);
             _ = communicationControl.Setup(2);
-            communicationControl.GetPlayers(1)!.ConnectionMode = ConnectionMode.Local;
+            communicationControl.GetPlayers(1).ConnectionMode = ConnectionMode.Local;
             _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communicationControl);
-            Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+            Map.TokenManager.Initialize(Map.PlayerCommunicator);
             MapField origin = level.GetField(1, 1);
             ArmyHexSprite armySprite = new(null) { Holder = EngineFixture.Engine };
             armySprite.SetOwner(origin);
             armySprite.Connect();
-            armySprite.Army!.Player = PlayerId.Player1;
+            armySprite.Army.Player = PlayerId.Player1;
             MinimalUnit unit = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
             _ = armySprite.Army.AddChild(unit);
             unit.SetOwnerWithoutNotify(armySprite.Army);
@@ -159,7 +159,7 @@ public sealed class NegotiationAndSetupTests
         WorldMapCampaign? previousCampaign = engine.Campaign;
         using StrategicMap map = new(null, holder: engine);
         using IDisposable scope = EngineFixture.UseMap(map);
-        using WorldMapCampaign campaign = new(null!) { Holder = engine };
+        using WorldMapCampaign campaign = new(null) { Holder = engine };
         SetCampaign(engine, campaign: campaign);
         map.Players[PlayerId.Player1].PlayerType = PlayerType.Human;
         map.Players[PlayerId.Player1].SetLeader(null);

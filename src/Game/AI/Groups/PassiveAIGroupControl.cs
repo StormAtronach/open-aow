@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from MainAG.pas.
 using Aow.Engine.Nodes;
 
@@ -10,7 +9,7 @@ using Aow.Game.World.Map;
 
 namespace Aow.Game.AI.Groups;
 
-public class PassiveAIGroupControl(CustomNode owner) : AIGroupControl(owner)
+public class PassiveAIGroupControl(CustomNode? owner) : AIGroupControl(owner)
 {
 
     // MainAG.pas:199
@@ -26,7 +25,7 @@ public class PassiveAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                 if (selector.Defenders.Count != Group.Units.Count && Group.Player != PlayerId.Independent)
                 {
                     GroupBehavior randomGroupBehavior = GetEngine().StrategicMap.Players.GetPlayers(Group.Player).AIControl.GetRandomGroupBehavior();
-                    AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior: randomGroupBehavior);
+                    AIGroup group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior: randomGroupBehavior);
                     RefCountedInitialization.HandOffAndRelease(group, handOff: () =>
                     {
                         for (int i = Group.Units.Count - 1; i >= 0; i--)
@@ -54,7 +53,7 @@ public class PassiveAIGroupControl(CustomNode owner) : AIGroupControl(owner)
                     Done();
                 }
 
-                selector?.Dispose();
+                selector.Dispose();
                 break;
             default:
                 break;

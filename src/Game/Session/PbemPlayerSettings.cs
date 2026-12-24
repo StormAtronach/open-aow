@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -24,7 +23,7 @@ public sealed class PbemPlayerSettings : EngineObject
     // Player.PAS:243
     public override void Dispose()
     {
-        EmailGame?.Dispose();
+        EmailGame.Dispose();
         base.Dispose();
     }
 

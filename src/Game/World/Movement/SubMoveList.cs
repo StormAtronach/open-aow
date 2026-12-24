@@ -38,5 +38,5 @@ public sealed class SubMoveList(CustomNode? owner) : OwningNode(owner), IChildLi
     public void Delete(int index) => this[index].Dispose();
 
     // MoveT.PAS:62
-    public int IndexOfMapCoordinate(MapCoordinate location) => this.FindLastIndex(item => location == item.Location);
+    public int IndexOfMapCoordinate(MapCoordinate location) => this.FindLastIndex(step => location == step.Location);
 }

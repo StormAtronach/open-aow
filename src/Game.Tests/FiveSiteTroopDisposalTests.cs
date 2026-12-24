@@ -430,13 +430,13 @@ public sealed class FiveSiteTroopDisposalTests
         (_, Unit summonedDefender) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
         Assert.True(summonedDefender.ExpandAbility(AbilityId.Summoned));
 
-        UnitEnchantment summonedEnchantment = summonedDefender.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        UnitEnchantment summonedEnchantment = summonedDefender.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
         summonedEnchantment.SetSource(PlayerId.Player2);
         int enchantmentId = summonedEnchantment.EnchantmentId;
 
         using Battle battle = useTacticalBattle
-            ? new TacticalBattle(null!) { Holder = EngineFixture.Engine }
-            : new FastBattle(null!) { Holder = EngineFixture.Engine };
+            ? new TacticalBattle(null) { Holder = EngineFixture.Engine }
+            : new FastBattle(null) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
             attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
@@ -476,7 +476,7 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.NotNull(sourceUnit);
         Assert.NotNull(targetUnit);
 
-        DispelMagicCombatAction action = new(null!)
+        DispelMagicCombatAction action = new(null)
         {
             Holder = EngineFixture.Engine,
             SourceId = sourceUnit.Id,
@@ -1102,8 +1102,8 @@ public sealed class FiveSiteTroopDisposalTests
         Unit defenderRetired = world.AddUnitToArmy(defenderArmy, player: PlayerId.Player2);
 
         using Battle battle = useTacticalBattle
-            ? new TacticalBattle(null!) { Holder = EngineFixture.Engine }
-            : new FastBattle(null!) { Holder = EngineFixture.Engine };
+            ? new TacticalBattle(null) { Holder = EngineFixture.Engine }
+            : new FastBattle(null) { Holder = EngineFixture.Engine };
 
         Assert.True(battle.Setup(
             attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
@@ -1208,7 +1208,7 @@ public sealed class FiveSiteTroopDisposalTests
         combatUnit.SetUnit(scopeTemp);
         Assert.Same(scopeTemp, combatUnit.Troop);
         combatUnit.SetUnit(null);
-        Assert.Null(combatUnit.Troop);
+        Assert.Null(combatUnit.TroopOrNull);
         Assert.False(scopeTemp.IsDisposed);
 
         combatUnit.SetUnit(counted);
@@ -1335,13 +1335,13 @@ public sealed class FiveSiteTroopDisposalTests
         (Army defenderArmy, Unit defenderSurvivor) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
         Unit summonedDefender = world.AddUnitToArmy(defenderArmy, player: PlayerId.Player2);
         Assert.True(summonedDefender.ExpandAbility(AbilityId.Summoned));
-        UnitEnchantment summonedEnchantment = summonedDefender.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned)!.Enchantment!;
+        UnitEnchantment summonedEnchantment = summonedDefender.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Summoned).Enchantment;
         summonedEnchantment.SetSource(PlayerId.Player2);
         _ = world.Map.Players[PlayerId.Player2].MagicControl.RegisterEnchantment(summonedEnchantment);
 
         using Battle battle = useTacticalBattle
-            ? new TacticalBattle(null!) { Holder = EngineFixture.Engine }
-            : new FastBattle(null!) { Holder = EngineFixture.Engine };
+            ? new TacticalBattle(null) { Holder = EngineFixture.Engine }
+            : new FastBattle(null) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
             attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
@@ -1418,11 +1418,11 @@ public sealed class FiveSiteTroopDisposalTests
         (_, Unit summonedDefender) = world.PlaceUnitArmy(x: 2, y: 1, player: PlayerId.Player2);
         Assert.True(summonedDefender.ExpandAbility(AbilityId.Summoned));
         Assert.True(summonedDefender.ExpandAbility(AbilityId.Stunned));
-        DurationAbilityData stunnedData = summonedDefender.GetAbilityData<DurationAbilityData>(AbilityId.Stunned)!;
+        DurationAbilityData stunnedData = summonedDefender.GetAbilityData<DurationAbilityData>(AbilityId.Stunned);
         stunnedData.Duration = 1;
         stunnedData.PlayerIndex = PlayerId.Player2;
 
-        using FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        using FastBattle battle = new(null) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
             attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
@@ -2378,12 +2378,12 @@ public sealed class FiveSiteTroopDisposalTests
         viewer.Initialize(battle.Logbook);
         viewer.SetPosition(battle.Logbook.Actions.Count);
 
-        CombatUnit replayHealer = viewer.Combat.CombatData.FindId<CombatUnit>(healerId);
-        CombatUnit replayBomber = viewer.Combat.CombatData.FindId<CombatUnit>(bomberId);
-        CombatUnit replaySummoned = viewer.Combat.CombatData.FindId<CombatUnit>(summonedId);
+        CombatUnit replayHealer = viewer.Combat.CombatData.FindId<CombatUnit>(healerId)!;
+        CombatUnit replayBomber = viewer.Combat.CombatData.FindId<CombatUnit>(bomberId)!;
+        CombatUnit replaySummoned = viewer.Combat.CombatData.FindId<CombatUnit>(summonedId)!;
 
-        Assert.NotNull(replaySummoned.Troop);
-        Assert.NotNull(replayHealer.Troop);
+        Assert.NotNull(replaySummoned.TroopOrNull);
+        Assert.NotNull(replayHealer.TroopOrNull);
         Assert.False(replaySummoned.Troop.IsRetired);
         Assert.False(replaySummoned.Troop.GetAbilityEnabled(AbilityId.Entangled));
         Assert.Equal(1, replaySummoned.Troop.GetHitPoints());
@@ -4002,8 +4002,8 @@ public sealed class FiveSiteTroopDisposalTests
         viewer.Initialize(battle.Logbook);
         viewer.SetPosition(battle.Logbook.Actions.Count);
 
-        CombatUnit replayHero = viewer.Combat.CombatData.FindId<CombatUnit>(heroId);
-        Assert.NotNull(replayHero.Troop);
+        CombatUnit replayHero = viewer.Combat.CombatData.FindId<CombatUnit>(heroId)!;
+        Assert.NotNull(replayHero.TroopOrNull);
         Assert.Equal(liveStrikeGate, RecordedGate(battle.Logbook.Actions[0]));
         Assert.Equal(liveTurnDoneGate, RecordedGate(battle.Logbook.Actions[1]));
         Assert.False(replayHero.Troop.IsRetired);
@@ -4158,7 +4158,7 @@ public sealed class FiveSiteTroopDisposalTests
         using FastBattle battle = SetUpFastBattle(logActions: true);
         battle.Initialize();
 
-        List<Troop> copies = BattleTroops(battle.Logbook!.InitialData);
+        List<Troop> copies = BattleTroops(battle.Logbook.InitialData);
         Assert.Equal(2, copies.Count);
         Hero heroCopy = Assert.IsType<Hero>(copies.Find(static copy => copy is Hero));
         Assert.False(heroCopy.Registered);
@@ -4385,7 +4385,7 @@ public sealed class FiveSiteTroopDisposalTests
         Assert.True(oldUnit.IsDisposed);
         Assert.Equal(1, oldUnitDestroyed);
         Assert.Same(newUnit, sourceUnit.Troop);
-        Assert.Null(targetUnit.Troop);
+        Assert.Null(targetUnit.TroopOrNull);
         Assert.False(newUnit.IsRetired);
         Assert.True(newUnit.GetAbilityEnabled(AbilityId.Possessed));
         PossessedAbilityData data = EngineFixture.Engine.GamePack.AbilityControl.GetAbility<PossessedAbility>(AbilityId.Possessed).GetData(newUnit)!;
@@ -4447,7 +4447,7 @@ public sealed class FiveSiteTroopDisposalTests
             Assert.True(copy.IsDisposed);
         }
 
-        CombatUnit replayHeroUnit = viewer.Combat.CombatData.FindId<CombatUnit>(heroId);
+        CombatUnit replayHeroUnit = viewer.Combat.CombatData.FindId<CombatUnit>(heroId)!;
         Hero replayHero = Assert.IsType<Hero>(replayHeroUnit.Troop);
         Assert.True(replayHeroUnit.Status.Contains(CombatObjectStatuses.Destroyed));
         Assert.True(replayHero.HeroStatus.Contains(HeroStatuses.Died));
@@ -4533,7 +4533,7 @@ public sealed class FiveSiteTroopDisposalTests
         battlePins.SetValue(hero, value: 0);
 
         _ = Assert.Throws<InvalidOperationException>(() => combatUnit.SetUnit(null));
-        Assert.Null(combatUnit.Troop);
+        Assert.Null(combatUnit.TroopOrNull);
         Assert.Equal(0, OperationPins(hero));
         Assert.False(hero.IsDisposed);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
@@ -6426,7 +6426,7 @@ public sealed class FiveSiteTroopDisposalTests
     // A fast battle at (2, 1) with Player1 attacking from (1, 1), and every adjacent army added.
     private static FastBattle SetUpFastBattle(bool logActions)
     {
-        FastBattle battle = new(null!) { Holder = EngineFixture.Engine };
+        FastBattle battle = new(null) { Holder = EngineFixture.Engine };
         Assert.True(battle.Setup(
             attackerPlayerNumber: (byte)PlayerIdExtensions.ToOriginal(PlayerId.Player1),
             attackerRelation: 0,
@@ -6457,7 +6457,7 @@ public sealed class FiveSiteTroopDisposalTests
         return troops;
     }
 
-    private static NormalAIGroup OpenGroup(PlayerId player) => new(null!)
+    private static NormalAIGroup OpenGroup(PlayerId player) => new(null)
     {
         Holder = EngineFixture.Engine,
         Player = player,

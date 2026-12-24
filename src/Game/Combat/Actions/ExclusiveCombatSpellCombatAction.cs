@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatSpells.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -10,7 +9,7 @@ using Aow.Game.Magic.Spells;
 namespace Aow.Game.Combat.Actions;
 
 // source ID, target ID, casting mana, success, spell ID
-public class ExclusiveCombatSpellCombatAction(CustomNode owner) : CombatAction(owner)
+public class ExclusiveCombatSpellCombatAction(CustomNode? owner) : CombatAction(owner)
 {
     public byte SourceId { get; set; }
     public byte TargetId { get; set; }
@@ -51,7 +50,7 @@ public class ExclusiveCombatSpellCombatAction(CustomNode owner) : CombatAction(o
     {
         if (ManaCost != 0 && combat.Status.Contains(CombatStatuses.Executing))
         {
-            CombatObject source = combat.CombatData.FindId(SourceId);
+            CombatObject? source = combat.CombatData.FindId(SourceId);
             GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromInt32(SpellIdExtensions.ToOriginal(SpellId))].CombatCastingDone(source, mana: ManaCost);
         }
     }

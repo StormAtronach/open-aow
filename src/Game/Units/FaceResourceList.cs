@@ -31,7 +31,7 @@ public sealed class FaceResourceList : ResourceCollection, IChildList<FaceResour
     public int PreviousFace(int index)
     {
         int result = index;
-        bool developer = GetEngine().Registry.Developer;
+        bool isDeveloper = GetEngine().Registry.Developer;
         // { Original assumes the list contains a selectable face. }
         do
         {
@@ -41,7 +41,7 @@ public sealed class FaceResourceList : ResourceCollection, IChildList<FaceResour
                 result = Count - 1;
             }
         }
-        while (!(GetChild(result) is not null && (developer || !this[result].DeveloperOnly)));
+        while (!(GetChild(result) is not null && (isDeveloper || !this[result].DeveloperOnly)));
         return result;
     }
 
@@ -49,7 +49,7 @@ public sealed class FaceResourceList : ResourceCollection, IChildList<FaceResour
     public int NextFace(int index)
     {
         int result = index;
-        bool developer = GetEngine().Registry.Developer;
+        bool isDeveloper = GetEngine().Registry.Developer;
         // { Original assumes the list contains a selectable face. }
         do
         {
@@ -59,7 +59,7 @@ public sealed class FaceResourceList : ResourceCollection, IChildList<FaceResour
                 result = 0;
             }
         }
-        while (!(GetChild(result) is not null && (developer || !this[result].DeveloperOnly)));
+        while (!(GetChild(result) is not null && (isDeveloper || !this[result].DeveloperOnly)));
         return result;
     }
 

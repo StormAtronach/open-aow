@@ -33,7 +33,7 @@ public class StormSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         if (executeCount == 0)
         {
             _storm = GetEngine().GamePack.SpellControl.GetSpell<StormSpell>(SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))).CreateStorm();
-            _storm.InitializeStorm(source.Player, Location.X, Location.Y, L: Location.MapLevel);
+            _storm.InitializeStorm(source.Player, Location.X, Location.Y, mapLevel: Location.MapLevel);
             GetEngine().GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         }
         // The first run of Process creates the storm, and the last one ends the event with it.

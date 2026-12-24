@@ -10,7 +10,7 @@ public class ScorcherAIGroup : BehaviorAIGroup, IAIGroupClass
     public new const int ClassId = 136_291;
 
     // BehaviorAG.pas:609
-    public ScorcherAIGroup(CustomNode owner) : base(owner)
+    public ScorcherAIGroup(CustomNode? owner) : base(owner)
     {
         ProcessPriority = 10;
         RecruitmentPriority = 10;

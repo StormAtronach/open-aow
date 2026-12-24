@@ -114,7 +114,7 @@ public sealed class InputFaultHostTests(ITestOutputHelper output)
             form.UI.Engine.HexSpriteMap = map;
             form.UI.Engine.StrategicMap = map;
             // Down sets the button, then the hex lookup needs a map container. The rectangle is armed after that.
-            _ = Record.Exception(() => map.Mouse.Down(MouseButton.Left, shift: default, X: 10, Y: 10));
+            _ = Record.Exception(() => map.Mouse.Down(MouseButton.Left, shift: default, viewX: 10, viewY: 10));
             map.Mouse.StartRectangleSelection(pixelX: 10, pixelY: 10);
             map.Mouse.UpdateRectangleSelection(pixelX: 40, pixelY: 40);
             Assert.True(map.Mouse.SelectingRectangle);

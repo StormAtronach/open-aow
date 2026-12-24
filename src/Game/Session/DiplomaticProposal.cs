@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Combat;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
@@ -11,7 +10,7 @@ namespace Aow.Game.Session;
 
 public abstract record DiplomaticProposal
 {
-    private static readonly Catalog<byte, Func<int, int, DiplomaticProposal>?> s_kinds = new("diplomatic proposal");
+    private static readonly Catalog<byte, Func<int, int, DiplomaticProposal>> s_kinds = new("diplomatic proposal");
 
     // The message lines (property 27): the default text of the kind, the sender's text, or the
     // reply's text once the target answers. The copies in the players' action lists hold none.
@@ -23,7 +22,7 @@ public abstract record DiplomaticProposal
     // The proposal the stored kind, gold and mana name. A kind no proposal registered reads as
     // UnknownProposal, which writes the three fields back unchanged.
     public static DiplomaticProposal FromFields(int kind, int gold, int mana)
-        => s_kinds.TryGet((byte)kind, out Func<int, int, DiplomaticProposal> create) ? create(gold, mana) : new UnknownProposal((byte)kind, gold, mana);
+        => s_kinds.TryGet((byte)kind, out Func<int, int, DiplomaticProposal>? create) ? create(gold, mana) : new UnknownProposal((byte)kind, gold, mana);
 
     // Registers the proposal of a kind. A second registration of a kind throws.
     internal static void Register(int kind, Func<int, int, DiplomaticProposal> create) => s_kinds.Add((byte)kind, create);
@@ -190,14 +189,15 @@ public abstract record DiplomaticProposal
     // Drops the target's logbook entry of the answered proposal.
     protected static void RemoveTargetLog(DiplomaticAction action)
     {
-        DiplomaticActionEventLog log = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).EventLogbook.FindId<DiplomaticActionEventLog>(action.EventLogId);
+        DiplomaticActionEventLog? log = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).EventLogbook.FindId<DiplomaticActionEventLog>(action.EventLogId);
         log?.SetOwner(null);
     }
 
     // Moves the target's logbook entry, now holding the answer, to the source and shows it there.
     protected static void ReturnToSource(DiplomaticAction action)
     {
-        DiplomaticActionEventLog log = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).EventLogbook.FindId<DiplomaticActionEventLog>(action.EventLogId);
+        // As in the original the log is read without a test. The target answers from the log that holds the proposal.
+        DiplomaticActionEventLog log = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).EventLogbook.FindId<DiplomaticActionEventLog>(action.EventLogId)!;
         log.SetDiplomaticAction(action);
         action.GetEngine().StrategicMap.Players.GetPlayers(action.Source).EventLogbook.AddEvent(log);
         ShowTo(log, player: action.Source);
