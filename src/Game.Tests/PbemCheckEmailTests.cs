@@ -216,8 +216,8 @@ public sealed class PbemCheckEmailTests
         Assert.Empty(check.EmailInFiles());
     }
 
-    // A refused delete skips the attachment at its stamp. A changed file at the same name
-    // stages on the next poll, with no ResetSearch in between.
+    // A refused delete skips the attachment at its stamp. A changed file at the same name is read
+    // again. When that file is no turn, the poll does not stage it, and the poll after that skips it.
     [PbemSendHostTests.PbemTurnFact]
     public void AChangedFileAtARefusedNameStagesOnTheNextPoll()
     {
@@ -232,9 +232,275 @@ public sealed class PbemCheckEmailTests
         File.WriteAllText(check.Attachment, contents: "not a turn file");
         Assert.Equal(0, check.Dialog.CheckAttachments());
 
-        Assert.Equal(2, files.StagedWriteCount);
+        Assert.Equal(1, files.StagedWriteCount);
         Assert.True(File.Exists(check.Attachment));
         Assert.Empty(check.EmailInFiles());
+        int opens = files.OpenCount;
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(opens, files.OpenCount);
+    }
+
+    // A file that is no turn stays in the attachment folder. The next poll does not open it.
+    // Replacing it with the same length and a new last-change time opens it again. ResetSearch
+    // does not forget the remembered file.
+    [PbemSendHostTests.PbemTurnFact]
+    public void AFileThatIsNoTurnIsSkippedUntilItsLengthOrLastChangeChanges()
+    {
+        using CheckEmail check = new(localAddress: null);
+        byte[] first = "not a turn file!!"u8.ToArray();
+        byte[] replacement = "NOT A TURN FILE!!"u8.ToArray();
+        Assert.Equal(first.Length, replacement.Length);
+        File.WriteAllBytes(check.Attachment, bytes: first);
+        CountingFiles files = new(RtlHost.Files);
+        RtlHost.Files = files;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(0, files.StagedWriteCount);
+        Assert.Equal(first, File.ReadAllBytes(check.Attachment));
+        Assert.Empty(check.EmailInFiles());
+        int opens = files.OpenCount;
+        Assert.True(opens > 0);
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(opens, files.OpenCount);
+
+        check.Dialog.ResetSearch();
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(opens, files.OpenCount);
+
+        File.WriteAllBytes(check.Attachment, bytes: replacement);
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.True(files.OpenCount > opens);
+        Assert.Equal(0, files.StagedWriteCount);
+        Assert.Equal(replacement, File.ReadAllBytes(check.Attachment));
+        Assert.Empty(check.EmailInFiles());
+    }
+
+    // A last-change time that moves backward is a different stamp, so the file is read again.
+    [PbemSendHostTests.PbemTurnFact]
+    public void AClockThatGoesBackIsReadAgain()
+    {
+        using CheckEmail check = new(localAddress: null);
+        File.WriteAllText(check.Attachment, contents: "not a turn file");
+        CountingFiles files = new(RtlHost.Files);
+        RtlHost.Files = files;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        int opens = files.OpenCount;
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(opens, files.OpenCount);
+
+        DateTime current = File.GetLastWriteTimeUtc(check.Attachment);
+        File.SetLastWriteTimeUtc(check.Attachment, lastWriteTimeUtc: current.AddDays(-1));
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.True(files.OpenCount > opens);
+        Assert.Equal(0, files.StagedWriteCount);
+        Assert.True(File.Exists(check.Attachment));
+    }
+
+    // The attachment folder going away lists nothing and drops the memory. The file is read again
+    // when the folder comes back. Nothing is written into EmailIn.
+    [PbemSendHostTests.PbemTurnFact]
+    public void AMissingAttachmentFolderIsSkippedAndTheFileIsReadWhenItReturns()
+    {
+        using CheckEmail check = new(localAddress: null);
+        File.WriteAllText(check.Attachment, contents: "not a turn file");
+        CountingFiles files = new(RtlHost.Files);
+        RtlHost.Files = files;
+        string folder = Path.GetDirectoryName(check.Attachment)!;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        int opens = files.OpenCount;
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(opens, files.OpenCount);
+
+        File.Delete(check.Attachment);
+        Directory.Delete(folder);
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+
+        _ = Directory.CreateDirectory(folder);
+        File.WriteAllText(check.Attachment, contents: "not a turn file");
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.True(files.OpenCount > opens);
+        Assert.Equal(0, files.StagedWriteCount);
+        Assert.Empty(check.EmailInFiles());
+    }
+
+    // The last-change time reported after the read is not the time the listing saw. The poll does
+    // not remember the file, and the next poll reads it again.
+    [PbemSendHostTests.PbemTurnFact]
+    public void AFileStillBeingWrittenIsNotRemembered()
+    {
+        using CheckEmail check = new(localAddress: null);
+        File.WriteAllText(check.Attachment, contents: "not a turn file");
+        StampMovesAfterOpen files = new(RtlHost.Files);
+        RtlHost.Files = files;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(1, files.Opens);
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(2, files.Opens);
+        Assert.True(File.Exists(check.Attachment));
+        Assert.Empty(check.EmailInFiles());
+    }
+
+    // Two listed names that differ only in case are two cache entries. Changing one reads that
+    // one again. This runs on every host through a file service that keeps both names.
+    [PbemSendHostTests.PbemTurnFact]
+    public void TwoNamesThatDifferOnlyInCaseStaySeparate()
+    {
+        using CheckEmail check = new(localAddress: null);
+        File.Delete(check.Attachment);
+        CaseTwinFiles files = new(RtlHost.Files);
+        DateTime modified = new(year: 2010, month: 1, day: 1, hour: 0, minute: 0, second: 0, kind: DateTimeKind.Utc);
+        files.Add(name: "Twin.asg", bytes: "UPPER-NOT-A-TURN"u8.ToArray(), modified: modified);
+        files.Add(name: "twin.asg", bytes: "lower-not-a-turn"u8.ToArray(), modified: modified);
+        RtlHost.Files = files;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        int first = files.Opened.Count;
+        Assert.Contains("Twin.asg", collection: files.Opened);
+        Assert.Contains("twin.asg", collection: files.Opened);
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(first, files.Opened.Count);
+
+        files.Add(name: "twin.asg", bytes: "LOWER-NOT-A-TURN"u8.ToArray(), modified: modified.AddHours(1));
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        string[] added = [.. files.Opened.Skip(first)];
+        Assert.NotEmpty(added);
+        Assert.All(added, name => Assert.Equal("twin.asg", name));
+        Assert.Empty(check.EmailInFiles());
+    }
+
+    // On a volume that folds case, the two names are one file and the second poll does not open it.
+    // On a volume that keeps both, changing one name reads that name again and leaves the other.
+    [PbemSendHostTests.PbemTurnFact]
+    public void AVolumeKeepsCaseTwinsApartOrFoldsThemToOneFile()
+    {
+        using CheckEmail check = new(localAddress: null);
+        File.Delete(check.Attachment);
+        string folder = Path.GetDirectoryName(check.Attachment)!;
+        string upperPath = Path.Combine(folder, "CaseTwin.asg");
+        string lowerPath = Path.Combine(folder, "casetwin.asg");
+        byte[] upper = "UPPER-NOT-A-TURN"u8.ToArray();
+        byte[] lower = "lower-not-a-turn"u8.ToArray();
+        File.WriteAllBytes(upperPath, bytes: upper);
+        File.WriteAllBytes(lowerPath, bytes: lower);
+        bool distinct = !File.ReadAllBytes(upperPath).AsSpan().SequenceEqual(File.ReadAllBytes(lowerPath));
+        OpenLog files = new(RtlHost.Files);
+        RtlHost.Files = files;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        int first = files.Names.Count;
+        Assert.True(first > 0);
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(first, files.Names.Count);
+        Assert.Equal(0, files.StagedWriteCount);
+        Assert.Empty(check.EmailInFiles());
+
+        if (!distinct)
+        {
+            Assert.True(OperatingSystem.IsWindows() || !OperatingSystem.IsLinux(), userMessage: "A Linux volume folded two names that differ only in case.");
+            return;
+        }
+
+        Assert.False(OperatingSystem.IsWindows());
+        File.SetLastWriteTimeUtc(lowerPath, lastWriteTimeUtc: DateTime.UtcNow.AddDays(-2));
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        string[] added = [.. files.Names.Skip(first)];
+        Assert.NotEmpty(added);
+        Assert.All(added, static name => Assert.Equal("casetwin.asg", name));
+    }
+
+    // The file is a turn for another address. The second poll does not open it. The address of
+    // the seat makes the same file a turn, and that poll moves it.
+    [PbemSendHostTests.PbemTurnFact]
+    public void ATurnOfAnotherPlayerIsReadAgainWhenTheAddressChanges()
+    {
+        using CheckEmail check = new(localAddress: "nobody@example.invalid");
+        string seat;
+        using (StrategicMap map = check.Dialog.UI.Engine.CreatePreviewHsm<StrategicMap>(check.Attachment, profile: GameProfile.WorldMap)
+            ?? throw new InvalidOperationException("The turn file does not load."))
+        {
+            Player seatPlayer = map.Players.GetPlayers(map.CurrentPlayer);
+            EmailGame incomingGame = seatPlayer.PbemSettings.EmailGame;
+            seat = incomingGame.EmailAddress;
+        }
+
+        CountingFiles files = new(RtlHost.Files);
+        RtlHost.Files = files;
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(0, files.StagedWriteCount);
+        Assert.True(File.Exists(check.Attachment));
+        int opens = files.OpenCount;
+        Assert.True(opens > 0);
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(opens, files.OpenCount);
+
+        check.Dialog.UI.Engine.Registry.SetLocalEmailAddress(seat);
+        Assert.Equal(1, check.Dialog.CheckAttachments());
+        Assert.False(File.Exists(check.Attachment));
+        Assert.Equal(check.GameName + ".asg", Assert.Single(check.Dialog.FoundEmailGamesList.Items));
+    }
+
+    // The fixture turn stores unique id 0, and a stored game never matches that id. This test writes
+    // the same turn back with a non-zero id. A stored game with that id and a later day leaves the
+    // file in place. The second poll does not open it. A day behind the file makes the same file
+    // due, and that poll moves it.
+    [PbemSendHostTests.PbemTurnFact]
+    public void ATurnThatIsNotDueYetIsReadAgainWhenTheDayChanges()
+    {
+        using CheckEmail check = new(localAddress: null);
+        GameEngine engine = check.Dialog.UI.Engine;
+        const int uniqueId = 12_345;
+        const int uniqueLocalId = 7;
+        string name;
+        string address;
+        // A preview has no map levels, so the write is a full read of the same turn.
+        StrategicMap loaded = engine.RetrieveFromTree<StrategicMap>(FileBoundary.OpenOrRaise(check.Attachment, profile: GameProfile.WorldMap), progress: null)
+            ?? throw new InvalidOperationException("The turn file does not load.");
+        using (loaded)
+        {
+            Player seatPlayer = loaded.Players.GetPlayers(loaded.CurrentPlayer);
+            EmailGame incoming = seatPlayer.PbemSettings.EmailGame;
+            Assert.Equal(PbemPlayerStatuses.NewTurn, seatPlayer.PbemSettings.Status & PbemPlayerStatuses.NewTurn);
+            incoming.UniqueId = uniqueId;
+            incoming.UniqueLocalId = uniqueLocalId;
+            name = incoming.Name;
+            address = incoming.EmailAddress;
+            engine.StoreInFile(check.Attachment, objectValue: loaded, progress: null, profile: GameProfile.WorldMap);
+        }
+
+        using (StrategicMap saved = engine.CreatePreviewHsm<StrategicMap>(check.Attachment, profile: GameProfile.WorldMap)
+            ?? throw new InvalidOperationException("The written turn does not load."))
+        {
+            Player seatPlayer = saved.Players.GetPlayers(saved.CurrentPlayer);
+            EmailGame incoming = seatPlayer.PbemSettings.EmailGame;
+            Assert.Equal(uniqueId, incoming.UniqueId);
+            Assert.Equal(uniqueLocalId, incoming.UniqueLocalId);
+            Assert.Equal(PbemPlayerStatuses.NewTurn, seatPlayer.PbemSettings.Status & PbemPlayerStatuses.NewTurn);
+            Assert.Equal(PlayerConnectionType.Email, saved.ConnectionType);
+        }
+
+        EmailGame local = engine.EmailGames.CreateEmailGame(name, emailAddress: address);
+        local.UniqueLocalId = uniqueLocalId;
+        local.UniqueId = uniqueId;
+        local.LastDay = int.MaxValue;
+
+        CountingFiles files = new(RtlHost.Files);
+        RtlHost.Files = files;
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(0, files.StagedWriteCount);
+        Assert.True(File.Exists(check.Attachment));
+        int opens = files.OpenCount;
+        Assert.True(opens > 0);
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(opens, files.OpenCount);
+
+        local.LastDay = -1;
+        Assert.Equal(1, check.Dialog.CheckAttachments());
+        Assert.False(File.Exists(check.Attachment));
+        Assert.Equal(check.GameName + ".asg", Assert.Single(check.Dialog.FoundEmailGamesList.Items));
     }
 
     // A folder's read-only attribute does not refuse a delete on Windows. On Linux and macOS,
@@ -698,8 +964,11 @@ public sealed class PbemCheckEmailTests
     {
         public int StagedWriteCount { get; private set; }
 
+        public int OpenCount { get; private set; }
+
         public override Stream Open(string path, FileOpenMode mode)
         {
+            OpenCount++;
             if (mode == FileOpenMode.Create && path.EndsWith(StagingSuffix, comparisonType: StringComparison.OrdinalIgnoreCase))
             {
                 StagedWriteCount++;
@@ -741,5 +1010,130 @@ public sealed class PbemCheckEmailTests
         private static bool IsTemporary(string path)
             => path.EndsWith(".openaow-tmp", comparisonType: StringComparison.OrdinalIgnoreCase)
                 || path.EndsWith(StagingSuffix, comparisonType: StringComparison.OrdinalIgnoreCase);
+    }
+
+    // After the listing, the last-change time of the attachment moves backward. The read then
+    // disagrees with the stamp, which is what an unfinished write looks like to the poll.
+    private sealed class StampMovesAfterOpen(IFileSystem inner) : DelegatingFileSystem(inner), IFileSystem
+    {
+        public int Opens { get; private set; }
+
+        public override Stream Open(string path, FileOpenMode mode)
+        {
+            if (NamesAttachment(path))
+            {
+                Opens++;
+            }
+
+            return base.Open(path, mode: mode);
+        }
+
+        DateTime? IFileSystem.LastWriteTime(string path)
+        {
+            DateTime? modified = Inner.LastWriteTime(path);
+            return NamesAttachment(path) && Opens > 0 && modified is { } stamp
+                ? stamp.AddHours(-3)
+                : modified;
+        }
+
+        private static bool NamesAttachment(string path)
+            => path.EndsWith(AttachmentName, comparisonType: StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Two attachment names that differ only in case, held in memory so every host lists both.
+    private sealed class CaseTwinFiles(IFileSystem inner) : DelegatingFileSystem(inner), IFileSystem
+    {
+        private readonly Dictionary<string, (byte[] Bytes, DateTime Modified)> _twins = [];
+
+        public List<string> Opened { get; } = [];
+
+        public void Add(string name, byte[] bytes, DateTime modified) => _twins[name] = (bytes, modified);
+
+        public override Stream Open(string path, FileOpenMode mode)
+        {
+            string? name = TwinName(path);
+            if (name is null)
+            {
+                return base.Open(path, mode: mode);
+            }
+
+            Opened.Add(name);
+            return new MemoryStream(_twins[name].Bytes, writable: false);
+        }
+
+        IEnumerable<RtlFileEntry> IFileSystem.Enumerate(string directory)
+        {
+            foreach (RtlFileEntry entry in Inner.Enumerate(directory))
+            {
+                yield return entry;
+            }
+
+            if (!IsAttachment(directory))
+            {
+                yield break;
+            }
+
+            foreach ((string name, (byte[] bytes, DateTime modified)) in _twins)
+            {
+                yield return new RtlFileEntry(name, Size: bytes.Length, Attribute: 0, Modified: modified);
+            }
+        }
+
+        DateTime? IFileSystem.LastWriteTime(string path)
+        {
+            string? name = TwinName(path);
+            return name is null ? Inner.LastWriteTime(path) : _twins[name].Modified;
+        }
+
+        bool IFileSystem.FileExists(string path)
+        {
+            string? name = TwinName(path);
+            return name is not null || Inner.FileExists(path);
+        }
+
+        private string? TwinName(string path)
+        {
+            foreach (string name in _twins.Keys)
+            {
+                if (path.EndsWith("\\" + name, comparisonType: StringComparison.Ordinal)
+                    || path.EndsWith("/" + name, comparisonType: StringComparison.Ordinal)
+                    || string.Equals(path, name, comparisonType: StringComparison.Ordinal))
+                {
+                    return name;
+                }
+            }
+
+            return null;
+        }
+
+        private static bool IsAttachment(string directory)
+            => directory.EndsWith("Attachments", comparisonType: StringComparison.OrdinalIgnoreCase)
+                || directory.EndsWith("Attachments\\", comparisonType: StringComparison.OrdinalIgnoreCase)
+                || directory.EndsWith("Attachments/", comparisonType: StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Counts staged writes and the file name of every open, for the volume's own case rules.
+    private sealed class OpenLog(IFileSystem inner) : DelegatingFileSystem(inner)
+    {
+        public List<string> Names { get; } = [];
+
+        public int StagedWriteCount { get; private set; }
+
+        public override Stream Open(string path, FileOpenMode mode)
+        {
+            Names.Add(Tail(path));
+            if (mode == FileOpenMode.Create && path.EndsWith(StagingSuffix, comparisonType: StringComparison.OrdinalIgnoreCase))
+            {
+                StagedWriteCount++;
+            }
+
+            return base.Open(path, mode: mode);
+        }
+
+        private static string Tail(string path)
+        {
+            int slash = path.LastIndexOfAny(['\\', '/']);
+            return slash < 0 ? path : path[(slash + 1)..];
+        }
     }
 }

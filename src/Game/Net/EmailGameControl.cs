@@ -13,6 +13,20 @@ using static Aow.Rtl.DelphiTextCompare;
 
 namespace Aow.Game.Net;
 
+// Why an attachment is not taken this poll. None means the destination is set. File means the
+// bytes are not a due turn. Game means the same bytes pass when the local address or the local
+// games change. Unstable means this read did not see a finished file, and the next poll tries again.
+internal enum IncomingRejection
+{
+    None,
+    File,
+    Game,
+    Unstable,
+}
+
+// The destination ValidateIncomingGame already returned, with the reason it is empty.
+internal readonly record struct IncomingMail(string Destination, IncomingRejection Rejection);
+
 // games
 public sealed class EmailGameControl : EngineObject
 {
@@ -137,12 +151,13 @@ public sealed class EmailGameControl : EngineObject
 
     // Diplomacy.pas:2576
     public string ValidateIncomingGame(string fileName, string destination)
-        => ValidateIncomingGame(fileName, destination: destination, onFailure: null);
+        => ValidateIncomingGame(fileName, destination: destination, onFailure: null).Destination;
 
-    internal string ValidateIncomingGame(string fileName, string destination, Action<Exception>? onFailure)
+    internal IncomingMail ValidateIncomingGame(string fileName, string destination, Action<Exception>? onFailure)
     {
         StrategicMap? incomingMap = null;
         StrategicMap? previousMap = null;
+        IncomingRejection rejection = IncomingRejection.File;
         // { Addressability survives elimination of this assignment. }
         try
         {
@@ -202,6 +217,11 @@ public sealed class EmailGameControl : EngineObject
                                 }
                             }
                         }
+                        else
+                        {
+                            // The day is not past the day already stored for this game.
+                            rejection = IncomingRejection.Game;
+                        }
                     }
                     else
                     {
@@ -217,12 +237,20 @@ public sealed class EmailGameControl : EngineObject
                             fileNumber += 1;
                             destination = $"{GetEngine().StartupDirectory}EmailIn\\{name}{fileNumber.ToString(CultureInfo.InvariantCulture)}.asg";
                         }
+
+                        rejection = IncomingRejection.None;
                     }
+                }
+                else
+                {
+                    // The turn is addressed to someone else.
+                    rejection = IncomingRejection.Game;
                 }
             }
         }
         catch (Exception error)
         {
+            rejection = IncomingRejection.Unstable;
             if (onFailure is not null)
             {
                 onFailure(error);
@@ -244,7 +272,34 @@ public sealed class EmailGameControl : EngineObject
                 incomingMap?.Dispose();
             }
         }
-        return destination;
+        return new IncomingMail(Destination: destination, Rejection: rejection);
+    }
+
+    // The local address and every stored e-mail game. Check E-mail reads a rejected turn of
+    // another game, or a turn that is not due yet, again when this text changes.
+    internal string IncomingDecisionKey()
+    {
+        string address = GetEngine().Registry.GetLocalEmailAddress();
+        List<string> parts = [Field(address)];
+        for (int i = 0; i < _games.Count; i++)
+        {
+            EmailGame game = _games.GetEmailGames(i);
+            parts.Add(string.Join(
+                separator: "|",
+                values:
+                [
+                    game.UniqueLocalId.ToString(CultureInfo.InvariantCulture),
+                    game.UniqueId.ToString(CultureInfo.InvariantCulture),
+                    game.LastDay.ToString(CultureInfo.InvariantCulture),
+                    game.SecurityId.ToString(CultureInfo.InvariantCulture),
+                    Field(game.Name),
+                    Field(game.EmailAddress),
+                ]));
+        }
+
+        return string.Join(separator: "\n", values: parts);
+
+        static string Field(string text) => text.Length.ToString(CultureInfo.InvariantCulture) + ":" + text;
     }
 
     private static int GetFileCrc32(string fileName)
