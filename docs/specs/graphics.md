@@ -554,10 +554,11 @@ scale or snaps the window. While the window holds its minimum size, the image si
 centered in the less than one game pixel the division leaves over. A window held below the minimum
 (a compositor that ignores it, a move to a smaller display) draws the image with the largest whole
 scale that fits, as full screen does, so the whole image shows. That fit equals the run's scale
-whenever the minimum holds. The window's minimum size is 640 by 480 game pixels at the scale. When
+whenever the minimum holds. The window's minimum size is 640 by 480 game pixels at the scale, unless
+`--min-size` or `--target-device` sets another minimum image (issue 663, a port addition). When
 that minimum does not fit the desktop's usable area less the window frame, the run takes the largest
-scale that fits, at least 1, once at start, and logs the change. The minimum window is then 640 by
-480 times the scale the run took (the owner's decision on issue 454, 2026-12-04). The window frame
+scale that fits, at least 1, once at start, and logs the change. The minimum window is then the
+minimum image times the scale the run took (the owner's decision on issue 454, 2026-12-04). The window frame
 comes from `SDL_GetWindowBordersSize`. Where the platform cannot answer it at start (X11 and Wayland
 decorate a window late), the frame is unknown, not zero: the host subtracts an allowance of 64
 points at the top and 16 points at each other edge, and the log line names which path the run took.
@@ -635,8 +636,8 @@ switches when either dimension differs, as the original's `ChangeResolution` tes
 0x40b2d3). The original's `TDDrawFullScrDC.SwitchResolution` then changed the mode only when both
 dimensions differed (`DisplayC.pas`), a bug the port does not keep. A size that shares one
 dimension with the current one switches too. The registry's `DisplayMode` (0 windowed, 1 full
-screen) maps to the fullscreen flag. The game clamps the toolkit's layout to at least 640 by 480
-(`DisplayResizeBackSurface`).
+screen) maps to the fullscreen flag. The game clamps the toolkit's layout to at least the minimum
+image of the host, 640 by 480 by default (`DisplayResizeBackSurface`, `IDisplayHost.MinimumImage`).
 
 Mouse coordinates are mapped back through the same scale and offset to back-surface pixels, so
 `GetMousePosition` returns what the original returned on a 1:1 window. A position in the margin

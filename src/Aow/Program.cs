@@ -18,6 +18,14 @@ internal static class Program
             return 1;
         }
 
+        DisplaySizeRequest requestedSize = DisplaySizeRequest.Read(arguments);
+        if (requestedSize.Error is { } sizeError)
+        {
+            Console.Error.WriteLine(sizeError);
+            WriteUsage(Console.Error);
+            return 1;
+        }
+
         using ILoggerFactory loggerFactory = HostLogging.Create(LogDirectory(arguments), honorEnvironmentOverrides: !IsToolRun(arguments));
         GlobalExceptionHandlers.Install(loggerFactory);
         RtlHost.LoggerFactory = loggerFactory;
@@ -87,15 +95,16 @@ internal static class Program
 
             string root = single ?? RequireGameRoot(arguments);
 
-            int scale = int.Parse(Value(arguments, name: "--scale") ?? "1");
+            int scale = requestedSize.Scale(Value(arguments, name: "--scale"));
             int frames = int.Parse(Value(arguments, name: "--frames") ?? "0");
             if (frames < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(frames));
             }
 
-            bool displayModeForced = arguments.Contains("--fullscreen") || arguments.Contains("--windowed");
-            using SdlHost host = new(root, userDirectory: single ?? Value(arguments, name: "--user-data"), scale, fullscreen: requestedMode.Fullscreen, vsync: arguments.Contains("--no-vsync") ? false : null, loggerFactory: loggerFactory, displayModeForced: displayModeForced, reportInputExceptions: true);
+            // A mode from the command line, the device's included, applies to this run only.
+            bool? fullscreen = requestedSize.Fullscreen(requestedMode.Fullscreen);
+            using SdlHost host = new(root, userDirectory: single ?? Value(arguments, name: "--user-data"), scale, fullscreen: fullscreen, vsync: arguments.Contains("--no-vsync") ? false : null, loggerFactory: loggerFactory, displayModeForced: fullscreen is not null, reportInputExceptions: true, minimumImage: (requestedSize.MinimumWidth, requestedSize.MinimumHeight));
             RtlHost.InstallHost(host);
             using MainForm form = MainForm.Create(host.Display, argument: arguments.FirstOrDefault(MainForm.IsSaveName) ?? "", mute: arguments.Contains("--mute"), audioOutput: true, playIntro: true);
             form.Run(frames);
@@ -155,8 +164,15 @@ internal static class Program
 
     private static void WriteUsage(TextWriter writer)
     {
-        writer.WriteLine("OpenAoW [--game-root PATH] [--user-data PATH | --single-directory PATH] [--scale N] [--fullscreen] [--windowed] [--no-vsync] [--mute] [--smoke-test --fixtures PATH] [--frames N] [--file-log PATH]");
+        writer.WriteLine("OpenAoW [--game-root PATH] [--user-data PATH | --single-directory PATH] [--scale N] [--fullscreen] [--windowed] [--min-size WIDTHxHEIGHT] [--target-device NAME] [--no-vsync] [--mute] [--smoke-test --fixtures PATH] [--frames N] [--file-log PATH]");
         writer.WriteLine("Passing --fullscreen and --windowed together is refused.");
+        writer.WriteLine("--min-size is the smallest game image of the window in game pixels, 640x480 by default. The window starts at that size.");
+        writer.WriteLine("--target-device sets the defaults of --min-size, --scale and --windowed for a device. The switches themselves win over it. Devices:");
+        foreach (TargetDevice device in TargetDevice.All)
+        {
+            writer.WriteLine($"  {device.Name}: --min-size {device.MinimumWidth}x{device.MinimumHeight} --scale {device.Scale} {(device.Fullscreen ? "--fullscreen" : "--windowed")}");
+        }
+
         writer.WriteLine("OpenAoW --verify [--game-root PATH] [--source-root RECOVERED_DELPHI_DIRECTORY]");
         writer.WriteLine("OpenAoW --verify-sdl");
         writer.WriteLine("OpenAoW --fixture NAME --fixtures PATH --out PATH [--game-root PATH]");

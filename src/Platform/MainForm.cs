@@ -261,8 +261,9 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
 
     public void DisplayResizeBackSurface(int width, int height)
     {
-        UI.General.Manager.WinWidth = Math.Max(640, Display.BackSurfaceWidth);
-        UI.General.Manager.WinHeight = Math.Max(480, Display.BackSurfaceHeight);
+        (int minimumWidth, int minimumHeight) = _host.MinimumImage;
+        UI.General.Manager.WinWidth = Math.Max(minimumWidth, Display.BackSurfaceWidth);
+        UI.General.Manager.WinHeight = Math.Max(minimumHeight, Display.BackSurfaceHeight);
         UI.General.ResetLayout();
     }
 

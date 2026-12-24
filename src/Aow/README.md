@@ -18,6 +18,27 @@ layers. `--fullscreen` and `--windowed` each override the saved display mode for
 run. A forced run that the player does not touch writes neither the mode nor the
 size. Alt+Enter and Apply in the video options still save the mode and the size.
 Passing `--fullscreen` and `--windowed` together is refused.
+
+`--min-size WIDTHxHEIGHT` sets the smallest game image of the window, in game pixels. The
+window starts at that size, and no resize makes it smaller. Without the switch it is 640x480,
+the original's. It has no effect in full screen, so pass `--windowed` with it when the saved
+mode is full screen. Below 640x480 parts of some screens are cut off, because the original
+laid them out for that size.
+
+`--target-device NAME` starts the game as it looks on a device, for a test on the desktop. It
+sets the defaults of three other switches, and each of those switches wins over it when it is
+passed too:
+
+| Name | `--min-size` | `--scale` | Mode |
+|---|---|---|---|
+| `iphone-15-pro` | 734x372 | 3 | `--windowed` |
+
+734x372 is the part of the phone's landscape screen that the camera and the home indicator
+leave free, in points. Scale 3 draws one game pixel per point. The window at scale 3 is 2202 by
+1116 pixels. On a desktop without room for it the game takes the largest scale that fits, as for
+`--scale`, and the image keeps its size in game pixels. An unknown name ends the game with the
+list of the known names. The mode of the device applies to that run only, as `--windowed` does.
+
 `--no-vsync` presents without waiting for the vertical blank, which the `Video/VSync`
 setting 0 also does. Vsync is on by default.
 

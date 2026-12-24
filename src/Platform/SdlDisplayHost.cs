@@ -311,6 +311,9 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         }
     }
 
+    /// <summary>The smallest image a window shows, the size the window was created for.</summary>
+    public (int Width, int Height) MinimumImage => (_minimumWidth, _minimumHeight);
+
     /// <summary>Window pixels per game pixel, fixed for the run.</summary>
     public int Scale { get; }
 

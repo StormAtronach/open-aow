@@ -54,6 +54,35 @@ public sealed class TitleSceneSizeTests(ITestOutputHelper output)
         => Boot(fullscreen: false, allowSwitches: true, displayWidth: 1_280, displayHeight: 720, desktopWidth: 1_920, desktopHeight: 1_080, windowWidth: 800, windowHeight: 600,
             body: (form, displayHost) => Exercise(form, displayHost, expectedWidth: 800, expectedHeight: 600, outputWidth: 800, outputHeight: 600, allowSwitches: true, cover: false));
 
+    // Issue 663. The toolkit is laid out for the window, and never for less than the minimum image:
+    // 640 by 480 unless the run sets another one.
+    [InstalledFact]
+    public void TheLayoutIsNeverBelow640By480ByDefault()
+    {
+        AssertLayout(minimumImage: null, windowWidth: 500, windowHeight: 400, expectedWidth: 640, expectedHeight: 480);
+        AssertLayout(minimumImage: null, windowWidth: 734, windowHeight: 372, expectedWidth: 734, expectedHeight: 480);
+        AssertLayout(minimumImage: null, windowWidth: 640, windowHeight: 480, expectedWidth: 640, expectedHeight: 480);
+        AssertLayout(minimumImage: null, windowWidth: 800, windowHeight: 600, expectedWidth: 800, expectedHeight: 600);
+    }
+
+    [InstalledFact]
+    public void TheLayoutFollowsAnotherMinimumImage()
+    {
+        AssertLayout(minimumImage: (734, 372), windowWidth: 734, windowHeight: 372, expectedWidth: 734, expectedHeight: 372);
+        AssertLayout(minimumImage: (734, 372), windowWidth: 640, windowHeight: 480, expectedWidth: 734, expectedHeight: 480);
+        AssertLayout(minimumImage: (1_000, 700), windowWidth: 800, windowHeight: 600, expectedWidth: 1_000, expectedHeight: 700);
+    }
+
+    private void AssertLayout((int Width, int Height)? minimumImage, int windowWidth, int windowHeight, int expectedWidth, int expectedHeight)
+        => Boot(fullscreen: false, allowSwitches: false, displayWidth: 640, displayHeight: 480, desktopWidth: 1_920, desktopHeight: 1_080, windowWidth: windowWidth, windowHeight: windowHeight,
+            minimumImage: minimumImage,
+            body: (form, _) =>
+            {
+                form.DisplayResizeBackSurface(windowWidth, windowHeight);
+                Assert.Equal((windowWidth, windowHeight), (form.Display.BackSurfaceWidth, form.Display.BackSurfaceHeight));
+                Assert.Equal((expectedWidth, expectedHeight), (form.UI.General.Manager.WinWidth, form.UI.General.Manager.WinHeight));
+            });
+
     // Windowed title, option on. Alt+Enter, then the play scene General.StartGame stores, then
     // the return to the title and Alt+Enter again.
     [InstalledFact]
@@ -866,7 +895,7 @@ public sealed class TitleSceneSizeTests(ITestOutputHelper output)
 
     private static void Step(MainForm form) => form.Run((int)form.Display.PresentedFrames + 1);
 
-    private void Boot(bool fullscreen, bool allowSwitches, int displayWidth, int displayHeight, int desktopWidth, int desktopHeight, int windowWidth, int windowHeight, Action<MainForm, HeadlessDisplayHost> body, bool loadSave = false)
+    private void Boot(bool fullscreen, bool allowSwitches, int displayWidth, int displayHeight, int desktopWidth, int desktopHeight, int windowWidth, int windowHeight, Action<MainForm, HeadlessDisplayHost> body, bool loadSave = false, (int Width, int Height)? minimumImage = null)
     {
         // The Engine collection fixture writes the ImageLib and Sound marks back with the statics
         // it restores, so a later boot in this process initializes those units again. The host
@@ -902,6 +931,7 @@ public sealed class TitleSceneSizeTests(ITestOutputHelper output)
                 CaptureWhen = static () => false,
                 Fullscreen = fullscreen,
                 DesktopSize = (desktopWidth, desktopHeight),
+                MinimumImage = minimumImage ?? (640, 480),
             };
             using MainForm form = loadSave
                 ? MainForm.Create(displayHost, argument: InstalledSave.Stage(userDirectory.FullName), mute: true, audioOutput: false)
