@@ -46,6 +46,9 @@ public sealed record DisplaySizeRequest(int MinimumWidth = 640, int MinimumHeigh
     /// it to the saved mode.</summary>
     public bool? Fullscreen(bool? requested) => requested ?? Device?.Fullscreen;
 
+    public override int GetHashCode()
+        => throw new NotSupportedException("DisplaySizeRequest does not support identity hashing on the game thread (issue 417).");
+
     private static bool TryReadLength(string text, out int length)
         => int.TryParse(text, style: NumberStyles.None, provider: CultureInfo.InvariantCulture, result: out length) && length > 0;
 

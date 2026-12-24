@@ -19,6 +19,9 @@ public struct LockedSurface
 
     public Rect ClipRectangle { get; set; }
 
+    /// <summary>The whole surface. A drawing clip that leaves it writes past the rows.</summary>
+    public readonly Rect Bounds => new(0, 0, Width, Height);
+
     public byte[]? Data { get; set; }
     public int DataIndex { get; set; }
     public Palette? Palette { get; init; }

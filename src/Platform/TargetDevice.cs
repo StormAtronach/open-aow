@@ -11,4 +11,7 @@ public sealed record TargetDevice(string Name, int MinimumWidth, int MinimumHeig
         // Landscape. The safe area is 734 by 372 points, and a point is 3 by 3 pixels.
         new(Name: "iphone-15-pro", MinimumWidth: 734, MinimumHeight: 372, Scale: 3, Fullscreen: false),
     ];
+
+    public override int GetHashCode()
+        => throw new NotSupportedException("TargetDevice does not support identity hashing on the game thread (issue 417).");
 }

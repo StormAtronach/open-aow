@@ -73,6 +73,25 @@ public sealed class TitleSceneSizeTests(ITestOutputHelper output)
         AssertLayout(minimumImage: (1_000, 700), windowWidth: 800, windowHeight: 600, expectedWidth: 1_000, expectedHeight: 700);
     }
 
+    // The panels of the title menus are 480 high and slide in, so on a lower image a redraw reaches
+    // past the bottom of the surface.
+    [InstalledFact]
+    public void AMenuThatSlidesInDrawsOnAnImageLowerThanItsPanel()
+        => Boot(fullscreen: false, allowSwitches: false, displayWidth: 640, displayHeight: 480, desktopWidth: 1_920, desktopHeight: 1_080, windowWidth: 734, windowHeight: 372,
+            minimumImage: (734, 372),
+            body: (form, _) =>
+            {
+                Step(form);
+                form.UI.MultiWindow.Execute("");
+                for (int i = 0; i < 60; i++)
+                {
+                    Step(form);
+                }
+
+                Assert.True(form.UI.MultiWindow.GamePanel.Visible);
+                Assert.Equal(0, form.UI.MultiWindow.GamePanel.WinTop);
+            });
+
     private void AssertLayout((int Width, int Height)? minimumImage, int windowWidth, int windowHeight, int expectedWidth, int expectedHeight)
         => Boot(fullscreen: false, allowSwitches: false, displayWidth: 640, displayHeight: 480, desktopWidth: 1_920, desktopHeight: 1_080, windowWidth: windowWidth, windowHeight: windowHeight,
             minimumImage: minimumImage,
