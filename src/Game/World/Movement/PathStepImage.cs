@@ -20,9 +20,9 @@ public readonly struct PathStepImage : IRecordImage<PathStepImage, PathStep>
 
     private PathStepImage(in PathStep step)
     {
-        X = step.Location.X;
-        Y = step.Location.Y;
-        MapLevel = step.Location.MapLevel;
+        X = checked((sbyte)step.Location.X);
+        Y = checked((sbyte)step.Location.Y);
+        MapLevel = checked((sbyte)step.Location.MapLevel);
         Tag = step.MoveCost;
     }
 

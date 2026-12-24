@@ -441,7 +441,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             if (strategicMap.SeatedPlayer == PlayerIndex && strategicMap.ConnectionType != PlayerConnectionType.Network)
             {
                 strategicMap.GetViewCenter(out int x, out int y, out int mapLevel);
-                View = new MapCoordinate(persister.Narrow<sbyte>("View.X", x), persister.Narrow<sbyte>("View.Y", y), persister.Narrow<sbyte>("View.MapLevel", mapLevel));
+                View = new MapCoordinate(x, y, mapLevel);
                 View = persister.Coordinate(name: "View", value: View, width: CoordinateWidth.Byte);
             }
         }

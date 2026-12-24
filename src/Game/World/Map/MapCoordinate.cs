@@ -6,7 +6,7 @@ namespace Aow.Game.World.Map;
 // it as PathStep.MoveCost, unit positions as UnitPosition.Facing, and packed stored locations carry
 // 0 there through StoredCoordinateImage. An AI group target is a MapCoordinate or null, and null is
 // the cleared value.
-public readonly record struct MapCoordinate(sbyte X, sbyte Y, sbyte MapLevel)
+public readonly record struct MapCoordinate(int X, int Y, int MapLevel)
 {
     // The none value: X, Y and level -1, the Delphi $00FFFFFF.
     public static MapCoordinate None { get; } = new(X: -1, Y: -1, MapLevel: -1);

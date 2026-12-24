@@ -1,4 +1,4 @@
-using System.Globalization;
+using Aow.Formats;
 using Aow.Rtl;
 
 namespace Aow.Game.World.Map;
@@ -24,8 +24,24 @@ public readonly struct StoredCoordinateImage
 
     public MapCoordinate Location => new(X: (sbyte)_value, Y: (sbyte)(_value >> 8), MapLevel: (sbyte)(_value >> 16));
 
-    public MapCoordinate ReadCheckedLocation(string memberName)
-        => (_value & unchecked((int)0xFF00_0000)) != 0
-            ? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, handler: $"{memberName} is {_value}, outside its storage range."))
-            : Location;
+    public MapCoordinate ReadCheckedLocation(string memberName, bool ownDocument = false, bool refuseOriginal = true)
+    {
+        if ((_value & unchecked((int)0xFF00_0000)) == 0 || (!ownDocument && !refuseOriginal))
+        {
+            return Location;
+        }
+
+        if (!ownDocument)
+        {
+            throw new InvalidOperationException($"{memberName} is {_value}, outside its storage range.");
+        }
+
+        ConversionException error = new(new FormatDiagnostic(Codes.Range, Message: $"{memberName} is {_value}, outside its storage range.")
+        {
+            Path = memberName,
+            Value = _value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        });
+        error.Data["NarrowModel"] = true;
+        throw error;
+    }
 }

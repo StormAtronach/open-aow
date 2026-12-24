@@ -1393,6 +1393,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
             if (started is null)
             {
+                General.ShowDeferredUserMessages(UI.General);
                 campaign.Dispose();
                 PresentFileError(FileErrorText(name, previousFailure: previousFailure));
                 return false;
@@ -1544,6 +1545,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             WorldMap.ShowCampaignMap(UI.WorldMap);
         }
 
+        General.ShowDeferredUserMessages(UI.General);
         if (drops.Count > 0)
         {
             DroppedObjectReport report = new(name);

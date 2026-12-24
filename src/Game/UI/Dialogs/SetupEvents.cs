@@ -204,6 +204,7 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
             UI.ProgressDialog.Window.Visible = false;
         }
 
+        General.ShowDeferredUserMessages(UI.General);
         General.ReportDroppedObjects(UI.General, name: fileName, dropped: dropped);
 
         if (loaded)

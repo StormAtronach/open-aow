@@ -715,7 +715,7 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
             {
                 GroupBehavior behavior = group.GroupClass.Behavior;
                 MapCoordinate target = group.TargetLocation ?? MapCoordinate.None;
-                text = $"{text}{s_groupBehaviorTexts[(int)behavior]}(GID:{group.GroupId.ToString(CultureInfo.InvariantCulture)}/Target:{((int)target.X).ToString(CultureInfo.InvariantCulture)},{((int)target.Y).ToString(CultureInfo.InvariantCulture)},{((int)target.MapLevel).ToString(CultureInfo.InvariantCulture)}/Budget:{group.GoldBudget.ToString(CultureInfo.InvariantCulture)}/MP:{group.TargetMovePoints.ToString(CultureInfo.InvariantCulture)})";
+                text = $"{text}{s_groupBehaviorTexts[(int)behavior]}(GID:{group.GroupId.ToString(CultureInfo.InvariantCulture)}/Target:{target.X.ToString(CultureInfo.InvariantCulture)},{target.Y.ToString(CultureInfo.InvariantCulture)},{target.MapLevel.ToString(CultureInfo.InvariantCulture)}/Budget:{group.GoldBudget.ToString(CultureInfo.InvariantCulture)}/MP:{group.TargetMovePoints.ToString(CultureInfo.InvariantCulture)})";
                 if (group.TargetType == AIGroupTargetStatus.Setup)
                 {
                     text += "-setup";
@@ -958,11 +958,11 @@ public sealed class SelectedArmy(EngineObject creator) : MoveSelector(creator)
                                 moves.GetEngine().OutputDebugString(string.Concat(new string[6]
                                 {
                                 "Moving to: ",
-                                ((int)locationForX.X).ToString(CultureInfo.InvariantCulture),
+                                locationForX.X.ToString(CultureInfo.InvariantCulture),
                                 ",",
-                                ((int)locationForY.Y).ToString(CultureInfo.InvariantCulture),
+                                locationForY.Y.ToString(CultureInfo.InvariantCulture),
                                 ",",
-                                ((int)locationForLevel.MapLevel).ToString(CultureInfo.InvariantCulture)
+                                locationForLevel.MapLevel.ToString(CultureInfo.InvariantCulture)
                                 }));
                                 isArmyMoveReady = built.Setup((ArmyHexSprite)moveSettingsLocal.MoveObject!, selection: moveSettingsLocal.Selection.TruncateToByte(), path: movePath, mode: ArmyMoveModes.None);
                             });
