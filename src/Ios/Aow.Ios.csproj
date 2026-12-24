@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- iOS prototype: the game on SDL3 under UIKit. Not part of OpenAow.slnx, because it needs the
+       ios workload. Build with: dotnet build src/Ios -r iossimulator-arm64 -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-ios</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
+    <RootNamespace>Aow.Ios</RootNamespace>
+    <ApplicationId>io.github.int19h.OpenAoW</ApplicationId>
+    <ApplicationTitle>OpenAoW</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+    <!-- The game reaches types through reflection, so nothing is trimmed until that is mapped. -->
+    <MtouchLink>None</MtouchLink>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Platform\Aow.Platform.csproj" />
+  </ItemGroup>
+</Project>

@@ -64,6 +64,19 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
     public bool IsClosed { get; private set; }
 
+    /// <summary>iOS prototype: when set, every <see cref="CaptureEvery"/>th presented frame is written there as a BMP.</summary>
+    public string? CaptureDirectory { get; set; }
+
+    public int CaptureEvery { get; set; } = 30;
+
+    private long _presentCount;
+
+    /// <summary>iOS prototype: scripted input. While set, the pointer and the focus come from the
+    /// script, so a run with no real pointer can still click through screens.</summary>
+    public ScriptedInput? Script { get; set; }
+
+    private static bool IsMobile => OperatingSystem.IsIOS() || OperatingSystem.IsAndroid();
+
     public SdlDisplayHost(string title, int width = 640, int height = 480, int scale = 1, bool hidden = false)
     {
         if (width <= 0 || height <= 0 || scale < 1)
@@ -107,15 +120,21 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
             // The window coordinates are points. On a high-density display a point is several pixels,
             // and the scale counts pixels, so the window is sized again in points for its pixel size.
-            Scale = FittingScale(scale);
+            // iOS prototype: a mobile window always fills the screen, so the scale is taken as asked
+            // and the window is neither sized nor placed.
+            Scale = IsMobile ? scale : FittingScale(scale);
             if (Scale != scale)
             {
                 HostLog.Information(RtlHost.Logger, text: $"SDL: scale {scale} puts {width} by {height} past the desktop, the run uses scale {Scale}");
             }
 
-            Check(SDL_SetWindowSize(_window, w: ToPoints(checked(width * Scale)), h: ToPoints(checked(height * Scale))));
-            SetMinimumWindowSize();
-            PlaceWindow();
+            if (!IsMobile)
+            {
+                Check(SDL_SetWindowSize(_window, w: ToPoints(checked(width * Scale)), h: ToPoints(checked(height * Scale))));
+                SetMinimumWindowSize();
+                PlaceWindow();
+            }
+
             if (!hidden)
             {
                 Check(SDL_ShowWindow(_window));
@@ -200,7 +219,12 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     // The minimum window holds the minimum image at the scale. A change of pixel density (a move to
     // another display) changes it in points.
     private void SetMinimumWindowSize()
-        => Check(SDL_SetWindowMinimumSize(_window, min_w: ToPoints(checked(_minimumWidth * Scale)), min_h: ToPoints(checked(_minimumHeight * Scale))));
+    {
+        if (!IsMobile)
+        {
+            Check(SDL_SetWindowMinimumSize(_window, min_w: ToPoints(checked(_minimumWidth * Scale)), min_h: ToPoints(checked(_minimumHeight * Scale))));
+        }
+    }
 
     // The owner's decision (issue 454, graphics.md 7.4): when the minimum image at the requested
     // scale does not fit the desktop's usable area less the window frame, the run takes the largest
@@ -373,7 +397,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         get
         {
             OnThread();
-            return (SDL_GetWindowFlags(_window) & SDL_WindowFlags.SDL_WINDOW_INPUT_FOCUS) != 0;
+            return Script is not null || (SDL_GetWindowFlags(_window) & SDL_WindowFlags.SDL_WINDOW_INPUT_FOCUS) != 0;
         }
     }
 
@@ -382,12 +406,12 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         get
         {
             OnThread();
-            return (SDL_GetWindowFlags(_window) & SDL_WindowFlags.SDL_WINDOW_FULLSCREEN) != 0;
+            return !IsMobile && (SDL_GetWindowFlags(_window) & SDL_WindowFlags.SDL_WINDOW_FULLSCREEN) != 0;
         }
         set
         {
             OnThread();
-            if (value == Fullscreen)
+            if (value == Fullscreen || IsMobile)
             {
                 return;
             }
@@ -413,6 +437,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     public (int X, int Y, bool Inside) PointerPosition()
     {
         OnThread();
+        if (Script is { } script)
+        {
+            return (script.PointerX, script.PointerY, true);
+        }
+
         if (!HasFocus || SDL_GetMouseFocus() != _window)
         {
             return (-1, -1, false);
@@ -593,6 +622,12 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         {
             ResizeImage(backSurface.Width, backSurface.Height);
         }
+
+        _presentCount++;
+        if (CaptureDirectory is not null && _presentCount % CaptureEvery == 0)
+        {
+            FrameCapture.WriteBitmap(Path.Combine(CaptureDirectory, $"frame-{_presentCount:D6}.bmp"), surface: backSurface);
+        }
         nint texturePixels;
         int texturePitch;
         Check(SDL_LockTexture(_texture, rect: null, pixels: &texturePixels, pitch: &texturePitch));
@@ -725,6 +760,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     {
         OnThread();
         _reportedInputThisDrain = false;
+        Script?.Deliver(_presentCount, sink);
         SDL_Event sdlEvent;
         bool closeRequested = false;
         while (SDL_PollEvent(&sdlEvent))
