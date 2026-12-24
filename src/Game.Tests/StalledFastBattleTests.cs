@@ -19,7 +19,7 @@ public sealed class StalledFastBattleTests(ITestOutputHelper output)
     // Far above the last round of every battle here. A battle without an end stops the test here.
     private const int RoundLimit = 1_100;
 
-    private sealed record FoughtBattle(CombatResult Result, int Rounds, bool HasEnded, int DefenderHitPointsLost, int WebCount);
+    private sealed record FoughtBattle(CombatResult Result, int Rounds, bool HasEnded, int DefenderHitPointsLost, int LoggedRounds, int WebCount);
 
     private sealed class Field : IDisposable
     {
@@ -102,6 +102,7 @@ public sealed class StalledFastBattleTests(ITestOutputHelper output)
 
             bool hasEnded = battle.Terminated;
             battle.UpdateStatus();
+            int loggedRounds = battle.Logbook.Actions.Actions.Count(static action => action is Combat.Actions.NewCombatRoundCombatAction);
             int webCount = battle.Logbook.Actions.Actions.Count(static action => action is Combat.Actions.WebCombatAction);
             int hitPointsLeft = 0;
             for (int i = 0; i < battle.CombatData.GetCount(); i++)
@@ -112,7 +113,7 @@ public sealed class StalledFastBattleTests(ITestOutputHelper output)
                 }
             }
 
-            FoughtBattle fought = new(battle.CombatResult, Rounds: battle.Round, HasEnded: hasEnded, DefenderHitPointsLost: hitPoints - hitPointsLeft, WebCount: webCount);
+            FoughtBattle fought = new(battle.CombatResult, Rounds: battle.Round, HasEnded: hasEnded, DefenderHitPointsLost: hitPoints - hitPointsLeft, LoggedRounds: loggedRounds, WebCount: webCount);
             battle.Deactivate();
             battle.Finalize();
             Map.DestroyCombat();
@@ -186,6 +187,60 @@ public sealed class StalledFastBattleTests(ITestOutputHelper output)
         }
     }
 
+    // Each player who sees the battle keeps the log, and a save writes it. Five rounds from each end of the rounds
+    // that changed nothing stay, with one header for the others between them.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(1, 3)]
+    [InlineData(2, 8)]
+    public void TheLogOfAStalledBattleLeavesOutTheRoundsInTheMiddle(int queenCount, int ramCount)
+    {
+        using Field field = new();
+        CombatLogbook? logbook = null;
+
+        FoughtBattle fought = field.Fight(
+            [.. Enumerable.Range(0, count: queenCount).Select(_ => field.NewUnit("Spider Queen"))],
+            defenders: [.. Enumerable.Range(0, count: ramCount).Select(_ => field.NewUnit("Battering Ram"))],
+            seed: 1,
+            afterRound: battle =>
+            {
+                if (battle.Terminated)
+                {
+                    logbook = battle.Logbook;
+                    _ = logbook.AddRef();
+                }
+            });
+
+        Assert.NotNull(logbook);
+        List<string> headers = [.. logbook.Actions.Actions.OfType<Combat.Actions.UpdateHeaderCombatAction>().Select(static action => action.Header)];
+        int leftOut = headers.FindIndex(static header => header.Contains(" - ", comparisonType: StringComparison.Ordinal));
+        string[] ends = headers[leftOut].Split([": ", " - "], options: StringSplitOptions.None);
+        int first = int.Parse(ends[1], provider: CultureInfo.InvariantCulture);
+        int last = int.Parse(ends[2], provider: CultureInfo.InvariantCulture);
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, handler: $"{fought}, {logbook.Actions.Count} actions, {headers[leftOut]}"));
+        // One header a round, so the line stands at the place of the first round that it names.
+        Assert.Equal(first - 1, actual: leftOut);
+        Assert.Equal(fought.Rounds - 5, actual: last);
+        Assert.EndsWith($": {first - 1}", actualString: headers[leftOut - 1], comparisonType: StringComparison.Ordinal);
+        Assert.EndsWith($": {last + 1}", actualString: headers[leftOut + 1], comparisonType: StringComparison.Ordinal);
+        Assert.True(logbook.Actions.Count < 200, userMessage: $"The log holds {logbook.Actions.Count} actions.");
+
+        using CombatViewer viewer = new(field.Map);
+        viewer.Initialize(logbook);
+        viewer.Play();
+        bool showsTheLine = false;
+        for (int step = 0; step < 100_000 && viewer.Position != viewer.EndPosition; step++)
+        {
+            viewer.Update();
+            showsTheLine |= viewer.Combat.CombatData.Header == headers[leftOut];
+        }
+
+        Assert.Equal(viewer.EndPosition, actual: viewer.Position);
+        Assert.True(showsTheLine);
+        Assert.Equal(logbook.FinalData.GetCount(), actual: viewer.Combat.CombatData.GetCount());
+        viewer.Finalize();
+        _ = logbook.Release();
+    }
+
     [InstalledManifestFact(playedSave: true)]
     public void TheEmulationKeepsTheBattleWithoutAnEnd()
     {
@@ -223,6 +278,7 @@ public sealed class StalledFastBattleTests(ITestOutputHelper output)
 
             output.WriteLine(string.Create(CultureInfo.InvariantCulture, handler: $"battle {index}: {fought}"));
             Assert.True(fought.HasEnded);
+            Assert.Equal(fought.Rounds, actual: fought.LoggedRounds);
             Assert.Equal(CombatResult.Victory, fought.Result);
         }
     }

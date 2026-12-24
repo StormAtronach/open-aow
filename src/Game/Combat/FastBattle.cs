@@ -2,6 +2,7 @@
 using System.Globalization;
 using Aow.Engine.Nodes;
 
+using Aow.Game.Combat.Actions;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
@@ -23,13 +24,17 @@ public sealed class FastBattle(CustomNode? owner) : Battle(owner)
     // Which enemies are held decides whether a holder strikes, so a battle can stay without a hit for a long time and
     // still be decided. Three Spider Queens won all of 160 battles against seven Battering Rams, one of them damaged,
     // and the longest run without a hit was 179 rounds. Against eight rams it was 428 rounds in 40 battles. The
-    // lengths fall off so fast that this limit cuts fewer than 1 in 1,000 battles of either kind.
+    // lengths fall off so fast that this limit cuts fewer than 1 in 1,000 battles of either kind by estimate. More
+    // machines for each holder make longer runs, and those were not measured.
     private const int StalledRoundsMaximum = 1_000;
 
     // A damage command hits with a chance of 10% or more, and a touch that kills or takes over succeeds with 1% or
     // more. 2,000 rounds without any change have a chance below 1 in 100 million then, so this limit ends only a
     // battle that no command can change.
     private const int UnchangedRoundsMaximum = 2_000;
+
+    // The rounds that the log keeps from each end of the rounds that a stalled battle ended with.
+    private const int LoggedStalledRounds = 5;
 
     // The rounds in a row that changed nothing, and those of them in which no command was able to change anything.
     private int _unchangedRounds;
@@ -319,8 +324,45 @@ public sealed class FastBattle(CustomNode? owner) : Battle(owner)
         if (_stalledRounds >= StalledRoundsMaximum || _unchangedRounds >= UnchangedRoundsMaximum)
         {
             Terminate();
+            ShortenLogbook();
         }
     }
+
+    // Every player who sees the battle keeps its log for three days, and a save writes each of the logs. The log of
+    // the rounds that changed nothing holds thousands of actions, so one header stands for most of them. Nothing in
+    // these rounds took a unit or a hit point, and the replay ends with the stored final data.
+    private void ShortenLogbook()
+    {
+        CombatActionList actions = Logbook.Actions;
+        List<int> roundStarts = [];
+        for (int i = 0; i < actions.Count; i++)
+        {
+            if (actions[i] is NewCombatRoundCombatAction)
+            {
+                roundStarts.Add(i);
+            }
+        }
+
+        // The log has no actions when the caller did not ask for them.
+        int firstRound = roundStarts.Count - _unchangedRounds + LoggedStalledRounds;
+        int endRound = roundStarts.Count - LoggedStalledRounds;
+        if (firstRound < LoggedStalledRounds || firstRound >= endRound)
+        {
+            return;
+        }
+
+        string rounds = string.Create(CultureInfo.InvariantCulture, handler: $"{firstRound + 1} - {endRound}");
+        UpdateHeaderCombatAction header = RefCountedInitialization.Run(
+            () => new UpdateHeaderCombatAction(null),
+            initialize: built =>
+            {
+                built.Holder = CreationHolder();
+                built.Header = FormatRound(rounds);
+            });
+        RefCountedInitialization.HandOffAndRelease(header, handOff: () => actions.Replace(roundStarts[firstRound], count: roundStarts[endRound] - roundStarts[firstRound], replacement: header));
+    }
+
+    private string FormatRound(string round) => AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_roundFormat), arguments: [round]);
 
     // AIGroup.pas:7268
     public void ExecuteCombatRound()
@@ -331,7 +373,7 @@ public sealed class FastBattle(CustomNode? owner) : Battle(owner)
         bool idle = true;
         CombatObjectList objects = [];
         int round = Round;
-        SetLogbookHeader(AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_roundFormat), arguments: [round.ToString(CultureInfo.InvariantCulture)]));
+        SetLogbookHeader(FormatRound(round.ToString(CultureInfo.InvariantCulture)));
         for (int playerIndex = 0, last = CombatData.TurnOrder.Count - 1; playerIndex <= last; playerIndex++)
         {
             NewTurn(CombatData.TurnOrder[playerIndex]);

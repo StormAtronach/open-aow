@@ -509,14 +509,21 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
         }
     }
 
+    // The list keeps a hero who dies while it is open. The hero and maybe the army are on no hex then.
+    private ArmyHexSprite? FindHeroArmy(int index)
+        => HeroHealthList.Items.Objects[index] is { HasLeftGame: false } ? HeroNameList.Items.Objects[index].GetArmyHexSprite() : null;
+
     // AoWRealm.pas:513
     public void HeroListDoubleClick(ListBox sender)
     {
         ListBox listBox = sender;
         if (listBox.Selected != -1)
         {
-            ArmyHexSprite? armyHexSprite = HeroNameList.Items.Objects[listBox.Selected].GetArmyHexSprite();
-            UI.Engine.StrategicMap.Select(armyHexSprite, center: true);
+            ArmyHexSprite? armyHexSprite = FindHeroArmy(listBox.Selected);
+            if (armyHexSprite is not null)
+            {
+                UI.Engine.StrategicMap.Select(armyHexSprite, center: true);
+            }
         }
     }
 
@@ -526,7 +533,12 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
         ListBox list = sender;
         if (list.Selected != -1)
         {
-            HexSprite? sprite = HeroNameList.Items.Objects[list.Selected].GetArmyHexSprite();
+            HexSprite? sprite = FindHeroArmy(list.Selected);
+            if (sprite is null)
+            {
+                return;
+            }
+
             int hexLevel = sprite.HexLevel;
             int hexY = sprite.HexY;
             int hexX = sprite.HexX;

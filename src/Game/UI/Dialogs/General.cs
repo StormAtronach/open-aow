@@ -59,19 +59,19 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
 
     /// <summary>
     /// The unit that the unit window and the unit menu show. A unit that leaves the game while it is selected reads
-    /// as none (deviations.md section 141). A hero who was dead before is shown.
+    /// as none (deviations.md section 141). A unit that was gone when it was selected is shown, such as a dead hero.
     /// </summary>
     public Troop? SelectedUnit
     {
-        get => field is { IsDisposed: false } && (_isDeadHeroSelected || !field.HasLeftGame) ? field : null;
+        get => field is { IsDisposed: false } && (_wasGoneWhenSelected || !field.HasLeftGame) ? field : null;
         set
         {
             field = value;
-            _isDeadHeroSelected = value is { IsDisposed: false, HasLeftGame: true };
+            _wasGoneWhenSelected = value is { IsDisposed: false, HasLeftGame: true };
         }
     }
 
-    private bool _isDeadHeroSelected;
+    private bool _wasGoneWhenSelected;
 
     public TacticalBattleUnitHexSprite? CombatUnit { get; set; }
 

@@ -198,8 +198,10 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         GetEngine().StrategicMap.OnTurnStarted((sbyte)PlayerIdExtensions.ToOriginal(player));
         ITurnCycle.WalkCompleteTurnStartBelow(GetEngine().StrategicMap, player: player);
         GetEngine().StrategicMap.UnLockUpdateVisibility();
-        // A victory takes the armies and the structures from the losers, so the test waits for the end of the walks
-        // of the turn start. The original has no such test (deviations.md section 144).
+        // SetMana tests for the victory, and the income of the turn does not pass through it. A victory takes the
+        // armies and the structures from the losers, so this test waits for the end of the walks of the turn start.
+        // Mana that comes back from a diplomatic offer does pass through SetMana, inside the walk, as in the
+        // original (deviations.md section 144).
         if (!GateSwitches.EmulateOriginalBugs)
         {
             GetEngine().StrategicMap.Players.GetPlayers(player).MagicControl.CheckManaVictory();

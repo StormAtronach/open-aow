@@ -76,7 +76,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     // AoWHeroUpgradeDlg.pas:280
     public bool ValidateHero()
     {
-        _hero = UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(_referencedHero.UnitId);
+        _hero = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay<Hero>(_referencedHero.UnitId);
         bool result = _hero is not null;
         if (!result)
         {
@@ -579,6 +579,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
                 dialog.HeaderLabel.Text = $"{format}!";
             }
 
+            dialog.Window.HasSubject = () => dialog._referencedHero is null || dialog.UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(dialog._referencedHero.UnitId) is not null;
             dialog.Window.Visible = true;
         }
         else

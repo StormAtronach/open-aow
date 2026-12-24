@@ -43,9 +43,9 @@ public partial class UnitSpellCaster : SpellCaster
     public override bool CanCast(ref string reason)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        Hero? hero = strategicMap.UnitControl.FindUnit<Hero>(CasterSourceId);
+        Hero? hero = strategicMap.UnitControl.FindUnitInPlay<Hero>(CasterSourceId);
         bool result;
-        if (hero is not null && !hero.UnitStatus.Contains(UnitStatuses.Killed))
+        if (hero is not null)
         {
             if (SelectionMask != 0)
             {

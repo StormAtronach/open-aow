@@ -7,6 +7,7 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Net;
 using Aow.Game.Session;
+using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
 using Aow.Game.UI.Windows;
 using Aow.Game.Units;
@@ -230,13 +231,32 @@ public sealed class MissingSubject636Tests
         DisjunctionSpellCaster spellCaster = new(null) { Holder = EngineFixture.Engine, CasterSourceId = CasterId, EnchantmentId = 7 };
         using UIContext ui = new(EngineFixture.Engine);
         using Component owner = new();
+        General general = ui.Add(new General(ui));
+        general.Manager = new WindowManager(owner);
         DisjunctionDialog dialog = ui.Add(new DisjunctionDialog(ui));
         DialogControls.Fill(dialog, owner);
-        MemberNames.Field(typeof(DisjunctionDialog), name: "_caster")!.SetValue(dialog, value: spellCaster);
-        dialog.Window.HasSubject = spellCaster.Valid;
-        dialog.Window.Visible = true;
+        SpellControl spells = EngineFixture.Engine.GamePack.SpellControl;
+        Disjunction? added = null;
+        if (spells[SpellId.Disjunction] is null)
+        {
+            added = new Disjunction(null, holder: EngineFixture.Engine);
+            spells.RegisterSpell(added);
+        }
 
-        ClosesWhenGone(dialog.Window, endSubject: () => EndUnit(scope, troop: caster, staysListed: staysListed), click: clicks ? dialog.CastBtnClick : null);
+        try
+        {
+            dialog.Execute(spellCaster);
+
+            ClosesWhenGone(dialog.Window, endSubject: () => EndUnit(scope, troop: caster, staysListed: staysListed), click: clicks ? dialog.CastBtnClick : null);
+        }
+        finally
+        {
+            if (added is not null)
+            {
+                spells.UnregisterSpell(added);
+            }
+        }
+
         // The slider and the list ask the caster for its mana and its place.
         Assert.False(spellCaster.GetEnoughMana());
         Assert.Null(spellCaster.Source);

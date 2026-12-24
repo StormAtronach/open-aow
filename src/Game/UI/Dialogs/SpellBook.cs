@@ -168,8 +168,8 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     {
         if (_activation is not null)
         {
-            _hero = UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(_activation.UnitId);
-            return _hero is not null && !_hero.UnitStatus.Contains(UnitStatuses.Killed);
+            _hero = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay<Hero>(_activation.UnitId);
+            return _hero is not null;
         }
         else
         {

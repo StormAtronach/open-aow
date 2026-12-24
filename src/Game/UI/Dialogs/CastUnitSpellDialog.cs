@@ -158,6 +158,11 @@ public sealed partial class CastUnitSpellDialog(UIContext ui) : UIModule(ui)
 
     public void U1Change(CheckBox sender, int slot)
     {
+        if (!Window.ValidateSubject())
+        {
+            return;
+        }
+
         int oldSelection = Caster.SelectionMask;
         int bit = 1 << slot;
         Caster.SetSelection((sender.Checked
