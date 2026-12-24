@@ -926,6 +926,11 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 player.Armies[armyIndex].ApplyStoredLoad();
             }
         }
+
+        for (int index = 0; index < StructureControl.GetCount(); index++)
+        {
+            (StructureControl[index] as Dungeon)?.ReleaseItemsOfExploredDungeon();
+        }
     }
 
     // AoWHSMap.PAS:2326
