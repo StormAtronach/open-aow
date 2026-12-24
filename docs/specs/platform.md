@@ -80,7 +80,8 @@ the two settings stay writable for a user who keeps data elsewhere.
 
 ## 3. Window, presenter and input
 
-The window is created at 640 by 480 game pixels times the scale the run took (`graphics.md` 7.4),
+The window is created at the minimum image, 640 by 480 game pixels by default, times the scale the
+run took (`graphics.md` 7.4),
 title from `Application.Title`, resizable, with `SDL_WINDOW_HIGH_PIXEL_DENSITY` on so that the scale
 counts real pixels. A resize changes the game's resolution, never the scale. `IDisplayHost`
 (`graphics.md` section 8) is implemented over an `SDL_Renderer` with a streaming
@@ -137,6 +138,12 @@ and one at each audio output.
 `--fullscreen` forces full screen for that run and `--windowed` forces a window. With neither
 flag the saved `Display Mode` decides (section 8). The two flags together are refused. The
 process prints the usage text and exits with code 1.
+
+`--min-size WIDTHxHEIGHT` sets the minimum image, and `--target-device NAME` sets the defaults of
+`--min-size`, `--scale` and the display mode from the table in `TargetDevice.All` (issue 663). An
+explicit switch wins over the device. `--min-size` takes 320x200 to 16384x16384. The mode of a device counts as forced for that run, as
+`--windowed` does. An unknown name or a malformed size prints the reason and the usage text, and
+the process exits with code 1.
 
 `Present` waits for the vertical blank (`SDL_SetRenderVSync` with interval 1), so a scrolled frame
 never tears. The game's limiter (`graphics.md` 7.2) keeps its 33 ms target, which is two refreshes

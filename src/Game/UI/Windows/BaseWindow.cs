@@ -222,10 +222,16 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                                 {
                                     d = DrawList[j];
                                     r = lockedSurface.ClipRectangle;
+                                    // A child can reach past a window smaller than its layout (issue 663). Only the
+                                    // part on the surface is drawn.
                                     Rect rectangle = new(d.Rectangle.Left, d.Rectangle.Top, d.Rectangle.Right + 1, d.Rectangle.Bottom + 1);
-                                    lockedSurface.ClipRectangle = rectangle;
-                                    Draw(lockedSurface);
-                                    lockedSurface.ClipRectangle = r;
+                                    if (rectangle.Intersect(lockedSurface.Bounds, result: out Rect drawnRectangle))
+                                    {
+                                        lockedSurface.ClipRectangle = drawnRectangle;
+                                        Draw(lockedSurface);
+                                        lockedSurface.ClipRectangle = r;
+                                    }
+
                                     Rect rectangle2 = d.Rectangle;
                                     InvalidateRectangle(0, rectangle: ref rectangle2, sender: null);
                                     d.Rectangle = rectangle2;

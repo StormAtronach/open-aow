@@ -19,6 +19,27 @@ public struct LockedSurface
 
     public Rect ClipRectangle { get; set; }
 
+    /// <summary>The whole surface of a descriptor that <see cref="Surface.Lock"/> filled. A drawing clip that
+    /// leaves it writes past the rows. It does not hold for a descriptor from <see cref="CreateFrom"/>:
+    /// that one starts at its region and keeps the width and the height of its source, so its clip
+    /// rectangle is the only bound.</summary>
+    public readonly Rect Bounds => new(0, 0, Width, Height);
+
+    /// <summary>Narrows the clip to its common part with a rectangle. Returns false and keeps the clip when
+    /// there is none, and then nothing is to draw. A drawing routine that wants its own clip narrows the
+    /// one it was given, because a clip past the surface writes past the rows (issue 663). The caller
+    /// puts the old clip back.</summary>
+    public bool TryNarrowClip(in Rect rectangle)
+    {
+        if (!ClipRectangle.Intersect(rectangle, result: out Rect narrowed))
+        {
+            return false;
+        }
+
+        ClipRectangle = narrowed;
+        return true;
+    }
+
     public byte[]? Data { get; set; }
     public int DataIndex { get; set; }
     public Palette? Palette { get; init; }

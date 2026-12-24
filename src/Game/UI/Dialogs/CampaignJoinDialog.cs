@@ -200,20 +200,15 @@ public sealed partial class CampaignJoinDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignJoin.pas:114
     public void ScrollTextDBDraw(LockedSurface lockedSurface)
     {
-        Rect clipRectangle = lockedSurface.ClipRectangle;
-        clipRectangle.Left = CharacterGenerationPanel.AbsoluteLeft + ScrollTextView.WinLeft;
-        lockedSurface.ClipRectangle = clipRectangle;
-        Rect clipRectangle2 = lockedSurface.ClipRectangle;
-        clipRectangle2.Right = clipRectangle2.Left + ScrollTextView.WinWidth;
-        lockedSurface.ClipRectangle = clipRectangle2;
-        Rect clipRectangle3 = lockedSurface.ClipRectangle;
-        clipRectangle3.Top = CharacterGenerationPanel.AbsoluteTop + ScrollTextView.WinTop;
-        lockedSurface.ClipRectangle = clipRectangle3;
-        Rect clipRectangle4 = lockedSurface.ClipRectangle;
-        clipRectangle4.Bottom = clipRectangle4.Top + ScrollTextView.WinHeight;
-        lockedSurface.ClipRectangle = clipRectangle4;
-        int x = CharacterGenerationPanel.AbsoluteLeft + ScrollTextView.WinLeft + (ScrollTextView.WinWidth / 2);
-        int y = lockedSurface.ClipRectangle.Top + ScrollTextView.WinHeight - _scrollPosition;
+        int left = CharacterGenerationPanel.AbsoluteLeft + ScrollTextView.WinLeft;
+        int top = CharacterGenerationPanel.AbsoluteTop + ScrollTextView.WinTop;
+        if (!lockedSurface.TryNarrowClip(new Rect(left, top, left + ScrollTextView.WinWidth, top + ScrollTextView.WinHeight)))
+        {
+            return;
+        }
+
+        int x = left + (ScrollTextView.WinWidth / 2);
+        int y = top + ScrollTextView.WinHeight - _scrollPosition;
         for (int i = 0, last = ScrollText.Count - 1; i <= last; i++)
         {
             string scrollText = ScrollText[i];

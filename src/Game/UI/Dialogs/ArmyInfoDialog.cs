@@ -34,7 +34,11 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
         if (index < _event.ArmyView.Units.Count)
         {
             Rect saveRectangle = lockedSurface.ClipRectangle;
-            lockedSurface.ClipRectangle = R;
+            if (!lockedSurface.TryNarrowClip(R))
+            {
+                return;
+            }
+
             int x = (R.Right + R.Left) / 2;
             int y = (R.Top + R.Bottom) / 2;
             Units.Alignment alignment = _event.ArmyView.Units.GetUnit(index).GetAlignment();

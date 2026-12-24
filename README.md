@@ -195,9 +195,12 @@ Flags, one per line:
 - `--scale 2`
 - `--fullscreen`
 - `--windowed`
+- `--min-size 800x600`
+- `--target-device iphone-15-pro`
 - `--mute`
 
-Passing `--fullscreen` and `--windowed` together is refused.
+Passing `--fullscreen` and `--windowed` together is refused. `src/Aow/README.md` describes
+`--min-size` and `--target-device`.
 
 `dotnet run` builds the Debug configuration by default, with optimizations off. Debug is for
 development.
@@ -270,9 +273,12 @@ Flags, one per line:
 - `--scale 2`
 - `--fullscreen`
 - `--windowed`
+- `--min-size 800x600`
+- `--target-device iphone-15-pro`
 - `--mute`
 
-Passing `--fullscreen` and `--windowed` together is refused.
+Passing `--fullscreen` and `--windowed` together is refused. `src/Aow/README.md` describes
+`--min-size` and `--target-device`.
 
 Under WSL with WSLg and systemd, `/run/user/1000` has no `wayland-0` socket and `/tmp/.X11-unix`
 is empty, so SDL finds no display. X11 works after linking WSLg's socket:
@@ -338,9 +344,12 @@ Flags, one per line:
 - `--scale 2`
 - `--fullscreen`
 - `--windowed`
+- `--min-size 800x600`
+- `--target-device iphone-15-pro`
 - `--mute`
 
-Passing `--fullscreen` and `--windowed` together is refused.
+Passing `--fullscreen` and `--windowed` together is refused. `src/Aow/README.md` describes
+`--min-size` and `--target-device`.
 
 ## Application icon
 
