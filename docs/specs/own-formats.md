@@ -248,7 +248,7 @@ stores each map position as one `coordinate` member (issue 202). The original im
 entry per present component at the same ids, a present zero included, and writes nothing for an
 empty coordinate. The document stores one object `{X, Y, MapLevel}`, omits a zero component and
 omits an empty member. Width 1 is an unsigned byte, the two's complement of an `sbyte`. Width 4
-is a signed 32-bit integer, and a value outside -128 to 127 is refused on read and on write.
+is a signed 32-bit integer in the own document. Only `Player.View` uses that full width. Every other coordinate of width 4 is refused outside -128 to 127. The original image refuses such a component of `Player.View` as unrepresentable, and the own document stays loadable without an original image.
 `NegotiateRequestEventLog.Hex` is that member, because its parent `JoinEventLog` already stores
 a packed `Location` integer. Packed location words stay one `i32`: `ArmyId`, `JoinEventLog`,
 `GlobalTargetSpellTokenEvent`, `PlayerMagicEventLog` and `AIGroup.TargetLocation`. A cleared

@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using Aow.Engine;
 using Aow.Formats;
 using Aow.Formats.Json;
+using Aow.Formats.Schema;
 using Aow.Formats.Tree;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
@@ -12,6 +13,7 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Events;
 using Aow.Game.Host;
+using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Saves;
 using Aow.Game.Session;
@@ -19,6 +21,7 @@ using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
 using Aow.Game.UI.Grids;
 using Aow.Game.UI.Windows;
+using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Graphics;
 using Aow.Platform;
@@ -681,6 +684,60 @@ public sealed class FileDialogPreviewErrorTests
         Assert.Same(map, EngineFixture.Engine.HexSpriteMap);
         Assert.Same(map, EngineFixture.Engine.StrategicMap);
         Assert.Same(campaign, EngineFixture.Engine.Campaign);
+    }
+
+    [Fact]
+    public void ANarrowCampaignTreeReadIsRecordedAndKeepsTheInstalledCampaign()
+    {
+        using DialogRun run = new();
+        StrategicMap map = run.InstallGame();
+        WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
+        ImportResult imported = GameFiles.Import(File.ReadAllBytes(Path.Combine(InstalledSave.Root, "Scenario", "Campaign", "Keepers.CAM")),
+            GameProfile.Campaign.Profile, kind: "campaign", fileName: "narrow.ocam");
+        JsonObject document = imported.Document;
+        document.Find("$kind")!.Value = new JsonString("campaign-save");
+        string fullName = Path.Combine(run.User, "Save", "narrow.oacg");
+        JsonObject transfer = (JsonObject)((JsonObject)document["root"]!)["TransferSettings"]!;
+        JsonObject heroes = (JsonObject)transfer["Heroes"]!;
+        using HeroLibrary template = new(null) { Holder = EngineFixture.Engine };
+        _ = new Hero(template) { Holder = EngineFixture.Engine };
+        JsonObject library = DocumentBackend.Write(TreeWriter.Write(template, factory: new EnginePersistableFactory(EngineFixture.Engine)),
+            classValue: FormatSchema.Current.Get("HeroLibrary"), schema: FormatSchema.Current, engine: "game");
+        JsonObject hero = (JsonObject)((JsonArray)library["Children"]!).Items[0];
+        ((JsonArray)heroes["Children"]!).Items.Add(hero);
+        if (hero.Find("Player") is { } player)
+        {
+            player.Value = new JsonInteger(300);
+        }
+        else
+        {
+            _ = hero.Add("Player", new JsonInteger(300));
+        }
+        run.WriteJson("narrow.oacg", document);
+
+        List<FileLogRecord> records = [];
+        Action<FileLogRecord>? previousLog = FileBoundary.Log;
+        try
+        {
+            FileBoundary.Log = records.Add;
+            run.List("narrow.oacg");
+            run.Dialog.FileLBChange(run.Dialog.FileList);
+            int shownBefore = run.Shown.Count;
+            Exception? error = Record.Exception(run.Dialog.OpenbutClick);
+            Assert.Null(error);
+            Assert.True(run.Shown.Count > shownBefore);
+            Assert.Contains("narrow.oacg", run.Shown[^1], comparisonType: StringComparison.Ordinal);
+            Assert.Contains("Player", run.Shown[^1], comparisonType: StringComparison.Ordinal);
+            Assert.Contains("300", run.Shown[^1], comparisonType: StringComparison.Ordinal);
+            Assert.Contains(records, record => record.Report.Error?.Path?.Contains("Player", comparisonType: StringComparison.Ordinal) == true && record.Report.Error.Value == "300");
+            Assert.Same(map, EngineFixture.Engine.HexSpriteMap);
+            Assert.Same(map, EngineFixture.Engine.StrategicMap);
+            Assert.Same(campaign, EngineFixture.Engine.Campaign);
+        }
+        finally
+        {
+            FileBoundary.Log = previousLog;
+        }
     }
 
     [Fact]

@@ -343,7 +343,15 @@ public partial class GameEngine : OwningNode
         try
         {
             List<DroppedObject> owned = [];
-            ReadTree(tree, objectValue: GamePack, progress: progress, dropped: owned);
+            try
+            {
+                ReadTree(tree, objectValue: GamePack, progress: progress, dropped: owned);
+            }
+            catch (ConversionException error)
+            {
+                HssFileName = "noname.hss";
+                throw FileBoundary.TreeFailure(ExpandFileName(fileName), profile, error);
+            }
             RecordOwnedDrop(ExpandFileName(fileName), profile, operation: "open", owned: owned);
             ActivateEngineObject(GamePack);
             IEngineAttachment.WalkRegisterWithControls(GamePack);
