@@ -101,6 +101,12 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
                 int targetMana = TargetMana();
                 strategicMap.Players.GetPlayers(Player).MagicControl.SetMana(player.MagicControl.Mana - targetMana);
                 RechargeDays = 0;
+                // A choice that showed a lower price ends, so no click pays the new one (deviations.md section 181).
+                if (_previewStorm is not null && TargetMana() != targetMana)
+                {
+                    _ = CancelTargeting();
+                }
+
                 _runningStorm.InitializeStorm(Player, (tokenEvent.Param & 0xFF).TruncateToSByte(), ((tokenEvent.Param >>> 8) & 0xFF).TruncateToSByte(), mapLevel: ((tokenEvent.Param >>> 16) & 0xFF).TruncateToSByte());
             }
 

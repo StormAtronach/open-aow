@@ -2508,9 +2508,11 @@ A click that the altar or a storm spell refuses, because an event of the player 
 
 **Port.** `Altar` has `_runningStorm` and `_previewStorm`. The choice shows and ends only the second one, and `Target` opens no choice while either exists. A refused click leaves the choice as it was, for the altar and for the storm spells, as the city spells do in the original. The next click counts.
 
+The price of an altar falls with its charge, and a storm takes the charge. A choice that opened at a lower price than the altar has after the start of its storm closes at that start. A choice that showed a price of 0 thus never costs the 500 mana of an empty altar. A choice that opened at the full price stays open, because its price does not change.
+
 | layer | handling |
 |---|---|
-| product tests | `StormFinish676Tests` has five tests in a simultaneous game, and each failed before the change: `ACancelledSecondTargetLeavesTheStormOfTheAltar`, `ASecondTargetOfTheAltarLeavesTheStorm`, `AnAltarThatCannotPayLeavesItsNextTarget`, `ARefusedTargetOfTheAltarKeepsTheChoice` and `ARefusedTargetOfASpellKeepsTheChoice` |
+| product tests | `StormFinish676Tests` has six tests in a simultaneous game, and each failed before the change: `ACancelledSecondTargetLeavesTheStormOfTheAltar`, `AFreeChoiceOfTheAltarClosesWhenItsStormStarts`, `ASecondTargetOfTheAltarLeavesTheStorm`, `AnAltarThatCannotPayLeavesItsNextTarget`, `ARefusedTargetOfTheAltarKeepsTheChoice` and `ARefusedTargetOfASpellKeepsTheChoice` |
 | oracle, scenarios, frames | unaffected. No compared run opens a second choice, so there is no emulation |
 | persistence | unaffected. Neither storm is stored |
 
@@ -2518,14 +2520,26 @@ A click that the altar or a storm spell refuses, because an event of the player 
 
 **Original.** Five more events hold something from one frame to the next, and only their last step gives it back. The executer drops an event that fails without that step.
 
-- An army that moves has a mark that hides it from the other armies on its hex (`GetNoneMovingArmyHS`). When a frame of the move fails, the army keeps the mark, and the next army on its hex does not join it.
+- An army that moves has a mark that hides it from the other armies on its hex (`GetNoneMovingArmyHS`). When a frame of the move fails, the army keeps the mark, and the next army on its hex does not join it. Units that leave an army are a second army on the same hex from the first frame of the move, and only `FinishMove` joins the two again when the move ends there.
 - Tremors and the insect swarm play a looped sound in battle. A battle that closes before their last step leaves the sound on.
 - The tornado, the vortex and the healing showers keep one picture on the map. When their event fails, the picture stays until the map closes.
 
-**Port.** `MoveArmyTokenEvent.Execute` takes the mark and the movement from the army when a frame fails, and the failure goes on to the executor. `CombatAbilityRangedTokenEvent.Dispose` ends the sound, and `Dispose` of the three spell events ends the picture.
+**Port.** `MoveArmyTokenEvent.Execute` takes the mark and the movement from the army when a frame fails, and then calls `FinishMove`, so the army joins another one on its hex as after every other move. The failure goes on to the executor, also when the army is gone. `CombatAbilityRangedTokenEvent.Dispose` ends the sound, and `Dispose` of the three spell events ends the picture.
 
 | layer | handling |
 |---|---|
-| product tests | `StormFinish676Tests.AMoveThatFailsFreesItsArmy`, `ABattleSpellThatIsClosedStopsItsLoopedSound` and `ASpellThatIsDroppedTakesItsPicture` failed before the change |
+| product tests | `StormFinish676Tests.AMoveThatFailsFreesItsArmy`, `AMoveThatFailsJoinsItsSplitArmyAgain`, `AMoveThatFailsWithoutItsArmyKeepsItsError`, `ABattleSpellThatIsClosedStopsItsLoopedSound` and `ASpellThatIsDroppedTakesItsPicture` failed before the change |
 | oracle, scenarios, frames | unaffected. No compared run has an event that fails, and none closes a battle in an effect |
 | persistence | unaffected. A load already clears the mark of a moving army |
+
+## 183. No save stores a Town Quake (issue 676)
+
+**Original.** `TTownQuake` puts a mode on the city at its first frame and takes it away at frame 50, and the city shakes in between. `TCity` stores its modes. The normal save waits for the end of the spell, but the save at the exit of the game does not. A city from such a save shakes until another Town Quake on it ends.
+
+**Port.** The quake is a passing mode. `City.PersistFields` leaves it out of a save and takes it out at a load, so an older save with it, from the original or from the port, loads with the city at rest. The other modes stay. The format has no new version. The spell itself does not go on after the load, as before: the event is not stored.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests.ASaveInATownQuakeLoadsWithTheCityAtRest` saves and loads in the quake and loads a city that has the mode stored. It failed before the change |
+| oracle, scenarios, frames | unaffected. No compared save is made in a quake, so there is no emulation |
+| persistence | the mode is absent from every new save, in the own and in the original format |

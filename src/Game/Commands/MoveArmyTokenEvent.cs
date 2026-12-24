@@ -50,7 +50,8 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     // MoveT.PAS:2066
     public override void Dispose() => base.Dispose();
 
-    // The game catches a failure of the move and goes on, so the army stops first (deviations.md section 182).
+    // The game catches a failure of the move and goes on, so the army stops first, and units that were split from an
+    // army on their hex join it again (deviations.md section 182).
     public override ExecuteResult Execute(TokenExecutor executor)
     {
         try
@@ -59,10 +60,15 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         }
         catch
         {
-            if (ArmyHexSpriteOrNull is { } armyHexSprite)
+            // An army that is gone has nothing to stop, and the failure of the move is the one to report.
+            if (ArmyHexSpriteOrNull is { ArmyOrNull: { } army } armyHexSprite)
             {
-                armyHexSprite.Army.Mode &= ~ArmyModes.Moving;
+                army.Mode &= ~ArmyModes.Moving;
                 armyHexSprite.CancelMove();
+                if (armyHexSprite.OwnerOrNull is not null)
+                {
+                    TeardownSequence.RunRelease(name: "move", release: FinishMove);
+                }
             }
 
             throw;

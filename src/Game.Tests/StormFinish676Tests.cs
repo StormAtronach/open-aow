@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
+using Aow.Engine;
 using Aow.Formats;
+using Aow.Formats.Tree;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
@@ -239,6 +241,34 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
         AssertWindowsOpen(form, report);
     });
 
+    // The second choice opens when the altar is charged and its storm is free. The first storm takes the charge, so the
+    // choice closes, and no click pays the full price.
+    [InstalledCreateFact]
+    public Task AFreeChoiceOfTheAltarClosesWhenItsStormStarts() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        (AltarOfIce altar, ArmyHexSprite army, WaitingEvent waiting) = WaitWithATarget(form, report, isCharged: true);
+        MapCoordinate target = army.Location;
+        int mana = map.Players.GetPlayers(altar.Player).MagicControl.Mana;
+        Assert.Equal(0, actual: altar.TargetMana());
+        _ = altar.Target();
+        Assert.True(altar.Targeting);
+        waiting.IsDone = true;
+        AwaitStorm(form);
+        Note(form, report, label: $"the storm runs, choice open={altar.Targeting}, price {altar.TargetMana()}");
+        Assert.False(altar.Targeting);
+        RunStorm(form, report, caster: null);
+        AssertWindowsOpen(form, report);
+        Assert.Equal(mana, actual: map.Players.GetPlayers(altar.Player).MagicControl.Mana);
+
+        _ = altar.Target();
+        Assert.True(altar.Targeting);
+        Click(map, target);
+        AwaitStorm(form);
+        RunStorm(form, report, caster: null);
+        Assert.Equal(mana - 500, actual: map.Players.GetPlayers(altar.Player).MagicControl.Mana);
+    });
+
     // A click while the event of the player still waits is refused. The choice stays, and a later click counts.
     [InstalledCreateFact]
     public Task ARefusedTargetOfTheAltarKeepsTheChoice() => RunAlone(static (form, report) =>
@@ -316,6 +346,82 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
         Assert.False(army.Moving());
     });
 
+    // The move splits the army on its hex before it starts. The units that move join the others again when it fails.
+    [InstalledCreateFact]
+    public Task AMoveThatFailsJoinsItsSplitArmyAgain() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId human = map.SeatedPlayer!.Value;
+        ArmyHexSprite army = PlaceArmy(map, player: human, troop: null);
+        Assert.True(army.Army.AddUnit(NewWalker(map, player: human)));
+        MapCoordinate start = army.Location;
+        MapCoordinate next = start with { X = (sbyte)(start.X + 1) };
+        FailingMove failing = new() { Holder = map };
+        Move(map, army, move: failing, start, target: next, selection: 1);
+        Run(form, count: 60);
+        Assert.Equal(1, actual: failing.FailureCount);
+        ArmyHexSprite[] armies = [.. ArmiesOn(map, location: start)];
+        _ = report.AppendLine($"units of the armies on the hex: {string.Join(", ", values: armies.Select(static sprite => $"{sprite.Army.Units.Count} mode {sprite.Army.Mode}"))}");
+        ArmyHexSprite joined = Assert.Single(armies);
+        Assert.Equal(2, actual: joined.Army.Units.Count);
+        Assert.False(joined.Army.Mode.Contains(ArmyModes.Moving));
+
+        Move(map, army: joined, move: new MoveArmyTokenEvent(null) { Holder = map }, start, target: next);
+        Run(form, count: 60);
+        Assert.Empty(ArmiesOn(map, location: start));
+        Assert.Equal(2, actual: Assert.Single(ArmiesOn(map, location: next)).Army.Units.Count);
+    });
+
+    // The army is gone when its move fails. The error of the move leaves, and not one of the cleanup.
+    [InstalledCreateFact]
+    public Task AMoveThatFailsWithoutItsArmyKeepsItsError() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        ArmyHexSprite army = PlaceArmy(map, player: map.SeatedPlayer!.Value, troop: null);
+        MapCoordinate start = army.Location;
+        FailingMove failing = new() { Holder = map, RemovedArmy = army };
+        Move(map, army, move: failing, start, target: start with { X = (sbyte)(start.X + 1) });
+        Run(form, count: 60);
+        _ = report.AppendLine($"error: {failing.Error}");
+        Assert.Equal(1, actual: failing.FailureCount);
+        Assert.Equal("no move", actual: failing.Error?.Message);
+    });
+
+    // The quake is over when the game goes on from a save. An older save can have it in the mode of the city.
+    [InstalledCreateFact]
+    public Task ASaveInATownQuakeLoadsWithTheCityAtRest() => RunAlone(static (form, report) =>
+    {
+        UIContext ui = form.UI;
+        StrategicMap map = ui.Engine.StrategicMap;
+        City city = map.Players.GetPlayers(map.SeatedPlayer!.Value).Structures.OfType<City>().First(static city => city.Owner is not null);
+        City.Modes modeAtRest = city.Mode;
+        MapCoordinate place = new(city.HexX, city.HexY, city.HexLevel);
+        EnginePersistableFactory factory = new(ui.Engine);
+        city.Mode |= City.Modes.WarMode;
+        ObjectNode tree = TreeWriter.WriteObject(city, factory: factory);
+        city.Mode = modeAtRest;
+        ObjectNode stored = new(tree.ClassName, slot: tree.Slot);
+        foreach ((string name, TreeValue value) in tree.Members)
+        {
+            stored.Add(name, value: name == "Mode" && value is SetNode mode ? new SetNode(mode.TypeName, width: mode.Width, mask: mode.Mask | (ulong)City.Modes.TownQuake) : value);
+        }
+
+        Assert.Equal((ulong)(modeAtRest | City.Modes.WarMode | City.Modes.TownQuake), actual: Assert.IsType<SetNode>(stored.Find("Mode")).Mask);
+        City older = new(null, holder: map);
+        TreeReader.ReadObject(stored, objectValue: older, factory: factory);
+        _ = report.AppendLine($"mode of an older save: {older.Mode}");
+
+        city.StartTownQuake();
+        string name676 = SaveName(ui);
+        ui.Engine.SaveHsm(name676, progress: null, profile: GameProfile.WorldMap);
+        Assert.Equal(modeAtRest | City.Modes.TownQuake, actual: city.Mode);
+        Load(ui, name: name676);
+        City loaded = ui.Engine.StrategicMap.Players.GetPlayers(ui.Engine.StrategicMap.SeatedPlayer!.Value).Structures.OfType<City>().Single(city => new MapCoordinate(city.HexX, city.HexY, city.HexLevel) == place);
+        _ = report.AppendLine($"mode of a new save: {loaded.Mode}");
+        Assert.Equal(modeAtRest | City.Modes.WarMode, actual: older.Mode);
+        Assert.Equal(modeAtRest, actual: loaded.Mode);
+    });
+
     // Tremors and the insect swarm play a looped sound until their event ends. A battle that closes before that ends
     // the event too.
     [InstalledCreateFact]
@@ -362,10 +468,17 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
         Assert.Equal(countBefore, actual: map.DynamicFixedVisibleHexSprite.Count);
     });
 
-    private static void Move(StrategicMap map, ArmyHexSprite army, MoveArmyTokenEvent move, MapCoordinate start, MapCoordinate target)
+    private static IEnumerable<ArmyHexSprite> ArmiesOn(StrategicMap map, MapCoordinate location)
+    {
+        // An army also shows on the hexes next to its own.
+        MapField field = map.MapContainer.GetField(location.X, location.Y, location.MapLevel);
+        return field.HexSpriteList.OfType<ArmyHexSprite>().Where(army => army.Owner == field).Distinct();
+    }
+
+    private static void Move(StrategicMap map, ArmyHexSprite army, MoveArmyTokenEvent move, MapCoordinate start, MapCoordinate target, int selection = 255)
     {
         MovePath path = [new PathStep(Location: target, MoveCost: 0), new PathStep(Location: start, MoveCost: 0)];
-        Assert.True(move.Setup(army, selection: 255, path: path, mode: ArmyMoveModes.None));
+        Assert.True(move.Setup(army, selection: selection, path: path, mode: ArmyMoveModes.None));
         map.TokenManager.GetTokenControl(army.Army.Player).AddEvent(move);
     }
 
@@ -400,7 +513,7 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
     }
 
     // The altar has a target, and its event waits for the event of another player.
-    private static (AltarOfIce Altar, ArmyHexSprite Army, WaitingEvent Waiting) WaitWithATarget(MainForm form, StringBuilder report)
+    private static (AltarOfIce Altar, ArmyHexSprite Army, WaitingEvent Waiting) WaitWithATarget(MainForm form, StringBuilder report, bool isCharged = false)
     {
         StrategicMap map = form.UI.Engine.StrategicMap;
         PlaySimultaneously(form);
@@ -410,6 +523,11 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
         map.SynchronizeBegin();
         altar.SetPlayer(human);
         map.SynchronizeEnd();
+        while (isCharged && altar.TargetMana() > 0)
+        {
+            altar.NewDay();
+        }
+
         ArmyHexSprite army = PlaceArmy(map, player: PlayerId.Independent, troop: null, near: altar.Location);
         for (int i = 0; i < 4; i++)
         {
@@ -544,10 +662,26 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
     private sealed class FailingMove() : MoveArmyTokenEvent(null)
     {
         public int FailureCount { get; private set; }
+        public ArmyHexSprite? RemovedArmy { get; init; }
+        public Exception? Error { get; private set; }
+
+        public override ExecuteResult Execute(TokenExecutor executor)
+        {
+            try
+            {
+                return base.Execute(executor);
+            }
+            catch (Exception error)
+            {
+                Error = error;
+                throw;
+            }
+        }
 
         public override MoveStatus ProcessMove()
         {
             FailureCount++;
+            RemovedArmy?.Dispose();
             throw new InvalidOperationException("no move");
         }
     }
