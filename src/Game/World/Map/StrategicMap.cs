@@ -1616,6 +1616,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         handlers?.Invoke(this, e: EventArgs.Empty);
     }
 
+    // The unmodified game sets ExitPending before a load. A failed load leaves that game, so the
+    // next frame stays there and the player can read the error.
+    internal void RecallExit() => ExitPending = false;
+
     // AoWHSMap.PAS:1904
     public void ExitGame(ExitGameMode mode, ExitGameCallBack? done)
     {

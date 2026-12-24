@@ -101,7 +101,19 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
                 TheMapArmySelected(army);
                 if (UI.UnitWindow.MainWindow.Visible)
                 {
-                    UI.UnitWindow.ShowUnit();
+                    Troop? selected = UI.General.SelectedUnit;
+                    // IndexOfUnit only finds a unit of the selected army. A hero opened from
+                    // another army fails that test and is still in play. The window closes when
+                    // the unit is gone.
+                    if (selected is null || selected.IsDisposed)
+                    {
+                        UI.General.SelectedUnit = null;
+                        UI.UnitWindow.MainWindow.Visible = false;
+                    }
+                    else
+                    {
+                        UI.UnitWindow.ShowUnit();
+                    }
                 }
 
                 if (UI.UnitBanner.BannerMenu.Visible)

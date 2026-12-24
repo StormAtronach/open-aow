@@ -213,9 +213,29 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     // AoWUnitWindow.pas:502
     public void HelpClick() => UI.General.PlayButtonSound(0);
 
+    // ShowUnit calls the ability-list handler for the unit on screen. A join offer is selected
+    // there without a place in the army list, and that is not a unit that left the army.
+    private bool SelectedUnitRemains()
+    {
+        Troop selected = UI.General.SelectedUnit;
+        return selected is not null && !selected.IsDisposed;
+    }
+
+    private void CloseDepartedUnit()
+    {
+        UI.General.SelectedUnit = null;
+        MainWindow?.Visible = false;
+    }
+
     // AoWUnitWindow.pas:507
     public void T1AbilityLBChange(ListBox sender)
     {
+        if (!SelectedUnitRemains())
+        {
+            CloseDepartedUnit();
+            return;
+        }
+
         AbilityAbilityList.Selected = sender.Selected;
         AbilityTypeList.Selected = sender.Selected;
         AbilitySourceList.Selected = sender.Selected;
@@ -408,6 +428,12 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     // AoWUnitWindow.pas:653
     public void UseAbility()
     {
+        if (!SelectedUnitRemains())
+        {
+            CloseDepartedUnit();
+            return;
+        }
+
         UI.General.PlayButtonSound(0);
         object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
         Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];

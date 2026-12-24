@@ -835,6 +835,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
                 engineStrategicMap.Players.GetPlayers(engineStrategicMap.SeatedPlayer).MagicControl.ListSpells(_spells, spellTypes: _spellType.ToFlag());
                 if (_spells.GetCount() == 0 || _spells.GetCount() <= Page * 8)
                 {
+                    Page = 0;
                     _spells.Clear();
                     _spellType = (SpellType)3;
                     while (_spells.GetCount() == 0 && (int)_spellType != 0)
@@ -897,6 +898,8 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
             Reset();
         }
     }
+
+    public void ForgetPages() => _playerPages?.Clear();
 
     // AoWSpellBook.pas:197
     public void SpellBookCreate()

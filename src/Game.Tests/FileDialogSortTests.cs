@@ -71,16 +71,40 @@ public sealed class FileDialogSortTests
             Assert.Equal(dialog.FileList.Selected, dialog.DateList.Selected);
             Assert.Equal(["alpha", "beta", "zzz.asg", "aaa.asg"], Names(dialog.FileList));
 
-            // Name order copies the file rows onto FileLB, then puts the directories back on SaveLB and DateLB only.
-            // The selected name stays on FileLB. SaveLB, the list the open and save dialogs show, keeps the directories first.
             dialog.SortByName();
             Assert.Equal("aaa.asg", dialog.FileList.Items[dialog.FileList.Selected]);
-            Assert.Equal(0, dialog.FileList.Selected);
-            Assert.Equal(["aaa.asg", "zzz.asg"], Names(dialog.FileList));
-            Assert.Equal(["alpha", "beta", "aaa.asg", "zzz.asg"], Names(dialog.SaveList));
+            Assert.Equal("aaa.asg", dialog.SaveFileNameEdit.Text);
+            Assert.Equal(2, dialog.FileList.Selected);
+            Assert.Equal(["alpha", "beta", "aaa.asg", "zzz.asg"], Names(dialog.FileList));
+            Assert.Equal(Names(dialog.FileList), Names(dialog.SaveList));
+            Assert.Equal(dialog.FileList.Items.Count, dialog.DateList.Items.Count);
             Assert.Equal("", dialog.DateList.Items[0]);
             Assert.Equal("", dialog.DateList.Items[1]);
             Assert.Equal(dialog.FileList.Selected, dialog.SaveList.Selected);
+            Assert.Equal(dialog.FileList.Selected, dialog.DateList.Selected);
+        });
+    }
+
+    [Fact]
+    public void AClickAfterANameSortUsesTheClickedFile()
+    {
+        WithDialog((dialog, _) =>
+        {
+            Assert.True(RtlHost.Files.SetCurrentDirectory("one"));
+            dialog.FindFiles();
+            dialog.SortByName();
+            dialog.SaveList.Selected = 2;
+            dialog.FileLBChange(dialog.SaveList);
+
+            Assert.Equal("aaa.asg", dialog.SaveFileNameEdit.Text);
+            Assert.Equal(4, dialog.FileList.Items.Count);
+            Assert.Equal(dialog.SaveList.Items.Count, dialog.FileList.Items.Count);
+            Assert.Equal(dialog.FileList.Items.Count, dialog.DateList.Items.Count);
+
+            dialog.SortByDate();
+            Assert.Equal(dialog.FileList.Items.Count, dialog.SaveList.Items.Count);
+            Assert.Equal(dialog.FileList.Items.Count, dialog.DateList.Items.Count);
+            Assert.Equal(["alpha", "beta", "zzz.asg", "aaa.asg"], Names(dialog.SaveList));
         });
     }
 

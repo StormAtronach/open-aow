@@ -373,10 +373,19 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
 
                     break;
                 case 3:
-                    UI.CampaignTransferDialog.Execute();
-                    SetButton.Visible = false;
-                    ShowButton.Visible = false;
-                    QuitButton.Visible = false;
+                    if (UI.CampaignTransferDialog.Execute())
+                    {
+                        SetButton.Visible = false;
+                        ShowButton.Visible = false;
+                        QuitButton.Visible = false;
+                    }
+                    else
+                    {
+                        Campaign.ResetNextScenario();
+                        Campaign.State = 1;
+                        UpdateCampaignState();
+                    }
+
                     break;
                 case 4:
                     WorldMapCampaign campaign27 = Campaign;
@@ -409,9 +418,9 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                     else
                     {
                         UI.FileDialogWindow.PresentLoadFailure(previewFile, previousFailure: previousPreview);
+                        Campaign.ResetNextScenario();
                         Campaign.State = 1;
                         UpdateCampaignState();
-                        PlayCampaignSong();
                     }
 
                     break;
@@ -437,9 +446,9 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                         else
                         {
                             UI.FileDialogWindow.PresentLoadFailure(scenarioFile, previousFailure: previousFailure);
+                            Campaign.ResetNextScenario();
                             Campaign.State = 1;
                             UpdateCampaignState();
-                            PlayCampaignSong();
                         }
 
                         UI.WorldMap.DescriptionLabel.Text = "";
