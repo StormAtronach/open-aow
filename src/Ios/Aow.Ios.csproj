@@ -14,6 +14,8 @@
     <MtouchLink>None</MtouchLink>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Platform\Aow.Platform.csproj" />
+    <!-- vcpkg_installed holds the music libraries of the desktop. The iOS linker refuses them, so the
+         app is silent until libopenmpt is built for iOS. -->
+    <ProjectReference Include="..\Platform\Aow.Platform.csproj" AdditionalProperties="AowVcpkgTriplet=none" />
   </ItemGroup>
 </Project>
