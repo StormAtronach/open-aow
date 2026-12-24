@@ -25,6 +25,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using Aow.Rtl.Localize;
 using static Aow.Rtl.DelphiStreams;
 using static Aow.Rtl.DelphiStrings;
@@ -929,7 +930,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         RegisterStrikeGroup3(control);
     }
 
-    private static void InitializeMovePoints()
+    internal static void InitializeMovePoints()
     {
         foreach (ref MovePointTable table in MovementTables.MovePointTables.AsSpan())
         {
@@ -943,11 +944,13 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
                 for (int terrainNumber = 0; terrainNumber <= 15; terrainNumber++)
                 {
                     int points = 127;
+                    int templateTerrain = TemplateTerrain(terrainNumber, overlay);
                     for (int moveType = 0; moveType <= 7; moveType++)
                     {
-                        if ((mask & MoveBits[moveType]) != 0 && s_movementTemplates[moveType][terrainNumber][overlay - MovementTables.FirstOverlay] != -1 && s_movementTemplates[moveType][terrainNumber][overlay - MovementTables.FirstOverlay] < points)
+                        int templatePoints = s_movementTemplates[moveType][templateTerrain][overlay - MovementTables.FirstOverlay];
+                        if ((mask & MoveBits[moveType]) != 0 && templatePoints != -1 && templatePoints < points)
                         {
-                            points = s_movementTemplates[moveType][terrainNumber][overlay - MovementTables.FirstOverlay];
+                            points = templatePoints;
                         }
                     }
 
@@ -959,6 +962,16 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             }
         }
     }
+
+    // The template of the original closes underground ice with a road or a bridge to every move type, and the
+    // game ships a bridge for that ice. The two overlays take the costs of surface ice (deviations.md
+    // section 145).
+    private static int TemplateTerrain(int terrain, int overlay)
+        => !GateSwitches.EmulateOriginalBugs
+            && terrain == TerrainType.UndergroundIce.ToOriginal()
+            && overlay is (int)OverlayType.Road or (int)OverlayType.Bridge
+                ? TerrainType.Ice.ToOriginal()
+                : terrain;
 
     private static void RegisterGroupControls()
     {
