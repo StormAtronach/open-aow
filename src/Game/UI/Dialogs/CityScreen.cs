@@ -768,6 +768,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     {
         Reset();
         _city = city;
+        BindCitySubject();
         UpdateInfo();
         SetMode(0);
         FreePreview();
@@ -1416,9 +1417,38 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         }
     }
 
+    // A missing city never comes back to the start index (deviations.md section 160).
+    private void BindCitySubject()
+        => Window.HasSubject = () => _city is null || _city.Player == UI.Engine.StrategicMap.SeatedPlayer;
+
+    private bool ContinueOwnedWalk()
+    {
+        BindCitySubject();
+        if (!Window.ValidateSubject())
+        {
+            return false;
+        }
+
+        StrategicMap map = UI.Engine.StrategicMap;
+        Player owner = map.Players.GetPlayers(map.SeatedPlayer);
+        int start = owner.Structures.FindChildIndex(_city);
+        if (start < 0 || owner.Structures.GetCount() == 0)
+        {
+            Window.Visible = false;
+            return false;
+        }
+
+        return true;
+    }
+
     // AoWCityScreen.pas:704
     public void PPrevClick()
     {
+        if (!ContinueOwnedWalk())
+        {
+            return;
+        }
+
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         int start = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Structures.FindChildIndex(_city);
         int index = start;
@@ -1451,6 +1481,11 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     // AoWCityScreen.pas:726
     public void PNextClick()
     {
+        if (!ContinueOwnedWalk())
+        {
+            return;
+        }
+
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         int start = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Structures.FindChildIndex(_city);
         int index = start + 1;

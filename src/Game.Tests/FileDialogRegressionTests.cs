@@ -505,6 +505,80 @@ public sealed class FileDialogRegressionTests : IDisposable
         Assert.EndsWith($"({drive})", fixture.Dialog.DriveComboBox.Items[0], comparisonType: StringComparison.Ordinal);
     }
 
+    // deviations.md section 159. The remembered folder still holds the running file. The folder on
+    // screen has another file of the same name.
+    [Fact]
+    public void LoadingTheSameNameFromAnotherFolderAsksToSave()
+    {
+        UseLayers();
+        using DialogFixture fixture = new();
+        StrategicMap map = InstallMap(fixture);
+        QuestionRecordingPlayerControl control = new() { Holder = map };
+        typeof(StrategicMap).GetProperty(nameof(StrategicMap.PlayerControl))!.SetValue(map, value: control);
+        EngineFixture.Engine.CloseCampaign();
+        string saveDirectory = RtlHost.Files.CurrentDirectory;
+        if (saveDirectory.Length == 0 || saveDirectory[^1] != '\\')
+        {
+            saveDirectory += "\\";
+        }
+
+        string running = WriteSave("A.oasg");
+        map.FileName = running;
+        map.SetModified();
+        string oldDirectory = Path.Combine(_directory, "user", "Save", "Old");
+        _ = Directory.CreateDirectory(oldDirectory);
+        File.WriteAllBytes(Path.Combine(oldDirectory, "A.oasg"), bytes: GameFiles.Write(SaveDocument()));
+        Assert.True(RtlHost.Files.SetCurrentDirectory("Old"));
+        fixture.Dialog.Directory = saveDirectory;
+        fixture.Dialog.Mode = 0;
+        fixture.Dialog.SaveFileNameEdit.Text = "A.oasg";
+        int questions = 0;
+        map.ExecutingEventLog += (_, args) =>
+        {
+            if (args.Info.Log is MessageEventLog)
+            {
+                questions++;
+            }
+        };
+
+        fixture.Dialog.OpenbutClick();
+
+        Assert.Equal(ExitGameMode.Load, control.Mode);
+        Assert.Equal(1, questions);
+    }
+
+    // deviations.md section 159. A save on exit stores the name the next Open can load.
+    [Fact]
+    public void ASaveOnExitRemembersANameTheNextOpenCanLoad()
+    {
+        UseLayers();
+        using DialogFixture fixture = new();
+        StrategicMap map = InstallMap(fixture);
+        SaveGameEventLog save = new(null, holder: map);
+        SetField(fixture.Dialog, name: "_saveEvent", value: save);
+        fixture.Dialog.Mode = 1;
+        fixture.Dialog.SaveFileNameEdit.Text = "exitmail";
+
+        fixture.Dialog.OpenbutClick();
+
+        string remembered = fixture.Dialog.LastFileName;
+        string expected = FileBoundary.WriteName("exitmail" + DocumentKind.Save.OriginalExtension);
+        Assert.Equal(expected, remembered);
+        Assert.Equal(expected, save.FileName);
+        Assert.False(string.IsNullOrEmpty(DelphiPaths.ExtractFileExt(remembered)));
+        Assert.DoesNotContain("\\", remembered);
+        Assert.DoesNotContain("/", remembered);
+        File.WriteAllBytes(Path.Combine(_directory, "user", "Save", remembered), bytes: GameFiles.Write(SaveDocument()));
+        string bare = DelphiPaths.ChangeFileExt(remembered, extension: "");
+        fixture.Dialog.Mode = 0;
+
+        fixture.Dialog.FileDialogShow();
+
+        Assert.Equal(remembered, fixture.Dialog.SaveFileNameEdit.Text);
+        Assert.True(RtlHost.Files.FileExists(fixture.Dialog.SaveFileNameEdit.Text));
+        Assert.False(RtlHost.Files.FileExists(bare));
+    }
+
     private void UseLayers()
     {
         RtlHost.Files = new LayeredFileSystem(Path.Combine(_directory, "root"), userDirectory: Path.Combine(_directory, "user"));

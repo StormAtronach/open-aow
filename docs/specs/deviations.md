@@ -2387,3 +2387,37 @@ With `GateSwitches.EmulateOriginalBugs` each place has the price of the original
 | product tests | none. The original has no defined result to compare with |
 | oracle, scenarios, frames | unaffected. No compared run places a bridge a second time |
 | persistence | unaffected |
+
+## 159. Loading the same name from another folder asks, and a save on exit remembers a usable name (issue 666)
+
+**Original.** A load compares the running file with `FDirectory` plus the typed name (`AoWFileDialog.pas` 361 and 367). `FDirectory` is the folder of the last finished open or save (272, 377, 403), not the folder on screen. A file of the same name in another folder therefore counts as the running game, and a modified game reloads with no "save game?" question.
+
+A save on exit or by e-mail stores the extension on the event and stores `FLastFileName` as the name with that extension cut off (`AoWFileDialog.pas` 393 and 402). The next Open fills the box from `FLastFileName` (494). That name has no file, so Open does nothing.
+
+**Port.** A load compares the running file with the folder on screen plus the typed name (`FileDialogWindow.OpenbutClick`). A different folder is a different file, and a modified game asks before it loads.
+
+A save on exit or by e-mail stores the name `FileBoundary.WriteName` returns, extension included, on the event and in `LastFileName`. The next Open fills the box with that name, and Open loads the file.
+
+| layer | handling |
+|---|---|
+| product tests | `FileDialogRegressionTests.LoadingTheSameNameFromAnotherFolderAsksToSave` reads the question. `ASaveOnExitRemembersANameTheNextOpenCanLoad` reads the name the next Open fills in, and that name is a file |
+| oracle, scenarios, frames | unaffected. No compared run loads a same-named file from another folder or opens again after a save on exit |
+| persistence | unaffected. The remembered name is not a stored field of the save |
+
+## 160. Disjunction keeps the enchantment, and the place walks end (issue 666)
+
+**Original.** Choosing a row stores that enchantment on the caster (`AoWDisjunctionDlg.pas`, `SelectEnchantment`). A sort moves the rows and leaves the highlight on the old index (`SortEnchantments`). Cast then takes the stored enchantment while the highlight sits on another row. The window does not rebuild the list when an enchantment ends. The mana line then shows the spell cost plus -1, and Cast refuses with an empty message.
+
+Previous and Next on the production window and the city window walk the player's structures until the index returns to the start (`AoWProdScreen.pas` 546, `AoWCityScreen.pas` 704). A start of -1, the shown place missing from the list, never comes back. An empty list makes Next read past the end.
+
+**Port.** The dialog holds the enchantment id. After a sort, and after the global magic list changes, it selects that row again. When the enchantment is gone, nothing is selected, Cast refuses with "The enchantment is no longer active", and the mana line shows the spell cost alone.
+
+With `GateSwitches.EmulateOriginalBugs` the highlight stays on the index, the list is not rebuilt, the mana line keeps the formula, and the refusal stays empty. A compared cast names an enchantment, so those runs keep the original numbers.
+
+Previous and Next close the window and return when the shown place is not in the list or the list is empty. The window also closes when the place is no longer the seated player's, on the structure event and on the next update or click (`HasSubject`). The hang is not kept behind the switch.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue666WindowTests` reads the highlight after each sort, after another enchantment ends, and after the selected one ends, with and without the switch. It reads both walks for an empty list, a missing place, a listed place, a capture, and a click on a place of another player |
+| oracle, scenarios, frames | emulated for the disjunction highlight, the mana line and the empty refusal. The place walks are not emulated. No compared run sorts that list or opens those walks on a missing place |
+| persistence | unaffected. The highlight and the walk index are not stored |
