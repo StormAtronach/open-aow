@@ -55,7 +55,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     // was created for.
     private int _width, _height;
     private readonly int _minimumWidth, _minimumHeight;
-    private readonly InputMapper _input = new();
+    private readonly InputMapper _input;
+    private readonly TouchGestures _touch;
     private bool _disposed;
     private bool _isShown;
 
@@ -71,6 +72,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             throw new ArgumentOutOfRangeException(nameof(width));
         }
 
+        _input = new InputMapper();
+        _touch = new TouchGestures(_input);
         // The game leaves the guard unset and pays one null check here.
         SdlTestStartGuard.Guard?.Invoke(SdlSubsystemStart.Video);
 
@@ -85,6 +88,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             SdlApplication.Apply();
             // Real pixels on a scaled Windows desktop, instead of a bitmap the system stretches.
             _ = SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
+            // Fingers reach the game through TouchGestures, not as SDL's one-button mouse.
+            _ = SDL_SetHint("SDL_TOUCH_MOUSE_EVENTS", "0");
             Check(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO));
             _width = _minimumWidth = width;
             _height = _minimumHeight = height;
@@ -429,6 +434,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     public (int X, int Y, bool Inside) PointerPosition()
     {
         OnThread();
+        if (_touch.IsActive)
+        {
+            return HasFocus && _touch.Pointer is { } finger ? Viewport.Map(finger.X, finger.Y) : (-1, -1, false);
+        }
+
         if (!HasFocus || SDL_GetMouseFocus() != _window)
         {
             return (-1, -1, false);
@@ -737,12 +747,42 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
     public void CallInputHandler(Action handler) => CallHandler(handler);
 
+    private void Finger(SDL_EventType type, SDL_TouchFingerEvent fingerEvent, IDisplayEvents sink)
+    {
+        // A finger's place is a fraction of the window.
+        int windowWidth, windowHeight;
+        Check(SDL_GetWindowSize(_window, w: &windowWidth, h: &windowHeight));
+        (float x, float y) = ToOutput(fingerEvent.x * windowWidth, fingerEvent.y * windowHeight);
+        ulong finger = (ulong)fingerEvent.fingerID;
+        ulong milliseconds = fingerEvent.timestamp / 1_000_000;
+        CallHandler(() =>
+        {
+            if (type == SDL_EVENT_FINGER_DOWN)
+            {
+                _touch.Down(finger, milliseconds, x, y, Viewport, sink);
+            }
+            else if (type == SDL_EVENT_FINGER_MOTION)
+            {
+                _touch.Move(finger, x, y, Viewport, sink);
+            }
+            else if (type == SDL_EVENT_FINGER_UP)
+            {
+                _touch.Up(finger, milliseconds, Viewport, sink);
+            }
+            else
+            {
+                _touch.Cancel(finger, milliseconds, Viewport, sink);
+            }
+        });
+    }
+
     public void PumpEvents(IDisplayEvents sink)
     {
         OnThread();
         _reportedInputThisDrain = false;
         SDL_Event sdlEvent;
         bool closeRequested = false;
+        CallHandler(() => _touch.Advance(SDL_GetTicksNS() / 1_000_000, Viewport, sink));
         while (SDL_PollEvent(&sdlEvent))
         {
             SDL_EventType type = (SDL_EventType)sdlEvent.type;
@@ -814,6 +854,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     Check(SDL_StopTextInput(_window));
                     CallHandler(() => _input.Leave(sink));
                     _input.Reset();
+                    _touch.Reset();
                     ShowSystemCursor(true);
                     CallHandler(() => sink.FocusChanged(false));
                     break;
@@ -829,6 +870,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     CallHandler(() => sink.Resize(width, height));
                     break;
                 case SDL_EVENT_MOUSE_MOTION:
+                    _touch.MouseUsed();
                     _input.SetModifiers((int)SDL_GetModState());
                     (float x, float y) = ToOutput(sdlEvent.motion.x, sdlEvent.motion.y);
                     uint motionState = (uint)sdlEvent.motion.state;
@@ -1021,12 +1063,10 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 case SDL_EVENT_GAMEPAD_CAPSENSE_RELEASE:
                     break;
                 case SDL_EVENT_FINGER_DOWN:
-                    break;
                 case SDL_EVENT_FINGER_UP:
-                    break;
                 case SDL_EVENT_FINGER_MOTION:
-                    break;
                 case SDL_EVENT_FINGER_CANCELED:
+                    Finger(type, fingerEvent: sdlEvent.tfinger, sink);
                     break;
                 case SDL_EVENT_PINCH_BEGIN:
                     break;

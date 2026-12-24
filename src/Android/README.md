@@ -3,8 +3,16 @@
 This project wraps the game in one Android activity. SDL owns the window, the sound and the input,
 as on the desktop. The APK holds no game files.
 
-State: the first goal is the title scene on a device. Touch works as SDL's emulated left mouse
-button. There is no right click, no on-screen keyboard and no music library yet.
+State: the game starts and plays on a device. There is no on-screen keyboard and no music library
+yet.
+
+| gesture | mouse |
+|---|---|
+| tap | left click |
+| two taps | double click |
+| tap and hold | right button, until the finger lifts |
+| drag | drag with the left button |
+| hold at the edge of the screen | scroll the map |
 
 ## Build
 
