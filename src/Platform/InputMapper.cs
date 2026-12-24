@@ -6,6 +6,8 @@ namespace Aow.Platform;
 /// <summary>SDL keycodes and USB scancodes translated to the VCL event vocabulary.</summary>
 public sealed class InputMapper
 {
+    private const int AndroidBackScancode = 282;
+
     private int _modifiers;
     private uint _buttons;
     private bool _inside;
@@ -158,7 +160,8 @@ public sealed class InputMapper
     public void Key(int keycode, int scancode, int keyModifiers, bool down, bool repeat, IDisplayEvents sink)
     {
         _modifiers = keyModifiers;
-        ushort key = VirtualKey(keycode, scancode);
+        // The Android Back button or gesture closes a window, as Escape does.
+        ushort key = scancode == AndroidBackScancode && OperatingSystem.IsAndroid() ? (ushort)0x1B : VirtualKey(keycode, scancode);
         bool repeatedAltEnter = down && repeat && key == 13 && Shift().Contains(ShiftStates.Alt);
         if (key == 0 || repeatedAltEnter)
         {

@@ -1,0 +1,51 @@
+name: Android APK
+
+on:
+  push:
+    branches: [android]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '21'
+      - name: Install the .NET android workload
+        run: dotnet workload install android
+      # One signing key for every run, so that a new APK installs over the old one and keeps its files.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/openaow-test.keystore
+          key: openaow-test-keystore-v1
+      - name: Create the test signing key
+        run: |
+          mkdir -p ~/.android
+          test -f ~/.android/openaow-test.keystore || keytool -genkeypair -keystore ~/.android/openaow-test.keystore \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=OpenAoW test build"
+      - name: Install the Android SDK parts the build needs
+        run: >
+          dotnet build src/Android/Aow.Android.csproj -t:InstallAndroidDependencies
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True
+      - name: Build the APK
+        run: >
+          dotnet build src/Android/Aow.Android.csproj -c Release
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+          -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$HOME/.android/openaow-test.keystore"
+          -p:AndroidSigningKeyAlias=androiddebugkey -p:AndroidSigningKeyPass=android -p:AndroidSigningStorePass=android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenAoW-android
+          path: artifacts/bin/Aow.Android/**/*-Signed.apk
+          if-no-files-found: error

@@ -24,7 +24,7 @@ public sealed unsafe class TrackerSong : IDisposable
             return 0;
         }
         // A distribution's runtime package installs only the versioned name, the development package adds the plain one.
-        string[] files = OperatingSystem.IsWindows() ? ["openmpt.dll"] : OperatingSystem.IsLinux() ? ["libopenmpt.so.0", "libopenmpt.so"] : ["libopenmpt.0.dylib", "libopenmpt.dylib"];
+        string[] files = OperatingSystem.IsWindows() ? ["openmpt.dll"] : OperatingSystem.IsLinux() ? ["libopenmpt.so.0", "libopenmpt.so"] : OperatingSystem.IsAndroid() ? ["libopenmpt.so"] : ["libopenmpt.0.dylib", "libopenmpt.dylib"];
         foreach (string file in files)
         {
             if (NativeLibrary.TryLoad(Path.Combine(AppContext.BaseDirectory, file), out nint handle) ||

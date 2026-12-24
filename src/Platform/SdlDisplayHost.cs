@@ -113,7 +113,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 HostLog.Information(RtlHost.Logger, text: $"SDL: scale {scale} puts {width} by {height} past the desktop, the run uses scale {Scale}");
             }
 
-            Check(SDL_SetWindowSize(_window, w: ToPoints(checked(width * Scale)), h: ToPoints(checked(height * Scale))));
+            if (!SystemOwnsWindow)
+            {
+                Check(SDL_SetWindowSize(_window, w: ToPoints(checked(width * Scale)), h: ToPoints(checked(height * Scale))));
+            }
+
             SetMinimumWindowSize();
             PlaceWindow();
             if (!hidden)
@@ -124,7 +128,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
             Check(SDL_SetRenderDrawColor(_renderer, r: 0, g: 0, b: 0, a: 255));
             CreateTexture();
-            if (HasFocus)
+            if (HasFocus && !SystemOwnsWindow)
             {
                 Check(SDL_StartTextInput(_window));
             }
@@ -200,7 +204,17 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     // The minimum window holds the minimum image at the scale. A change of pixel density (a move to
     // another display) changes it in points.
     private void SetMinimumWindowSize()
-        => Check(SDL_SetWindowMinimumSize(_window, min_w: ToPoints(checked(_minimumWidth * Scale)), min_h: ToPoints(checked(_minimumHeight * Scale))));
+    {
+        if (!SystemOwnsWindow)
+        {
+            Check(SDL_SetWindowMinimumSize(_window, min_w: ToPoints(checked(_minimumWidth * Scale)), min_h: ToPoints(checked(_minimumHeight * Scale))));
+        }
+    }
+
+    // On Android the system sizes and places the one window, and SDL answers a size, a minimum
+    // size or a position with an unsupported error. Text input there opens the on-screen keyboard,
+    // so it does not follow the focus.
+    private static bool SystemOwnsWindow => OperatingSystem.IsAndroid();
 
     // The owner's decision (issue 454, graphics.md 7.4): when the minimum image at the requested
     // scale does not fit the desktop's usable area less the window frame, the run takes the largest
@@ -225,6 +239,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     // usable area of the display the scale was fitted to, after it took its size.
     private void PlaceWindow()
     {
+        if (SystemOwnsWindow)
+        {
+            return;
+        }
+
         SDL_DisplayID display = SDL_GetDisplayForWindow(_window);
         SDL_Rect usable;
         int width, height;
@@ -784,7 +803,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
                     break;
                 case SDL_EVENT_WINDOW_FOCUS_GAINED:
-                    Check(SDL_StartTextInput(_window));
+                    if (!SystemOwnsWindow)
+                    {
+                        Check(SDL_StartTextInput(_window));
+                    }
+
                     CallHandler(() => sink.FocusChanged(true));
                     break;
                 case SDL_EVENT_WINDOW_FOCUS_LOST:
