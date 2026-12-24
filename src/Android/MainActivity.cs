@@ -1,5 +1,5 @@
-using Android.App;
 using Android.Content.PM;
+using Android.Views;
 using Org.Libsdl.App;
 
 namespace Aow.Mobile;
@@ -12,6 +12,8 @@ namespace Aow.Mobile;
     LaunchMode = LaunchMode.SingleInstance,
     ScreenOrientation = ScreenOrientation.SensorLandscape,
     Theme = "@android:style/Theme.Black.NoTitleBar.Fullscreen",
+    // The game raises its own view above the keyboard.
+    WindowSoftInputMode = SoftInput.AdjustNothing,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.SmallestScreenSize
         | ConfigChanges.ScreenLayout | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.Navigation
         | ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.Locale | ConfigChanges.LayoutDirection | ConfigChanges.FontScale)]

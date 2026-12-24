@@ -29,6 +29,12 @@ public sealed class TouchGestures(InputMapper input)
         Tapped,
     }
 
+    /// <summary>How much larger than the image the glass shows it. The finger's tolerance shrinks with it.</summary>
+    public float Magnification { get; set; } = 1;
+
+    /// <summary>True while no button is down, so a second finger may start a pinch.</summary>
+    public bool CanYield => _phase is Phase.Idle or Phase.Undecided;
+
     /// <summary>True after a finger was the last pointer. A mouse event ends it.</summary>
     public bool IsActive { get; private set; }
 
@@ -143,6 +149,17 @@ public sealed class TouchGestures(InputMapper input)
         Up(finger, milliseconds, viewport, sink);
     }
 
+    /// <summary>The finger became part of a pinch, so it clicks nothing.</summary>
+    public void Yield(DisplayViewport viewport, IDisplayEvents sink)
+    {
+        if (_phase == Phase.Undecided)
+        {
+            _phase = Phase.Idle;
+            _lastTap = null;
+            LeaveEdge(viewport, sink);
+        }
+    }
+
     /// <summary>Runs once before each drain of the event queue.</summary>
     public void Advance(ulong milliseconds, DisplayViewport viewport, IDisplayEvents sink)
     {
@@ -187,7 +204,7 @@ public sealed class TouchGestures(InputMapper input)
         return !inside || x <= 1 || y <= 1 || x >= viewport.Width - 2 || y >= viewport.Height - 2;
     }
 
-    private static float Slop(DisplayViewport viewport) => Math.Max(8, viewport.OutputWidth / 100f);
+    private float Slop(DisplayViewport viewport) => Math.Max(8, viewport.OutputWidth / 100f) / Magnification;
 
     private static float Distance(float x, float y) => MathF.Sqrt((x * x) + (y * y));
 }

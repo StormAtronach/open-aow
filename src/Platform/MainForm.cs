@@ -420,6 +420,11 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
                 }
             }
 
+            if (_host.TextInputShown && UI.General.Manager.FocusedTextField() is null)
+            {
+                _host.HideTextInput();
+            }
+
             StrategicMap? engineStrategicMap = UI.Engine.StrategicMapOrNull;
             if (engineStrategicMap is not null && engineStrategicMap.ExitPending)
             {
@@ -553,6 +558,34 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         }
     }
 
+    /// <summary>Two fingers move the map under them, where no dialog is above it.</summary>
+    public void Pan(int x, int y)
+    {
+        if (UI.Engine.StrategicMapOrNull is null || General.HasModalWindow(UI.General))
+        {
+            return;
+        }
+
+        UI.MapWindow.MapViewer.SceneX -= x;
+        UI.MapWindow.MapViewer.SceneY -= y;
+        UI.ScannerWindow.Scanner.SetTLeft((UI.MapWindow.MapViewer.SceneX / 32) - 6);
+        UI.ScannerWindow.Scanner.SetTTop((UI.MapWindow.MapViewer.SceneY / 32) - 6);
+    }
+
+    // The on-screen keyboard opens for a click in a text field, not for a field that a dialog
+    // focuses by itself, and closes when the field loses the focus or its window closes.
+    private void ShowTextInput(int x, int y)
+    {
+        if (UI.General.Manager.FocusedTextField() is { Window: { } window } field)
+        {
+            int left = window.AbsoluteLeft + field.WinLeft, top = window.AbsoluteTop + field.WinTop;
+            if (x >= left && x < left + field.WinWidth && y >= top && y < top + field.WinHeight)
+            {
+                _host.ShowTextInput(top, bottom: top + field.WinHeight);
+            }
+        }
+    }
+
     public void MouseDown(MouseButton button, ShiftStates shift, int x, int y)
     {
         Display.MouseButtons = shift;
@@ -565,6 +598,10 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         try
         {
             UI.General.Manager.CheckMouseUp(button, shift, x, y);
+            if (button == MouseButton.Left)
+            {
+                ShowTextInput(x, y);
+            }
         }
         finally
         {

@@ -57,6 +57,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     private readonly int _minimumWidth, _minimumHeight;
     private readonly InputMapper _input;
     private readonly TouchGestures _touch;
+    private readonly ScreenView _view = new();
     private bool _disposed;
     private bool _isShown;
 
@@ -307,7 +308,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     {
         float outputX, outputY;
         Check(SDL_RenderCoordinatesFromWindow(_renderer, x, y, &outputX, &outputY));
-        return (outputX, outputY);
+        return _view.ToImage(outputX, outputY);
     }
 
     private (int X, int Y, bool Inside) Map(float x, float y)
@@ -654,7 +655,15 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
         Check(SDL_RenderClear(_renderer));
         DisplayViewport viewport = Viewport;
-        SDL_FRect destination = new() { x = viewport.Left, y = viewport.Top, w = _width * viewport.Scale, h = _height * viewport.Scale };
+        if (!TextInputShown)
+        {
+            _view.Lower();
+        }
+
+        (float left, float top, float width, float height) = _view.Place(viewport);
+        SDL_FRect destination = new() { x = left, y = top, w = width, h = height };
+        // A magnified pixel is rarely a whole number of output pixels wide.
+        Check(SDL_SetTextureScaleMode(_texture, scaleMode: _view.Zoom == 1 ? SDL_ScaleMode.SDL_SCALEMODE_NEAREST : SDL_ScaleMode.SDL_SCALEMODE_PIXELART));
         Check(SDL_RenderTexture(_renderer, _texture, srcrect: null, dstrect: &destination));
         DrawFaultBorder();
         BeforePresentForTests?.Invoke();
@@ -747,14 +756,87 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
     public void CallInputHandler(Action handler) => CallHandler(handler);
 
+    public bool TextInputShown => SystemOwnsWindow && SDL_TextInputActive(_window);
+
+    public void ShowTextInput(int top, int bottom)
+    {
+        OnThread();
+        if (!SystemOwnsWindow)
+        {
+            return;
+        }
+
+        // The player may have closed the keyboard, which SDL does not always hear of. A new start shows it again.
+        Check(SDL_StopTextInput(_window));
+        SDL_PropertiesID properties = SDL_CreateProperties();
+        try
+        {
+            _ = SDL_SetBooleanProperty(properties, name: SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, value: false);
+            _ = SDL_SetBooleanProperty(properties, name: SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, value: false);
+            Check(SDL_StartTextInputWithProperties(_window, props: properties));
+        }
+        finally
+        {
+            SDL_DestroyProperties(properties);
+        }
+
+        _view.LiftAbove(top, bottom, Viewport);
+    }
+
+    public void HideTextInput()
+    {
+        OnThread();
+        if (TextInputShown)
+        {
+            Check(SDL_StopTextInput(_window));
+        }
+    }
+
+    private void ApplyPinch(IDisplayEvents sink)
+    {
+        _view.Apply(Viewport);
+        (int panX, int panY) = _view.TakePan();
+        if (panX != 0 || panY != 0)
+        {
+            CallHandler(() => sink.Pan(panX, panY));
+        }
+    }
+
     private void Finger(SDL_EventType type, SDL_TouchFingerEvent fingerEvent, IDisplayEvents sink)
     {
         // A finger's place is a fraction of the window.
         int windowWidth, windowHeight;
         Check(SDL_GetWindowSize(_window, w: &windowWidth, h: &windowHeight));
-        (float x, float y) = ToOutput(fingerEvent.x * windowWidth, fingerEvent.y * windowHeight);
+        float glassX, glassY;
+        Check(SDL_RenderCoordinatesFromWindow(_renderer, fingerEvent.x * windowWidth, fingerEvent.y * windowHeight, &glassX, &glassY));
         ulong finger = (ulong)fingerEvent.fingerID;
         ulong milliseconds = fingerEvent.timestamp / 1_000_000;
+        if (type == SDL_EVENT_FINGER_DOWN)
+        {
+            if (_view.Down(finger, glassX, glassY, mayPinch: _touch.CanYield))
+            {
+                CallHandler(() => _touch.Yield(Viewport, sink));
+                return;
+            }
+        }
+        else if (type == SDL_EVENT_FINGER_MOTION)
+        {
+            if (_view.Move(finger, glassX, glassY))
+            {
+                return;
+            }
+        }
+        else
+        {
+            ApplyPinch(sink);
+            if (_view.Up(finger))
+            {
+                return;
+            }
+        }
+
+        _touch.Magnification = _view.Zoom;
+        (float x, float y) = _view.ToImage(glassX, glassY);
         CallHandler(() =>
         {
             if (type == SDL_EVENT_FINGER_DOWN)
@@ -855,6 +937,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     CallHandler(() => _input.Leave(sink));
                     _input.Reset();
                     _touch.Reset();
+                    _view.ReleaseFingers();
                     ShowSystemCursor(true);
                     CallHandler(() => sink.FocusChanged(false));
                     break;
@@ -1142,6 +1225,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     break;
             }
         }
+
+        ApplyPinch(sink);
     }
 
     // A pumped handler goes through here. The playable host sets ReportInputExceptions. A test

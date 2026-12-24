@@ -3,8 +3,7 @@
 This project wraps the game in one Android activity. SDL owns the window, the sound and the input,
 as on the desktop. The APK holds no game files.
 
-State: the game starts and plays on a device. There is no on-screen keyboard and no music library
-yet.
+State: the game starts and plays on a device.
 
 | gesture | mouse |
 |---|---|
@@ -13,10 +12,15 @@ yet.
 | tap and hold | right button, until the finger lifts |
 | drag | drag with the left button |
 | hold at the edge of the screen | scroll the map |
+| pinch | zoom the whole screen, up to four times |
+| drag with two fingers | move the zoomed view, and the map when the view is at its end |
+
+A tap in a text field opens the on-screen keyboard. Back is Escape.
 
 ## Build
 
 ```sh
+src/Android/build-openmpt.sh "$ANDROID_NDK_HOME"   # the music library, once
 dotnet workload install android
 dotnet build src/Android -c Release
 ```

@@ -14,11 +14,19 @@
     <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
-    <!-- The game finds some members by reflection, so nothing is trimmed. -->
-    <PublishTrimmed>false</PublishTrimmed>
+    <!-- A Release build is compiled ahead of time, which .NET allows only with trimming. Partial trims
+         the framework alone. The game finds some of its own members by reflection, and keeps them all. -->
+    <PublishTrimmed Condition="'$(Configuration)' == 'Release'">true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <!-- The folder that build-openmpt.sh fills. Without it the game runs with no music. -->
+    <OpenMptLibrary>$(MSBuildThisFileDirectory)../../artifacts/openmpt/arm64-v8a/libopenmpt.so</OpenMptLibrary>
     <!-- Warnings of the Android build tools and bindings do not stop this experimental build. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
+  <ItemGroup Condition="Exists('$(OpenMptLibrary)')">
+    <AndroidNativeLibrary Include="$(OpenMptLibrary)" Abi="arm64-v8a" />
+    <AndroidAsset Include="$(MSBuildThisFileDirectory)../../artifacts/openmpt/LICENSE" LogicalName="licenses/libopenmpt.txt" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Platform/Aow.Platform.csproj" />
   </ItemGroup>
