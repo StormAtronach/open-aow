@@ -43,7 +43,11 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
         {
             Rect saveRectangle = lockedSurface.ClipRectangle;
             Rect rectangle = new(X + 5, Y + 4, X + 46, Y + 56);
-            lockedSurface.ClipRectangle = rectangle;
+            if (!lockedSurface.TryNarrowClip(rectangle))
+            {
+                return;
+            }
+
             Units.Alignment alignment = Event.Units.GetUnit(index).GetAlignment();
             LibraryImage? image;
             if ((int)alignment < UI.Graphics.UnitBackgrounds.Count)

@@ -75,7 +75,11 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
         if (index < _units.GetCount())
         {
             Rect oldClip = surface.ClipRectangle;
-            surface.ClipRectangle = R;
+            if (!surface.TryNarrowClip(R))
+            {
+                return;
+            }
+
             int x = (R.Right + R.Left) / 2;
             int y = (R.Top + R.Bottom) / 2;
             Units.Alignment alignment = _units.GetUnit(index).GetAlignment();
