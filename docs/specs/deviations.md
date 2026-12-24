@@ -2387,3 +2387,15 @@ With `GateSwitches.EmulateOriginalBugs` each place has the price of the original
 | product tests | none. The original has no defined result to compare with |
 | oracle, scenarios, frames | unaffected. No compared run places a bridge a second time |
 | persistence | unaffected |
+
+## 158. A save is read before the running game closes (issue 645)
+
+**Original.** `LoadGame` (`AoWWinMan.pas` 289) calls `CloseHSM` before it loads the file, and it stops the music before that load. `LoadCampaign` (`AoWWinMan.pas` 256) closes the running map first as well. `THSEngine.LoadHSM` (`HSEngine.pas` 5179) frees the current map before it reads the file. A file that cannot be read then has no running game.
+
+**Port.** `General.LoadGame` reads the save beside the installed map. The music stops and the new map is installed only after that read returns a map. A save that cannot be read reports the drops, recalls a pending exit and leaves the installed map and the music as they are. The file dialog reads a map or a campaign to the end before it closes the running game. `InstallPreparedCampaign` closes the running map only after the campaign and its started map have been read. There is no emulation switch. Section 88 records a throwing dispose of the old map. This section records the order of the read and the close.
+
+| layer | handling |
+|---|---|
+| product tests | `DialogReview645Tests.ARefusedGameLoadLeavesTheInstalledMap` reads a missing game and keeps the installed map. `DialogReviewFold3Tests.LoadGameClosesTheRunningGame` reads a game that loads and closes the running one. `DialogReviewFold3Tests.ANarrowLoadRefusalKeepsTheRunningGameAndShowsTheErrorAfterWindowsReturn` keeps the running game when activation refuses the file. `DialogReviewFold3Tests.ARefusedMapLoadClearsExitPending` and `ARefusedCampaignLoadClearsExitPending` keep the running map when the named file is missing. `FileDialogPreviewErrorTests.ARefusedCampaignOpenKeepsTheMapAndTheCampaign` keeps the map and the campaign when the campaign file is refused |
+| oracle, scenarios, frames | unaffected. A compared run cannot show the kept game, because the original has already closed it |
+| persistence | The save is read beside the installed map. A refused file does not replace the installed map |

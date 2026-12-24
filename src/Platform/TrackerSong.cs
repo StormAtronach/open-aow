@@ -17,25 +17,42 @@ public sealed unsafe class TrackerSong : IDisposable
 
     static TrackerSong() => NativeLibrary.SetDllImportResolver(typeof(TrackerSong).Assembly, resolver: Resolve);
 
-    private static nint Resolve(string name, Assembly assembly, DllImportSearchPath? path)
+    // A distribution's runtime package installs only the versioned name, the development package adds the plain one.
+    internal static string[] LibraryFileNames()
+        => OperatingSystem.IsWindows()
+            ? ["openmpt.dll"]
+            : OperatingSystem.IsLinux()
+                ? ["libopenmpt.so.0", "libopenmpt.so"]
+                : ["libopenmpt.0.dylib", "libopenmpt.dylib"];
+
+    // The resolver keeps the handle. A probe passes release and drops it. One load serves both.
+    internal static bool TryLoad(Assembly assembly, DllImportSearchPath? path, bool release, out nint handle)
     {
-        if (name != Library)
+        foreach (string file in LibraryFileNames())
         {
-            return 0;
-        }
-        // A distribution's runtime package installs only the versioned name, the development package adds the plain one.
-        string[] files = OperatingSystem.IsWindows() ? ["openmpt.dll"] : OperatingSystem.IsLinux() ? ["libopenmpt.so.0", "libopenmpt.so"] : ["libopenmpt.0.dylib", "libopenmpt.dylib"];
-        foreach (string file in files)
-        {
-            if (NativeLibrary.TryLoad(Path.Combine(AppContext.BaseDirectory, file), out nint handle) ||
-                NativeLibrary.TryLoad(file, assembly, searchPath: path, out handle))
+            if (NativeLibrary.TryLoad(Path.Combine(AppContext.BaseDirectory, file), handle: out handle)
+                || NativeLibrary.TryLoad(file, assembly: assembly, searchPath: path, handle: out handle))
             {
-                return handle;
+                if (release)
+                {
+                    NativeLibrary.Free(handle);
+                    handle = 0;
+                }
+
+                return true;
             }
         }
 
-        throw new DllNotFoundException($"Music is silent: {files[0]} is missing. Install the native libopenmpt libraries next to the game or system-wide.");
+        handle = 0;
+        return false;
     }
+
+    private static nint Resolve(string name, Assembly assembly, DllImportSearchPath? path)
+        => name != Library
+            ? 0
+            : TryLoad(assembly, path: path, release: false, handle: out nint handle)
+                ? handle
+                : throw new DllNotFoundException($"Music is silent: {LibraryFileNames()[0]} is missing. Install the native libopenmpt libraries next to the game or system-wide.");
 
     private TrackerSong(nint module) => _module = module;
 

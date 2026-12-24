@@ -224,6 +224,7 @@ public sealed class DialogReview645Tests
         banner.BannerMenu.Visible = false;
         UnitWindow unit = ui.Add(new UnitWindow(ui));
         DialogControls.Fill(unit, owner);
+        unit.UnitWindowCreate();
         unit.MainWindow.Visible = true;
         MapEvents events = ui.Add(new MapEvents(ui));
         using Army army = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Independent };
@@ -241,8 +242,10 @@ public sealed class DialogReview645Tests
 
         Assert.False(unit.MainWindow.Visible);
         Assert.Null(general.SelectedUnit);
+        unit.AbilityUseButton.Visible = true;
         unit.UseAbility();
         unit.T1AbilityLBChange(new ListBox(owner));
+        Assert.False(unit.AbilityUseButton.Visible);
     }
 
     [Fact]
@@ -255,14 +258,41 @@ public sealed class DialogReview645Tests
         General general = ui.Add(new General(ui));
         UnitWindow unit = ui.Add(new UnitWindow(ui));
         DialogControls.Fill(unit, owner);
+        unit.UnitWindowCreate();
         unit.MainWindow.Visible = true;
         Troop offered = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Independent };
         general.SelectedUnit = offered;
+        unit.AbilityUseButton.Visible = true;
 
         unit.T1AbilityLBChange(new ListBox(owner));
 
         Assert.True(unit.MainWindow.Visible);
         Assert.Same(offered, general.SelectedUnit);
+        Assert.False(unit.AbilityUseButton.Visible);
+    }
+
+    // The lists are empty, so the handler has no ability to offer. The window and the unit stay.
+    [Fact]
+    public void AnEmptyAbilityListHidesTheUseButton()
+    {
+        using UnitMapScope scope = new();
+        scope.Map.SeatedPlayer = PlayerId.Player1;
+        using UIContext ui = new(EngineFixture.Engine);
+        using Component owner = new();
+        General general = ui.Add(new General(ui));
+        UnitWindow unit = ui.Add(new UnitWindow(ui));
+        DialogControls.Fill(unit, owner);
+        unit.UnitWindowCreate();
+        unit.MainWindow.Visible = true;
+        Troop member = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
+        general.SelectedUnit = member;
+        unit.AbilityUseButton.Visible = true;
+
+        unit.T1AbilityLBChange(new ListBox(owner));
+
+        Assert.True(unit.MainWindow.Visible);
+        Assert.Same(member, general.SelectedUnit);
+        Assert.False(unit.AbilityUseButton.Visible);
     }
 
     // Army A is the selected army. The realm overview opens a hero that lives in army B.
@@ -284,6 +314,7 @@ public sealed class DialogReview645Tests
         banner.BannerMenu.Visible = false;
         UnitWindow unit = ui.Add(new UnitWindow(ui));
         DialogControls.Fill(unit, owner: owner);
+        unit.UnitWindowCreate();
         RealmWindow realm = ui.Add(new RealmWindow(ui));
         DialogControls.Fill(realm, owner: owner);
         MapEvents events = ui.Add(new MapEvents(ui));
