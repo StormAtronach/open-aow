@@ -27,6 +27,8 @@ public sealed class EnginePersistableFactory(GameEngine? engine, ProgressEvent? 
     /// <summary>The host's switch (<see cref="GateSwitches.EmulateOriginalBugs"/>) unless the creator sets it.</summary>
     public bool EmulateOriginalBugs { get; init; } = GateSwitches.EmulateOriginalBugs;
 
+    public bool OwnDocument { get; init; }
+
     public string ClassName(IPersistable objectValue) => NameTable.Stored(objectValue.GetType());
 
     public void Release(IPersistable objectValue) => (objectValue as IDisposable)?.Dispose();

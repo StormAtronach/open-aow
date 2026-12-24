@@ -71,7 +71,8 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
     {
         persister.CreatedSequence("HexSpriteList", items: new StoredHexSprites(this));
         int fieldFlags = FieldFlags;
-        FieldFlags = (fieldFlags & ~0xFFFF) | persister.UInt16("FieldFlags", fieldFlags.TruncateToUInt16());
+        int stored = persister.UInt16("FieldFlags", persister.Loading ? fieldFlags : fieldFlags.TruncateToUInt16());
+        FieldFlags = (fieldFlags & ~0xFFFF) | (persister.Loading ? persister.Narrow<ushort>("FieldFlags", stored) : stored);
     }
 
     // The stored list is already in show order. An own-format load appends it. A live add and an

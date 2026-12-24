@@ -4710,7 +4710,7 @@
         {"name": "Gems", "id": 16, "codec": "i32"},
         {"name": "PlayerIndex", "id": 18, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Leader", "id": 19, "codec": "created", "family": "Leader"},
-        {"name": "View", "id": 20, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 20}, {"name": "Y", "id": 21}, {"name": "MapLevel", "id": 22}] },
+        {"name": "View", "id": 20, "codec": "coordinate", "width": 1, "modelWidth": 4, "parts": [{"name": "X", "id": 20}, {"name": "Y", "id": 21}, {"name": "MapLevel", "id": 22}] },
         {"name": "EventLogbook", "id": 23, "codec": "object", "class": "EventLogbook"},
         {"name": "Password", "id": 24, "codec": "string"},
         {"name": "GameOverStatus", "id": 25, "codec": "enum", "enum": "GameOverStatus", "width": 1, "signed": false},

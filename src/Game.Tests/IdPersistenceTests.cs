@@ -164,6 +164,10 @@ public sealed class IdPersistenceTests
         ConversionException error = Assert.Throws<ConversionException>(() => TreeReader.Read(tree, objectValue: after, factory: Factory));
         Assert.Equal("root.Value", error.Diagnostic.Path);
         Assert.Equal(stored.ToString(System.Globalization.CultureInfo.InvariantCulture), error.Diagnostic.Value);
+        if (stored == byte.MaxValue)
+        {
+            Assert.Contains("Version 11", error.Message, comparisonType: StringComparison.Ordinal);
+        }
     }
 
     [Fact]

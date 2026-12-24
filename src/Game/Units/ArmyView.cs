@@ -8,7 +8,6 @@ using Aow.Formats.Tree;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
-using Aow.Rtl;
 
 namespace Aow.Game.Units;
 
@@ -44,7 +43,7 @@ public sealed class ArmyView(CustomNode? owner) : Army(owner)
 
         for (int i = 0; i < Units.Count; i++)
         {
-            Units.GetUnit(i).MoraleValue = MoraleValues[i].TruncateToSByte();
+            Units.GetUnit(i).MoraleValue = persister.Narrow<sbyte>($"MoraleValues[{i}]", MoraleValues[i]);
         }
     }
 

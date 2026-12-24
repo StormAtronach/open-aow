@@ -10169,7 +10169,8 @@
                   "DelphiList\u00601.count": 0,
                   "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
                 }
-              }
+              },
+              "HeroLibraryManager._writeRefusals": []
             },
             "GamePack.HeroResources": {
               "$type": "Aow.Game.Units.HeroResourceList",
@@ -10300,7 +10301,8 @@
                   "DelphiList\u00601.count": 0,
                   "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
                 }
-              }
+              },
+              "ItemLibraryManager._writeRefusals": []
             },
             "GamePack.MapObjectResourceList": {
               "$type": "Aow.Game.World.MapObjectResourceList",
@@ -10906,7 +10908,8 @@
                   "DelphiList\u00601.count": 0,
                   "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
                 }
-              }
+              },
+              "HeroLibraryManager._writeRefusals": []
             },
             "GamePack.HeroResources": {
               "$type": "Aow.Game.Units.HeroResourceList",
@@ -11037,7 +11040,8 @@
                   "DelphiList\u00601.count": 0,
                   "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
                 }
-              }
+              },
+              "ItemLibraryManager._writeRefusals": []
             },
             "GamePack.MapObjectResourceList": {
               "$type": "Aow.Game.World.MapObjectResourceList",

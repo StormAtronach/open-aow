@@ -34,7 +34,7 @@ public class AIRecruitmentGroupList(CustomNode? owner) : ReferenceNode(owner), I
         {
             AIRecruitmentGroup group = GetRecruitmentGroups(i);
             string text = $"{group.Group.GetType().Name}(ID:{group.Group.GroupId.ToString(CultureInfo.InvariantCulture)})";
-            text = $"{text}/Loc:({((int)group.Location.X).ToString(CultureInfo.InvariantCulture)},{((int)group.Location.Y).ToString(CultureInfo.InvariantCulture)},{((int)group.Location.MapLevel).ToString(CultureInfo.InvariantCulture)})";
+            text = $"{text}/Loc:({group.Location.X.ToString(CultureInfo.InvariantCulture)},{group.Location.Y.ToString(CultureInfo.InvariantCulture)},{group.Location.MapLevel.ToString(CultureInfo.InvariantCulture)})";
             text = $"{text}/MP:{group.MovePoints.ToString(CultureInfo.InvariantCulture)}";
             text = $"{text}/MPBFS:{group.PathStrength.ToString(CultureInfo.InvariantCulture)}";
             GetEngine().OutputDebugMessage(DebugChannel.AI, S: text);

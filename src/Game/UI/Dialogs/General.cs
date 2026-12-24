@@ -760,6 +760,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
 
         if (map is null)
         {
+            ShowDeferredUserMessages(controller);
             ReportDroppedObjects(controller, name: name, dropped: dropped);
             engine.StrategicMapOrNull?.RecallExit();
             return false;
@@ -769,6 +770,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         AudioHost.SongPlayer.Songs.Clear();
         _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
         engine.InstallReadMap(map);
+        ShowDeferredUserMessages(controller);
         ReportDroppedObjects(controller, name: name, dropped: dropped);
         if (engine.Demo && engine.StrategicMap is not null && !engine.StrategicMap.ShowAllPlayers)
         {
@@ -787,17 +789,29 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         List<(UIComponent Control, bool Visible)> held = controller.UI.Engine.StrategicMapOrNull is not null
             ? HoldWindowsForLoad(controller)
             : [];
+        controller.UI.Engine.HoldUserMessages();
         try
         {
             return read();
         }
         finally
         {
-            RestoreWindowsAfterLoad(held);
-            foreach (string message in controller.UI.Engine.TakeDeferredUserMessages())
+            try
             {
-                LegacyApplication.ShowMessage(message);
+                RestoreWindowsAfterLoad(held);
             }
+            finally
+            {
+                controller.UI.Engine.ReleaseUserMessages();
+            }
+        }
+    }
+
+    internal static void ShowDeferredUserMessages(General controller)
+    {
+        foreach (string message in controller.UI.Engine.TakeDeferredUserMessages())
+        {
+            LegacyApplication.ShowMessage(message);
         }
     }
 

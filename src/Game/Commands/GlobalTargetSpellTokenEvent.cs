@@ -1,4 +1,5 @@
 // Translated from GlobalTargetSpells.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Draw.Animations;
@@ -22,7 +23,7 @@ public class GlobalTargetSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(ow
     {
         base.PersistFields(persister);
         int location = persister.Int32("Location", value: StoredCoordinateImage.From(Location).ToInt32());
-        Location = StoredCoordinateImage.FromInt32(location).Location;
+        Location = StoredCoordinateImage.FromInt32(location).ReadCheckedLocation("Location", ownDocument: persister.OwnDocument(), refuseOriginal: false);
     }
 
     // GlobalTargetSpells.pas:412
