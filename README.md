@@ -320,7 +320,9 @@ The output folder is the game root, with `AoW.exe` at the top level. `--exclude-
 `__redist/`). `--gog` changes nothing for this installer.
 
 SDL3 comes with the `ppy.SDL3-CS` package. For music, build libopenmpt with the triplet under
-Native libraries, after the prerequisites there.
+Native libraries, after the prerequisites there. On Apple Silicon, Homebrew installs that library
+under `/opt/homebrew/lib`, and the loader does not look there, so the vcpkg triplet under Native
+libraries is what places it next to the game.
 
 From the repository root, `./play.sh` runs that command. The script changes to the repository
 root first. From any other directory, pass the full path to `play.sh`, as under Running.

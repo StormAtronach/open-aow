@@ -6,10 +6,10 @@ using Xunit.Sdk;
 namespace Aow.Game.Tests;
 
 /// <summary>
-/// Skips a libopenmpt test when the game root or the native library is absent.
-/// The reason names the missing library and the README install step.
-/// A library file that is present and fails to load still runs the test.
-/// AOW_REQUIRE_NATIVE=1 does not skip a missing library. The guard fails that test with the same reason.
+/// Skips a libopenmpt test when the game root is absent or the native library is not on the loader path.
+/// On macOS a file that is only in Homebrew or MacPorts skips, and the reason says the loader does not look there.
+/// A file on the loader path that fails to load still runs the test.
+/// AOW_REQUIRE_NATIVE=1 does not skip. The guard fails that test with the same reason.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class TrackerLibraryFactAttribute : FactAttribute
@@ -36,8 +36,8 @@ public sealed class TrackerLibraryFactAttribute : FactAttribute
 }
 
 /// <summary>
-/// Fails a libopenmpt test when AOW_REQUIRE_NATIVE=1 and the library file is absent.
-/// The same fact attribute leaves the test to run when the file is present.
+/// Fails a libopenmpt test when AOW_REQUIRE_NATIVE=1 and the library is not on the loader path.
+/// The same fact attribute leaves the test to run when the file is on that path.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class TrackerLibraryGuardAttribute : BeforeAfterTestAttribute
@@ -55,8 +55,11 @@ public sealed class TrackerLibraryGuardAttribute : BeforeAfterTestAttribute
 internal readonly record struct TrackerLibraryDecision(string? Skip, string? Failure);
 
 /// <summary>
-/// The skip decision for libopenmpt. A loaded library and a file that is present both run the test.
-/// The file search includes the system library folders. AOW_REQUIRE_NATIVE=1 never skips.
+/// The skip decision for libopenmpt.
+/// A loaded library and a file on the loader path both run the test.
+/// Linux looks in the fixed library folders and LD_LIBRARY_PATH, then adds ldconfig.
+/// macOS counts only the folders dlopen searches for a bare name, plus the resolver folder.
+/// AOW_REQUIRE_NATIVE=1 never skips.
 /// </summary>
 internal static class TrackerLibraryPresence
 {
@@ -80,14 +83,22 @@ internal static class TrackerLibraryPresence
 
     internal static bool NativeIsRequired(string? value) => value == "1";
 
-    internal static TrackerLibraryDecision Decide(bool requireNative, bool loaded, bool fileFound, string libraryName, string fileName)
+    internal static TrackerLibraryDecision Decide(
+        bool requireNative,
+        bool loaded,
+        bool fileFound,
+        string libraryName,
+        string fileName,
+        string? unsearchedFolder = null)
     {
         if (loaded || fileFound)
         {
             return new TrackerLibraryDecision(Skip: null, Failure: null);
         }
 
-        string reason = $"{libraryName} is missing. {fileName} was not found next to the test program or on the library search path. Install it with the Native libraries steps in the README.";
+        string reason = unsearchedFolder is null
+            ? $"{libraryName} is missing. {fileName} was not found next to the test program or on the library search path. Install it with the Native libraries steps in the README."
+            : $"{fileName} is in {unsearchedFolder}. The loader does not look there. See the macOS section of the README.";
         return new TrackerLibraryDecision(Skip: requireNative ? null : reason, Failure: requireNative ? reason : null);
     }
 
@@ -114,75 +125,152 @@ internal static class TrackerLibraryPresence
         return false;
     }
 
+    // A glibc 2.41 directory line is "/lib/x86_64-linux-gnu: (from /etc/ld.so.conf.d/x86_64-linux-gnu.conf:3)".
+    // The origin after the colon is optional.
     internal static List<string> LdconfigDirectories(string verboseOutput)
     {
         List<string> directories = [];
         foreach (string raw in verboseOutput.Split('\n'))
         {
             string line = raw.Trim().TrimEnd('\r');
-            if (line.Length > 1 && line[0] == '/' && line[^1] == ':')
+            if (line.Length == 0 || line[0] != '/')
             {
-                directories.Add(line[..^1]);
+                continue;
+            }
+
+            int colon = line.IndexOf(':');
+            if (colon <= 0)
+            {
+                continue;
+            }
+
+            string directory = line[..colon].Trim();
+            if (directory.Length > 1)
+            {
+                directories.Add(directory);
             }
         }
 
         return directories;
     }
 
-    internal static string[] MacLibraryFolders()
+    // The bare name uses PATH. A login PATH has neither sbin directory, so the absolute paths follow.
+    // A missing ldconfig is not an error.
+    internal static string[] LdconfigFileNames()
+        => ["ldconfig", "/sbin/ldconfig", "/usr/sbin/ldconfig"];
+
+    internal static string[] LinuxLibraryFolders()
     {
-        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return
+        string[] roots = ["/lib", "/usr/lib", "/lib64", "/usr/lib64", "/usr/local/lib"];
+        string[] multiarch =
         [
-            "/usr/lib",
-            "/usr/local/lib",
-            "/opt/homebrew/lib",
-            "/opt/local/lib",
-            Path.Combine(home, "lib"),
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu",
+            "i386-linux-gnu",
+            "arm-linux-gnueabihf",
+            "arm-linux-gnueabi",
+            "powerpc64le-linux-gnu",
+            "s390x-linux-gnu",
+            "riscv64-linux-gnu",
         ];
+        List<string> folders = [.. roots];
+        foreach (string root in roots)
+        {
+            foreach (string arch in multiarch)
+            {
+                folders.Add(Path.Combine(root, arch));
+            }
+        }
+
+        return [.. folders];
     }
+
+    internal static string[] MacLoaderFolders()
+    {
+        string? assemblyDirectory = AssemblyDirectory();
+        return assemblyDirectory is null
+            ? [AppContext.BaseDirectory, Environment.CurrentDirectory, "/usr/local/lib", "/usr/lib"]
+            : [AppContext.BaseDirectory, assemblyDirectory, Environment.CurrentDirectory, "/usr/local/lib", "/usr/lib"];
+    }
+
+    internal static string[] MacLibraryVariableNames()
+        => ["DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"];
+
+    internal static string[] MacUnsearchedFolders()
+        => ["/opt/homebrew/lib", "/opt/local/lib"];
 
     private static TrackerLibraryDecision Inspect()
     {
         string[] names = TrackerSong.LibraryFileNames();
         bool loaded = TrackerSong.TryLoad(typeof(TrackerSong).Assembly, path: null, release: true, handle: out _);
         bool found = loaded || FileIsPresent(names);
+        (string Folder, string FileName)? offPath = found ? null : UnsearchedFile(names);
         return Decide(
             NativeIsRequired(Environment.GetEnvironmentVariable("AOW_REQUIRE_NATIVE")),
             loaded: loaded,
             fileFound: found,
             libraryName: "libopenmpt",
-            fileName: names[0]);
+            fileName: offPath?.FileName ?? names[0],
+            unsearchedFolder: offPath?.Folder);
     }
 
     private static bool FileIsPresent(IReadOnlyList<string> fileNames)
     {
         foreach (string fileName in fileNames)
         {
-            if (ExistsIn(AppContext.BaseDirectory, fileName)
-                || ExistsIn(Environment.CurrentDirectory, fileName)
+            if (ResolverHas(fileName))
+            {
+                return true;
+            }
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            return WindowsLoaderHas(fileNames);
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            return LinuxDirectoriesHave(fileNames)
+                || ListHasAny(Environment.GetEnvironmentVariable("LD_LIBRARY_PATH"), fileNames)
+                || LinuxSystemHas(fileNames);
+        }
+
+        if (!OperatingSystem.IsMacOS())
+        {
+            return false;
+        }
+
+        foreach (string fileName in fileNames)
+        {
+            if (MacLoaderHas(fileName))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool WindowsLoaderHas(IReadOnlyList<string> fileNames)
+    {
+        foreach (string fileName in fileNames)
+        {
+            if (ExistsIn(Environment.CurrentDirectory, fileName)
                 || ExistsOnList(Environment.GetEnvironmentVariable("PATH"), fileName))
             {
                 return true;
             }
+        }
 
-            if (!OperatingSystem.IsWindows() && ExistsOnList(Environment.GetEnvironmentVariable("LD_LIBRARY_PATH"), fileName))
-            {
-                return true;
-            }
+        return false;
+    }
 
-            if (!OperatingSystem.IsMacOS())
-            {
-                continue;
-            }
-
-            if (ExistsOnList(Environment.GetEnvironmentVariable("DYLD_LIBRARY_PATH"), fileName)
-                || ExistsOnList(Environment.GetEnvironmentVariable("DYLD_FALLBACK_LIBRARY_PATH"), fileName))
-            {
-                return true;
-            }
-
-            foreach (string folder in MacLibraryFolders())
+    private static bool LinuxDirectoriesHave(IReadOnlyList<string> fileNames)
+    {
+        foreach (string folder in LinuxLibraryFolders())
+        {
+            foreach (string fileName in fileNames)
             {
                 if (ExistsIn(folder, fileName))
                 {
@@ -191,18 +279,60 @@ internal static class TrackerLibraryPresence
             }
         }
 
-        return OperatingSystem.IsLinux() && LinuxSystemHas(fileNames);
+        return false;
+    }
+
+    private static bool MacLoaderHas(string fileName)
+    {
+        foreach (string folder in MacLoaderFolders())
+        {
+            if (ExistsIn(folder, fileName))
+            {
+                return true;
+            }
+        }
+
+        foreach (string variable in MacLibraryVariableNames())
+        {
+            if (ExistsOnList(Environment.GetEnvironmentVariable(variable), fileName))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static (string Folder, string FileName)? UnsearchedFile(IReadOnlyList<string> fileNames)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return null;
+        }
+
+        foreach (string folder in MacUnsearchedFolders())
+        {
+            foreach (string fileName in fileNames)
+            {
+                if (ExistsIn(folder, fileName))
+                {
+                    return (folder, fileName);
+                }
+            }
+        }
+
+        return null;
     }
 
     private static bool LinuxSystemHas(IReadOnlyList<string> fileNames)
     {
-        string? listed = Run(fileName: "ldconfig", arguments: ["-p"]);
+        string? listed = RunLdconfig(arguments: ["-p"]);
         if (listed is not null && LdconfigLists(listed, fileNames, fileExists: static path => File.Exists(path)))
         {
             return true;
         }
 
-        string? verbose = Run(fileName: "ldconfig", arguments: ["-N", "-v"]);
+        string? verbose = RunLdconfig(arguments: ["-N", "-v"]);
         if (verbose is null)
         {
             return false;
@@ -216,6 +346,50 @@ internal static class TrackerLibraryPresence
                 {
                     return true;
                 }
+            }
+        }
+
+        return false;
+    }
+
+    private static string? RunLdconfig(string[] arguments)
+    {
+        foreach (string fileName in LdconfigFileNames())
+        {
+            ToolStart start = Run(fileName, arguments);
+            if (start.Started)
+            {
+                return start.Output;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool ResolverHas(string fileName)
+    {
+        if (ExistsIn(AppContext.BaseDirectory, fileName))
+        {
+            return true;
+        }
+
+        string? assemblyDirectory = AssemblyDirectory();
+        return assemblyDirectory is not null && ExistsIn(assemblyDirectory, fileName);
+    }
+
+    private static string? AssemblyDirectory()
+    {
+        string location = typeof(TrackerSong).Assembly.Location;
+        return location.Length == 0 ? null : Path.GetDirectoryName(location);
+    }
+
+    private static bool ListHasAny(string? list, IReadOnlyList<string> fileNames)
+    {
+        foreach (string fileName in fileNames)
+        {
+            if (ExistsOnList(list, fileName))
+            {
+                return true;
             }
         }
 
@@ -266,7 +440,9 @@ internal static class TrackerLibraryPresence
         }
     }
 
-    private static string? Run(string fileName, string[] arguments)
+    private readonly record struct ToolStart(bool Started, string? Output);
+
+    private static ToolStart Run(string fileName, string[] arguments)
     {
         try
         {
@@ -283,7 +459,7 @@ internal static class TrackerLibraryPresence
 
             if (!process.Start())
             {
-                return null;
+                return new ToolStart(Started: false, Output: null);
             }
 
             Task<string> output = process.StandardOutput.ReadToEndAsync();
@@ -291,15 +467,15 @@ internal static class TrackerLibraryPresence
             if (!process.WaitForExit(milliseconds: 5_000))
             {
                 process.Kill(entireProcessTree: true);
-                return null;
+                return new ToolStart(Started: true, Output: null);
             }
 
             string text = output.GetAwaiter().GetResult() + error.GetAwaiter().GetResult();
-            return text.Length == 0 ? null : text;
+            return new ToolStart(Started: true, Output: text.Length == 0 ? null : text);
         }
         catch (Exception error) when (error is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            return null;
+            return new ToolStart(Started: false, Output: null);
         }
     }
 }

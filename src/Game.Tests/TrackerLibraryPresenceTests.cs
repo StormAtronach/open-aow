@@ -68,6 +68,21 @@ public sealed class TrackerLibraryPresenceTests
     }
 
     [Fact]
+    public void AFileOnTheLoaderPathRunsEvenWhenAnotherFolderIsNamed()
+    {
+        TrackerLibraryDecision decision = TrackerLibraryPresence.Decide(
+            requireNative: false,
+            loaded: false,
+            fileFound: true,
+            libraryName: ReasonLibrary,
+            fileName: "libopenmpt.0.dylib",
+            unsearchedFolder: "/opt/homebrew/lib");
+
+        Assert.Null(decision.Skip);
+        Assert.Null(decision.Failure);
+    }
+
+    [Fact]
     public void OnlyTheValueOneRequiresTheNativeLibrary()
     {
         Assert.False(TrackerLibraryPresence.NativeIsRequired(value: null));
@@ -92,28 +107,93 @@ public sealed class TrackerLibraryPresenceTests
     }
 
     [Fact]
-    public void LdconfigVerboseNamesTheScannedDirectories()
+    public void LdconfigVerboseAcceptsAGlibc241DirectoryLine()
     {
+        // glibc 2.41 prints the conf origin after the colon. A line without that origin still names the directory.
         const string output = """
             ldconfig: Path `/usr/lib/x86_64-linux-gnu' given more than once
-            /usr/lib/x86_64-linux-gnu:
+            (from /etc/ld.so.conf.d/x86_64-linux-gnu.conf:3 and <builtin>:0)
+            /lib/x86_64-linux-gnu: (from /etc/ld.so.conf.d/x86_64-linux-gnu.conf:3)
                     libopenmpt.so.0 -> libopenmpt.so.0.1.0
-            /lib/x86_64-linux-gnu:
-                    libc.so.6 -> libc.so.6
+            /usr/lib: (from <builtin>:0)
+            /usr/local/lib:
             """;
 
-        Assert.Equal(["/usr/lib/x86_64-linux-gnu", "/lib/x86_64-linux-gnu"], TrackerLibraryPresence.LdconfigDirectories(output));
+        Assert.Equal(
+            ["/lib/x86_64-linux-gnu", "/usr/lib", "/usr/local/lib"],
+            TrackerLibraryPresence.LdconfigDirectories(output));
     }
 
     [Fact]
-    public void MacLibraryFoldersIncludeTheUsualPlaces()
+    public void LinuxLibraryFoldersIncludeTheFixedDirectoriesAndMultiarch()
     {
-        string[] folders = TrackerLibraryPresence.MacLibraryFolders();
+        string[] folders = TrackerLibraryPresence.LinuxLibraryFolders();
+        Assert.Contains("/lib", collection: folders);
+        Assert.Contains("/usr/lib", collection: folders);
+        Assert.Contains("/lib64", collection: folders);
+        Assert.Contains("/usr/lib64", collection: folders);
+        Assert.Contains("/usr/local/lib", collection: folders);
+        Assert.Contains(Path.Combine("/lib", "x86_64-linux-gnu"), collection: folders);
+        Assert.Contains(Path.Combine("/usr/lib", "x86_64-linux-gnu"), collection: folders);
+        Assert.Contains(Path.Combine("/lib", "aarch64-linux-gnu"), collection: folders);
+        Assert.Contains(Path.Combine("/usr/lib", "aarch64-linux-gnu"), collection: folders);
+        Assert.Contains(Path.Combine("/usr/local/lib", "aarch64-linux-gnu"), collection: folders);
+    }
+
+    [Fact]
+    public void LdconfigIsStartedByAbsolutePathWhenTheBareNameIsMissing()
+        => Assert.Equal(["ldconfig", "/sbin/ldconfig", "/usr/sbin/ldconfig"], TrackerLibraryPresence.LdconfigFileNames());
+
+    [Fact]
+    public void MacLoaderFoldersAreWhereDlopenLooks()
+    {
+        string[] folders = TrackerLibraryPresence.MacLoaderFolders();
         Assert.Contains("/usr/lib", collection: folders);
         Assert.Contains("/usr/local/lib", collection: folders);
-        Assert.Contains("/opt/homebrew/lib", collection: folders);
-        Assert.Contains("/opt/local/lib", collection: folders);
-        Assert.Contains(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "lib"), collection: folders);
+        Assert.Contains(AppContext.BaseDirectory, collection: folders);
+        Assert.Contains(Environment.CurrentDirectory, collection: folders);
+        Assert.DoesNotContain("/opt/homebrew/lib", collection: folders);
+        Assert.DoesNotContain("/opt/local/lib", collection: folders);
+        Assert.Equal(["DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"], TrackerLibraryPresence.MacLibraryVariableNames());
+        Assert.Equal(["/opt/homebrew/lib", "/opt/local/lib"], TrackerLibraryPresence.MacUnsearchedFolders());
+    }
+
+    [Fact]
+    public void ALibraryOnlyInAFolderTheLoaderSkipsNamesTheFileAndTheReadme()
+    {
+        TrackerLibraryDecision decision = TrackerLibraryPresence.Decide(
+            requireNative: false,
+            loaded: false,
+            fileFound: false,
+            libraryName: ReasonLibrary,
+            fileName: "libopenmpt.0.dylib",
+            unsearchedFolder: "/opt/homebrew/lib");
+
+        Assert.Null(decision.Failure);
+        Assert.NotNull(decision.Skip);
+        Assert.Contains("libopenmpt.0.dylib", decision.Skip, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("/opt/homebrew/lib", decision.Skip, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("loader does not look", decision.Skip, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("README", decision.Skip, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("macOS", decision.Skip, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARequiredLibraryOutsideTheLoaderPathFailsWithTheSameReason()
+    {
+        TrackerLibraryDecision decision = TrackerLibraryPresence.Decide(
+            requireNative: true,
+            loaded: false,
+            fileFound: false,
+            libraryName: ReasonLibrary,
+            fileName: "libopenmpt.0.dylib",
+            unsearchedFolder: "/opt/local/lib");
+
+        Assert.Null(decision.Skip);
+        Assert.NotNull(decision.Failure);
+        Assert.Contains("libopenmpt.0.dylib", decision.Failure, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("loader does not look", decision.Failure, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("README", decision.Failure, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]
