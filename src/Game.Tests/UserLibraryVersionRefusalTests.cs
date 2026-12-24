@@ -45,7 +45,8 @@ public sealed class UserLibraryVersionRefusalTests
             }
 
             FileLogRecord record = Assert.Single(records);
-            Assert.Equal(fileName, record.Path);
+            // The log holds the game's own form of the path, with backslashes on every system.
+            Assert.Equal(fileName, record.Path.Replace('\\', Path.DirectorySeparatorChar));
             Assert.Contains("version 11", record.Report.Error?.Message, comparisonType: StringComparison.Ordinal);
             string message = Assert.Single(messages);
             Assert.Contains(Path.GetFileName(fileName), message, comparisonType: StringComparison.Ordinal);
