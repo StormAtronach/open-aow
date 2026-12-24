@@ -716,27 +716,40 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
 
     internal static bool LoadGame(General controller, string name)
     {
-        // The map is read beside the installed one. A failure hides the progress window and
-        // leaves the game, its windows and the music. The old game closes only after that read
-        // has activated a map.
+        // The map is read beside the installed one. While that read runs, the other windows are
+        // hidden, so a draw shows the map being read and not the old windows. They come back
+        // before the install, and the close records the layout the player had. A failure hides
+        // the progress window, puts those windows back, clears ExitPending and leaves the game
+        // and the music. The old game closes only after that read has activated a map.
         GameEngine engine = controller.UI.Engine;
-        int previousOverlay = controller.Manager?.OverlayPriority ?? 0;
-        bool progressShown = ShowLoadProgress(controller, name);
+        int previousOverlay = controller.Manager.PendingOverlayPriority;
+        ShowLoadProgress(controller, name: name);
+        List<(UIComponent Control, bool Visible)> held = engine.StrategicMapOrNull is not null
+            ? HoldWindowsForLoad(controller)
+            : [];
         GameMap map = null;
-        _ = DroppedObjectReport.Load(controller.UI, fileName: name, load: dropped =>
+        try
         {
-            try
+            _ = DroppedObjectReport.Load(controller.UI, fileName: name, load: dropped =>
             {
-                map = engine.ReadGameBeside(name, progress: (_, message, progression) => controller.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped);
-            }
-            finally
-            {
-                HideLoadProgress(controller, shown: progressShown, overlay: previousOverlay);
-            }
-        });
+                try
+                {
+                    map = engine.ReadGameBeside(name, progress: (_, message, progression) => controller.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped);
+                }
+                finally
+                {
+                    HideLoadProgress(controller, overlay: previousOverlay);
+                }
+            });
+        }
+        finally
+        {
+            RestoreWindowsAfterLoad(held);
+        }
 
         if (map is null)
         {
+            engine.StrategicMapOrNull?.RecallExit();
             return false;
         }
 
@@ -749,19 +762,50 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
             controller.ReturnToTitle();
         }
 
-        controller.Manager?.OverlayPriority = 0;
-
+        controller.Manager.OverlayPriority = 0;
         return engine.StrategicMap is not null;
     }
 
-    private static bool ShowLoadProgress(General controller, string name)
+    // A draw during a load must not paint the running game's windows on the map being read.
+    // The progress window stays up. Visibility is stored and written back without the hide
+    // event, so an open dialog does not finish.
+    internal static List<(UIComponent Control, bool Visible)> HoldWindowsForLoad(General controller)
     {
-        ProgressDialog progress = controller.UI.ProgressDialog;
-        if (progress?.Window is null || progress.TitleLabel is null || progress.StatusLabel is null || progress.ProgressBar is null)
+        List<(UIComponent Control, bool Visible)> held = [];
+        WindowManager manager = controller.Manager;
+        if (manager is null)
         {
-            return false;
+            return held;
         }
 
+        UIComponent progress = controller.UI.ProgressDialog?.Window;
+        for (int i = 0; i < manager.Children.Count; i++)
+        {
+            UIComponent child = manager.Children[i];
+            if (ReferenceEquals(child, progress))
+            {
+                continue;
+            }
+
+            held.Add((child, child.Visible));
+            child.SetVisibleWithoutUpdate(false);
+        }
+
+        return held;
+    }
+
+    internal static void RestoreWindowsAfterLoad(List<(UIComponent Control, bool Visible)> held)
+    {
+        for (int i = 0; i < held.Count; i++)
+        {
+            (UIComponent control, bool visible) = held[i];
+            control.SetVisibleWithoutUpdate(visible);
+        }
+    }
+
+    private static void ShowLoadProgress(General controller, string name)
+    {
+        ProgressDialog progress = controller.UI.ProgressDialog;
         string loading = controller.UI.Engine.TranslateResourceString(LayerText.LoadingText);
         string fileName = ExtractFileName(name);
         progress.TitleLabel.Text = $"{loading}: {fileName}...";
@@ -769,23 +813,15 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         progress.ProgressBar.Position = 0;
         progress.ProgressBar.Max = 100;
         progress.Window.Visible = true;
-        if (controller.UI.TitleScene?.Window is { Visible: false } && controller.Manager is not null)
+        if (!controller.UI.TitleScene.Window.Visible)
         {
             controller.Manager.OverlayPriority = 5_000;
         }
-
-        return true;
     }
 
-    private static void HideLoadProgress(General controller, bool shown, int overlay)
+    private static void HideLoadProgress(General controller, int overlay)
     {
-        if (!shown)
-        {
-            return;
-        }
-
-        controller.Manager?.OverlayPriority = overlay;
-
+        controller.Manager.OverlayPriority = overlay;
         controller.UI.ProgressDialog.Window.Visible = false;
     }
 

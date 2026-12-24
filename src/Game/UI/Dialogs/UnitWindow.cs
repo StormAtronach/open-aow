@@ -213,10 +213,12 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     // AoWUnitWindow.pas:502
     public void HelpClick() => UI.General.PlayButtonSound(0);
 
+    // ShowUnit calls the ability-list handler for the unit on screen. A join offer is selected
+    // there without a place in the army list, and that is not a unit that left the army.
     private bool SelectedUnitRemains()
     {
         Troop selected = UI.General.SelectedUnit;
-        return selected is not null && !selected.IsDisposed && UI.General.IndexOfUnit(selected) >= 0;
+        return selected is not null && !selected.IsDisposed;
     }
 
     private void CloseDepartedUnit()

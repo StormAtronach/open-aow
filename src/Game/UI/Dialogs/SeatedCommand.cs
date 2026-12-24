@@ -6,5 +6,5 @@ namespace Aow.Game.UI.Dialogs;
 // handler of that player returns before it reads the seat.
 internal static class SeatedCommand
 {
-    internal static bool Available(UIContext ui) => ui.Engine.StrategicMap?.SeatedPlayer is not null;
+    internal static bool Available(UIContext ui) => ui.Engine.StrategicMapOrNull?.SeatedPlayer is not null;
 }

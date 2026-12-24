@@ -7,7 +7,6 @@ using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
 using Aow.Game.Units;
-using Aow.Game.World.Map;
 using Aow.Platform;
 
 namespace Aow.Game.Tests;
@@ -15,8 +14,8 @@ namespace Aow.Game.Tests;
 /// <summary>
 /// Headless pins for the dialog review of issue 645. A refused load leaves the screen that was
 /// already up. A hero offer whose hero has left finishes without opening. The spell book opens a
-/// short list on page 0. A unit that has left its army closes its window. A notice with no event
-/// stays until the player dismisses it.
+/// short list on page 0. A unit that has left its army closes its window. A unit shown from
+/// outside that army stays open. A notice with no event stays until the player dismisses it.
 /// </summary>
 [Collection("Engine")]
 [EngineState]
@@ -241,6 +240,26 @@ public sealed class DialogReview645Tests
         Assert.Null(general.SelectedUnit);
         unit.UseAbility();
         unit.T1AbilityLBChange(new ListBox(owner));
+    }
+
+    [Fact]
+    public void AnOfferedUnitStaysOpenWhenItIsNotInTheArmy()
+    {
+        using UnitMapScope scope = new();
+        scope.Map.SeatedPlayer = PlayerId.Player1;
+        using UIContext ui = new(EngineFixture.Engine);
+        using Component owner = new();
+        General general = ui.Add(new General(ui));
+        UnitWindow unit = ui.Add(new UnitWindow(ui));
+        DialogControls.Fill(unit, owner);
+        unit.MainWindow.Visible = true;
+        Troop offered = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Independent };
+        general.SelectedUnit = offered;
+
+        unit.T1AbilityLBChange(new ListBox(owner));
+
+        Assert.True(unit.MainWindow.Visible);
+        Assert.Same(offered, general.SelectedUnit);
     }
 
     [Fact]

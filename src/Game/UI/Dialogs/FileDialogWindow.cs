@@ -84,6 +84,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     private string _attemptName;
     private long _attemptStampTicks;
     private bool _attemptStamped;
+    private int _campaignOverlay;
+    private bool _campaignOverlayRaised;
     private List<Label> _saveErrorRows;
     private List<Label> _scenarioErrorRows;
 
@@ -118,9 +120,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     // AoWFileDialog.pas:137
     // The attempt that can fail runs first and installs nothing. A refusal shows the error and
-    // leaves the map, the campaign and ExitPending as they were. The deferred load reads the file
-    // again beside the installed game. A failure leaves that game. A success closes it and starts
-    // the map that was read.
+    // leaves the map and the campaign. A failed load clears ExitPending, so the player reads the
+    // error. The deferred load reads the file again beside the installed game. A failure leaves
+    // that game. A success closes it and starts the map that was read.
     public void LoadSelectedGame(string name)
     {
         if (DocumentKind.CampaignSave.HasExtension(ExtractFileExt(name)))
@@ -1376,6 +1378,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         if (campaign.ScenarioStarted)
         {
             bool shown = ShowCampaignProgress(name);
+            List<(UIComponent Control, bool Visible)> held = shown && UI.General?.Manager is not null && UI.Engine.StrategicMapOrNull is not null
+                ? General.HoldWindowsForLoad(UI.General)
+                : [];
             try
             {
                 started = shown
@@ -1390,6 +1395,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             }
             finally
             {
+                General.RestoreWindowsAfterLoad(held);
                 HideCampaignProgress(shown);
             }
         }
@@ -1403,8 +1409,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         return true;
     }
 
-    // The progress dialog draws over the running game when a display exists. The map stays
-    // installed until the read has returned a map. The song keeps playing until that install.
+    // The progress dialog draws over the running game when a display exists. The other windows
+    // are hidden for that read and come back when it returns. The map stays installed until the
+    // read has returned a map. The song keeps playing until that install.
     private bool ShowCampaignProgress(string name)
     {
         ProgressDialog progress = UI.ProgressDialog;
@@ -1420,8 +1427,10 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         progress.ProgressBar.Position = 0;
         progress.ProgressBar.Max = 100;
         progress.Window.Visible = true;
-        if (UI.TitleScene?.Window is { Visible: false } && UI.General?.Manager is not null)
+        if (!_campaignOverlayRaised && UI.TitleScene?.Window is { Visible: false } && UI.General?.Manager is not null)
         {
+            _campaignOverlay = UI.General.Manager.PendingOverlayPriority;
+            _campaignOverlayRaised = true;
             UI.General.Manager.OverlayPriority = 5_000;
         }
 
@@ -1435,9 +1444,10 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             return;
         }
 
-        if (UI.General?.Manager is not null)
+        if (_campaignOverlayRaised && UI.General?.Manager is not null)
         {
-            UI.General.Manager.OverlayPriority = 0;
+            UI.General.Manager.OverlayPriority = _campaignOverlay;
+            _campaignOverlayRaised = false;
         }
 
         UI.ProgressDialog.Window.Visible = false;

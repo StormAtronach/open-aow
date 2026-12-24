@@ -3,7 +3,6 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 using Aow.Engine.Collections;
-using Aow.Rtl.Localize;
 using Aow.Game.Audio;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -11,6 +10,7 @@ using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
 using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
+using Aow.Rtl.Localize;
 
 namespace Aow.Game.Tests;
 

@@ -89,7 +89,7 @@ public sealed class WorldMapLoadFailureTests : IDisposable
     [Theory]
     [InlineData(4)]
     [InlineData(7)]
-    public void FailedLoadsKeepTheCampaignMapAndRestartMusic(int state)
+    public void FailedLoadsKeepTheCampaignMap(int state)
     {
         WorldMap world = Prepare(state, out WorldMapCampaign campaign, out Component owner, out UIContext ui);
         using (owner)
@@ -108,7 +108,7 @@ public sealed class WorldMapLoadFailureTests : IDisposable
                 Assert.Equal(-1, campaign.NextScenarioId);
             }
 
-            Assert.Equal([@"Songs\Title.IT", @"Songs\Title.IT"], sound.SongRequests);
+            Assert.Empty(sound.SongRequests);
             string saved = Path.Combine(_directory, "user", "after-failure.oacg");
             FileBoundary.Save(saved, profile: GameProfile.Campaign, root: campaign, progress: null);
             GameFileTree tree = FileBoundary.OpenOrRaise(saved, profile: GameProfile.Campaign);

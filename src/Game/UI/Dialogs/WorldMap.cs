@@ -384,7 +384,6 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                         Campaign.ResetNextScenario();
                         Campaign.State = 1;
                         UpdateCampaignState();
-                        PlayCampaignSong();
                     }
 
                     break;
@@ -422,7 +421,6 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                         Campaign.ResetNextScenario();
                         Campaign.State = 1;
                         UpdateCampaignState();
-                        PlayCampaignSong();
                     }
 
                     break;
@@ -451,7 +449,6 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                             Campaign.ResetNextScenario();
                             Campaign.State = 1;
                             UpdateCampaignState();
-                            PlayCampaignSong();
                         }
 
                         UI.WorldMap.DescriptionLabel.Text = "";

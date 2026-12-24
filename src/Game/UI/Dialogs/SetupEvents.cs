@@ -10,6 +10,7 @@ using Aow.Game.Net;
 
 using Aow.Game.Saves;
 using Aow.Game.Session;
+using Aow.Game.UI.Controls;
 
 using Aow.Game.World.Map;
 
@@ -166,29 +167,33 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
         UI.ProgressDialog.ProgressBar.Position = 0;
         UI.ProgressDialog.ProgressBar.Max = 100;
         UI.ProgressDialog.Window.Visible = true;
-        int previousOverlay = UI.General.Manager.OverlayPriority;
+        int previousOverlay = UI.General.Manager.PendingOverlayPriority;
         UI.General.Manager.OverlayPriority = 5_000;
 
         FileLogRecord previousFailure = FileBoundary.LastFailure;
         bool loaded = false;
-        _ = DroppedObjectReport.Load(UI, fileName: fileName, load: dropped =>
+        bool fromStream = SetupControl.Stream.Length != 0;
+        bool restored = false;
+        List<(UIComponent Control, bool Visible)> held = UI.Engine.StrategicMapOrNull is not null
+            ? General.HoldWindowsForLoad(UI.General)
+            : [];
+        try
         {
-            try
+            _ = DroppedObjectReport.Load(UI, fileName: fileName, load: dropped =>
             {
                 GameMap beside = null;
-                if (SetupControl.Stream.Length != 0)
+                try
                 {
-                    loaded = UI.Engine.LoadHsmFromStream(SetupControl.Stream, edit: false, progress: (_, message, progression) => UI.General.MapProgress(message, progression), dropped: dropped);
-                    if (loaded)
-                    {
-                        string fileName2 = ExtractFileName(fileName);
-                        UI.Engine.StrategicMap.FileName = Combine(Combine(UI.Engine.StartupDirectory, name: "Save"), name: fileName2);
-                    }
-                }
-                else
-                {
-                    beside = UI.Engine.ReadGameBeside(fileName, progress: (_, message, progression) => UI.General.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped);
+                    beside = fromStream
+                        ? UI.Engine.ReadDetachedMap(SetupControl.Stream, dropped: dropped, fileName: fileName, progress: (_, message, progression) => UI.General.MapProgress(message, progression))
+                        : UI.Engine.ReadGameBeside(fileName, progress: (_, message, progression) => UI.General.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped);
+
                     loaded = beside is not null;
+                }
+                finally
+                {
+                    General.RestoreWindowsAfterLoad(held);
+                    restored = true;
                 }
 
                 if (loaded && !SetupControl.Settings.CustomizeLeaders)
@@ -201,14 +206,25 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
                 if (beside is not null)
                 {
                     UI.Engine.InstallReadMap(beside);
+                    if (fromStream)
+                    {
+                        string fileName2 = ExtractFileName(fileName);
+                        UI.Engine.StrategicMap.FileName = Combine(Combine(UI.Engine.StartupDirectory, name: "Save"), name: fileName2);
+                    }
                 }
-            }
-            finally
+            });
+        }
+        finally
+        {
+            if (!restored)
             {
-                UI.General.Manager.OverlayPriority = loaded ? 0 : previousOverlay;
-                UI.ProgressDialog.Window.Visible = false;
+                General.RestoreWindowsAfterLoad(held);
             }
-        });
+
+            UI.General.Manager.OverlayPriority = loaded ? 0 : previousOverlay;
+            UI.ProgressDialog.Window.Visible = false;
+        }
+
         if (loaded)
         {
             SetupControl.ReportMapLoaded();

@@ -3,7 +3,6 @@ using Aow.Engine.Nodes;
 using Aow.Formats;
 using Aow.Formats.Json;
 using Aow.Game.Audio;
-using Aow.Game.Draw;
 using Aow.Game.Events;
 using Aow.Game.Saves;
 using Aow.Game.Session;
@@ -18,8 +17,9 @@ namespace Aow.Game.Tests;
 /// <summary>
 /// Headless pins for the dialog review of issues 646 and 647. A load that fails after the file
 /// has opened leaves the installed game and does not fade the music. A throwing string sort
-/// unlocks its lists. The task bar and the start menu do nothing while the seat is empty. An
-/// event window that closes clears the overlay while another window stays open.
+/// unlocks its lists. The task bar and the start menu do nothing while the seat is empty, and
+/// game play settings still open. An event window that closes clears the overlay while another
+/// window stays open.
 /// </summary>
 [Collection("Engine")]
 [EngineState]
@@ -43,6 +43,8 @@ public sealed class DialogReview646Tests
         progress.Window.Visible = false;
         MapWindow mapWindow = ui.Add(new MapWindow(ui));
         mapWindow.MainWindow = new Window(owner) { Visible = true };
+        TitleScene title = ui.Add(new TitleScene(ui));
+        SetMember(title, name: nameof(TitleScene.Window), value: new UserWindow(owner));
         string directory = Path.Combine(Path.GetTempPath(), $"open-aow-beside-{Guid.NewGuid():N}");
         string root = Path.Combine(directory, "root");
         IFileSystem previousFiles = RtlHost.Files;
@@ -121,7 +123,8 @@ public sealed class DialogReview646Tests
         {
             Manager = new WindowManager(owner),
         });
-        general.Manager.SetOverlayPriorityImmediately(3);
+        general.Manager.SetOverlayPriorityImmediately(1);
+        general.Manager.OverlayPriority = 3;
         ProgressDialog progress = ui.Add(new ProgressDialog(ui));
         DialogControls.Fill(progress, owner);
         progress.Window.Visible = false;
@@ -136,7 +139,8 @@ public sealed class DialogReview646Tests
             Assert.Same(scope.Map, EngineFixture.Engine.StrategicMap);
             Assert.Equal(0, probe.FadeCount);
             Assert.False(progress.Window.Visible);
-            Assert.Equal(3, PendingOverlay(general.Manager));
+            Assert.Equal(1, general.Manager.OverlayPriority);
+            Assert.Equal(3, general.Manager.PendingOverlayPriority);
             Assert.Contains(shown, filter: line => line.Contains(Path.GetFileName(missing), comparisonType: StringComparison.OrdinalIgnoreCase));
         }
         finally
@@ -170,8 +174,9 @@ public sealed class DialogReview646Tests
 
     // The your-turn window is at (80, 45) and is 480 by 343, so its bottom is 388.
     // The task bar is at y 432 and is 48 high. On the 480-high screen the two do not meet.
+    // Game play settings need no seat. The password field and its buttons do.
     [Fact]
-    public void TaskBarAndStartMenuDoNothingWhileNobodyIsSeated()
+    public void SeatedCommandsDoNothingAndGamePlaySettingsOpenWhileNobodyIsSeated()
     {
         using UnitMapScope scope = new();
         scope.Map.Players.SetNumberOfPlayers(2);
@@ -191,6 +196,8 @@ public sealed class DialogReview646Tests
             relations.MainWindow = new Window(owner) { Visible = false };
             TaskBar bar = ui.Add(new TaskBar(ui));
             PopupWindows popups = ui.Add(new PopupWindows(ui));
+            GamePlayDialog settings = ui.Add(new GamePlayDialog(ui));
+            SetMember(settings, name: nameof(GamePlayDialog.Window), value: new Window(owner) { Visible = false });
 
             bar.OV2BtnClick();
             bar.RelationsBtnClick();
@@ -200,6 +207,7 @@ public sealed class DialogReview646Tests
             popups.EndMenuSelect(new Menu(owner) { SelectedItem = 0 });
             magic.SpellIcnDraw(new Image(owner), surface: default);
 
+            Assert.True(settings.Window.Visible);
             Assert.False(magic.Window.Visible);
             Assert.False(relations.MainWindow.Visible);
             Assert.Equal(0, PendingOverlay(general.Manager));
@@ -241,12 +249,7 @@ public sealed class DialogReview646Tests
     }
 
     // OverlayPriority stores the next value and Draw copies it. A headless test reads the stored value.
-    private static int PendingOverlay(WindowManager manager)
-    {
-        FieldInfo field = typeof(WindowManager).GetField(name: "_newOverlayPriority", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("_newOverlayPriority");
-        return (int)field.GetValue(manager)!;
-    }
+    private static int PendingOverlay(WindowManager manager) => manager.PendingOverlayPriority;
 
     private static void SetMember(object target, string name, object value)
     {

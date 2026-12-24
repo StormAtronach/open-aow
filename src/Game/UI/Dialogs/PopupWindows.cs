@@ -30,11 +30,7 @@ public sealed partial class PopupWindows(UIContext ui) : UIModule(ui)
                 ShowSoundSettings(UI.SoundDialog);
                 break;
             case 2:
-                if (SeatedCommand.Available(UI))
-                {
-                    UI.GamePlayDialog.Window.Visible = true;
-                }
-
+                UI.GamePlayDialog.Window.Visible = true;
                 break;
             case 3:
                 UI.General.ResetLayout();

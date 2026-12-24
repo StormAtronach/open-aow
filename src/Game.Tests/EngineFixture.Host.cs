@@ -136,14 +136,12 @@ public sealed partial class EngineFixture
 
         public bool ReplaceFile(string source, string target) => _files.ReplaceFile(Checked(source), target: Checked(target));
 
-        public bool IsExternalPath(string path) => ((IFileSystem)_files).IsExternalPath(path);
+        public bool IsExternalPath(string path) => _files.IsExternalPath(path);
         public string Layer(string path) => _files.Layer(path);
 
         public string? UserDirectory => ((IFileSystem)_files).UserDirectory;
 
         public string HostPath(string path) => ((IFileSystem)_files).HostPath(path);
-
-        public bool IsExternalPath(string path) => _files.IsExternalPath(path);
 
         public string? UserFolder(string path) => ((IFileSystem)_files).UserFolder(path);
 

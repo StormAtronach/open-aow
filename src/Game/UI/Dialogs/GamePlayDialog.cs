@@ -147,7 +147,12 @@ public sealed partial class GamePlayDialog(UIContext ui) : UIModule(ui)
     // AoWGamePlayDlg.pas:133
     public void ChangePasswordBtnClick()
     {
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap strategicMap = UI.Engine.StrategicMapOrNull;
+        if (strategicMap?.SeatedPlayer is null)
+        {
+            return;
+        }
+
         if (strategicMap.PlayMode != PlayMode.Turn || strategicMap.ConnectionType != PlayerConnectionType.Network || strategicMap.CurrentPlayer == strategicMap.SeatedPlayer)
         {
             PasswordEventLog log = RefCountedInitialization.Run(
@@ -164,8 +169,8 @@ public sealed partial class GamePlayDialog(UIContext ui) : UIModule(ui)
     public void OKBtnClick()
     {
         UI.General.PlayButtonSound(0);
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
-        if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Settings != PasswordEdit.Text)
+        StrategicMap strategicMap = UI.Engine.StrategicMapOrNull;
+        if (strategicMap?.SeatedPlayer is not null && strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Settings != PasswordEdit.Text)
         {
             if (strategicMap.ConnectionType != PlayerConnectionType.Network)
             {

@@ -5,6 +5,7 @@ using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.UI.Dialogs;
 
@@ -27,24 +28,66 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
     private MessageEventLog? _event;
     private ExecuteDoneEvent? _heldDone;
     private MessageEventLog? _heldEvent;
+    private bool _finishing;
 
     // AoWMessageDlg.pas:68
+    // Hiding the window raises this method again. The second call returns. After the current
+    // event's done call, a message that arrived while a notice was up is shown. The original
+    // finish leaves that held message unshown (deviations.md section 132).
     public void FinishDialog()
     {
-        if (_event is null && _heldEvent is not null)
+        if (GateSwitches.EmulateOriginalBugs)
         {
-            ShowHeldMessage();
+            if (_event is null && _heldEvent is not null)
+            {
+                ShowHeldMessage();
+                return;
+            }
+
+            Window.Visible = false;
+            ExecuteDoneEvent originalDone = _done;
+            MessageEventLog originalLog = _event;
+            _done = null;
+            _event = null;
+            originalDone?.Invoke(originalLog);
+            _ = (originalLog?.Release());
             return;
         }
 
-        Window.Visible = false;
-        ExecuteDoneEvent? done = _done;
-        MessageEventLog? log = _event;
-        _done = null;
-        _event = null;
-        done?.Invoke(log);
+        if (_finishing)
+        {
+            return;
+        }
 
-        _ = (log?.Release());
+        if (_event is null)
+        {
+            if (_heldEvent is not null)
+            {
+                ShowHeldMessage();
+            }
+
+            return;
+        }
+
+        _finishing = true;
+        try
+        {
+            ExecuteDoneEvent done = _done;
+            MessageEventLog log = _event;
+            _done = null;
+            _event = null;
+            Window.Visible = false;
+            done?.Invoke(log);
+            _ = (log?.Release());
+            if (_event is null && _heldEvent is not null)
+            {
+                ShowHeldMessage();
+            }
+        }
+        finally
+        {
+            _finishing = false;
+        }
     }
 
     // AoWMessageDlg.pas:83

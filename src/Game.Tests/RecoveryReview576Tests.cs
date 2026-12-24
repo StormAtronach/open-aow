@@ -383,7 +383,7 @@ public sealed class RecoveryReview576Tests
             base.Dispose();
         }
 
-        public override GameMap ReadGameBeside(string fileName, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null)
+        public override GameMap ReadGameBeside(string fileName, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null, bool edit = false)
             => new StrategicMap(null, holder: this);
     }
 

@@ -74,7 +74,7 @@ public sealed class MapSlotTeardownTests : IDisposable
             Engine.LoadHsm(source, edit: true, progress: null, profile: GameProfile.TacticalMap);
             thrown = Engine.HexSpriteMap ?? throw new InvalidOperationException("The first load installed no map.");
             FailOnDispose(thrown);
-            RequireEmptySlotThenLoad(thrown, message: "dispose failed", next: next, release: () => Engine.LoadHsm(next, edit: true, progress: null, profile: GameProfile.TacticalMap));
+            RequireEmptySlotThenLoad(thrown, message: "exception occurred during CloseHSM", next: next, release: () => Engine.LoadHsm(next, edit: true, progress: null, profile: GameProfile.TacticalMap));
         }
         finally
         {
@@ -105,7 +105,7 @@ public sealed class MapSlotTeardownTests : IDisposable
             CombatMap thrownCombat = Assert.IsType<CombatMap>(thrown);
             Engine.CombatMap = thrownCombat;
             CombatMap.Current = thrownCombat;
-            RequireEmptySlotThenLoad(thrown, message: "dispose failed", next: next, release: () => Engine.InstallReadMap(spare));
+            RequireEmptySlotThenLoad(thrown, message: "exception occurred during CloseHSM", next: next, release: () => Engine.InstallReadMap(spare));
         }
         finally
         {
