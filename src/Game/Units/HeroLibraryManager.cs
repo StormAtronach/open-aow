@@ -28,7 +28,7 @@ public sealed class HeroLibraryManager : EngineObject
     public HeroLibrary SystemLibrary { get; }
 
     private readonly OwningNode _libraries;
-    private readonly List<string> _writeRefusals = [];
+    private readonly List<HeroLibrary> _writeRefusals = [];
 
     // Hero.PAS:2653
     public override void Dispose()
@@ -98,7 +98,7 @@ public sealed class HeroLibraryManager : EngineObject
                 library.LoadFromFile(fileName, dropped);
                 if (dropped.Count != 0)
                 {
-                    _writeRefusals.Add(listed);
+                    _writeRefusals.Add(library);
                     GetEngine().DeferUserMessage($"The hero list {listed} loaded without {dropped.Count} objects. Its file will not be written again.");
                 }
 
@@ -125,7 +125,7 @@ public sealed class HeroLibraryManager : EngineObject
             string name = library.GetName();
             string extension = FileBoundary.WriteExtension(DocumentKind.HeroList);
             string fileName = $"{name}{extension}";
-            if (_writeRefusals.Contains(fileName))
+            if (_writeRefusals.Contains(library))
             {
                 InvalidDataException error = new($"The hero list {fileName} has dropped objects and was not written over its old file.");
                 FileBoundary.RecordRefusedWrite(fileName, profile: GameProfile.HeroList, error);

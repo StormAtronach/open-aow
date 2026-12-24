@@ -479,7 +479,16 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
         FileLogRecord? previousFailure = FileBoundary.LastFailure;
-        campaign = RetrieveFromTree<WorldMapCampaign>(tree, progress: null, dropped: drops);
+        try
+        {
+            campaign = RetrieveFromTree<WorldMapCampaign>(tree, progress: null, dropped: drops);
+        }
+        catch (ConversionException error)
+        {
+            campaign = null;
+            FileBoundary.RecordLoadFailure(fileName, profile: GameProfile.Campaign, operation: "open", error: error);
+            return false;
+        }
         if (campaign is null)
         {
             DroppedObject? first = FirstDropped(drops);

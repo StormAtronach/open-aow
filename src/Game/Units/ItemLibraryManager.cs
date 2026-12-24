@@ -28,7 +28,7 @@ public sealed class ItemLibraryManager : EngineObject
     public ItemLibrary SystemLibrary { get; }
     public OwningNode Libraries { get; }
 
-    private readonly List<string> _writeRefusals = [];
+    private readonly List<ItemLibrary> _writeRefusals = [];
 
     // Army.PAS:4974
     public override void Dispose()
@@ -98,7 +98,7 @@ public sealed class ItemLibraryManager : EngineObject
                 itemLibrary.LoadFromFile(fileName, dropped);
                 if (dropped.Count != 0)
                 {
-                    _writeRefusals.Add(listed);
+                    _writeRefusals.Add(itemLibrary);
                     GetEngine().DeferUserMessage($"The item list {listed} loaded without {dropped.Count} objects. Its file will not be written again.");
                 }
 
@@ -125,7 +125,7 @@ public sealed class ItemLibraryManager : EngineObject
             string name = itemLibrary.GetName();
             string extension = FileBoundary.WriteExtension(DocumentKind.ItemList);
             string fileName = $"{name}{extension}";
-            if (_writeRefusals.Contains(fileName))
+            if (_writeRefusals.Contains(itemLibrary))
             {
                 InvalidDataException error = new($"The item list {fileName} has dropped objects and was not written over its old file.");
                 FileBoundary.RecordRefusedWrite(fileName, profile: GameProfile.ItemList, error);

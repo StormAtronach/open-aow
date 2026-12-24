@@ -8,7 +8,7 @@ namespace Aow.Formats.Original;
 /// <summary>
 /// One map coordinate stored as three original properties and one document member.
 /// Width 1 is an unsigned byte, the two's complement byte of an sbyte. Width 4 is a
-/// signed 32-bit integer in the range -128 to 127, the range of a MapCoordinate.
+/// signed 32-bit integer in the document. The original image accepts only -128 to 127.
 /// A component the tree or the document carries is written, and a present zero is written
 /// too. An empty coordinate writes no image entry and no document member.
 /// </summary>
@@ -153,7 +153,7 @@ internal sealed class CoordinateCodec : PropertyCodec
             DocumentNodePath part = site.Path.Member(name);
             if (member.Value is JsonInteger number)
             {
-                CheckRange(number.Value, value => context.Fail(Codes.Range, message: $"{name} is outside -128 to 127.", at: member.Value, path: part, value: Text(number.Value), constraint: "-128 to 127"));
+                CheckRange(number.Value, value => context.Fail(_modelWidth == 4 ? Codes.Unrepresentable : Codes.Range, message: $"{name} is outside -128 to 127.", at: member.Value, path: part, value: Text(number.Value), constraint: "-128 to 127"));
             }
 
             ValueSite partSite = new() { Property = site.Property, Id = id, Path = part, Owner = site.Owner };

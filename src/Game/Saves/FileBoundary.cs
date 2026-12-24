@@ -623,6 +623,12 @@ public static class FileBoundary
         });
     }
 
+    public static GameFileErrorException TreeFailure(string fileName, GameProfile profile, Exception error)
+    {
+        RecordLoadFailure(fileName, profile, operation: "open", error: error);
+        return new GameFileErrorException(LastFailure!);
+    }
+
     /// <summary>
     /// The first object a tree read went on without. The message is the class, the path and the
     /// object's own message, so a caller that has no dropped report can show that reason once.

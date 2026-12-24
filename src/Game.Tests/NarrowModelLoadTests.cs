@@ -6,6 +6,7 @@ using Aow.Formats.Schema;
 using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
 using Aow.Game.Combat;
+using Aow.Game.Saves;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -102,6 +103,35 @@ public sealed class NarrowModelLoadTests
         Assert.Equal(200, loaded.View.X);
         ConversionException error = Assert.Throws<ConversionException>(() => OriginalBackend.Write(tree, classValue: FormatSchema.Current.Get("Player"), schema: FormatSchema.Current, engine: "game"));
         Assert.Equal(Codes.Range, error.Diagnostic.Code);
+    }
+
+    [Fact]
+    public void AWideViewWritesAndLoadsTheSameBytesThroughTheGameBoundary()
+    {
+        ImportResult imported = GameFiles.Import(File.ReadAllBytes(InstalledSave.Save), GameProfile.WorldMap.Profile, kind: "save", fileName: "wide.oasg");
+        JsonObject root = (JsonObject)imported.Document["root"]!;
+        JsonObject player = (JsonObject)((JsonArray)((JsonObject)root["Players"]!)["Children"]!).Items[0];
+        JsonObject view = new JsonObject().Add("X", new JsonInteger(200)).Add("Y", new JsonInteger(5)).Add("MapLevel", new JsonInteger(0));
+        if (player.Find("View") is { } storedView)
+        {
+            storedView.Value = view;
+        }
+        else
+        {
+            _ = player.Add("View", view);
+        }
+        byte[] bytes = GameFiles.Write(imported.Document);
+
+        GameFileResult loaded = GameBoundary.PrepareLoad(bytes, fileName: "wide.oasg", use: GameProfile.WorldMap, validators: FormatMapping.Validators);
+        Assert.True(loaded.Succeeded);
+        Assert.True(loaded.Own);
+        Assert.False(loaded.HasImage);
+        GameFileTree tree = GameBoundary.ReadTree(loaded, use: GameProfile.WorldMap);
+        GameFileResult saved = GameBoundary.PrepareSave(tree.Root, tree.ClassName, fileName: "wide.oasg", use: GameProfile.WorldMap, validators: FormatMapping.Validators);
+        Assert.True(saved.Succeeded);
+        GameFileResult reloaded = GameBoundary.PrepareLoad(saved.Bytes!, fileName: "wide.oasg", use: GameProfile.WorldMap, validators: FormatMapping.Validators);
+        Assert.True(reloaded.Succeeded);
+        Assert.False(reloaded.HasImage);
     }
 
     [Fact]
