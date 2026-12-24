@@ -29,6 +29,7 @@ export SDL_VIDEODRIVER=dummy
 export SDL_AUDIODRIVER=dummy
 export SDL_AUDIO_DRIVER=dummy
 export AOW_MUTE=1
+export AOW_REQUIRE_NATIVE=1
 export DOTNET_DbgEnableMiniDump=0
 unset DISPLAY
 unset WAYLAND_DISPLAY

@@ -1,83 +1,152 @@
+using System.Reflection;
 using Aow.Platform;
 
 namespace Aow.Game.Tests;
 
 public sealed class TrackerLibraryPresenceTests
 {
-    private static readonly string[] WindowsNames = ["openmpt.dll"];
-    private static readonly string[] LinuxNames = ["libopenmpt.so.0", "libopenmpt.so"];
+    private const string ReasonLibrary = "libopenmpt";
+    private const string ReasonFile = "openmpt.dll";
 
     [Fact]
     public void AMissingLibraryNamesTheLibraryAndTheReadmeStep()
     {
-        string? reason = TrackerLibraryPresence.MissingLibraryReason(
-            new TrackerLibrarySight(TrackerLoadOutcome.NotFound, CandidateFileExists: false, MessageNamesADifferentLibrary: false),
-            libraryName: "libopenmpt",
-            fileName: "openmpt.dll");
+        TrackerLibraryDecision decision = TrackerLibraryPresence.Decide(
+            requireNative: false,
+            loaded: false,
+            fileFound: false,
+            libraryName: ReasonLibrary,
+            fileName: ReasonFile);
 
-        Assert.NotNull(reason);
-        Assert.Contains("libopenmpt", reason, comparisonType: StringComparison.Ordinal);
-        Assert.Contains("openmpt.dll", reason, comparisonType: StringComparison.Ordinal);
-        Assert.Contains("Native libraries", reason, comparisonType: StringComparison.Ordinal);
-        Assert.Contains("README", reason, comparisonType: StringComparison.Ordinal);
+        Assert.Null(decision.Failure);
+        Assert.NotNull(decision.Skip);
+        Assert.Contains("libopenmpt", decision.Skip, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("openmpt.dll", decision.Skip, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("Native libraries", decision.Skip, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("README", decision.Skip, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]
-    public void APresentOrBrokenLibraryRuns()
+    public void ARequiredMissingLibraryFailsWithTheSameReason()
     {
-        (TrackerLoadOutcome Outcome, bool CandidateFileExists, bool MessageNamesADifferentLibrary)[] rows =
+        TrackerLibraryDecision decision = TrackerLibraryPresence.Decide(
+            requireNative: true,
+            loaded: false,
+            fileFound: false,
+            libraryName: ReasonLibrary,
+            fileName: ReasonFile);
+
+        Assert.Null(decision.Skip);
+        Assert.NotNull(decision.Failure);
+        Assert.Contains("libopenmpt", decision.Failure, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("Native libraries", decision.Failure, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("README", decision.Failure, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALoadedOrPresentLibraryRuns()
+    {
+        (bool RequireNative, bool Loaded, bool FileFound)[] rows =
         [
-            (TrackerLoadOutcome.Loaded, false, false),
-            (TrackerLoadOutcome.OtherFailure, false, false),
-            (TrackerLoadOutcome.NotFound, true, false),
-            (TrackerLoadOutcome.NotFound, false, true),
+            (false, true, false),
+            (true, true, false),
+            (false, false, true),
+            (true, false, true),
+            (true, true, true),
         ];
-        foreach ((TrackerLoadOutcome outcome, bool candidateFileExists, bool messageNamesADifferentLibrary) in rows)
+        foreach ((bool requireNative, bool loaded, bool fileFound) in rows)
         {
-            string? reason = TrackerLibraryPresence.MissingLibraryReason(
-                new TrackerLibrarySight(outcome, CandidateFileExists: candidateFileExists, MessageNamesADifferentLibrary: messageNamesADifferentLibrary),
-                libraryName: "libopenmpt",
-                fileName: "openmpt.dll");
-            Assert.Null(reason);
+            TrackerLibraryDecision decision = TrackerLibraryPresence.Decide(
+                requireNative,
+                loaded: loaded,
+                fileFound: fileFound,
+                libraryName: ReasonLibrary,
+                fileName: ReasonFile);
+            Assert.Null(decision.Skip);
+            Assert.Null(decision.Failure);
         }
     }
 
     [Fact]
-    public void AWindowsMessageThatNamesOnlyTheRequestedLibraryIsNotADependency()
+    public void OnlyTheValueOneRequiresTheNativeLibrary()
     {
-        const string message = "Unable to load DLL 'openmpt.dll' or one of its dependencies: The specified module could not be found. (0x8007007E)";
-
-        Assert.False(TrackerLibraryPresence.NamesADifferentLibrary(message, requestedNames: WindowsNames));
+        Assert.False(TrackerLibraryPresence.NativeIsRequired(value: null));
+        Assert.False(TrackerLibraryPresence.NativeIsRequired(value: ""));
+        Assert.False(TrackerLibraryPresence.NativeIsRequired(value: "0"));
+        Assert.False(TrackerLibraryPresence.NativeIsRequired(value: "true"));
+        Assert.True(TrackerLibraryPresence.NativeIsRequired(value: "1"));
     }
 
     [Fact]
-    public void ALinuxMessageThatNamesOnlyTheRequestedLibraryIsNotADependency()
+    public void LdconfigCountsAListedFileThatIsThere()
     {
-        const string message = "Unable to load shared library 'libopenmpt.so.0' or one of its dependencies. libopenmpt.so.0: cannot open shared object file: No such file or directory";
+        const string output = """
+            libmpg123.so.0 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libmpg123.so.0
+            libopenmpt.so.0 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libopenmpt.so.0
+            libopenmpt.so (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libopenmpt.so
+            """;
 
-        Assert.False(TrackerLibraryPresence.NamesADifferentLibrary(message, requestedNames: LinuxNames));
+        Assert.True(TrackerLibraryPresence.LdconfigLists(output, fileNames: ["libopenmpt.so.0", "libopenmpt.so"], fileExists: path => path.EndsWith("libopenmpt.so.0", comparisonType: StringComparison.Ordinal)));
+        Assert.False(TrackerLibraryPresence.LdconfigLists(output, fileNames: ["libopenmpt.so.0"], fileExists: _ => false));
+        Assert.False(TrackerLibraryPresence.LdconfigLists(output, fileNames: ["libmissing.so"], fileExists: _ => true));
     }
 
     [Fact]
-    public void AMessageThatNamesAnotherSharedLibraryIsADependency()
+    public void LdconfigVerboseNamesTheScannedDirectories()
     {
-        const string message = "Unable to load shared library 'libopenmpt.so.0' or one of its dependencies. libmpg123.so.0: cannot open shared object file: No such file or directory";
+        const string output = """
+            ldconfig: Path `/usr/lib/x86_64-linux-gnu' given more than once
+            /usr/lib/x86_64-linux-gnu:
+                    libopenmpt.so.0 -> libopenmpt.so.0.1.0
+            /lib/x86_64-linux-gnu:
+                    libc.so.6 -> libc.so.6
+            """;
 
-        Assert.True(TrackerLibraryPresence.NamesADifferentLibrary(message, requestedNames: LinuxNames));
+        Assert.Equal(["/usr/lib/x86_64-linux-gnu", "/lib/x86_64-linux-gnu"], TrackerLibraryPresence.LdconfigDirectories(output));
     }
 
     [Fact]
-    public void AMacMessageThatNamesAnotherDylibIsADependency()
+    public void MacLibraryFoldersIncludeTheUsualPlaces()
     {
-        const string message = "Library not loaded: @rpath/libmpg123.0.dylib";
-
-        Assert.True(TrackerLibraryPresence.NamesADifferentLibrary(message, requestedNames: ["libopenmpt.0.dylib", "libopenmpt.dylib"]));
+        string[] folders = TrackerLibraryPresence.MacLibraryFolders();
+        Assert.Contains("/usr/lib", collection: folders);
+        Assert.Contains("/usr/local/lib", collection: folders);
+        Assert.Contains("/opt/homebrew/lib", collection: folders);
+        Assert.Contains("/opt/local/lib", collection: folders);
+        Assert.Contains(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "lib"), collection: folders);
     }
 
     [Fact]
-    public void AnEmptyMessageNamesNoOtherLibrary()
+    public void TheLibraryNamesMatchThePlatform()
     {
-        Assert.False(TrackerLibraryPresence.NamesADifferentLibrary(message: null, requestedNames: WindowsNames));
-        Assert.False(TrackerLibraryPresence.NamesADifferentLibrary(message: "", requestedNames: WindowsNames));
+        string[] names = TrackerSong.LibraryFileNames();
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Equal(["openmpt.dll"], names);
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            Assert.Equal(["libopenmpt.so.0", "libopenmpt.so"], names);
+        }
+        else
+        {
+            Assert.Equal(["libopenmpt.0.dylib", "libopenmpt.dylib"], names);
+        }
+    }
+
+    [Fact]
+    public void EachGatedAudioTestCarriesTheGuard()
+    {
+        MethodInfo[] methods =
+        [
+            .. typeof(PlatformAudioTests)
+                .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                .Where(method => method.GetCustomAttribute<TrackerLibraryFactAttribute>() is not null),
+        ];
+        Assert.Equal(3, methods.Length);
+        foreach (MethodInfo method in methods)
+        {
+            Assert.NotNull(method.GetCustomAttribute<TrackerLibraryGuardAttribute>());
+        }
     }
 }
