@@ -32,8 +32,7 @@ public sealed partial class ImageLibraryFont
         {
             int code = Cp1252.Byte(c);
             LibraryImage? image = GetSafe(code);
-            // A missing space is the 5 pixel gap.
-            if (image is null && code != 32)
+            if (image is null)
             {
                 NoteGlyph(code, text: text);
             }
@@ -54,8 +53,7 @@ public sealed partial class ImageLibraryFont
         {
             int code = Cp1252.Byte(c);
             LibraryImage? image = GetSafe(code);
-            // A missing space is the 5 pixel gap.
-            if (image is null && code != 32)
+            if (image is null)
             {
                 NoteGlyph(code, text: text);
             }
@@ -78,10 +76,14 @@ public sealed partial class ImageLibraryFont
         _color = value;
     }
 
-    // The quoted character and the sample stay in ASCII. A byte from the system code page is not
-    // valid UTF-8 in the frame log.
+    // A missing space is the 5 pixel gap and is not a miss. The sample keeps accents and replaces a control.
     private void NoteGlyph(int code, string text)
     {
+        if (code == 32)
+        {
+            return;
+        }
+
         ref ulong word = ref _glyphMiss[code >> 6];
         ulong mask = 1UL << (code & 63);
         if ((word & mask) != 0)
@@ -109,7 +111,7 @@ public sealed partial class ImageLibraryFont
             for (int i = 0; i < span.Length; i++)
             {
                 char c = source[i];
-                span[i] = c is >= ' ' and <= '~' and not '"' and not '\\' ? c : '?';
+                span[i] = c is <= '\u001F' or (>= '\u007F' and <= '\u009F') ? '?' : c;
             }
 
             if (source.Length > 40)

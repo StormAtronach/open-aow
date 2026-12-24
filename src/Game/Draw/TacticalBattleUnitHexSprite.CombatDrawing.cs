@@ -604,7 +604,7 @@ public partial class TacticalBattleUnitHexSprite
                     if (sequence is not null && sequence.SpeedCount == sequence.SequenceSpeed && CombatMap.Current.PlaySounds)
                     {
                         int frameIndex = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
-                        _ = UnitGraphicsResource.SfxLibraries[1].Play(frameIndex % 100);
+                        _ = UnitGraphicsResource.SfxLibraries[1].Find(frameIndex % 100)?.Play();
                     }
                 }
 

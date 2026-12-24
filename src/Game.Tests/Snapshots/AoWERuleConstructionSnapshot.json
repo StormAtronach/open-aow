@@ -16367,7 +16367,7 @@
               "DelphiStringList.items": "$ref:$.MoveControl.Map.StrategicMap.Description.DelphiStringList.items"
             },
             "SongList._droppedSongs": null,
-            "SongList._pendingDrops": null
+            "SongList._readingSongs": false
           },
           "StrategicMap.GameStatus": 0,
           "StrategicMap.GameType": 0,
@@ -18854,7 +18854,7 @@
               "DelphiStringList.items": "$ref:$.MoveControl.Map.StrategicMap.Description.DelphiStringList.items"
             },
             "SongList._droppedSongs": null,
-            "SongList._pendingDrops": null
+            "SongList._readingSongs": false
           },
           "StrategicMap.StructureChanged": null,
           "StrategicMap.StructureControl": {
@@ -18924,8 +18924,7 @@
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": "$ref:$.MoveControl.Map.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
             },
-            "TextControl._missingIds": null,
-            "TextControl._missingIndexes": null
+            "TextControl._missingIds": null
           },
           "StrategicMap.TokenEventLogging": false,
           "StrategicMap.TokenManager": {
@@ -24566,8 +24565,7 @@
           "DelphiList\u00601.count": 0,
           "DelphiList\u00601.items": []
         },
-        "TextControl._missingIds": null,
-        "TextControl._missingIndexes": null
+        "TextControl._missingIds": null
       }
     }
   },

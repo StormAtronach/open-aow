@@ -46,6 +46,11 @@ public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
         get;
         set
         {
+            if (field == value)
+            {
+                return;
+            }
+
             field = value;
             StampSounds();
         }

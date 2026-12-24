@@ -172,6 +172,7 @@ public static class AudioPlayback
             }
             catch
             {
+                NoteUnreadableSample(name);
                 return null;
             }
         }
@@ -211,6 +212,7 @@ public static class AudioPlayback
             }
             catch
             {
+                NoteUnreadableSample(name);
                 return null;
             }
         }
@@ -220,6 +222,20 @@ public static class AudioPlayback
         }
 
         return result;
+    }
+
+    // A file that cannot be read is named once.
+    private static HashSet<string> s_unreadableSamples;
+
+    private static void NoteUnreadableSample(string name)
+    {
+        HashSet<string> seen = s_unreadableSamples ??= [];
+        if (!seen.Add(name))
+        {
+            return;
+        }
+
+        HostLog.Warning(RtlHost.Logger, text: $"{name} has no sound file.");
     }
 
     internal static bool PlaySong(string fileName, int fadeOut, int fadeIn, bool loop) => AudioHost.SoundSystem is not null && AudioHost.SoundSystem.PlaySong(fileName, fadeOut, fadeIn, loop);

@@ -15,8 +15,6 @@ public sealed class StartupSongList : SongList
     public void OriginalSongsChanged(object sender)
     {
         SongNames.Clear();
-        List<string>? failed = null;
-        int tried = Songs.Count;
         for (int i = Songs.Count - 1; i >= 0; i--)
         {
             string name;
@@ -26,14 +24,11 @@ public sealed class StartupSongList : SongList
             }
             catch
             {
-                failed ??= [];
-                failed.Add(Songs[i]);
+                NoteDroppedSong(Songs[i]);
                 name = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FileNotFoundText);
             }
 
             SongNames.Insert(0, value: name);
         }
-
-        NoteDroppedSongs(tried, failed: failed);
     }
 }

@@ -6,12 +6,21 @@ namespace Aow.Game.Tests;
 internal static class ContentSurveyLog
 {
     private static readonly Lock s_gate = new();
+    private static bool s_open;
 
     internal static void Line(string line)
     {
         lock (s_gate)
         {
-            File.AppendAllText(path: Path.Combine(AppContext.BaseDirectory, "content-survey.txt"), contents: line + "\n");
+            string path = Path.Combine(AppContext.BaseDirectory, "content-survey.txt");
+            if (!s_open)
+            {
+                File.WriteAllText(path, contents: line + "\n");
+                s_open = true;
+                return;
+            }
+
+            File.AppendAllText(path, contents: line + "\n");
         }
     }
 }
@@ -54,7 +63,8 @@ internal sealed class ContentSurveyWarnings(string mapName) : ILoggerProvider
                 || text.Contains(value: "has no text", comparisonType: StringComparison.Ordinal)
                 || text.Contains(value: "has no sound effect", comparisonType: StringComparison.Ordinal)
                 || text.Contains(value: "has no music", comparisonType: StringComparison.Ordinal)
-                || text.Contains(value: "has no song", comparisonType: StringComparison.Ordinal);
+                || text.Contains(value: "has no song", comparisonType: StringComparison.Ordinal)
+                || text.Contains(value: "has no sound file", comparisonType: StringComparison.Ordinal);
 
         private sealed class Empty : IDisposable
         {
