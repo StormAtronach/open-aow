@@ -10,14 +10,20 @@ internal static class StringSorting
 {
     internal static void SortStrings(this DelphiStringCollection strings, Func<string, string, object?, object?, int> compare, ReadOnlySpan<DelphiStringCollection> linkedStrings)
     {
-        SortStringsContext context = default;
-        if (strings.Count != 0)
+        if (strings.Count == 0)
         {
-            strings.BeginUpdate();
+            return;
+        }
+
+        // A compare that throws used to return with the lists still in update mode.
+        strings.BeginUpdate();
+        DelphiList<DelphiStringCollection>? lists = null;
+        try
+        {
+            SortStringsContext context = default;
             context.Strings = strings;
             context.Compare = compare;
             // { Original unsigned test also takes an empty array. }
-            DelphiList<DelphiStringCollection>? lists;
             if ((uint)(linkedStrings.Length - 1) >= 0)
             {
                 lists = [];
@@ -30,18 +36,20 @@ internal static class StringSorting
                 context.ExchangeProc = EngineServices.ExchangeLinkedStrings;
                 context.ExchangeData = lists;
             }
-            else
-            {
-                lists = null;
-            }
 
             int count = strings.Count;
             SortStringsContext.QuickSortStrings(ref context, first: 0, last: count - 1);
+        }
+        finally
+        {
             if (lists is not null)
             {
-                for (int i = 0, last = linkedStrings.Length - 1; i <= last; i++)
+                for (int i = 0, last = lists.Count - 1; i <= last; i++)
                 {
-                    linkedStrings[i].EndUpdate();
+                    if (lists[i] is { } linked)
+                    {
+                        linked.EndUpdate();
+                    }
                 }
 
                 lists.Dispose();

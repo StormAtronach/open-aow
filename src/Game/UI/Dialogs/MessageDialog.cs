@@ -25,18 +25,50 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
 
     private ExecuteDoneEvent? _done;
     private MessageEventLog? _event;
+    private ExecuteDoneEvent? _heldDone;
+    private MessageEventLog? _heldEvent;
+    private bool _finishing;
 
     // AoWMessageDlg.pas:68
+    // Hiding the window raises this method again. The second call returns. After the current
+    // event's done call, a message that arrived while a notice was up is shown
+    // (deviations.md section 133).
     public void FinishDialog()
     {
-        Window.Visible = false;
-        ExecuteDoneEvent? done = _done;
-        MessageEventLog? log = _event;
-        _done = null;
-        _event = null;
-        done?.Invoke(log);
+        if (_finishing)
+        {
+            return;
+        }
 
-        _ = (log?.Release());
+        if (_event is null)
+        {
+            if (_heldEvent is not null)
+            {
+                ShowHeldMessage();
+            }
+
+            return;
+        }
+
+        _finishing = true;
+        try
+        {
+            ExecuteDoneEvent done = _done;
+            MessageEventLog log = _event;
+            _done = null;
+            _event = null;
+            Window.Visible = false;
+            done?.Invoke(log);
+            _ = (log?.Release());
+            if (_event is null && _heldEvent is not null)
+            {
+                ShowHeldMessage();
+            }
+        }
+        finally
+        {
+            _finishing = false;
+        }
     }
 
     // AoWMessageDlg.pas:83
@@ -69,6 +101,15 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
             {
                 return;
             }
+
+            Window.Visible = false;
+            return;
+        }
+
+        if (_heldEvent is not null)
+        {
+            ShowHeldMessage();
+            return;
         }
 
         Window.Visible = false;
@@ -116,6 +157,30 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
     }
 
     internal static void ShowMessageEvent(MessageDialog dialog, MessageEventLog eventValue, ExecuteDoneEvent done)
+    {
+        // A notice with no event, such as the dropped-object list, stays until the player dismisses it.
+        if (dialog.Window.Visible && dialog._event is null && dialog._heldEvent is null && dialog.MessageMemo.Items.Count > 0)
+        {
+            dialog._heldDone = done;
+            _ = eventValue.AddRef();
+            dialog._heldEvent = eventValue;
+            return;
+        }
+
+        PresentMessageEvent(dialog, eventValue, done);
+    }
+
+    private void ShowHeldMessage()
+    {
+        MessageEventLog held = _heldEvent;
+        ExecuteDoneEvent heldDone = _heldDone;
+        _heldEvent = null;
+        _heldDone = null;
+        PresentMessageEvent(this, eventValue: held, done: heldDone);
+        _ = held.Release();
+    }
+
+    private static void PresentMessageEvent(MessageDialog dialog, MessageEventLog eventValue, ExecuteDoneEvent done)
     {
         ResetMessageDialog(dialog);
         dialog._done = done;

@@ -81,6 +81,10 @@ public sealed partial class ImageLibraryFont(Component owner) : CustomImageLibra
             {
                 h = this[c].Height;
             }
+            else if (c >= Count || this[c] is null)
+            {
+                NoteGlyph(c, text: s);
+            }
         }
 
         return h;
@@ -154,6 +158,7 @@ public sealed partial class ImageLibraryFont(Component owner) : CustomImageLibra
             }
             else
             {
+                NoteGlyph(c, text: s);
                 X += CharacterDistance + 5;
             }
         }

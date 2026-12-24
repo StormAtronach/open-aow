@@ -112,6 +112,11 @@ public class AIGroupTargetSelector : AIGroupTask
         // entry, so a later release in this frame cannot meet the next reader.
         GroupControl.CombatPredictor.PruneDepartedUnits();
         _ = GroupControl.Targets.Validate();
+        if (State != 21)
+        {
+            DropTargetsWithoutTransporter();
+        }
+
         if (State != 21 && _target is not null)
         {
             if (GroupControl.Targets.IndexOfChild(_target) == -1)
@@ -126,6 +131,20 @@ public class AIGroupTargetSelector : AIGroupTask
                 {
                     State = 10;
                 }
+            }
+        }
+    }
+
+    // A target that needs a transporter is gone when that transporter is gone (docs/specs/deviations.md section 152).
+    // State 21 keeps its target, because the group moved already.
+    private void DropTargetsWithoutTransporter()
+    {
+        for (int i = GroupControl.Targets.Count - 1; i >= 0; i--)
+        {
+            int transporterId = GroupControl.Targets.GetTargets(i).TransporterId;
+            if (transporterId != -1 && GroupControl.Group.FindTargetTransporter(transporterId) is null)
+            {
+                GroupControl.Targets.Delete(i);
             }
         }
     }
@@ -547,9 +566,8 @@ public class AIGroupTargetSelector : AIGroupTask
                     {
                         if (_target!.TransporterId != -1)
                         {
-                            Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(_target!.TransporterId);
-                            // The value can be missing here, see issue #636: a transporter that dies after the finder chose it is gone from the map.
-                            GroupControl.Group.AddTransporter(troop!);
+                            // Validate drops a target whose transporter is gone before the states of the frame run.
+                            GroupControl.Group.AddTransporter(GroupControl.Group.FindTargetTransporter(_target!.TransporterId)!);
                         }
                         else
                         {

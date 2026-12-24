@@ -88,6 +88,11 @@ public sealed partial class CastUnitSpellDialog(UIContext ui) : UIModule(ui)
     {
         string reason = "";
         UI.General.PlayButtonSound(0);
+        if (!Window.ValidateSubject())
+        {
+            return;
+        }
+
         if (Caster.CanCast(ref reason))
         {
             _ = Caster.Cast();
@@ -149,19 +154,15 @@ public sealed partial class CastUnitSpellDialog(UIContext ui) : UIModule(ui)
     public void DlgHide() => ClearCaster();
 
     // AoWCastUnitSpellDlg.pas:219
-    public void DlgUpdate()
-    {
-        if (Window.Visible && Caster is not null)
-        {
-            if (!Caster.Valid())
-            {
-                Window.Visible = false;
-            }
-        }
-    }
+    public void DlgUpdate() => _ = Window.ValidateSubject();
 
     public void U1Change(CheckBox sender, int slot)
     {
+        if (!Window.ValidateSubject())
+        {
+            return;
+        }
+
         int oldSelection = Caster.SelectionMask;
         int bit = 1 << slot;
         Caster.SetSelection((sender.Checked

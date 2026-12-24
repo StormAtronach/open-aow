@@ -536,7 +536,7 @@ This contract does not claim rollback of arbitrary game execution.
 `LoadHsm`, `LoadHsmMap`, the previews, `LoadHss`, `AoWEngine.LoadCampaign` (Delphi `TAoWEngine`) and
 `AoWWinMan.LoadCampaign` keep the current state on a refusal. The file dialog runs the attempt
 that can fail before it closes anything, and that attempt installs nothing. A refusal leaves
-the map, the campaign and the exit flag as they were. A success closes the current game and
+the map and the campaign. A failed load clears the exit flag, so the player stays and reads the error. A success closes the current game and
 loads. A map or save is previewed once, and the load still reads the file again. A campaign is
 read into locals, including a started campaign's map, and both are installed only after those
 reads succeed. A stream load reads beside the installed map and installs only when that read

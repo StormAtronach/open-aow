@@ -61,8 +61,7 @@ public sealed class FaceResource(CustomNode? owner) : EngineResource(owner)
     public LibraryImage? GetCellImage()
     {
         _ = AddRef();
-        // The value can be missing here, see issue #636.
-        LibraryImage? result = _imageLibrary![_imageIndex];
+        LibraryImage? result = FaceImage;
         _ = Release();
         return result;
     }
@@ -111,13 +110,6 @@ public sealed class FaceResource(CustomNode? owner) : EngineResource(owner)
         }
     }
 
-    // Ability.PAS:503
-    public LibraryImage? FaceImage
-    {
-        get
-        {
-            CustomImageLibrary? images = _imageLibrary;
-            return images?[_imageIndex];
-        }
-    }
+    // Ability.PAS:503. Null for a resource without a library and for an index that the library does not have.
+    public LibraryImage? FaceImage => _imageLibrary?.GetSafe(_imageIndex);
 }

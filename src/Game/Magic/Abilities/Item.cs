@@ -341,8 +341,7 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
         if (graphics is not null)
         {
             _ = graphics.AddRef();
-            // The value can be missing here, see issue #636.
-            graphics.ItemImage!.Show(X, Y, lockedSurface: surface);
+            graphics.ItemImage?.Show(X, Y, lockedSurface: surface);
             _ = graphics.Release();
         }
     }

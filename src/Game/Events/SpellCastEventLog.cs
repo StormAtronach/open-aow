@@ -42,7 +42,7 @@ public class SpellCastEventLog(CustomNode? owner, EngineObject holder) : EventLo
         show = show || (GetEngine().StrategicMap.PlayMode == PlayMode.Simultaneous && GetEngine().Registry.GetSimultaneousWindowPopupEvents().Contains(WindowPopupEvents.SpellReady));
         if (show)
         {
-            Hero? hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
+            Hero? hero = GetEngine().StrategicMap.UnitControl.FindUnitInPlay<Hero>(UnitId);
             if (hero is not null && hero.CastingSpellId == SpellId && hero.CastingReady())
             {
                 string reason = "";
@@ -63,7 +63,11 @@ public class SpellCastEventLog(CustomNode? owner, EngineObject holder) : EventLo
             int x = location.X;
             int y = location.Y;
             int mapLevel = location.MapLevel;
-            CenterViewTo(x, y, mapLevel);
+            // A dead hero keeps its id and has no place.
+            if (x != -1)
+            {
+                CenterViewTo(x, y, mapLevel);
+            }
         }
     }
 

@@ -501,8 +501,7 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
         else
         {
             int index = ((CosmagicSurgeryEnchantment)GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.CosmagicSurgery).Enchantment).FaceIndex;
-            // The value can be missing here, see issue #636.
-            return GetEngine().GamePack.FaceResources.GetFaceResource(index)!.GetCellImage();
+            return GetEngine().GamePack.FaceResources.GetFaceResource(index)?.GetCellImage();
         }
     }
 

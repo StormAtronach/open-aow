@@ -446,7 +446,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Animated",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -503,7 +506,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Blessed",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -560,7 +566,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Bloodlust",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -619,7 +628,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Burning",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -678,7 +690,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "CombatResurrected",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -735,7 +750,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "ConcealmentEnchantment",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -792,7 +810,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Crusader",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -851,7 +872,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Cursed",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -910,7 +934,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "DarkGift",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -967,7 +994,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Decay",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -1026,7 +1056,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "EnchantedWeapon",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1083,7 +1116,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Entangled",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1140,7 +1176,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FireAura",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1197,7 +1236,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FireProtectionEnchantment",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1254,7 +1296,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FreeMovement",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1311,7 +1356,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Frozen",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1368,7 +1416,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Fury",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1425,7 +1476,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Haste",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1482,7 +1536,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "HighPrayerBlessing",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -1541,7 +1598,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "HolyChampion",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -1598,7 +1658,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "HolyChampionEnchantment",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1655,7 +1718,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "HolyFear",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -1714,7 +1780,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "LiquidForm",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1771,7 +1840,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Marksmanship",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -1838,7 +1910,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "NaturesBlessing",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -1897,7 +1972,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Panicked",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -1956,7 +2034,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "PassWall",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -2013,7 +2094,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Poisoned",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -2072,7 +2156,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Resurrected",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -2129,7 +2216,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Slow",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -2186,7 +2276,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "StoneSkin",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -2243,7 +2336,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Stunned",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -2302,7 +2398,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Summoned",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -2359,7 +2458,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "TurnedUndead",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -2416,7 +2518,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "UnholyChampion",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -2473,7 +2578,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "UnholyChampionEnchantment",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -2530,7 +2638,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Vertigo",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -2589,7 +2700,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Vision",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -2656,7 +2770,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "WallClimbing",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 0,
@@ -2713,7 +2830,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "WaterWalking",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -2770,7 +2890,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Webbed",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 1,
@@ -2829,7 +2952,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "WindWalking",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
         "AdjustableAbility.AbilityType": 4,
@@ -2878,7 +3004,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "AirMastery",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -2982,7 +3111,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Anarchy",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -3062,7 +3194,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "AnimateDead",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -3140,7 +3275,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "AnimateHero",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -3209,7 +3347,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "AnimateRuins",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -3285,7 +3426,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "AntiMagicShell",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -3359,7 +3503,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "BirdsView",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 4,
         "Spell.ManaUpkeep": 0,
@@ -3426,7 +3573,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Bless",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -3512,7 +3662,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "CallFlames",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -3590,7 +3743,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "CallHero",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -3668,7 +3824,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "ChainLightning",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -3757,7 +3916,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "ColdBreath",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -3835,7 +3997,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "ConcealArea",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -3902,7 +4067,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Concealment",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -3977,7 +4145,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "CosmagicSurgery",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 7,
         "Spell.ManaUpkeep": 0,
@@ -4078,7 +4249,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Crusade",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 1,
         "Spell.ManaUpkeep": 0,
@@ -4145,7 +4319,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "DarkGift",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 2,
         "Spell.ManaUpkeep": 0,
@@ -4221,7 +4398,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "DeathMastery",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -4334,7 +4514,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "DeathRay",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -4423,7 +4606,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "DiseaseCloud",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -4501,7 +4687,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Disjunction",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -4594,7 +4783,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "DispelMagic",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -4670,7 +4862,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "EarthMastery",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -4772,7 +4967,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "EnchantWeapon",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -4848,7 +5046,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "EnchantedRoads",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -4961,7 +5162,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Entangle",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -5039,7 +5243,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FireAura",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 5,
         "Spell.ManaUpkeep": 0,
@@ -5125,7 +5332,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Fireball",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -5206,7 +5416,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FireBarrier",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 5,
         "Spell.ManaUpkeep": 0,
@@ -5287,7 +5500,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FireBreath",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -5366,7 +5582,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FireMastery",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 5,
         "Spell.ManaUpkeep": 0,
@@ -5479,7 +5698,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FlamingArrow",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -5558,7 +5780,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Flood",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -5706,7 +5931,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FountainOfLife",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -5780,7 +6008,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FreeMovement",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -5858,7 +6089,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FreezeWater",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -5939,7 +6173,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "FrostBeam",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -6017,7 +6254,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Fury",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 5,
         "Spell.ManaUpkeep": 0,
@@ -6103,7 +6343,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Geyser",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -6188,7 +6431,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "GoldRush",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -6273,7 +6519,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "GreatHail",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -6352,7 +6601,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Harmony",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 1,
         "Spell.ManaUpkeep": 0,
@@ -6456,7 +6708,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Haste",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 4,
         "Spell.ManaUpkeep": 2,
@@ -6532,7 +6787,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Hatred",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 2,
         "Spell.ManaUpkeep": 0,
@@ -6639,7 +6897,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "HealingShowers",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -6709,7 +6970,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "HealingWater",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -6795,7 +7059,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "HighPrayer",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -6873,7 +7140,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "HolyChampion",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 1,
         "Spell.ManaUpkeep": 0,
@@ -6959,7 +7229,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "IceShards",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -7040,7 +7313,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "LevelTerrain",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -7111,7 +7387,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "LifeMastery",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -7213,7 +7492,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "LiquidForm",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -7299,7 +7581,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "MindDecay",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -7388,7 +7673,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Ooze",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -7467,7 +7755,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "PowerLeak",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -7580,7 +7871,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "RecallSpirits",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -7661,7 +7955,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Rejuvenate",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 1,
         "Spell.ManaUpkeep": 0,
@@ -7731,7 +8028,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Remedy",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -7806,7 +8106,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "ResurrectHero",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -7884,7 +8187,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SacredWrath",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -7973,7 +8279,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SacrificialFlame",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -8062,7 +8371,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "ShockWave",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -8151,7 +8463,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Slow",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -8232,7 +8547,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SmokeCloud",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 5,
         "Spell.ManaUpkeep": 0,
@@ -8313,7 +8631,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SolarFlare",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -8392,7 +8713,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SpellWard",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -8494,7 +8818,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "StoneSkin",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -8580,7 +8907,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Stoning",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -8658,7 +8988,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonAirElemental",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 4,
         "Spell.ManaUpkeep": 0,
@@ -8735,7 +9068,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonBlackDragon",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 2,
         "Spell.ManaUpkeep": 0,
@@ -8812,7 +9148,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonBlackSpider",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 2,
         "Spell.ManaUpkeep": 0,
@@ -8889,7 +9228,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonBoar",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -8966,7 +9308,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonEarthElemental",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 3,
         "Spell.ManaUpkeep": 0,
@@ -9043,7 +9388,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonFireElemental",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 5,
         "Spell.ManaUpkeep": 0,
@@ -9120,7 +9468,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonFireSprite",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 5,
         "Spell.ManaUpkeep": 0,
@@ -9197,7 +9548,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonFrog",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -9274,7 +9628,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonGoldDragon",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 1,
         "Spell.ManaUpkeep": 0,
@@ -9351,7 +9708,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonGreatEagle",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 4,
         "Spell.ManaUpkeep": 0,
@@ -9428,7 +9788,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonMermaid",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 2,
         "Spell.ManaUpkeep": 0,
@@ -9505,7 +9868,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonSyron",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -9582,7 +9948,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "SummonWaterElemental",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -9670,7 +10039,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Swarm",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -9759,7 +10131,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Terror",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -9840,7 +10215,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Tornado",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -9912,7 +10290,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "TownGate",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -9983,7 +10364,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "TownQuake",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -10063,7 +10447,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Tremors",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -10152,7 +10539,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "TurnUndead",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -10230,7 +10620,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "UnholyChampion",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 2,
         "Spell.ManaUpkeep": 0,
@@ -10316,7 +10709,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Vaporize",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -10397,7 +10793,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Vortex",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -10474,7 +10873,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Warmonger",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -10548,7 +10950,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "WarpParty",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 5,
         "Spell.ManaUpkeep": 0,
@@ -10618,7 +11023,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "Watcher",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,
@@ -10725,7 +11133,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "WaterMastery",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -10827,7 +11238,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "WaterWalking",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 6,
         "Spell.ManaUpkeep": 0,
@@ -10902,7 +11316,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "WindWalking",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 4,
         "Spell.ManaUpkeep": 0,
@@ -10988,7 +11405,10 @@
             "$type": "Aow.Engine.Nodes.EngineObjectList",
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": []
-          }
+          },
+          "SfxLibrary.ListName": "WindsOfFury",
+          "SfxLibrary.NameSource": null,
+          "SfxLibrary._reportedIds": null
         },
         "Spell.MagicSphere": 0,
         "Spell.ManaUpkeep": 0,

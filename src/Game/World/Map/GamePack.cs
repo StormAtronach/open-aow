@@ -167,7 +167,8 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         AbilityControl = new AbilityControl(null) { Holder = CreationHolder() };
         SpellControl = new SpellControl(null) { Holder = CreationHolder() };
         TextControl = new TextControl(null) { Holder = CreationHolder() };
-        // A library file that is not there links no library, so each of these can be missing, see issue #636.
+        // A library file that is not there links no library, so each of these can be missing. The manager logs the
+        // file, and every draw goes through ImageDraw, which tests the library and names it.
         GeneralImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "GENERAL.ILB")!;
         CursorImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "CURSORS.ILB")!;
         CombatImages = ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "COMBAT.ILB")!;
@@ -203,6 +204,9 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         AbilityControl?.Dispose();
         SpellControl?.Dispose();
     }
+
+    // The text list is TEXT.PFS beside the set. The load, the save and the missing-text line use this path.
+    internal static string TextListPath(string hssFileName) => $"{ExtractFilePath(hssFileName)}TEXT.PFS";
 
     // Ability.PAS:131 around HSEngine.pas:3410. A load shows its progress to the load's handler at
     // the points where the original calls Stream.ShowProgress. The game set files beside the scenario
@@ -253,7 +257,7 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
             loaded = loaded && LoadResource(persister, member: "FaceResources", resource: FaceResources, fileName: $"{path}FACERES.PFS");
             loaded = loaded && LoadResource(persister, member: "CombatResources", resource: CombatResources, fileName: $"{path}COMB_RES.PFS", classTable: "tactical");
             loaded = loaded && LoadResource(persister, member: "SpellControl", resource: SpellControl, fileName: $"{path}SPELLS.PFS");
-            loaded = loaded && LoadResource(persister, member: "TextControl", resource: TextControl, fileName: $"{path}TEXT.PFS");
+            loaded = loaded && LoadResource(persister, member: "TextControl", resource: TextControl, fileName: TextListPath(engine.HssFileName));
             if (!loaded)
             {
                 throw new InvalidOperationException("CRC-CHECK FAILED");
@@ -271,7 +275,7 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
             SaveResource(persister, member: "FaceResources", resource: FaceResources, fileName: $"{path}FACERES.PFS");
             SaveResource(persister, member: "CombatResources", resource: CombatResources, fileName: $"{path}COMB_RES.PFS", classTable: "tactical");
             SaveResource(persister, member: "SpellControl", resource: SpellControl, fileName: $"{path}SPELLS.PFS");
-            SaveResource(persister, member: "TextControl", resource: TextControl, fileName: $"{path}TEXT.PFS");
+            SaveResource(persister, member: "TextControl", resource: TextControl, fileName: TextListPath(engine.HssFileName));
         }
 
         persister.Object("HeroLibraries", objectValue: HeroLibraries);

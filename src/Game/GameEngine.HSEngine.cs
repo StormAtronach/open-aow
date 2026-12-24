@@ -37,62 +37,42 @@ public partial class GameEngine : OwningNode
     internal event EventHandler? HexSpriteSetClosing;
 
     // HSEngine.pas:5210
-    // The preflight of the file boundary finishes before the current map is freed. A refused
-    // file leaves the current game and the file as they were (own-formats.md 2.7 and 4.1). The map
-    // loads through the tree of the validated document, with the editor's error handler when it
-    // loads for editing (persistence-tree.md 7). A player-facing load passes a list for the objects
-    // the load goes on without (issue 384). A caller that passes no list still records the first
-    // dropped object. The preview uses that same policy, so a file the load accepts is not refused
-    // by the preview.
+    // The preflight of the file boundary finishes before the current map is closed. A refused
+    // file leaves the current game and the file as they were (own-formats.md 2.7 and 4.1). The
+    // read is the player's read. InstallReadMap closes the installed map and raises the loaded
+    // event. A player-facing load passes a list for the objects the load goes on without
+    // (issue 384). A caller that passes no list still records the first dropped object. The
+    // preview uses that same policy, so a file the load accepts is not refused by the preview.
     public virtual void LoadHsm(string fileName, bool edit, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null)
     {
-        List<DroppedObject>? owned = null;
-        ICollection<DroppedObject> drops = dropped ?? (owned = []);
-        GameFileTree? tree = FileBoundary.Open(fileName, profile: profile);
-        if (tree == null)
+        GameMap? map = ReadGameBeside(fileName, progress: progress, profile: profile, dropped: dropped, edit: edit);
+        if (map is null)
         {
             return;
         }
 
-        // Outside the load try, so a dispose throw leaves this method. The slot is clear either way.
-        DisposeInstalledMap();
+        InstallReadMap(map);
+    }
 
-        try
+    // Every load of a map file or of a stored map ends here. A map without a closed edge still plays, and the log says so, because a path
+    // search beside that edge fails (deviations.md section 148).
+    private void RaiseMapLoaded(GameMap map)
+    {
+        MapValidationReport report = new(new DelphiStringList());
+        if (map.MapContainer is { } container)
         {
-            SetHexSpriteMap(CreateEngineObject<GameMap>(tree.ClassId, owner: this));
-            string expandFileName = ExpandFileName(fileName);
-            // The new map is installed above.
-            _hexSpriteMap!.FileName = expandFileName;
-            Status |= HexSpriteEngineStatuses.LoadingHsm;
-            if (edit)
+            for (int i = 0; i < container.LevelCount; i++)
             {
-                _hexSpriteMap.Status |= HexSpriteMapStatuses.Editting;
+                _ = container.GetMapLevel(i).ValidateMapBeforeChildren(report);
             }
-
-            try
-            {
-                _hexSpriteMap.SetProgressHandler(progress);
-                ReadTree(tree, objectValue: _hexSpriteMap, progress: progress, onError: EditorErrorHandler(_hexSpriteMap), dropped: drops);
-                FailMapActivation?.Invoke(_hexSpriteMap);
-                ActivateEngineObject(_hexSpriteMap);
-                _hexSpriteMap.SetProgressHandler(null);
-                NoteInstalledGame();
-                HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));
-                RecordOwnedDrop(fileName, profile, operation: "open", owned: owned);
-            }
-            catch (Exception error)
-            {
-                NoteTreeFailure(fileName, profile: profile, operation: "open", error: error);
-                DiscardFailedMap(_hexSpriteMap, installed: true);
-            }
-
-            Status &= ~HexSpriteEngineStatuses.LoadingHsm;
         }
-        catch (Exception error)
+
+        if (report.HasFailed)
         {
-            NoteTreeFailure(fileName, profile: profile, operation: "open", error: error);
-            HostLog.FallbackAtCallSite(Logger, error: error);
+            HostLog.Warning(Logger, text: $"{map.FileName}: {report.Messages.Text}");
         }
+
+        HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(map));
     }
 
     // A tree load that returns nothing still leaves a located failure for the dialog
@@ -399,7 +379,7 @@ public partial class GameEngine : OwningNode
                 FailMapActivation?.Invoke(result);
                 ActivateEngineObject(result);
                 result.SetProgressHandler(null);
-                HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(result));
+                RaiseMapLoaded(result);
                 RecordOwnedDrop(fullName, profile, operation: "open", owned: owned);
             }
             catch (Exception error)
@@ -424,6 +404,89 @@ public partial class GameEngine : OwningNode
     public T? LoadHsmMap<T>(string fileName, bool edit, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null)
         where T : GameMap
         => (T?)LoadHsmMap(fileName, edit: edit, progress: progress, profile: profile, dropped: dropped);
+
+    // Reads and activates a map beside the installed one. A failure disposes only the new map
+    // and leaves the installed map in place. The loaded event waits for InstallReadMap.
+    public virtual GameMap? ReadGameBeside(string fileName, ProgressEvent? progress, GameProfile profile, ICollection<DroppedObject>? dropped = null, bool edit = false)
+    {
+        GameMap? result = null;
+        string fullName;
+        try
+        {
+            fullName = ExpandFileName(fileName);
+        }
+        catch (Exception error) when (error is ArgumentException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
+        {
+            fullName = fileName;
+        }
+
+        List<DroppedObject>? owned = null;
+        ICollection<DroppedObject> drops = dropped ?? (owned = []);
+        GameFileTree? tree = FileBoundary.Open(fullName, profile: profile);
+        if (tree == null)
+        {
+            return null;
+        }
+
+        GameMap? previousMap = _hexSpriteMap;
+        bool swapped = false;
+        try
+        {
+            result = CreateEngineObject<GameMap>(tree.ClassId, owner: this);
+            result.FileName = fullName;
+            Status |= HexSpriteEngineStatuses.LoadingHsm;
+            if (edit)
+            {
+                result.Status |= HexSpriteMapStatuses.Editting;
+            }
+            // Sign text and activation run while the map being read is the current map.
+            // The installed map is put back before this returns.
+            SetHexSpriteMap(result);
+            swapped = true;
+            try
+            {
+                result.SetProgressHandler(progress);
+                ReadTree(tree, objectValue: result, progress: progress, onError: EditorErrorHandler(result), dropped: drops);
+                FailMapActivation?.Invoke(result);
+                ActivateEngineObject(result);
+                result.SetProgressHandler(null);
+                RecordOwnedDrop(fullName, profile, operation: "open", owned: owned);
+            }
+            catch (Exception error)
+            {
+                NoteTreeFailure(fullName, profile: profile, operation: "open", error: error);
+                result?.SetProgressHandler(null);
+                DiscardFailedMap(result, installed: false);
+                result = null;
+                RestoreInstalledMap(previousMap);
+                swapped = false;
+            }
+            finally
+            {
+                Status &= ~HexSpriteEngineStatuses.LoadingHsm;
+                if (result is not null)
+                {
+                    result.SetProgressHandler(null);
+                    RestoreInstalledMap(previousMap);
+                    swapped = false;
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            NoteTreeFailure(fullName, profile: profile, operation: "open", error: error);
+            if (swapped)
+            {
+                RestoreInstalledMap(previousMap);
+            }
+
+            DiscardFailedMap(result, installed: false);
+            result = null;
+            HostLog.FallbackAtCallSite(Logger, error: error);
+        }
+
+        return result;
+    }
 
     // HSEngine.pas:5251
     // The stream holds an original map file (a campaign's map, a map a network host sent) or the
@@ -548,16 +611,30 @@ public partial class GameEngine : OwningNode
         DrawFault.ResetForGame();
     }
 
-    // Installs a map that was read and activated beside the current one. The previous map is
-    // closed first. Activation already ran, so a throw there never reaches this method.
+    // Installs a map that was read and activated beside the current one. CloseHsm raises the
+    // closing event and disposes the installed map first, so a caller cannot install over a
+    // live game and forget that close. Activation already ran, so a throw there never reaches
+    // this method.
     public void InstallReadMap(GameMap map)
     {
-        DisposeInstalledMap();
+        try
+        {
+            CloseHsm(null);
+        }
+        catch (Exception)
+        {
+            // CloseHsm threw before the new map was installed. Drop the new map. A dispose throw
+            // has already cleared the hex slot. The new map can still be the combat map, and a
+            // throw from the closing event leaves the old map in the hex slot.
+            DiscardFailedMap(map, installed: false);
+            throw;
+        }
+
         SetHexSpriteMap(map);
         NoteInstalledGame();
         try
         {
-            HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(map));
+            RaiseMapLoaded(map);
         }
         catch (Exception error) when (error is not (OutOfMemoryException or AccessViolationException))
         {

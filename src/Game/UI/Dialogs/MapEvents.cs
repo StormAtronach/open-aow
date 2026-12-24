@@ -101,7 +101,19 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
                 TheMapArmySelected(army);
                 if (UI.UnitWindow.MainWindow.Visible)
                 {
-                    UI.UnitWindow.ShowUnit();
+                    Troop? selected = UI.General.SelectedUnit;
+                    // IndexOfUnit only finds a unit of the selected army. A hero opened from
+                    // another army fails that test and is still in play. The window closes when
+                    // the unit is gone.
+                    if (selected is null || selected.IsDisposed)
+                    {
+                        UI.General.SelectedUnit = null;
+                        UI.UnitWindow.MainWindow.Visible = false;
+                    }
+                    else
+                    {
+                        UI.UnitWindow.ShowUnit();
+                    }
                 }
 
                 if (UI.UnitBanner.BannerMenu.Visible)
@@ -858,7 +870,7 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
         _ = (dialog.Caster?.Release());
         _ = caster.AddRef();
         dialog.Caster = caster;
-        Hero hero = dialog.UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(dialog.Caster.CasterSourceId);
+        Hero hero = dialog.UI.Engine.StrategicMap.UnitControl.FindUnitInPlay<Hero>(dialog.Caster.CasterSourceId);
         if (hero is null)
         {
             dialog.Window.Visible = false;
@@ -914,6 +926,7 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
         dialog.Unit7CheckBox.Checked = false;
         dialog.Unit8CheckBox.Checked = false;
         dialog.SelectionInfoLabel.Text = "";
+        dialog.Window.HasSubject = () => dialog.Caster is null || dialog.Caster.Valid();
         dialog.Window.Visible = true;
     }
 

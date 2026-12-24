@@ -173,6 +173,11 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
     // AoWRelations.pas:241
     public void ShowRelations(PlayerId? player)
     {
+        if (!SeatedCommand.Available(UI))
+        {
+            return;
+        }
+
         ClearActions();
         ResetChecks();
         UI.General.Manager.OverlayPriority = 49;
@@ -393,7 +398,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
                                 {
                                     int player3 = Players[i];
                                     DiplomaticRelation diplomaticRelation = strategicMap.Players.GetDiplomaticRelation(SelectedPlayer, otherPlayer: PlayerId.FromOriginal((sbyte)player3));
-                                    _ = image.ToolTipText.Add(GameTables.DiplomaticRelationTexts[(int)diplomaticRelation]);
+                                    _ = image.ToolTipText.Add(UI.Engine.TranslateResourceString(GameTables.DiplomaticRelationTexts[(int)diplomaticRelation]));
                                 }
                             }
                         }

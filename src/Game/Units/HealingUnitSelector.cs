@@ -22,9 +22,9 @@ public sealed class HealingUnitSelector(EngineObject creator) : UnitSelector(cre
     public override bool Select()
     {
         string error = "";
-        // The value can be missing here, see issue #636.
-        Troop source = Creator.GetEngine().StrategicMap.UnitControl.FindUnit(SourceUnitId)!;
-        if (CanSelect(ref error) && !Creator.GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
+        // Another player's event can end the caster while the window is open (deviations.md section 141).
+        Troop? source = Creator.GetEngine().StrategicMap.UnitControl.FindUnitInPlay(SourceUnitId);
+        if (source is not null && CanSelect(ref error) && !Creator.GetEngine().StrategicMap.Players.GetPlayers(source.Player).GetBusy())
         {
             int i = 0;
             Troop? target = null;

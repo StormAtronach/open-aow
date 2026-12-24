@@ -4900,7 +4900,10 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "HolyWoods",
+              "SfxLibrary.NameSource": null,
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 1,
             "Spell.ManaUpkeep": 0,
@@ -5015,7 +5018,10 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "HolyWoods",
+              "SfxLibrary.NameSource": null,
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 1,
             "Spell.ManaUpkeep": 0,
@@ -5157,7 +5163,10 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "PoisonPlants",
+              "SfxLibrary.NameSource": null,
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 3,
             "Spell.ManaUpkeep": 0,
@@ -5272,7 +5281,10 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "PoisonPlants",
+              "SfxLibrary.NameSource": null,
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 3,
             "Spell.ManaUpkeep": 0,
@@ -5414,7 +5426,10 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "RaiseTerrain",
+              "SfxLibrary.NameSource": null,
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 3,
             "Spell.ManaUpkeep": 0,
@@ -5529,7 +5544,10 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "RaiseTerrain",
+              "SfxLibrary.NameSource": null,
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 3,
             "Spell.ManaUpkeep": 0,
@@ -5671,7 +5689,10 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "EvilWoods",
+              "SfxLibrary.NameSource": null,
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 2,
             "Spell.ManaUpkeep": 0,
@@ -5786,7 +5807,10 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
-              }
+              },
+              "SfxLibrary.ListName": "EvilWoods",
+              "SfxLibrary.NameSource": null,
+              "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 2,
             "Spell.ManaUpkeep": 0,

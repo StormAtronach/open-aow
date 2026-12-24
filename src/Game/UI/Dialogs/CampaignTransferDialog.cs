@@ -742,18 +742,19 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     }
 
     // AoW.exe pushes "Scenario\Campaign\"
-    public void Execute()
+    // False leaves the world-map controls as they were. The selection is unchanged.
+    public bool Execute()
     {
         Campaign? campaign = UI.Engine.Campaign;
-        ResetSelection();
         string scenarioFile = FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaign.Scenarios.GetScenario(campaign.NextScenarioId).FileName}");
         FileLogRecord previousFailure = FileBoundary.LastFailure;
         if (!campaign.TransferSettings.SetupSelection(scenarioFile))
         {
             UI.FileDialogWindow.PresentLoadFailure(scenarioFile, previousFailure: previousFailure);
-            return;
+            return false;
         }
 
+        ResetSelection();
         if (campaign.TransferSettings.TransferPointsMax > 0)
         {
             GoldSlider.Max = campaign.TransferSettings.TransferGoldMax;
@@ -765,5 +766,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
         {
             BookStartClick();
         }
+
+        return true;
     }
 }

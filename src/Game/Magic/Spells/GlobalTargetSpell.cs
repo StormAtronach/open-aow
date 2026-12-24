@@ -139,7 +139,7 @@ public class GlobalTargetSpell : Spell
     public virtual void TargetSelection_Changed(object? sender, TargetSelectionChangedEventArgs e)
     {
         TargetSelectionControl target = (TargetSelectionControl)sender!;
-        Troop? caster = GetEngine().StrategicMap.UnitControl.FindUnit(_casterId);
+        Troop? caster = GetEngine().StrategicMap.UnitControl.FindUnitInPlay(_casterId);
         if (caster is null || e.Change == TargetSelectionChange.Deactivated)
         {
             target.Changed -= TargetSelection_Changed;

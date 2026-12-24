@@ -57,17 +57,10 @@ public sealed class QuantityWrapTests
         using (new GrassBoard())
         {
             using TimedResearch control = new(null) { Holder = EngineFixture.Engine };
-            SetEmulation(enabled: true);
-            try
-            {
-                ResearchSpell order = new(0);
-                order.Execute(control);
-                Assert.Equal(unchecked((sbyte)200), control.Settings.TurnsTotal);
-            }
-            finally
-            {
-                SetEmulation(enabled: false);
-            }
+            using EmulatedOriginalBugs emulation = new(isOn: true);
+            ResearchSpell order = new(0);
+            order.Execute(control);
+            Assert.Equal(unchecked((sbyte)200), control.Settings.TurnsTotal);
         }
     }
 
@@ -336,7 +329,7 @@ public sealed class QuantityWrapTests
     {
         using GrassBoard board = new();
         FrozenWaterHexSprite sprite = new(null) { Holder = EngineFixture.Engine, DaysRemaining = -128, CasterPlayer = PlayerId.Player1 };
-        SetEmulation(enabled: true);
+        using EmulatedOriginalBugs emulation = new(isOn: true);
         try
         {
             SetOwner(sprite, field: board.Field);
@@ -346,7 +339,6 @@ public sealed class QuantityWrapTests
         }
         finally
         {
-            SetEmulation(enabled: false);
             sprite.Dispose();
         }
     }
@@ -641,13 +633,6 @@ public sealed class QuantityWrapTests
             _ = EngineFixture.Engine.GamePack.MapObjectResourceList.RemoveChild(_resource);
             _resource.Dispose();
         }
-    }
-
-    private static void SetEmulation(bool enabled)
-    {
-        PropertyInfo property = typeof(GateSwitches).GetProperty(nameof(GateSwitches.EmulateOriginalBugs), bindingAttr: BindingFlags.Static | BindingFlags.Public)!;
-        MethodInfo setter = property.GetSetMethod(nonPublic: true)!;
-        _ = setter.Invoke(obj: null, parameters: [enabled]);
     }
 
     private sealed class TimedResearch(CustomNode? owner) : ProductionControl(owner)
