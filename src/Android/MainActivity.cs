@@ -9,7 +9,8 @@ namespace Aow.Mobile;
     Label = "OpenAoW",
     MainLauncher = true,
     Exported = true,
-    LaunchMode = LaunchMode.SingleInstance,
+    // One activity, in an ordinary task that the system can show, share and record.
+    LaunchMode = LaunchMode.SingleTask,
     ScreenOrientation = ScreenOrientation.SensorLandscape,
     Theme = "@android:style/Theme.Black.NoTitleBar.Fullscreen",
     // The game raises its own view above the keyboard.
