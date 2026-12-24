@@ -427,6 +427,235 @@ public sealed class Issue677RefundTests
         Assert.Equal(expected: 750, actual: board.Gold);
     }
 
+    // An idle control that still holds 250 gold and a turn total of 3, as a save from before
+    // the finish clear loads it. The later order writes no price of its own.
+    [Fact]
+    public void AnIdlePriceIsNotPaidBackWhenMerchandiseIsDeleted()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        using Board board = Board.Open();
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Trade(1));
+        int before = board.Gold;
+        board.DeleteHead();
+
+        Assert.Equal(expected: 0, actual: board.Settings.Gold);
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 1_000, actual: board.Gold);
+    }
+
+    [Fact]
+    public void EmulatingAnIdlePriceIsPaidBackWhenMerchandiseIsDeleted()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        using Board board = Board.Open();
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Trade(1));
+        int before = board.Gold;
+        board.DeleteHead();
+
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 1_250, actual: board.Gold);
+    }
+
+    [Fact]
+    public void AnIdlePriceIsNotPaidBackWhenTheFirstTradeButtonIsDeleted()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        using Board board = Board.Open();
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Trade(-1));
+        int before = board.Gold;
+        board.DeleteAll();
+
+        Assert.Equal(expected: 0, actual: board.Settings.Gold);
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 1_000, actual: board.Gold);
+    }
+
+    [Fact]
+    public void EmulatingAnIdlePriceIsADebtWhenTheFirstTradeButtonIsDeleted()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        using Board board = Board.Open();
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Trade(-1));
+        int before = board.Gold;
+        board.DeleteAll();
+
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 750, actual: board.Gold);
+    }
+
+    [Fact]
+    public void AnIdlePriceIsNotPaidBackWhenAMigrationIsCancelled()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        using Board board = Board.Open();
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Migrate(1));
+        int before = board.Gold;
+        board.DeleteHead();
+
+        Assert.Equal(expected: 0, actual: board.Settings.Gold);
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 1_000, actual: board.Gold);
+    }
+
+    [Fact]
+    public void EmulatingAnIdlePriceIsPaidBackWhenAMigrationIsCancelled()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        using Board board = Board.Open();
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Migrate(1));
+        int before = board.Gold;
+        board.DeleteHead();
+
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 1_250, actual: board.Gold);
+    }
+
+    [Fact]
+    public void AComputerPlayerDoesNotGetAnIdlePriceBackForMerchandise()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        using Board board = Board.Open();
+        board.Player.PlayerType = PlayerType.Cpu1;
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Trade(1));
+        int before = board.Gold;
+        board.DeleteAll();
+
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 1_000, actual: board.Gold);
+    }
+
+    [Fact]
+    public void EmulatingAComputerPlayerGetsAnIdlePriceBackForMerchandise()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        using Board board = Board.Open();
+        board.Player.PlayerType = PlayerType.Cpu1;
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Trade(1));
+        int before = board.Gold;
+        board.DeleteAll();
+
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 1_250, actual: board.Gold);
+    }
+
+    [Fact]
+    public void AComputerPlayerDoesNotGetAnIdlePriceBackForTheFirstTradeButton()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        using Board board = Board.Open();
+        board.Player.PlayerType = PlayerType.Cpu1;
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Trade(-1));
+        int before = board.Gold;
+        board.DeleteAll();
+
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 1_000, actual: board.Gold);
+    }
+
+    [Fact]
+    public void EmulatingAComputerPlayerGetsAnIdlePriceAsADebtForTheFirstTradeButton()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        using Board board = Board.Open();
+        board.Player.PlayerType = PlayerType.Cpu1;
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Trade(-1));
+        int before = board.Gold;
+        board.DeleteAll();
+
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 750, actual: board.Gold);
+    }
+
+    [Fact]
+    public void AComputerPlayerDoesNotGetAnIdlePriceBackForAMigration()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        using Board board = Board.Open();
+        board.Player.PlayerType = PlayerType.Cpu1;
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Migrate(1));
+        int before = board.Gold;
+        board.DeleteAll();
+
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 1_000, actual: board.Gold);
+    }
+
+    [Fact]
+    public void EmulatingAComputerPlayerGetsAnIdlePriceBackForAMigration()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+        using Board board = Board.Open();
+        board.Player.PlayerType = PlayerType.Cpu1;
+        board.LeaveIdle(gold: 250, mana: 0);
+
+        board.Add(new Migrate(1));
+        int before = board.Gold;
+        board.DeleteAll();
+
+        Assert.Equal(expected: 1_000, actual: before);
+        Assert.Equal(expected: 1_250, actual: board.Gold);
+    }
+
+    [Fact]
+    public void AnUpgradeAWallAndLootWriteNoManaOnAnIdleControl()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+
+        string upgrade = ManaAfterCancel(new Upgrade());
+        string wall = ManaAfterCancel(new Fortify());
+        string loot = ManaAfterCancel(new Loot());
+        Assert.Equal(expected: "upgrade 100, wall 100, loot 100", actual: $"{upgrade}, {wall}, {loot}");
+    }
+
+    [Fact]
+    public void EmulatingAnUpgradeAWallAndLootPayTheStoredManaBack()
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: true);
+
+        string upgrade = ManaAfterCancel(new Upgrade());
+        string wall = ManaAfterCancel(new Fortify());
+        string loot = ManaAfterCancel(new Loot());
+        Assert.Equal(expected: "upgrade 180, wall 180, loot 180", actual: $"{upgrade}, {wall}, {loot}");
+    }
+
+    private static string ManaAfterCancel(ProductionOrder order)
+    {
+        using Board board = Board.Open();
+        board.LeaveIdle(gold: 0, mana: 80);
+        board.Player.MagicControl.SetMana(100);
+        board.Add(order);
+        board.DeleteHead();
+        string name = order switch
+        {
+            Upgrade => "upgrade",
+            Fortify => "wall",
+            _ => "loot",
+        };
+        return $"{name} {board.Player.MagicControl.Mana}";
+    }
+
     private sealed class Board : IDisposable
     {
         private readonly IDisposable _mapScope;
@@ -547,6 +776,15 @@ public sealed class Issue677RefundTests
         }
 
         internal void Note(string label) => _steps.Add($"{label} {Gold}");
+
+        internal void LeaveIdle(int gold, int mana)
+        {
+            Settings.Gold = gold;
+            Settings.Mana = mana;
+            Settings.TurnsTotal = 3;
+            Settings.TurnsLeft = 0;
+            City.Production.Status = ProductionControlStatus.Idle;
+        }
 
         internal void Add(ProductionOrder order)
         {

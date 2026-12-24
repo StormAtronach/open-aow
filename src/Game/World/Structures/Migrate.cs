@@ -1,6 +1,7 @@
 using Aow.Game.Magic.Abilities;
 
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.World.Structures;
 
@@ -44,6 +45,14 @@ public sealed record Migrate(int Race) : ProductionOrder
         control.Settings.TurnsTotal = CountDomain.FitTurn(city.MigrationTime(Race.TruncateToSByte()));
         control.Settings.TurnsLeft = control.Settings.TurnsTotal;
         control.Settings.Player = control.GetPlayer();
+        // Migration pays no gold and no mana, so it writes 0. The original leaves the stored price.
+        // An idle control from an older save still holds a price this order did not pay.
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            control.Settings.Gold = 0;
+            control.Settings.Mana = 0;
+        }
+
         control.Status = ProductionControlStatus.Producing;
         ChangeRelation(control, city, change: -15);
     }

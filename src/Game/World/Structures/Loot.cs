@@ -5,6 +5,7 @@ using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiFormat;
 
 namespace Aow.Game.World.Structures;
@@ -48,6 +49,11 @@ public sealed record Loot : ProductionOrder
         control.Settings.TurnsLeft = control.Settings.TurnsTotal;
         control.Settings.Player = control.GetPlayer();
         control.Settings.Gold = 0;
+        // Loot pays no mana, so it writes 0. The original leaves the stored mana.
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            control.Settings.Mana = 0;
+        }
         ChangeRelation(control, city, change: -30);
         LocationTextEventLog log = RefCountedInitialization.Run(
             () => new LocationTextEventLog(null, holder: control),

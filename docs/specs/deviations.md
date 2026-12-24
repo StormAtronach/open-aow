@@ -2490,13 +2490,15 @@ With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
 
 **Port.** `ProductionControl.ProductionDone` clears the settings when the following order does not start, and when the queue is empty. A following order that starts still clears them in the cancel, and that cancel pays nothing because the turns left are already 0. The clear of an idle finish runs at that point, so a migration or a loot that is still producing keeps the relation its own cancel pays. Gold upkeep and mana upkeep stay. The repeat box stays as the finish left it. A running order that a capture keeps still refunds its own remainder.
 
-With `GateSwitches.EmulateOriginalBugs` the finish leaves the gold in the settings, and a later cancel pays it back.
+Trade and migration write gold 0 and mana 0 when they start. An upgrade, a wall and loot write mana 0 when they start. Loot already writes gold 0. A unit and a research already write their own gold and mana. An unknown id never starts, so it writes nothing. A cancel then reads only the price that order wrote. An idle control loaded from an older save keeps its old gold until such an order starts, and that start replaces the old price with 0, so the cancel pays none of it back. The gold still goes to the owner of the city. Gold upkeep, mana upkeep and the group id are not a refund, and these orders leave them.
+
+With `GateSwitches.EmulateOriginalBugs` the finish leaves the gold in the settings. Trade and migration leave the stored gold and the stored mana, and an upgrade, a wall and loot leave the stored mana. A later cancel pays that stored price back.
 
 | layer | handling |
 |---|---|
-| product tests | `Issue677RefundTests` reads the gold before and after the three plays of the issue. Merchandise deleted after a finished upgrade stays at the gold the upgrade left. The first trade button, a delete of the queue and then a unit stay at that gold until the unit pays its own price. A migration cancelled after the upgrade stays at that gold. The same class reads a finished upgrade, a finished wall, a trade after an upgrade, the repeat box, a looped trade, a follower that cannot start, a trade queued behind a running upgrade, the new owner, a computer player's delete, each kind cancelled in the same turn, a running upgrade replaced in the same turn, an upgrade and a wall cancelled after one turn, a finished research, a unit order cancelled in the same turn, and loot. The emulating facts read the old gold |
-| oracle, scenarios, frames | emulated. A compared run that finishes an order and later refunds keeps the original gold |
-| persistence | emulated. The settings gold is stored with the production control. A finish stores 0 unless the switch is on |
+| product tests | `Issue677RefundTests` reads the gold before and after the three plays of the issue. Merchandise deleted after a finished upgrade stays at the gold the upgrade left. The first trade button, a delete of the queue and then a unit stay at that gold until the unit pays its own price. A migration cancelled after the upgrade stays at that gold. The same class reads a finished upgrade, a finished wall, a trade after an upgrade, the repeat box, a looped trade, a follower that cannot start, a trade queued behind a running upgrade, the new owner, a computer player's delete, each kind cancelled in the same turn, a running upgrade replaced in the same turn, an upgrade and a wall cancelled after one turn, a finished research, a unit order cancelled in the same turn, and loot. An idle control that still holds 250 gold pays nothing back for merchandise, the first trade button or a migration, for a person and for a computer player. An idle control that holds 80 mana pays nothing back for an upgrade, a wall or loot. The emulating facts pay the stored price back |
+| oracle, scenarios, frames | emulated. A compared run that finishes an order and later refunds keeps the original gold. A compared run that starts a trade, a migration, an upgrade, a wall or loot on a stored price keeps the original refund |
+| persistence | emulated. The settings gold and mana are stored with the production control. A finish stores 0 unless the switch is on. A running trade or migration stores gold 0 and mana 0 unless the switch is on. A running upgrade, wall or loot stores mana 0 unless the switch is on |
 
 ## 191. The day of the last e-mail turn is stored with the local game (issue 677)
 
@@ -2522,7 +2524,7 @@ There is no emulation switch. A file that was written has the status the origina
 
 | layer | handling |
 |---|---|
-| product tests | `Issue677EmailTests.AFailedNamedSaveLeavesThePlayerPlayingAndAsksAgain` reads the status and the question after a named save that throws. `AFailedGameFileSaveLeavesThePlayerPlaying` reads the status after a game-file save that throws, and the game stays open. `AnEmptySaveNameAsksAgainAndLeavesThePlayerPlaying` reads an empty name |
+| product tests | `Issue677EmailTests.AFailedNamedSaveLeavesThePlayerPlayingAndAsksAgain` reads the status and the question after a named save that throws. `AFailedGameFileSaveLeavesThePlayerPlaying` reads the status after a game-file save that throws, and the game stays open. `AnEmptySaveNameAsksAgainAndLeavesThePlayerPlaying` reads an empty name. `AGameFileEndTurnWritesTurnDone` and `ANamedEndTurnWritesTurnDone` read the written file and find turn done, with playing clear |
 | oracle, scenarios, frames | unaffected. A compared run writes the file, and the stored status matches the original |
 | persistence | unaffected. The status of a written file is the one the original stores |
 
