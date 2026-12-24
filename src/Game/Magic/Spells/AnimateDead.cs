@@ -38,7 +38,7 @@ public class AnimateDead : CombatSpell
             action.SpellId = SpellId;
             if (chargeMana)
             {
-                action.ManaCost = BaseManaCost;
+                action.ManaCost = GetCastingManaWithOriginalSlip();
             }
         });
     }

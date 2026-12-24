@@ -35,7 +35,7 @@ public class SummonSpell : Spell
     {
         if (AIBasePriority != -1)
         {
-            bool canCast = AIRequestCastSpellExpense(upkeep: AIUpkeepPriority, source: source, budget: BaseManaCost, mana: ManaUpkeep);
+            bool canCast = AIRequestCastSpellExpense(upkeep: AIUpkeepPriority, source: source, budget: GetCastingManaWithOriginalSlip(), mana: ManaUpkeep);
             string reason = "";
             canCast = canCast && source.CanCastSpell(SpellId, ref reason);
             if (canCast)
@@ -54,8 +54,8 @@ public class SummonSpell : Spell
         string reason = "";
         if (source.CanCastSpell(SpellId, ref reason))
         {
-            _ = AICastSpellExpenseMade(upkeep: AIUpkeepPriority, source: source, budget: BaseManaCost, mana: ManaUpkeep);
-            if (source.CanCastSpellInstantly(SpellId, mana: BaseManaCost, ref reason))
+            _ = AICastSpellExpenseMade(upkeep: AIUpkeepPriority, source: source, budget: GetCastingManaWithOriginalSlip(), mana: ManaUpkeep);
+            if (source.CanCastSpellInstantly(SpellId, mana: GetCastingManaWithOriginalSlip(), ref reason))
             {
                 return Activate(source);
             }
@@ -91,7 +91,7 @@ public class SummonSpell : Spell
                 initialize: built =>
                 {
                     built.Holder = CreationHolder();
-                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                    built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: GetCastingManaWithOriginalSlip());
                     SetupSummonSpellTokenEvent(built);
                     tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
                 });

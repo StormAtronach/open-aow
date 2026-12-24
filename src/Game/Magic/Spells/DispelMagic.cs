@@ -44,7 +44,7 @@ public class DispelMagic : UnitSpell
 
             if (chargeMana)
             {
-                action.ManaCost = BaseManaCost;
+                action.ManaCost = GetCastingManaWithOriginalSlip();
             }
         });
     }

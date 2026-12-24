@@ -22,8 +22,7 @@ public class LevelTerrainTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenE
         PlayDefaultEffects(Location.X, Location.Y, mapLevel: Location.MapLevel);
         LevelTerrain();
         GamePack gamePack = GetEngine().GamePack;
-        Spell? spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
-        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
+        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         return false;
     }
 

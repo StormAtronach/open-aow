@@ -237,7 +237,7 @@ public class CityTargetSpell : Spell
     // CitySpells.pas:351
     public virtual bool SetupTokenEvent(CityTargetSpellTokenEvent tokenEvent, Troop source, int x, int y, int mapLevel)
     {
-        tokenEvent.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+        tokenEvent.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: GetCastingManaWithOriginalSlip());
         tokenEvent.SetLocation(x.TruncateToSByte(), y.TruncateToSByte(), mapLevel.TruncateToSByte());
         tokenEvent.TargetPlayer = tokenEvent.GetSelectedCity().Player;
         return true;

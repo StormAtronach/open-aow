@@ -40,7 +40,7 @@ public class TurnUndead : CombatSpell
             action.TargetId = target.Id;
             if (chargeMana)
             {
-                action.ManaCost = BaseManaCost;
+                action.ManaCost = GetCastingManaWithOriginalSlip();
             }
 
             if (target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() is UnitType.Humanoid or UnitType.Creature && (targetUnit.Troop.GetRace() == 11 || targetUnit.Troop.GetAbilityEnabled(AbilityId.Animated)))

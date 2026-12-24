@@ -24,8 +24,7 @@ public class FireBarrierTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEv
         _ = base.Process(source, executeCount);
         CreateFireBarrier();
         GamePack gamePack = GetEngine().GamePack;
-        Spell spell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
-        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: spell.BaseManaCost);
+        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         return false;
     }
 

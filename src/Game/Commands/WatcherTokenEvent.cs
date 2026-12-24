@@ -32,8 +32,7 @@ public class WatcherTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
         }
 
         GamePack gamePack = GetEngine().GamePack;
-        Spell? eventSpell = gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))];
-        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: eventSpell.BaseManaCost);
+        gamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(EventSpellId))].CastingDone(source, mana: EventMana);
         return false;
     }
 }

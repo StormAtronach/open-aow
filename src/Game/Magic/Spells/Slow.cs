@@ -37,7 +37,7 @@ public class Slow : CombatSpell
             action.SpellId = SpellId;
             if (chargeMana)
             {
-                action.ManaCost = BaseManaCost;
+                action.ManaCost = GetCastingManaWithOriginalSlip();
             }
 
             if (!target.GetAbilityEnabled(AbilityId.Slow))

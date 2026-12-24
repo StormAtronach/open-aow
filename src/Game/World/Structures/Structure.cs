@@ -809,7 +809,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             int hexX = HexX;
             int hexY = HexY;
             int hexLevel = HexLevel;
-            _ = messages.Add(AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_atLocationFormat), arguments: [editName, "(" + hexX.ToString(CultureInfo.InvariantCulture) + ", " + hexY.ToString(CultureInfo.InvariantCulture) + ", " + hexLevel.ToString(CultureInfo.InvariantCulture) + ")"]));
+            _ = messages.Add(AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_atLocationFormat), arguments: [editName, "(" + hexX.ToString(CultureInfo.InvariantCulture) + "," + hexY.ToString(CultureInfo.InvariantCulture) + "," + hexLevel.ToString(CultureInfo.InvariantCulture) + ")"]));
             for (int i = 0, last = errors.Count - 1; i <= last; i++)
             {
                 _ = messages.Add($"  {errors[i]}");

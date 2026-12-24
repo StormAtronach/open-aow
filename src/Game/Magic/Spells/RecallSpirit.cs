@@ -38,7 +38,7 @@ public class RecallSpirit : CombatSpell
             action.SpellId = SpellId;
             if (chargeMana)
             {
-                action.ManaCost = BaseManaCost;
+                action.ManaCost = GetCastingManaWithOriginalSlip();
             }
         });
     }

@@ -15,6 +15,7 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Magic.Spells;
@@ -298,6 +299,16 @@ public class Spell(SpellId spellId, CustomNode? owner) : EngineObject(owner), IS
 
     // Spells.PAS:316
     public virtual void FastBattleGetDamageValues(CombatObject source, CombatObject target, WallSituation wallSituation, ref AbilityDamageValues values) => values = default;
+
+    // Hero.PAS:2098. The price of a cast now. A Mastery doubles the prices of the opposite sphere for every
+    // player, its caster included. Every test of the price, every charge and every display takes it from here
+    // (deviations.md section 156).
+    public int GetCastingMana()
+        => GetEngine().StrategicMap.GlobalMagicControl.GetSphereManaDoubled(MagicSphere) ? BaseManaCost * 2 : BaseManaCost;
+
+    // The price for the places where the original reads the base cost and misses the doubling. The original-bug
+    // switch gives them the base cost back (deviations.md section 156).
+    public int GetCastingManaWithOriginalSlip() => GateSwitches.EmulateOriginalBugs ? BaseManaCost : GetCastingMana();
 
     // Spells.PAS:193
     public void CastingDone(Troop? source, int mana)
