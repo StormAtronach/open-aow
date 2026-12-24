@@ -2404,20 +2404,30 @@ A save on exit or by e-mail stores the name `FileBoundary.WriteName` returns, ex
 | oracle, scenarios, frames | unaffected. No compared run loads a same-named file from another folder or opens again after a save on exit |
 | persistence | unaffected. The remembered name is not a stored field of the save |
 
-## 160. Disjunction keeps the enchantment, and the place walks end (issue 666)
+## 160. A list action follows the row, and the place walks end (issue 666)
 
-**Original.** Choosing a row stores that enchantment on the caster (`AoWDisjunctionDlg.pas`, `SelectEnchantment`). A sort moves the rows and leaves the highlight on the old index (`SortEnchantments`). Cast then takes the stored enchantment while the highlight sits on another row. The window does not rebuild the list when an enchantment ends. The mana line then shows the spell cost plus -1, and Cast refuses with an empty message.
+**Original.** A sort moves the rows and leaves the highlight on the old index. The text, the numbers and the button beside the list stay with that index, so they describe another row, and the action uses the row now at the index.
 
-Previous and Next on the production window and the city window walk the player's structures until the index returns to the start (`AoWProdScreen.pas` 546, `AoWCityScreen.pas` 704). A start of -1, the shown place missing from the list, never comes back. An empty list makes Next read past the end.
+Disjunction stores the enchantment id when a row is chosen (`AoWDisjunctionDlg.pas` `SelectEnchantment` 137, the id at 146). A sort does not choose again (`SortEnchantments` 116, the clicks at 220 and 228). Cast uses the stored id, so the highlight and the cast can name two enchantments. Nothing rebuilds the list when an enchantment ends. `UpdateEnchantments` calls `UpdateChance` (113) and nothing calls that when an enchantment ends, so the mana line stays as it was. The next `UpdateChance` (126) shows the spell cost plus the mana from `GetMana`, and a missing enchantment makes that mana -1 (`GlobalSpells.pas` 851). `CanCast` (883) ends at 912 with the result false and leaves the reason untouched.
 
-**Port.** The dialog holds the enchantment id. After a sort, and after the global magic list changes, it selects that row again. When the enchantment is gone, nothing is selected, Cast refuses with "The enchantment is no longer active", and the mana line shows the spell cost alone.
+City migration sorts and does not choose again (`AoWCityScreen.pas` `SortMigration` 537, `UpdateInfo` calls it at 421, the clicks at 972, 979 and 986). `SelectMigration` (549) writes the turns, the relation text and the Migrate button. A rebuild calls `SelectAction`, and Migrate then chooses index 0 (687).
 
-With `GateSwitches.EmulateOriginalBugs` the highlight stays on the index, the list is not rebuilt, the mana line keeps the formula, and the refusal stays empty. A compared cast names an enchantment, so those runs keep the original numbers.
+The magic window sorts and does not choose again (`AoWMagic.pas` `SortEnchantments` 159, `SortGlobalEnchantments` 171, `SortPowerSources` 182, the clicks from 476). A rebuild of the own list and of the global list chooses the old index (`RefreshMagicWindow` 229, `RefreshGlobalMagic` 248). The power list is filled and not chosen again (205). Dispel reads the row at the index.
 
-Previous and Next close the window and return when the shown place is not in the list or the list is empty. The window also closes when the place is no longer the seated player's, on the structure event and on the next update or click (`HasSubject`). The hang is not kept behind the switch.
+Previous and Next walk the seated player's structures (`AoWProdScreen.pas` 896 and 918, `AoWCityScreen.pas` 1168 and 1190). Previous with a start of -1 wraps before the loop, so a non-empty list never returns to -1. Next with a start of -1 ends when it finds a match, because the match sets the index back to the start before the loop test. An empty list makes Previous leave and makes Next read past the end. The production window and the city window close when that place changes to another player (`PlaceChanged` 313, `CityChanged` 376). Those closes do not read Debug Mode. Debug Mode lets the info window open another player's structure (`AoWInfoWin.pas` 607).
+
+**Port.** The selection follows its object across a sort and across a rebuild. The text, the numbers and the buttons beside the list are set again for that object, and the list scrolls so the row stays in view. When the object is gone, nothing is selected and the action is not possible. Disjunction, city migration, and the magic window's own enchantments, global enchantments and power sources share this. Migration follows the race, because a rebuild makes new items. The others follow the object.
+
+Disjunction refuses with "The enchantment can no longer be chosen". The mana line shows the spell cost alone while nothing is selected. The line changes when `UpdateChance` runs, on a chosen row or a move of the chance slider, not at the moment the enchantment ends.
+
+With `GateSwitches.EmulateOriginalBugs` the disjunction highlight stays on the index, the list is not rebuilt, the mana line keeps the formula, and the refusal stays empty. A migration sort and a magic sort also leave the index, and a migration rebuild chooses index 0. A compared cast names an enchantment, so those runs keep the original numbers. The place walks are not emulated. The hang is not kept.
+
+With Debug Mode on, the production window and the city window of another player stay open across an update. A capture still closes them, because the structure event has no Debug Mode check. Previous and Next still end when the shown place is missing from the seated list or the list is empty. With three places, Next walks first, second, third, first, and Previous walks the other way.
+
+Leader abilities and hero abilities stay on the index. The change there can be undone. The realm lists clear the highlight. The unit ability lists clear the highlight and hide the ability button.
 
 | layer | handling |
 |---|---|
-| product tests | `Issue666WindowTests` reads the highlight after each sort, after another enchantment ends, and after the selected one ends, with and without the switch. It reads both walks for an empty list, a missing place, a listed place, a capture, and a click on a place of another player |
-| oracle, scenarios, frames | emulated for the disjunction highlight, the mana line and the empty refusal. The place walks are not emulated. No compared run sorts that list or opens those walks on a missing place |
+| product tests | `Issue666WindowTests` reads the disjunction highlight after each sort, after another enchantment ends, and after the selected one ends, with and without the switch. It reads the migration race and its text, the magic rows and the Dispel buttons after a sort and after a rebuild, the scroll that keeps the held row in view, both walks for an empty list, a missing place, a listed place, a capture and a click, Debug Mode for both windows, and Previous and Next across three places |
+| oracle, scenarios, frames | emulated for the disjunction highlight, the mana line, the empty refusal, and the index a migration sort or a magic sort leaves behind. The place walks are not emulated. No compared run sorts those lists or opens those walks on a missing place |
 | persistence | unaffected. The highlight and the walk index are not stored |

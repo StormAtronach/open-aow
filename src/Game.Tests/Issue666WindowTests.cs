@@ -9,6 +9,7 @@ using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
 using Aow.Game.UI.Windows;
 using Aow.Game.Units;
+using Aow.Game.World;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using static Aow.Rtl.IntegerObjects;
@@ -16,9 +17,9 @@ using static Aow.Rtl.IntegerObjects;
 namespace Aow.Game.Tests;
 
 /// <summary>
-/// Issue 666. The disjunction window casts the highlighted enchantment after a sort and after an
-/// enchantment ends. The production and city walks end when the shown place is missing
-/// (deviations.md section 160).
+/// Issue 666. A list action follows its row after a sort and after a rebuild. Debug Mode keeps
+/// another player's production window and city window open. Previous and Next end, and with three
+/// places they walk in list order (deviations.md section 160).
 /// </summary>
 [Collection("Engine")]
 [EngineState]
@@ -269,6 +270,287 @@ public sealed class Issue666WindowTests
         shown.Dispose();
     }
 
+    [Fact]
+    public void DebugModeKeepsAnotherPlayersProductionWindowOpen()
+    {
+        using PlaceHost host = PlaceHost.Open();
+        ProductionPlace shown = host.Place(listed: true);
+        ProductionScreen screen = host.Production(shown);
+        screen.PPrevClick();
+        Assert.True(screen.Window.Visible);
+        bool previousDebug = EngineFixture.Engine.Debug;
+        EngineFixture.Engine.Debug = true;
+        try
+        {
+            shown.Player = PlayerId.Player2;
+            _ = host.Scope.Map.Players.GetPlayers(PlayerId.Player1).Structures.RemoveChild(shown);
+
+            UpdateWindow(screen.Window);
+
+            Assert.True(screen.Window.Visible);
+            screen.PPrevClick();
+            Assert.False(screen.Window.Visible);
+            screen.Window.Visible = true;
+            screen.PNextClick();
+            Assert.False(screen.Window.Visible);
+        }
+        finally
+        {
+            EngineFixture.Engine.Debug = previousDebug;
+            shown.Dispose();
+        }
+    }
+
+    [Fact]
+    public void DebugModeKeepsAnotherPlayersCityWindowOpen()
+    {
+        using PlaceHost host = PlaceHost.Open();
+        City shown = host.City(listed: true);
+        CityScreen screen = host.Cities(shown);
+        screen.PPrevClick();
+        Assert.True(screen.Window.Visible);
+        bool previousDebug = EngineFixture.Engine.Debug;
+        EngineFixture.Engine.Debug = true;
+        try
+        {
+            shown.Player = PlayerId.Player2;
+            _ = host.Scope.Map.Players.GetPlayers(PlayerId.Player1).Structures.RemoveChild(shown);
+
+            UpdateWindow(screen.Window);
+
+            Assert.True(screen.Window.Visible);
+            screen.PPrevClick();
+            Assert.False(screen.Window.Visible);
+            screen.Window.Visible = true;
+            screen.PNextClick();
+            Assert.False(screen.Window.Visible);
+        }
+        finally
+        {
+            EngineFixture.Engine.Debug = previousDebug;
+            shown.Dispose();
+        }
+    }
+
+    [Fact]
+    public void AMigrationSortKeepsTheRaceTheTextDescribes()
+    {
+        using PlaceHost host = PlaceHost.Open();
+        City city = host.City(listed: true);
+        SetCityRace(city, race: 0);
+        CityScreen screen = host.Cities(city);
+        AddMigration(screen, race: 1, time: 1);
+        AddMigration(screen, race: 2, time: 9);
+        screen.SelectMigration(0);
+
+        screen.SortMigrationTurnsClick();
+
+        MigrationItem selected = screen.MigrationRaceList.Items.Objects[screen.MigrationRaceList.Selected]!;
+        Assert.Equal(1, selected.Race);
+        Assert.Equal(selected.Time.ToString(CultureInfo.InvariantCulture), screen.MigrateTurnsLabel.Text);
+        Assert.True(screen.CityButton1.Visible);
+        city.Dispose();
+    }
+
+    [Fact]
+    public void AMigrationSortClearsARaceThatIsGone()
+    {
+        using PlaceHost host = PlaceHost.Open();
+        City city = host.City(listed: true);
+        SetCityRace(city, race: 0);
+        CityScreen screen = host.Cities(city);
+        AddMigration(screen, race: 1, time: 1);
+        AddMigration(screen, race: 2, time: 9);
+        screen.SelectMigration(0);
+        screen.MigrationRaceList.Items.Delete(0);
+        screen.MigrationTurnsList.Items.Delete(0);
+        screen.MigrationRelationList.Items.Delete(0);
+
+        screen.SortMigrationTurnsClick();
+
+        Assert.Equal(-1, screen.MigrationRaceList.Selected);
+        Assert.False(screen.CityButton1.Visible);
+        Assert.Equal("", screen.MigrateInfoLabel.Text);
+        city.Dispose();
+    }
+
+    [Fact]
+    public void AnEnchantmentSortKeepsTheRowDispelTakes()
+    {
+        using MagicHost host = MagicHost.Open();
+        Enchantment low = host.AddEnchantment(upkeep: 1);
+        Enchantment high = host.AddEnchantment(upkeep: 9);
+        MagicWindow.RefreshMagicWindow(host.Window);
+        int lowIndex = IndexOf(host.Window.EnchantmentList, held: low);
+        host.Window.SelectEnchantment(lowIndex);
+        host.Window.UpkeepSortBtnClick();
+
+        int selected = host.Window.EnchantmentList.Selected;
+        Assert.Same(low, host.Window.EnchantmentList.Items.Objects[selected]);
+        Assert.Equal(expected: low.Upkeep.ToString(CultureInfo.InvariantCulture), actual: host.Window.UpkeepList.Items[host.Window.UpkeepList.Selected]);
+        Assert.Equal(expected: selected, actual: host.Window.BindingList.Selected);
+        Assert.True(host.Window.DispelButton.Visible);
+    }
+
+    [Fact]
+    public void AGlobalSortKeepsTheDispelButtonWithTheEnchantment()
+    {
+        using MagicHost host = MagicHost.Open();
+        GlobalEnchantment mine = AddGlobal(host, name: "Sanctuary", id: 2, player: PlayerId.Player1);
+        GlobalEnchantment theirs = AddGlobal(host, name: "Anarchy", id: 1, player: PlayerId.Player2);
+        _ = host.Window.GlobalEnchantmentList.Items.AddObject("Anarchy", item: theirs);
+        _ = host.Window.GlobalNameList.Items.Add("Zara");
+        _ = host.Window.GlobalUpkeepList.Items.Add("1");
+        _ = host.Window.GlobalEnchantmentList.Items.AddObject("Sanctuary", item: mine);
+        _ = host.Window.GlobalNameList.Items.Add("Amy");
+        _ = host.Window.GlobalUpkeepList.Items.Add("2");
+        host.Window.SelectGlobalEnchantment(1);
+
+        host.Window.GlobalEnchantmentSortBtnClick();
+
+        GlobalEnchantment selected = host.Window.GlobalEnchantmentList.Items.Objects[host.Window.GlobalEnchantmentList.Selected]!;
+        string reason = "";
+        Assert.Same(mine, selected);
+        Assert.Equal(expected: selected.CanRemove(PlayerId.Player1, reason: ref reason), actual: host.Window.GlobalDispelButton.Visible);
+    }
+
+    [Fact]
+    public void ARebuiltEnchantmentListClearsAGoneRow()
+    {
+        using MagicHost host = MagicHost.Open();
+        Enchantment low = host.AddEnchantment(upkeep: 1);
+        _ = host.AddEnchantment(upkeep: 9);
+        MagicWindow.RefreshMagicWindow(host.Window);
+        host.Window.SelectEnchantment(IndexOf(host.Window.EnchantmentList, held: low));
+        _ = host.Scope.Map.Players.GetPlayers(PlayerId.Player1).MagicControl.Enchantments.RemoveChild(low);
+
+        MagicWindow.RefreshMagicWindow(host.Window);
+
+        Assert.Equal(-1, host.Window.EnchantmentList.Selected);
+        Assert.False(host.Window.DispelButton.Visible);
+    }
+
+    [Fact]
+    public void APowerSortKeepsTheSource()
+    {
+        using MagicHost host = MagicHost.Open();
+        NamedPower low = new(name: "Amy", power: 1);
+        NamedPower high = new(name: "Zara", power: 9);
+        _ = host.Window.PowerSourceList.Items.AddObject(low.Name(), item: low);
+        _ = host.Window.PowerValueList.Items.Add("1");
+        _ = host.Window.PowerSourceList.Items.AddObject(high.Name(), item: high);
+        _ = host.Window.PowerValueList.Items.Add("9");
+        host.Window.SelectPowerSource(0);
+
+        host.Window.PowerValueSortBtnClick();
+        host.Window.PowerValueSortBtnClick();
+
+        Assert.Same(low, host.Window.PowerSourceList.Items.Objects[host.Window.PowerSourceList.Selected]);
+    }
+
+    [Fact]
+    public void ARebuiltPowerListClearsAGoneSource()
+    {
+        using MagicHost host = MagicHost.Open();
+        NamedPower low = new(name: "Amy", power: 1);
+        NamedPower high = new(name: "Zara", power: 9);
+        _ = host.Magic.PowerSources.AddChild(low);
+        _ = host.Magic.PowerSources.AddChild(high);
+        MagicWindow.RefreshMagicWindow(host.Window);
+        host.Window.SelectPowerSource(IndexOf(host.Window.PowerSourceList, held: low));
+        _ = host.Magic.PowerSources.RemoveChild(low);
+
+        MagicWindow.RefreshMagicWindow(host.Window);
+
+        Assert.Equal(-1, host.Window.PowerSourceList.Selected);
+        Assert.Equal(-1, host.Window.PowerValueList.Selected);
+    }
+
+    [Fact]
+    public void ASortScrollsTheHeldEnchantmentIntoView()
+    {
+        using DisjunctionHost host = DisjunctionHost.Open();
+        host.Dialog.EnchantmentList.VisibleRows = 1;
+        host.Dialog.OwnerList.VisibleRows = 1;
+        host.Dialog.EnchantmentList.ListOffset = 0;
+        host.Dialog.OwnerList.ListOffset = 0;
+
+        host.Dialog.SortEnchantmentClick();
+
+        int selected = host.Dialog.EnchantmentList.Selected;
+        Assert.Equal("Anarchy", host.Dialog.EnchantmentList.Items[selected]);
+        Assert.InRange(selected, low: host.Dialog.EnchantmentList.ListOffset, high: host.Dialog.EnchantmentList.ListOffset + host.Dialog.EnchantmentList.VisibleRows - 1);
+        Assert.Equal(expected: host.Dialog.EnchantmentList.ListOffset, actual: host.Dialog.OwnerList.ListOffset);
+    }
+
+    [Fact]
+    public void PreviousAndNextWalkThreePlacesInOrder()
+    {
+        using PlaceHost host = PlaceHost.Open();
+        host.AddGeneral();
+        host.AddGrid(width: 6, height: 6);
+        ProductionPlace first = host.PlaceOnGrid(2, 2);
+        ProductionPlace second = host.PlaceOnGrid(3, 2);
+        ProductionPlace third = host.PlaceOnGrid(2, 3);
+        ProductionScreen screen = host.Production(first);
+        screen.ProductionScreenCreate();
+
+        screen.PNextClick();
+        Assert.Same(second, ShownPlace(screen));
+        screen.PNextClick();
+        Assert.Same(third, ShownPlace(screen));
+        screen.PNextClick();
+        Assert.Same(first, ShownPlace(screen));
+        screen.PPrevClick();
+        Assert.Same(third, ShownPlace(screen));
+        screen.PPrevClick();
+        Assert.Same(second, ShownPlace(screen));
+        screen.PPrevClick();
+        Assert.Same(first, ShownPlace(screen));
+    }
+
+    private static void SetCityRace(City city, int race)
+    {
+        FieldInfo field = typeof(City).GetField("<Race>k__BackingField", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The race field is missing.");
+        field.SetValue(city, value: race);
+    }
+
+    private static void SetStoredHex(MultiHexMapObject sprite, int x, int y)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        typeof(MultiHexMapObject).GetProperty(nameof(MultiHexMapObject.StoredHexX), bindingAttr: flags)!.SetValue(sprite, value: x);
+        typeof(MultiHexMapObject).GetProperty(nameof(MultiHexMapObject.StoredHexY), bindingAttr: flags)!.SetValue(sprite, value: y);
+    }
+
+    private static void AddMigration(CityScreen screen, int race, int time)
+    {
+        MigrationItem item = new(null) { Holder = EngineFixture.Engine, Race = race, Time = time, Relation = Status.Neutral };
+        _ = screen.MigrationRaceList.Items.AddObject(race.ToString(CultureInfo.InvariantCulture), item: item);
+        _ = screen.MigrationTurnsList.Items.Add(time.ToString(CultureInfo.InvariantCulture));
+        _ = screen.MigrationRelationList.Items.Add("Neutral");
+    }
+
+    private static int IndexOf<T>(ListBox<T> list, T held) where T : class
+    {
+        for (int i = 0; i < list.Items.Count; i++)
+        {
+            if (ReferenceEquals(list.Items.Objects[i], held))
+            {
+                return i;
+            }
+        }
+
+        throw new InvalidOperationException("The row is missing.");
+    }
+
+    private static ProductionPlace ShownPlace(ProductionScreen screen)
+    {
+        FieldInfo field = typeof(ProductionScreen).GetField("_place", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The field _place is missing.");
+        return (ProductionPlace)field.GetValue(screen)!;
+    }
+
     private static void AssertHeld(DisjunctionHost host, string name, int id)
     {
         int selected = host.Dialog.EnchantmentList.Selected;
@@ -370,6 +652,89 @@ public sealed class Issue666WindowTests
         }
     }
 
+    private sealed class NamedPower : PowerSource
+    {
+        private readonly string _name;
+        private readonly int _power;
+
+        internal NamedPower(string name, int power) : base(null)
+        {
+            Holder = EngineFixture.Engine;
+            _name = name;
+            _power = power;
+        }
+
+        public override string Name() => _name;
+
+        public override int Power() => _power;
+    }
+
+    private sealed class MagicHost : IDisposable
+    {
+        private bool _disposed;
+
+        private MagicHost()
+        {
+            Scope = new UnitMapScope();
+            AddPlayers(Scope.Map);
+            Scope.Map.SeatedPlayer = PlayerId.Player1;
+            Scope.Map.Players.GetPlayers(PlayerId.Player1).Leader = new Leader(null) { Holder = EngineFixture.Engine, HeroName = "Amy" };
+            Scope.Map.Players.GetPlayers(PlayerId.Player2).Leader = new Leader(null) { Holder = EngineFixture.Engine, HeroName = "Zara" };
+            Ui = new UIContext(EngineFixture.Engine);
+            Owner = new Component();
+            General general = Ui.Add(new General(Ui));
+            general.Manager = new WindowManager(Owner);
+            Window = Ui.Add(new MagicWindow(Ui));
+            DialogControls.Fill(Window, Owner);
+            Magic = Scope.Map.Players.GetPlayers(PlayerId.Player1).MagicControl;
+        }
+
+        internal UnitMapScope Scope { get; }
+
+        internal UIContext Ui { get; }
+
+        internal Component Owner { get; }
+
+        internal MagicWindow Window { get; }
+
+        internal PlayerMagicControl Magic { get; }
+
+        internal static MagicHost Open() => new();
+
+        internal Enchantment AddEnchantment(int upkeep)
+        {
+            Enchantment enchantment = new(null) { Holder = EngineFixture.Engine, Upkeep = upkeep };
+            _ = Magic.Enchantments.AddChild(enchantment);
+            return enchantment;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            Ui.Dispose();
+            Owner.Dispose();
+            Scope.Dispose();
+        }
+    }
+
+    private static GlobalEnchantment AddGlobal(MagicHost host, string name, int id, PlayerId player)
+    {
+        GlobalEnchantment enchantment = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            Name = name,
+            EnchantmentId = id,
+            PlayerIndex = player,
+        };
+        _ = host.Scope.Map.GlobalMagicControl.Enchantments.AddChild(enchantment);
+        return enchantment;
+    }
+
     private sealed class PlaceHost : IDisposable
     {
         private bool _disposed;
@@ -430,16 +795,36 @@ public sealed class Issue666WindowTests
             return screen;
         }
 
-        internal void AddGrid()
+        internal void AddGeneral()
+        {
+            General general = Ui.Add(new General(Ui));
+            general.Manager = new WindowManager(Owner);
+            _ = Ui.Add(new UIGraphics());
+        }
+
+        internal ProductionPlace PlaceOnGrid(int x, int y)
+        {
+            ProductionPlace place = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Independent };
+            Resource resource = new(null) { Holder = EngineFixture.Engine };
+            resource.TerrainList.SetTerrain(0, value: 1);
+            IEngineAttachment.WalkAttachToEngine(resource, engine: EngineFixture.Engine);
+            place.SetResource(resource);
+            place.SetOwnerWithoutNotify(Scope.Map.MapContainer.GetMapLevel(0).GetField(x, y));
+            SetStoredHex(place, x: x, y: y);
+            place.SetPlayer(PlayerId.Player1);
+            return place;
+        }
+
+        internal void AddGrid(int width = 2, int height = 2)
         {
             StrategicMap map = Scope.Map;
             MapContainer container = new(map) { Holder = EngineFixture.Engine, Map = map };
             map.MapContainer = container;
             EngineFixture.Engine.ActivateEngineObject(container);
             MapLevel level = new(container) { Holder = EngineFixture.Engine, HexLevel = 0 };
-            level.CreateMapFieldList(2, 2);
-            container.Width = 2;
-            container.Height = 2;
+            level.CreateMapFieldList(width, height);
+            container.Width = width;
+            container.Height = height;
             container.LevelCount = 1;
             EngineFixture.Engine.ActivateEngineObject(level);
         }

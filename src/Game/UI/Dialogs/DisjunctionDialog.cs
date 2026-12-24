@@ -252,19 +252,11 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
         }
 
         int held = _caster.EnchantmentId;
-        int index = -1;
-        for (int i = 0; i < EnchantmentList.Items.Count; i++)
-        {
-            if (ObjectToInt(EnchantmentList.Items.Objects[i]) == held)
-            {
-                index = i;
-                break;
-            }
-        }
-
+        int index = HeldRow.IndexOf(EnchantmentList.Items, holds: item => ObjectToInt(item) == held);
         if (index >= 0)
         {
             SelectEnchantment(index);
+            HeldRow.Show(index, bar: EnchantmentsScrollBar, list: EnchantmentList, linked: [OwnerList]);
             return;
         }
 

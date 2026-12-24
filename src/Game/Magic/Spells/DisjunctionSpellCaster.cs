@@ -180,6 +180,6 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
 
     internal static string CannotDispelWhenSpellWardIsActiveText { get; } = "Cannot dispel when Spell Ward is active";
 
-    internal static string EnchantmentNoLongerActiveText { get; } = "The enchantment is no longer active";
+    internal static string EnchantmentNoLongerActiveText { get; } = "The enchantment can no longer be chosen";
 
 }

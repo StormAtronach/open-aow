@@ -1057,9 +1057,9 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
         }
     }
 
-    // A missing place never comes back to the start index (deviations.md section 160).
+    // Debug Mode keeps another player's place open. A missing place still ends the walk (deviations.md section 160).
     private void BindPlaceSubject()
-        => Window.HasSubject = () => _place is null || _place.Player == UI.Engine.StrategicMap.SeatedPlayer;
+        => Window.HasSubject = () => _place is null || _place.Player == UI.Engine.StrategicMap.SeatedPlayer || UI.Engine.Debug;
 
     private bool ContinueOwnedWalk()
     {
@@ -1081,7 +1081,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
         return true;
     }
 
-    // AoWProdScreen.pas:546
+    // AoWProdScreen.pas:896
     public void PPrevClick()
     {
         if (!ContinueOwnedWalk())
@@ -1118,7 +1118,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
         }
     }
 
-    // AoWProdScreen.pas:568
+    // AoWProdScreen.pas:918
     public void PNextClick()
     {
         if (!ContinueOwnedWalk())
