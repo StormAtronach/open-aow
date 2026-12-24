@@ -312,7 +312,7 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
             int x = 0;
             int y = 0;
             HexGeometry.CenterHexNumberToHex(target.UnitHexSprite.HexX, target.UnitHexSprite.HexY, hexNumber: hexNumber, ref x, ref y);
-            CombatMoveControlSettings settings = new(null!) { Holder = session.Engine, ArmyHexSprite = unit.UnitHexSprite, MoveFlags = CombatMoveModes.Move, Player = unit.GetPlayer(), MovePointsMax = 200 };
+            CombatMoveControlSettings settings = new(null) { Holder = session.Engine, ArmyHexSprite = unit.UnitHexSprite, MoveFlags = CombatMoveModes.Move, Player = unit.GetPlayer(), MovePointsMax = 200 };
             settings.SetSourcePosition(unit.UnitHexSprite.HexX, unit.UnitHexSprite.HexY, 0);
             settings.SetDestinationPosition(x, y, 0);
             unit.Troop.CreateMovePointTable(out MovePointTable table);
