@@ -59,6 +59,7 @@ public sealed partial class TextTableTests
         ["Aow.Game.Saves.FormatMapping.All"] = "This property returns s_mappings. The names are the classes registered at startup.",
         ["Aow.Game.Invariants.InvariantChecks.s_reported"] = "The checker adds a violation key when a rule reports it. The list holds run time keys, not fixed text.",
         ["Aow.Game.Draw.Images.ImageDraw.s_seen"] = "ImageDraw adds a file name and an index when a draw asks for an image that is not there.",
+        ["Aow.Game.Audio.AudioPlayback.s_unreadableSamples"] = "AudioPlayback adds a file name when a sample does not play. The set holds run time names, not fixed text.",
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     // Members of an unknown shape whose value is not a text table. Each entry names one member.

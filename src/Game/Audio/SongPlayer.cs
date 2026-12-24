@@ -9,6 +9,9 @@ namespace Aow.Game.Audio;
 public sealed class SongPlayer
 {
     private NotifyEvent<SongPlayer> _songChange;
+    private HashSet<string> _droppedSongs;
+    private bool _readingSongs;
+    private bool _noMusic;
 
     internal void SetSongChangeHandler(NotifyEvent<SongPlayer> handler) => _songChange = handler;
 
@@ -21,19 +24,13 @@ public sealed class SongPlayer
     // Sound.pas:875
     internal void SongsChanged(object sender)
     {
-        SongNames.Clear();
-        for (int i = Songs.Count - 1; i >= 0; i--)
+        // A nested call returns. The tail runs once, after the sweep.
+        if (_readingSongs)
         {
-            try
-            {
-                string songName = AudioPlayback.GetSongName(Songs[i]);
-                SongNames.Insert(0, value: songName);
-            }
-            catch
-            {
-                Songs.Delete(i);
-            }
+            return;
         }
+
+        SongList.ReadSongs(Songs, names: SongNames, reported: ref _droppedSongs, reading: ref _readingSongs);
 
         if (Status.Contains(Statuses.Playing))
         {
@@ -101,6 +98,13 @@ public sealed class SongPlayer
         SoundSystem? sound = AudioHost.SoundSystem;
         if (sound is null || index < 0 || index >= Songs.Count)
         {
+            // An empty list has nothing to play. The line is remembered on this player.
+            if (sound is not null && Songs.Count == 0 && !_noMusic)
+            {
+                _noMusic = true;
+                HostLog.Warning(RtlHost.Logger, text: "The song list has no music.");
+            }
+
             return false;
         }
 

@@ -1,5 +1,7 @@
 #nullable disable warnings
+using System.Buffers.Binary;
 using System.Globalization;
+using System.Text;
 using Aow.Engine.Collections;
 using Aow.Game.Audio;
 using Aow.Game.Magic.Abilities;
@@ -8,6 +10,7 @@ using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
 using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
+using Aow.Rtl.Localize;
 
 namespace Aow.Game.Tests;
 
@@ -406,5 +409,92 @@ public sealed class RelationBandTests
         Assert.False(window.Player12CheckBox.Checked);
         Assert.Equal(175, window.Race12CheckBox.Alignment.TopOffset);
         Assert.Same(window.Race12CheckBox, window.FChecks[23]);
+    }
+
+    [Fact]
+    public void APlayerShieldNamesTheRelationInTheActiveLanguage()
+    {
+        using MapScope scope = new();
+        using DialogScope dialogs = new();
+        RecordingRelWindow window = CreateWindow(dialogs.UI);
+        scope.Map.Players.SetNumberOfPlayers(2);
+        scope.Map.SeatedPlayer = PlayerId.Player1;
+        Player seated = scope.Map.Players.GetPlayers(PlayerId.Player1);
+        Player other = scope.Map.Players.GetPlayers(PlayerId.Player2);
+        seated.Status = PlayerStatus.Playing;
+        other.Status = PlayerStatus.Playing;
+        seated.FirstDaySeen.SetGrowing(2, value: 0, fill: -1);
+        other.FirstDaySeen.SetGrowing(1, value: 0, fill: -1);
+        seated.DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        other.DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        window.Players.Add(1);
+        window.Players.Add(2);
+
+        IvBinaryDictionary previous = EngineFixture.Engine.Dictionary;
+        IvBinaryDictionary dictionary = new();
+        try
+        {
+            using MemoryStream stream = new();
+            using (BinaryWriter writer = new(stream, encoding: Encoding.ASCII, leaveOpen: true))
+            {
+                WriteDictionary(writer, source: "War", translated: "Guerre");
+            }
+
+            stream.Position = 0;
+            dictionary.Reader.Read(stream);
+            dictionary.SetLanguage(1);
+            EngineFixture.Engine.Dictionary = dictionary;
+
+            window.HighlightPlayer(PlayerId.Player2);
+
+            Assert.Equal("Guerre", window.Player1Image.ToolTipText[0]);
+        }
+        finally
+        {
+            EngineFixture.Engine.Dictionary = previous;
+            dictionary.Dispose();
+        }
+    }
+
+    private static void WriteDictionary(BinaryWriter writer, string source, string translated)
+    {
+        byte[] header = new byte[42];
+        "MLD\x03"u8.CopyTo(header);
+        header[4] = header[5] = header[6] = 1;
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(12), value: 3);
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(14), value: 42);
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(18), value: 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(20), value: 120);
+        writer.Write(header);
+        for (ushort language = 0; language < 3; language++)
+        {
+            writer.Write((ushort)26);
+            writer.Write(language);
+            writer.Write("en"u8);
+            writer.Write((ushort)1);
+            writer.Write("US"u8);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            writer.Write((ushort)1252);
+            writer.Write((byte)0);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            writer.Write((byte)0);
+        }
+
+        void Text(string value)
+        {
+            byte[] bytes = Encoding.ASCII.GetBytes(value);
+            writer.Write((ushort)bytes.Length);
+            writer.Write(bytes);
+        }
+
+        Text(source);
+        Text("");
+        Text("");
+        Text(translated);
+        Text("");
     }
 }

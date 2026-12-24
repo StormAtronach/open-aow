@@ -42,7 +42,7 @@ public class ItemTokenEvent(CustomNode? owner) : TokenEvent(owner)
             {
                 case 0:
                     Hero? hero = strategicMap.HeroControl.FindId(HeroId);
-                    done = hero is not null && item.ExecuteUse(hero);
+                    done = hero is { HasLeftGame: false } && item.ExecuteUse(hero);
 
                     break;
                 default:

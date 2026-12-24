@@ -1129,7 +1129,7 @@ public sealed class TokenEventFailureTests
         public void Dispose() => _combatScope.Dispose();
     }
 
-    private sealed class RecordingDialogs : IDialogService
+    internal sealed class RecordingDialogs : IDialogService
     {
         public List<DialogRequest> Requests { get; } = [];
 
@@ -1140,7 +1140,7 @@ public sealed class TokenEventFailureTests
         }
     }
 
-    private sealed class ErrorList(LogLevel minimum = LogLevel.Error) : ILoggerProvider
+    internal sealed class ErrorList(LogLevel minimum = LogLevel.Error) : ILoggerProvider
     {
         public List<Entry> Entries { get; } = [];
 

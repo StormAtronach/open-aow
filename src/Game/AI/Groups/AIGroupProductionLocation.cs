@@ -47,6 +47,7 @@ public sealed class AIGroupProductionLocation(CustomNode? owner) : EngineObject(
         return result;
     }
 
-    // AIGroup.pas:903
-    public bool Validate(AIGroupControl control) => true;
+    // AIGroup.pas:903. The original always answers true. A place that was razed or taken since the finder listed it
+    // takes no orders from this group any more (docs/specs/deviations.md section 155).
+    public bool Validate(AIGroupControl control) => ProductionControl.GetPlayer() == control.Group.Player;
 }

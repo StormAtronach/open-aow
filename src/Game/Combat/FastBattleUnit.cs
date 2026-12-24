@@ -315,6 +315,7 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
             {
                 FastBattleCommand command = fastBattleCommandList[0];
                 FastBattleCommand bestCommand = fastBattleCommandList[0];
+                combat.CommandStarted(command);
                 executed = GetEngine().GamePack.AbilityControl[bestCommand.AbilityId].FastBattleExecuteCombatCommand(this, command: command);
                 if (fastBattleCommandList[0].AbilityId == AbilityId.SpellCasting)
                 {

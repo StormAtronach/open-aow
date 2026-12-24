@@ -44,7 +44,7 @@ public sealed class LayoutHandlerBindingTests(LayoutHandlerBindingTests.Host hos
         SoundSystem? system = AudioHost.SoundSystem;
         bool muted = false;
         FileDialogWindow? dialog = null;
-        DelphiStringList? previousDirectories = null;
+        ListBox<FileTime>? fileList = null;
         try
         {
             ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
@@ -57,18 +57,19 @@ public sealed class LayoutHandlerBindingTests(LayoutHandlerBindingTests.Host hos
             dialog = Load(new LayoutSession(), module: new FileDialogWindow(_host.UI), publish: static module => { _ = module; });
             Assert.NotNull(Handler(dialog.OpenButton, declaring: typeof(Button), name: nameof(Button.Clicked)));
             Assert.NotNull(Handler(dialog.FileList, declaring: typeof(ListBox), name: nameof(ListBox.DoubleClicked)));
-            previousDirectories = dialog.Directories;
-            dialog.Directories = null;
+            // The click reads the file list. A missing list throws inside OpenbutClick, which shows the binding.
+            fileList = dialog.FileList;
+            dialog.FileList = null!;
             NullReferenceException click = Assert.Throws<NullReferenceException>(() => Click(dialog.OpenButton));
-            NullReferenceException doubleClick = Assert.Throws<NullReferenceException>(() => DoubleClick(dialog.FileList));
+            NullReferenceException doubleClick = Assert.Throws<NullReferenceException>(() => DoubleClick(fileList));
             Assert.Contains(nameof(FileDialogWindow.OpenbutClick), click.ToString(), comparisonType: StringComparison.Ordinal);
             Assert.Contains(nameof(FileDialogWindow.OpenbutClick), doubleClick.ToString(), comparisonType: StringComparison.Ordinal);
         }
         finally
         {
-            if (dialog is { } loadedDialog)
+            if (dialog is { } loadedDialog && fileList is not null)
             {
-                loadedDialog.Directories = previousDirectories;
+                loadedDialog.FileList = fileList;
             }
 
             dialog?.Dispose();

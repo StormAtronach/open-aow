@@ -565,9 +565,24 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         return result;
     }
 
+    // The transporter that a target names by its id. A transporter that was sunk or changed its player since the
+    // finder chose it is gone (docs/specs/deviations.md section 152).
+    internal Troop? FindTargetTransporter(int transporterId)
+        => GetEngine().StrategicMap.UnitControl.FindUnit(transporterId) is { } troop && !troop.UnitStatus.Contains(UnitStatuses.Killed) && troop.Player == Player ? troop : null;
+
     // AIGroup.pas:258
     public bool SetupTarget(MapCoordinate location, int movePoints, AIGroupTargetStatus targetType, int mode, int transporterId, int gold, int mana)
     {
+        Troop? targetTransporter = null;
+        if (location != MapCoordinate.None && transporterId != -1)
+        {
+            targetTransporter = FindTargetTransporter(transporterId);
+            if (targetTransporter is null)
+            {
+                return DropTarget();
+            }
+        }
+
         bool result;
         if (location != MapCoordinate.None)
         {
@@ -593,10 +608,9 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
             result = true;
         }
 
-        if (location != MapCoordinate.None && transporterId != -1)
+        if (targetTransporter is not null)
         {
-            // The value can be missing here, see issue #636: a transporter that dies after the finder chose it is gone from the map.
-            AddTransporter(GetEngine().StrategicMap.UnitControl.FindUnit(transporterId)!);
+            AddTransporter(targetTransporter);
         }
         else
         {
@@ -613,6 +627,16 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
     // AIGroup.pas:290
     public bool SetupTarget(AIGroupControlTarget? target, AIGroupTargetStatus targetType, int mode)
     {
+        Troop? targetTransporter = null;
+        if (target is not null && target.TransporterId != -1)
+        {
+            targetTransporter = FindTargetTransporter(target.TransporterId);
+            if (targetTransporter is null)
+            {
+                return DropTarget();
+            }
+        }
+
         bool result;
         if (target is not null)
         {
@@ -637,10 +661,9 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
             result = true;
         }
 
-        if (target is not null && target.TransporterId != -1)
+        if (targetTransporter is not null)
         {
-            // The value can be missing here, see issue #636: a transporter that dies after the finder chose it is gone from the map.
-            AddTransporter(GetEngine().StrategicMap.UnitControl.FindUnit(target.TransporterId)!);
+            AddTransporter(targetTransporter);
         }
         else
         {
@@ -652,6 +675,13 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         }
 
         return result;
+    }
+
+    // A target whose transporter is gone cannot be reached, so the group has no target.
+    private bool DropTarget()
+    {
+        _ = SetupTarget(null, targetType: AIGroupTargetStatus.None, mode: 0);
+        return false;
     }
 
     // AIGroup.pas:321
@@ -719,9 +749,11 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
             {
                 _ = AddUnit(troop);
             }
-
-            Productions.DeleteUnit(troop);
         }
+
+        // The original keeps the entry of a group without a leader. The unit is no longer in production, and the
+        // entry would go on to name it after its death.
+        Productions.DeleteUnit(troop);
     }
 
     // AIGroup.pas:475

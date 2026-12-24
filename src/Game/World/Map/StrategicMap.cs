@@ -1229,9 +1229,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:1559
     public bool TerrainVisible(int X, int Y, int L, int radius)
     {
-        // { Original returns true immediately when exploration is enabled. }
+        // The original has the test the wrong way round: with exploration on, every hex counts as seen
+        // (deviations.md section 147). Visible and its siblings test it as the port does.
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        bool result = strategicMap.ExplorationEnabled;
+        bool result = GateSwitches.EmulateOriginalBugs ? strategicMap.ExplorationEnabled : !strategicMap.ExplorationEnabled;
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
         while (walk.Radius <= radius && !result)
@@ -1615,6 +1616,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(ExitingGame));
         handlers?.Invoke(this, e: EventArgs.Empty);
     }
+
+    // The unmodified game sets ExitPending before a load. A failed load leaves that game, so the
+    // next frame stays there and the player can read the error.
+    internal void RecallExit() => ExitPending = false;
 
     // AoWHSMap.PAS:1904
     public void ExitGame(ExitGameMode mode, ExitGameCallBack? done)

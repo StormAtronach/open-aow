@@ -1,7 +1,6 @@
 // Translated from Hexagon.pas and AoWHex.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
-using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 
@@ -241,18 +240,13 @@ public class Hex(CustomNode? owner) : AbstractHexagon(owner)
 
         if (Transitions[side] != 255)
         {
-            // The value can be missing here, see issue #636: a library file that is not there links no library.
-            CustomImageLibrary imageLibrary = GetResource<HexagonResource>().TransitionLibrary!;
-            int image = Transitions[side];
-            if (image < imageLibrary.Count)
+            // A library file that is not there links no library, and the side has no transition then.
+            if (GetResource<HexagonResource>().TransitionLibrary?.GetSafe(Transitions[side]) is not null)
             {
-                if (imageLibrary[image] is not null)
+                TransitionSides = (TransitionSides + (1 << side)).TruncateToByte();
+                if (shifted)
                 {
-                    TransitionSides = (TransitionSides + (1 << side)).TruncateToByte();
-                    if (shifted)
-                    {
-                        TransitionSides = (TransitionSides + (1 << (side + 3))).TruncateToByte();
-                    }
+                    TransitionSides = (TransitionSides + (1 << (side + 3))).TruncateToByte();
                 }
             }
         }

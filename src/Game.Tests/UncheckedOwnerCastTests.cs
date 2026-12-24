@@ -180,8 +180,9 @@ public sealed class UncheckedOwnerCastTests
         HeroUpdateTokenEvent token = new(null) { Holder = EngineFixture.Engine, UnitId = 42, Mode = HeroUpdateTokenEventMode.CancelCasting };
         Assert.Equal(ExecuteResult.DoneHalt, token.Execute(null));
 
+        // The original faults on a missing id, shows a message and returns erDone. The port returns the same
+        // result without the fault (deviations.md section 141).
         token.UnitId = 99;
-        _ = Assert.Throws<NullReferenceException>(() => token.Execute(null));
         string shown = "";
         Action<string> saved = LegacyApplication.MessageHandler;
         try
@@ -189,7 +190,7 @@ public sealed class UncheckedOwnerCastTests
             LegacyApplication.MessageHandler = message => shown = message;
             TokenExecutor executor = new(null);
             Assert.Equal(ExecuteResult.Done, executor.ExecuteTokenEvent(token));
-            Assert.Contains("Exception occured during ", shown);
+            Assert.Equal("", shown);
         }
         finally
         {

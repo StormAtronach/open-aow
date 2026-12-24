@@ -76,7 +76,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     // AoWHeroUpgradeDlg.pas:280
     public bool ValidateHero()
     {
-        _hero = UI.Engine.StrategicMap.UnitControl.FindUnit<Hero>(_referencedHero.UnitId);
+        _hero = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay<Hero>(_referencedHero.UnitId);
         bool result = _hero is not null;
         if (!result)
         {
@@ -258,7 +258,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
             UIComponent image = sender;
             Rect r = new(TopPanel.AbsoluteLeft + image.WinLeft + 2, TopPanel.AbsoluteTop + image.WinTop, TopPanel.AbsoluteLeft + image.WinLeft + image.WinWidth - 2, TopPanel.AbsoluteTop + image.WinTop + image.WinHeight - 2);
 
-            _hero.GetFace().ShowStretched(r, lockedSurface);
+            _hero.GetFace()?.ShowStretched(r, lockedSurface);
         }
     }
 
@@ -579,6 +579,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
                 dialog.HeaderLabel.Text = $"{format}!";
             }
 
+            dialog.Window.HasSubject = () => dialog._referencedHero is null || dialog.UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(dialog._referencedHero.UnitId) is not null;
             dialog.Window.Visible = true;
         }
         else

@@ -47,6 +47,9 @@ public sealed class AIMoveExecutor : EngineObject
     public int State { get; private set; }
     public AIMoveExecutorStatus Status { get; set; }
 
+    // Whether the last move ended on a failure of its own and not on a change of the map.
+    public bool HasFailed { get; private set; }
+
     private PlayerId? _player = PlayerId.Independent;
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Construction snapshots record this field, and the Delphi field is only written.")]
     private int _processCycles;
@@ -191,10 +194,18 @@ public sealed class AIMoveExecutor : EngineObject
         _done?.Invoke(this);
     }
 
+    // The end of a move that threw. The original reaches it through the except of Process (AIGroup.pas:6269).
+    internal void EndOnFailure()
+    {
+        HasFailed = true;
+        Status = AIMoveExecutorStatus.Invalidated;
+    }
+
     // AIGroup.pas:6084
     public void Reset()
     {
         Clear();
+        HasFailed = false;
         Status = AIMoveExecutorStatus.Idle;
         State = 0;
         _done = null;
@@ -458,7 +469,7 @@ public sealed class AIMoveExecutor : EngineObject
             catch (Exception error)
             {
                 HostLog.DebugFallback(RtlHost.Logger, error: error, location: "AIMoveExecutor.Process");
-                Status = AIMoveExecutorStatus.Invalidated;
+                EndOnFailure();
             }
         }
         else

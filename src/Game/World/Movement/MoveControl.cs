@@ -150,21 +150,26 @@ public partial class MoveControl(GameMap owner) : IDisposable
         {
             if (Activate(settings))
             {
-                Assert(settings.GetEngine().Demo || settings.Status != MoveControlSettingsStatus.Processed, message: "", file: "MoveT.PAS", line: 1541);
-                do
+                try
                 {
-                }
-                while (!!Process());
-                if (Destination.X != -1)
-                {
-                    CalculatePath(settings.Path, Destination.X, Destination.Y, Destination.MapLevel);
-                    if (settings.Path.Count == 0)
+                    Assert(settings.GetEngine().Demo || settings.Status != MoveControlSettingsStatus.Processed, message: "", file: "MoveT.PAS", line: 1541);
+                    do
                     {
-                        settings.Status = MoveControlSettingsStatus.Failed;
+                    }
+                    while (!!Process());
+                    if (Destination.X != -1)
+                    {
+                        CalculatePath(settings.Path, Destination.X, Destination.Y, Destination.MapLevel);
+                        if (settings.Path.Count == 0)
+                        {
+                            settings.Status = MoveControlSettingsStatus.Failed;
+                        }
                     }
                 }
-
-                Deactivate();
+                finally
+                {
+                    Deactivate();
+                }
             }
         }
         else
@@ -419,8 +424,14 @@ public partial class MoveControl(GameMap owner) : IDisposable
     public void CalculatePath(MoveControlSettings settings, MovePath path, int X, int Y, int L)
     {
         _ = Activate(settings);
-        CalculatePath(path, X, Y, L);
-        Deactivate();
+        try
+        {
+            CalculatePath(path, X, Y, L);
+        }
+        finally
+        {
+            Deactivate();
+        }
     }
 
     // MoveT.PAS:1443
@@ -469,28 +480,33 @@ public partial class MoveControl(GameMap owner) : IDisposable
             if (Activate(settings))
             {
                 points = -1;
-                if (Destination.X == -1 || ValidLocation(Destination.X, Destination.Y, L: Destination.MapLevel))
+                try
                 {
-                    if (Source.MapLevel == Destination.MapLevel && mode.Contains(CanMoveModes.Fast))
+                    if (Destination.X == -1 || ValidLocation(Destination.X, Destination.Y, L: Destination.MapLevel))
                     {
-                        points = GetMovePointsCostFast(Source.X, Source.Y, Destination.X, Destination.Y);
-                    }
-
-                    if (points == -1 && mode.Contains(CanMoveModes.Exact))
-                    {
-                        do
+                        if (Source.MapLevel == Destination.MapLevel && mode.Contains(CanMoveModes.Fast))
                         {
+                            points = GetMovePointsCostFast(Source.X, Source.Y, Destination.X, Destination.Y);
                         }
-                        while (!!Process());
-                        points = Settings.GetMovePoints(Destination.X, Destination.Y, Destination.MapLevel);
-                        if (points == 16777215)
+
+                        if (points == -1 && mode.Contains(CanMoveModes.Exact))
                         {
-                            points = -1;
+                            do
+                            {
+                            }
+                            while (!!Process());
+                            points = Settings.GetMovePoints(Destination.X, Destination.Y, Destination.MapLevel);
+                            if (points == 16777215)
+                            {
+                                points = -1;
+                            }
                         }
                     }
                 }
-
-                Deactivate();
+                finally
+                {
+                    Deactivate();
+                }
             }
             else
             {

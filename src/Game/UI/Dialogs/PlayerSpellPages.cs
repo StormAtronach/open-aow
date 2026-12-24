@@ -35,4 +35,6 @@ public sealed class PlayerSpellPages
         => (uint)playerIndex < (uint)_pages.Count
             ? _pages[playerIndex]
             : new PlayerSpellPage(SpellType.Global, Page: 0);
+
+    public void Clear() => _pages.Clear();
 }

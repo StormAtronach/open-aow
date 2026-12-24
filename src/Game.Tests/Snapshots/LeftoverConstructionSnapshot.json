@@ -1543,7 +1543,9 @@
               }
             },
             "AIGroupControl._aiGroupTask": null,
+            "AIGroupControl._failedMoveCount": 0,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -1988,7 +1990,9 @@
               }
             },
             "AIGroupControl._aiGroupTask": null,
+            "AIGroupControl._failedMoveCount": 0,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -2323,7 +2327,9 @@
               "AIGroupControl.StrengthMax": 0,
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
+              "AIGroupControl._failedMoveCount": 0,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -2459,7 +2465,9 @@
               "DelphiStringList.Sorted": false,
               "DelphiStringList.count": 0,
               "DelphiStringList.items": "$ref:$.SongList.SongNames.DelphiStringList.items"
-            }
+            },
+            "SongList._droppedSongs": null,
+            "SongList._readingSongs": false
           }
         }
       },
@@ -2505,7 +2513,9 @@
               "DelphiStringList.Sorted": false,
               "DelphiStringList.count": 0,
               "DelphiStringList.items": "$ref:$.SongList.SongNames.DelphiStringList.items"
-            }
+            },
+            "SongList._droppedSongs": null,
+            "SongList._readingSongs": false
           }
         }
       },
@@ -2518,7 +2528,9 @@
               "EngineObject.ConstructionHolder": null,
               "EngineObject._owner": "$owner",
               "SongList.SongNames": null,
-              "SongList.Songs": null
+              "SongList.Songs": null,
+              "SongList._droppedSongs": null,
+              "SongList._readingSongs": false
             }
           }
         ]
@@ -2564,7 +2576,9 @@
               "DelphiStringList.Sorted": false,
               "DelphiStringList.count": 0,
               "DelphiStringList.items": "$ref:$.SongList.SongNames.DelphiStringList.items"
-            }
+            },
+            "SongList._droppedSongs": null,
+            "SongList._readingSongs": false
           }
         }
       },
@@ -2610,7 +2624,9 @@
               "DelphiStringList.Sorted": false,
               "DelphiStringList.count": 0,
               "DelphiStringList.items": "$ref:$.SongList.SongNames.DelphiStringList.items"
-            }
+            },
+            "SongList._droppedSongs": null,
+            "SongList._readingSongs": false
           }
         }
       },
@@ -2623,7 +2639,9 @@
               "EngineObject.ConstructionHolder": null,
               "EngineObject._owner": "$owner",
               "SongList.SongNames": null,
-              "SongList.Songs": null
+              "SongList.Songs": null,
+              "SongList._droppedSongs": null,
+              "SongList._readingSongs": false
             }
           }
         ]
@@ -10622,7 +10640,8 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
-              }
+              },
+              "TextControl._missingIds": null
             },
             "GamePack.UnitGraphicsResources": {
               "$type": "Aow.Game.Units.UnitGFXResourceList",
@@ -11357,7 +11376,8 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
-              }
+              },
+              "TextControl._missingIds": null
             },
             "GamePack.UnitGraphicsResources": {
               "$type": "Aow.Game.Units.UnitGFXResourceList",
@@ -12202,7 +12222,9 @@
                 "DelphiStringList.Sorted": false,
                 "DelphiStringList.count": 0,
                 "DelphiStringList.items": "$ref:$.StrategicMap.Description.DelphiStringList.items"
-              }
+              },
+              "SongList._droppedSongs": null,
+              "SongList._readingSongs": false
             },
             "StrategicMap.GameStatus": 0,
             "StrategicMap.GameType": 0,
@@ -12790,6 +12812,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -13287,6 +13310,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -13784,6 +13808,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -14687,7 +14712,9 @@
                 "DelphiStringList.Sorted": false,
                 "DelphiStringList.count": 0,
                 "DelphiStringList.items": "$ref:$.StrategicMap.Description.DelphiStringList.items"
-              }
+              },
+              "SongList._droppedSongs": null,
+              "SongList._readingSongs": false
             },
             "StrategicMap.StructureChanged": null,
             "StrategicMap.StructureControl": {
@@ -14756,7 +14783,8 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
-              }
+              },
+              "TextControl._missingIds": null
             },
             "StrategicMap.TokenEventLogging": false,
             "StrategicMap.TokenManager": {
@@ -15412,7 +15440,9 @@
                 "DelphiStringList.Sorted": false,
                 "DelphiStringList.count": 0,
                 "DelphiStringList.items": "$ref:$.StrategicMap.Description.DelphiStringList.items"
-              }
+              },
+              "SongList._droppedSongs": null,
+              "SongList._readingSongs": false
             },
             "StrategicMap.GameStatus": 0,
             "StrategicMap.GameType": 0,
@@ -16000,6 +16030,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -16497,6 +16528,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -16994,6 +17026,7 @@
                           "MapCoordinate.X": 0,
                           "MapCoordinate.Y": 0
                         },
+                        "AIMoveExecutor.HasFailed": false,
                         "AIMoveExecutor.Mode": 3,
                         "AIMoveExecutor.MovePointsMax": 0,
                         "AIMoveExecutor.Moves": {
@@ -17897,7 +17930,9 @@
                 "DelphiStringList.Sorted": false,
                 "DelphiStringList.count": 0,
                 "DelphiStringList.items": "$ref:$.StrategicMap.Description.DelphiStringList.items"
-              }
+              },
+              "SongList._droppedSongs": null,
+              "SongList._readingSongs": false
             },
             "StrategicMap.StructureChanged": null,
             "StrategicMap.StructureControl": {
@@ -17966,7 +18001,8 @@
                 "$type": "Aow.Engine.Nodes.EngineObjectList",
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": "$ref:$.StrategicMap.AIGroupManager.OwningNode._children.DelphiList\u00601.items"
-              }
+              },
+              "TextControl._missingIds": null
             },
             "StrategicMap.TokenEventLogging": false,
             "StrategicMap.TokenManager": {

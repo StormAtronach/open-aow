@@ -333,6 +333,8 @@ public sealed class SiegeAttackTests
 
 /// <summary>
 /// Sets the gate's emulation switch (GateSwitches.EmulateOriginalBugs) for one test and restores it.
+/// An engine builds the movement tables under the switch of its start (deviations.md section 145), so the
+/// helper builds them again both times.
 /// The switch is process-wide, and the predictor, fast combat and the invariant rules read it. A test
 /// that uses this helper belongs to the "Engine" collection, which runs its tests one at a time, so no
 /// other battle or predictor test reads the flipped value. A battle test in another collection breaks
@@ -343,8 +345,14 @@ internal sealed class EmulatedOriginalBugs : IDisposable
     private static readonly PropertyInfo s_switch = typeof(GateSwitches).GetProperty(nameof(GateSwitches.EmulateOriginalBugs))!;
     private readonly bool _previous = GateSwitches.EmulateOriginalBugs;
 
-    public EmulatedOriginalBugs(bool isOn) => s_switch.SetValue(null, value: isOn);
+    public EmulatedOriginalBugs(bool isOn) => Set(isOn);
 
     // Restores the switch. Until then only tests of the "Engine" collection run, one at a time.
-    public void Dispose() => s_switch.SetValue(null, value: _previous);
+    public void Dispose() => Set(_previous);
+
+    private static void Set(bool isOn)
+    {
+        s_switch.SetValue(null, value: isOn);
+        GameEngine.InitializeMovePoints();
+    }
 }

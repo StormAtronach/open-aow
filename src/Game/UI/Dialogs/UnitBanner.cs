@@ -26,6 +26,7 @@ public sealed partial class UnitBanner(UIContext ui) : UIModule(ui)
     // AoWUnitBanner.pas:53
     public void BannerPopupShow()
     {
+        BannerMenu.HasSubject = () => UI.General.SelectedUnit is not null;
         if (UI.General.SelectedUnit is not null)
         {
             string name = UI.General.SelectedUnit.GetName();

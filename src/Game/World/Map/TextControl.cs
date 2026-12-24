@@ -1,4 +1,5 @@
 // Translated from AoWE.pas.
+using System.Globalization;
 using Aow.Engine.Nodes;
 
 using Aow.Rtl;
@@ -8,6 +9,8 @@ namespace Aow.Game.World.Map;
 // inherits the children list
 public sealed class TextControl(CustomNode? owner) : OwningNode(owner), IChildList<TextControlItem>
 {
+    private HashSet<int>? _missingIds;
+
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only a TextControlItem, so the cast never fails.
     public TextControlItem this[int index] => GetChild<TextControlItem>(index);
@@ -53,6 +56,28 @@ public sealed class TextControl(CustomNode? owner) : OwningNode(owner), IChildLi
         {
             text.Text = item.Text.Text;
         }
+        else
+        {
+            NoteMissingId(id);
+        }
+    }
+
+    private void NoteMissingId(int id)
+    {
+        if ((_missingIds ??= []).Add(id))
+        {
+            HostLog.Warning(RtlHost.Logger, text: string.Create(CultureInfo.InvariantCulture, handler: $"{ListName()} has no text {id}."));
+        }
+    }
+
+    private string ListName()
+    {
+        GameEngine? engine = FindEngine();
+        return engine is { } found && found.GamePackOrNull is { } pack && ReferenceEquals(this, pack.TextControl)
+            ? Path.GetFileName(GamePack.TextListPath(found.HssFileName))
+            : engine?.StrategicMapOrNull is { } map && ReferenceEquals(this, map.TextControl)
+                ? map.FileName.Length == 0 ? "StrategicMap" : Path.GetFileName(map.FileName)
+                : "TextControl";
     }
 
     public static int CompareTextControlItems(TextControlItem item1, TextControlItem item2)

@@ -72,6 +72,15 @@ public class AIGroupControl : EngineObject
 
     private AIGroupTask? _aiGroupTask;
 
+    // A group whose move failed plans anew, as in the original. A group that draws its target at random gets another
+    // one, so a few tries can still find a move that works. After this many failures in a row without progress the
+    // day of the group ends here (docs/specs/deviations.md section 153).
+    private const int FailedMoveLimit = 8;
+
+    // The failed moves in a row, and the move points of the group at the last one.
+    private int _failedMoveCount;
+    private int? _movePointsAtFailedMove;
+
     public int State { get; set; }
 
     // AIGroup.pas:983
@@ -94,9 +103,26 @@ public class AIGroupControl : EngineObject
             _ = Group.DeleteUnit(Group.Transporter);
         }
 
+        if (MoveExecutor.HasFailed)
+        {
+            RecordFailedMove();
+        }
+        else
+        {
+            _failedMoveCount = 0;
+            _movePointsAtFailedMove = null;
+        }
+
         if (MoveExecutor.Status == AIMoveExecutorStatus.Invalidated)
         {
-            State = 0;
+            if (_failedMoveCount >= FailedMoveLimit)
+            {
+                Done();
+            }
+            else
+            {
+                State = 0;
+            }
         }
         else
         {
@@ -115,6 +141,15 @@ public class AIGroupControl : EngineObject
                 }
             }
         }
+    }
+
+    // Counts the failed moves in a row that left the group with the same move points. A group that spent move
+    // points made progress, so its count starts again.
+    private void RecordFailedMove()
+    {
+        int movePoints = Group.Units.Sum(static troop => troop.GetMovePoints());
+        _failedMoveCount = _movePointsAtFailedMove == movePoints ? _failedMoveCount + 1 : 1;
+        _movePointsAtFailedMove = movePoints;
     }
 
     // AIGroup.pas:1165
