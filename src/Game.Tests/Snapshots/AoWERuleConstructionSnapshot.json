@@ -10156,6 +10156,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Charm",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -10261,6 +10262,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Charmed",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -11343,6 +11345,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Construct",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -11495,6 +11498,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "CosmagicSurgery",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -12715,6 +12719,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "DispelMagic",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -12895,6 +12900,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Dominate",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -13000,6 +13006,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Dominated",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -13211,6 +13218,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Entangle",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -14045,6 +14053,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "FlameThrowing",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -14300,6 +14309,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Healing",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -15235,6 +15245,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "InvokeDeath",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -15787,6 +15798,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Leadership",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -22754,6 +22766,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Possess",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -22874,6 +22887,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Possessed",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -23347,6 +23361,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "RoundAttack",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -23451,6 +23466,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Seduce",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -23556,6 +23572,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Seduced",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -24071,6 +24088,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "SelfDestruct",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -24237,6 +24255,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "SpellCasting",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -24374,6 +24393,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Strike",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -24686,6 +24706,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Transport",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -25874,6 +25895,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "TurnUndead",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -26055,7 +26077,8 @@
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": []
             },
-            "SfxLibrary.ListName": "unit select sound",
+            "SfxLibrary.ListName": "",
+            "SfxLibrary.NameSource": ["lambda in Aow.Game.Units.UnitGraphicsResource..ctor"],
             "SfxLibrary._reportedIds": null
           },
           {
@@ -26067,7 +26090,8 @@
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": "$ref:$.UnitGraphicsResource.SfxLibraries[0].OwningNode._children.DelphiList\u00601.items"
             },
-            "SfxLibrary.ListName": "unit move sound",
+            "SfxLibrary.ListName": "",
+            "SfxLibrary.NameSource": ["lambda in Aow.Game.Units.UnitGraphicsResource..ctor"],
             "SfxLibrary._reportedIds": null
           },
           {
@@ -26079,7 +26103,8 @@
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": "$ref:$.UnitGraphicsResource.SfxLibraries[0].OwningNode._children.DelphiList\u00601.items"
             },
-            "SfxLibrary.ListName": "unit melee sound",
+            "SfxLibrary.ListName": "",
+            "SfxLibrary.NameSource": ["lambda in Aow.Game.Units.UnitGraphicsResource..ctor"],
             "SfxLibrary._reportedIds": null
           },
           {
@@ -26091,7 +26116,8 @@
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": "$ref:$.UnitGraphicsResource.SfxLibraries[0].OwningNode._children.DelphiList\u00601.items"
             },
-            "SfxLibrary.ListName": "unit hit sound",
+            "SfxLibrary.ListName": "",
+            "SfxLibrary.NameSource": ["lambda in Aow.Game.Units.UnitGraphicsResource..ctor"],
             "SfxLibrary._reportedIds": null
           },
           {
@@ -26103,7 +26129,8 @@
               "DelphiList\u00601.count": 0,
               "DelphiList\u00601.items": "$ref:$.UnitGraphicsResource.SfxLibraries[0].OwningNode._children.DelphiList\u00601.items"
             },
-            "SfxLibrary.ListName": "unit death sound",
+            "SfxLibrary.ListName": "",
+            "SfxLibrary.NameSource": ["lambda in Aow.Game.Units.UnitGraphicsResource..ctor"],
             "SfxLibrary._reportedIds": null
           }
         ],
@@ -26544,6 +26571,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "WallCrushing",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,
@@ -26648,6 +26676,7 @@
             "DelphiList\u00601.items": []
           },
           "SfxLibrary.ListName": "Web",
+          "SfxLibrary.NameSource": null,
           "SfxLibrary._reportedIds": null
         },
         "Ability.SkillPointCost": 0,

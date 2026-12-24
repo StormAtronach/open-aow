@@ -4902,6 +4902,7 @@
                 "DelphiList\u00601.items": []
               },
               "SfxLibrary.ListName": "HolyWoods",
+              "SfxLibrary.NameSource": null,
               "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 1,
@@ -5019,6 +5020,7 @@
                 "DelphiList\u00601.items": []
               },
               "SfxLibrary.ListName": "HolyWoods",
+              "SfxLibrary.NameSource": null,
               "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 1,
@@ -5163,6 +5165,7 @@
                 "DelphiList\u00601.items": []
               },
               "SfxLibrary.ListName": "PoisonPlants",
+              "SfxLibrary.NameSource": null,
               "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 3,
@@ -5280,6 +5283,7 @@
                 "DelphiList\u00601.items": []
               },
               "SfxLibrary.ListName": "PoisonPlants",
+              "SfxLibrary.NameSource": null,
               "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 3,
@@ -5424,6 +5428,7 @@
                 "DelphiList\u00601.items": []
               },
               "SfxLibrary.ListName": "RaiseTerrain",
+              "SfxLibrary.NameSource": null,
               "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 3,
@@ -5541,6 +5546,7 @@
                 "DelphiList\u00601.items": []
               },
               "SfxLibrary.ListName": "RaiseTerrain",
+              "SfxLibrary.NameSource": null,
               "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 3,
@@ -5685,6 +5691,7 @@
                 "DelphiList\u00601.items": []
               },
               "SfxLibrary.ListName": "EvilWoods",
+              "SfxLibrary.NameSource": null,
               "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 2,
@@ -5802,6 +5809,7 @@
                 "DelphiList\u00601.items": []
               },
               "SfxLibrary.ListName": "EvilWoods",
+              "SfxLibrary.NameSource": null,
               "SfxLibrary._reportedIds": null
             },
             "Spell.MagicSphere": 2,

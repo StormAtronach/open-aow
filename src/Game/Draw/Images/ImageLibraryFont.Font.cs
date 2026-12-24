@@ -1,7 +1,6 @@
 #nullable disable warnings
 
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using Aow.Graphics;
 using Aow.Rtl;
 
@@ -9,14 +8,7 @@ namespace Aow.Game.Draw.Images;
 
 public sealed partial class ImageLibraryFont
 {
-    [InlineArray(4)]
-    private struct GlyphMiss
-    {
-        private ulong _element0;
-    }
-
-    // One bit per character code. Touched only when the glyph is absent.
-    private GlyphMiss _glyphMiss;
+    private HashSet<int>? _missingGlyphs;
 
     // ImageLib.pas:6308 and 6337 store a reference index in an image variable.
     internal int TextWidth(string text)
@@ -79,47 +71,27 @@ public sealed partial class ImageLibraryFont
     // A missing space is the 5 pixel gap and is not a miss. The sample keeps accents and replaces a control.
     private void NoteGlyph(int code, string text)
     {
-        if (code == 32)
+        if (code == 32 || !(_missingGlyphs ??= []).Add(code))
         {
             return;
         }
 
-        ref ulong word = ref _glyphMiss[code >> 6];
-        ulong mask = 1UL << (code & 63);
-        if ((word & mask) != 0)
-        {
-            return;
-        }
-
-        word |= mask;
         char glyph = Cp1252.Char((byte)code);
         int point = glyph;
-        bool quote = glyph is >= ' ' and <= '~' and not '\'' and not '"';
-        string shown = quote
-            ? string.Create(CultureInfo.InvariantCulture, handler: $"U+{point:X4} '{glyph}'")
-            : string.Create(CultureInfo.InvariantCulture, handler: $"U+{point:X4}");
-        string sample = Sample(text);
+        string mark = glyph is >= ' ' and <= '~' and not '\'' and not '"' ? $" '{glyph}'" : "";
         string label = FileName.Length == 0 ? nameof(ImageLibraryFont) : Path.GetFileName(FileName);
-        HostLog.Warning(RtlHost.Logger, text: string.Create(CultureInfo.InvariantCulture, handler: $"{label} has no glyph for {shown} (code {code}) in \"{sample}\"."));
+        HostLog.Warning(RtlHost.Logger, text: string.Create(CultureInfo.InvariantCulture, handler: $"{label} has no glyph for U+{point:X4}{mark} (code {code}) in \"{Sample(text)}\"."));
     }
 
     private static string Sample(string text)
     {
-        int count = text.Length < 40 ? text.Length : 40;
-        return count == 0 ? "" : string.Create(count, state: text, action: static (span, source) =>
+        int keep = text.Length > 40 ? 37 : text.Length;
+        if (keep < text.Length && text[keep - 1] is >= '\uD800' and <= '\uDBFF')
         {
-            for (int i = 0; i < span.Length; i++)
-            {
-                char c = source[i];
-                span[i] = c is <= '\u001F' or (>= '\u007F' and <= '\u009F') ? '?' : c;
-            }
+            keep -= 1;
+        }
 
-            if (source.Length > 40)
-            {
-                span[^3] = '.';
-                span[^2] = '.';
-                span[^1] = '.';
-            }
-        });
+        string cut = keep == text.Length ? text : string.Concat(text.AsSpan(0, length: keep), "...");
+        return string.Concat(cut.Select(static c => c is <= '\u001F' or (>= '\u007F' and <= '\u009F') ? '?' : c));
     }
 }

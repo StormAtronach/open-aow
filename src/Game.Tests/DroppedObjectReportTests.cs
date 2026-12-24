@@ -217,7 +217,7 @@ public sealed class DroppedObjectReportTests
     // A missing glyph, text, sound or song names itself once in the process. The assertions
     // cover the drop report. They leave those lines out so the first draw of a gap does not fail them.
     private static LogEntry[] ContentWarnings(IReadOnlyList<LogEntry> entries)
-        => [.. entries.Where(static entry => !entry.Text.Contains(value: "has no ", comparisonType: StringComparison.Ordinal))];
+        => [.. entries.Where(static entry => !entry.Text.Contains(value: "has no ", comparisonType: StringComparison.Ordinal) && !entry.Text.Contains(value: "did not play.", comparisonType: StringComparison.Ordinal))];
 
     private static DroppedObject Dropped(int index)
     {

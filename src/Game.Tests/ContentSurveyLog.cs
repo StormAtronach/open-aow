@@ -64,7 +64,7 @@ internal sealed class ContentSurveyWarnings(string mapName) : ILoggerProvider
                 || text.Contains(value: "has no sound effect", comparisonType: StringComparison.Ordinal)
                 || text.Contains(value: "has no music", comparisonType: StringComparison.Ordinal)
                 || text.Contains(value: "has no song", comparisonType: StringComparison.Ordinal)
-                || text.Contains(value: "has no sound file", comparisonType: StringComparison.Ordinal);
+                || text.Contains(value: "did not play.", comparisonType: StringComparison.Ordinal);
 
         private sealed class Empty : IDisposable
         {

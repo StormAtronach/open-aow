@@ -64,33 +64,20 @@ public sealed class TextControl(CustomNode? owner) : OwningNode(owner), IChildLi
 
     private void NoteMissingId(int id)
     {
-        HashSet<int> seen = _missingIds ??= [];
-        if (!seen.Add(id))
+        if ((_missingIds ??= []).Add(id))
         {
-            return;
+            HostLog.Warning(RtlHost.Logger, text: string.Create(CultureInfo.InvariantCulture, handler: $"{ListName()} has no text {id}."));
         }
-
-        string name = ListName();
-        HostLog.Warning(RtlHost.Logger, text: string.Create(CultureInfo.InvariantCulture, handler: $"{name} has no text {id}."));
     }
 
     private string ListName()
     {
         GameEngine? engine = FindEngine();
-        GamePack? pack = engine?.GamePackOrNull;
-        if (pack is not null && ReferenceEquals(this, pack.TextControl))
-        {
-            return "TEXT.PFS";
-        }
-
-        StrategicMap? map = engine?.StrategicMapOrNull;
-        if (map is not null && ReferenceEquals(this, map.TextControl))
-        {
-            string fileName = map.FileName;
-            return fileName.Length == 0 ? "StrategicMap" : Path.GetFileName(fileName);
-        }
-
-        return "TextControl";
+        return engine is { } found && found.GamePackOrNull is { } pack && ReferenceEquals(this, pack.TextControl)
+            ? Path.GetFileName(GamePack.TextListPath(found.HssFileName))
+            : engine?.StrategicMapOrNull is { } map && ReferenceEquals(this, map.TextControl)
+                ? map.FileName.Length == 0 ? "StrategicMap" : Path.GetFileName(map.FileName)
+                : "TextControl";
     }
 
     public static int CompareTextControlItems(TextControlItem item1, TextControlItem item2)

@@ -13,8 +13,10 @@ public sealed class SfxLibrary(CustomNode? owner) : OwningNode(owner), IChildLis
     // AcceptsChild admits only a SfxSequence, so the read never fails.
     public SfxSequence this[int index] => GetChild<SfxSequence>(index);
 
-    // The ability, the spell or the unit sound that owns this library. Empty names the type.
+    // An ability or a spell stores its name. A unit sound reads the name through NameSource. Empty names the type.
     internal string ListName { get; set; } = "";
+
+    internal Func<string>? NameSource { get; init; }
 
     private HashSet<int> _reportedIds;
 
@@ -34,20 +36,20 @@ public sealed class SfxLibrary(CustomNode? owner) : OwningNode(owner), IChildLis
     public Sample? Play(int id, int volume, bool looped, int delay, SamplePanning panning, Action<Sample, SampleCallbackMode>? callback)
         => Find(id) is { } found ? found.Play(volume, looped, delay, panning, callback) : Missing(id);
 
-    // Find stays quiet. A move frame asks for an id most frames do not have.
     private Sample? Missing(int id)
     {
-        HashSet<int> seen = _reportedIds ??= [];
-        if (seen.Add(id))
+        if (!(_reportedIds ??= []).Add(id))
         {
-            string name = ListName.Length == 0 ? nameof(SfxLibrary) : ListName;
-            HostLog.Warning(RtlHost.Logger, text: string.Create(CultureInfo.InvariantCulture, handler: $"{name} has no sound effect {id}."));
+            return null;
         }
 
+        string name = NameSource?.Invoke() ?? (ListName.Length == 0 ? nameof(SfxLibrary) : ListName);
+        HostLog.Warning(RtlHost.Logger, text: string.Create(CultureInfo.InvariantCulture, handler: $"{name} has no sound effect {id}."));
         return null;
     }
 
     // Sound.pas:1119
+    // Find stays quiet. A move frame asks for an id most frames do not have.
     public SfxSequence? Find(int id)
     {
         int i = 0;

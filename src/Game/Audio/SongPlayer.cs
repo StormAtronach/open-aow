@@ -24,6 +24,12 @@ public sealed class SongPlayer
     // Sound.pas:875
     internal void SongsChanged(object sender)
     {
+        // A nested call returns. The tail runs once, after the sweep.
+        if (_readingSongs)
+        {
+            return;
+        }
+
         SongList.ReadSongs(Songs, names: SongNames, reported: ref _droppedSongs, reading: ref _readingSongs);
 
         if (Status.Contains(Statuses.Playing))
@@ -92,9 +98,11 @@ public sealed class SongPlayer
         SoundSystem? sound = AudioHost.SoundSystem;
         if (sound is null || index < 0 || index >= Songs.Count)
         {
-            if (sound is not null && Songs.Count == 0)
+            // An empty list has nothing to play. The line is remembered on this player.
+            if (sound is not null && Songs.Count == 0 && !_noMusic)
             {
-                NoteNoMusic();
+                _noMusic = true;
+                HostLog.Warning(RtlHost.Logger, text: "The song list has no music.");
             }
 
             return false;
@@ -120,18 +128,6 @@ public sealed class SongPlayer
         CurrentIndex = -1;
         Status &= ~Statuses.Playing;
         return false;
-    }
-
-    // An empty list has nothing to play. The line is remembered on this player.
-    private void NoteNoMusic()
-    {
-        if (_noMusic)
-        {
-            return;
-        }
-
-        _noMusic = true;
-        HostLog.Warning(RtlHost.Logger, text: "The song list has no music.");
     }
 
     // Sound.pas:970

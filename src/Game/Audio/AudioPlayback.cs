@@ -229,13 +229,10 @@ public static class AudioPlayback
 
     private static void NoteUnreadableSample(string name)
     {
-        HashSet<string> seen = s_unreadableSamples ??= [];
-        if (!seen.Add(name))
+        if ((s_unreadableSamples ??= []).Add(name))
         {
-            return;
+            HostLog.Warning(RtlHost.Logger, text: $"Sound file {name} did not play.");
         }
-
-        HostLog.Warning(RtlHost.Logger, text: $"{name} has no sound file.");
     }
 
     internal static bool PlaySong(string fileName, int fadeOut, int fadeIn, bool loop) => AudioHost.SoundSystem is not null && AudioHost.SoundSystem.PlaySong(fileName, fadeOut, fadeIn, loop);

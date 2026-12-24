@@ -315,6 +315,83 @@ public sealed class ContentMissTests
     }
 
     [Fact]
+    public void ABatchThatRemovesThePlayingSongKeepsOneName()
+    {
+        string root = EngineFixture.Root;
+        string kept = Path.Combine(root, "g619-keep.txt");
+        string other = Path.Combine(root, "g619-other.txt");
+        string previousBase = AudioHost.BaseSoundEnginePath;
+        SoundSystem? previous = AudioHost.SoundSystem;
+        File.WriteAllBytes(kept, bytes: []);
+        File.WriteAllBytes(other, bytes: []);
+        try
+        {
+            AudioHost.BaseSoundEnginePath = root + Path.DirectorySeparatorChar;
+            AudioHost.SoundSystem = new NullSoundSystem();
+            SongPlayer player = new();
+            player.SetSongChangeHandler(static songPlayer => _ = songPlayer.SongNames[songPlayer.CurrentIndex]);
+            _ = player.Songs.Add("g619-other.txt");
+            Assert.True(player.Play(0));
+            player.Songs.BeginUpdate();
+            player.Songs.Clear();
+            _ = player.Songs.Add("g619-keep.txt");
+            _ = player.Songs.Add("g619-missing.it");
+            player.Songs.EndUpdate();
+            Assert.Equal(1, player.Songs.Count);
+            Assert.Equal(1, player.SongNames.Count);
+            Assert.Equal("g619-keep", player.SongNames[player.CurrentIndex]);
+        }
+        finally
+        {
+            AudioHost.SoundSystem = previous;
+            AudioHost.BaseSoundEnginePath = previousBase;
+            if (File.Exists(kept))
+            {
+                File.Delete(kept);
+            }
+
+            if (File.Exists(other))
+            {
+                File.Delete(other);
+            }
+        }
+    }
+
+    [Fact]
+    public void TwoMissingSongsWhileOnePlaysStopTheSongOnce()
+    {
+        SoundSystem? previous = AudioHost.SoundSystem;
+        StopCountSystem system = new("g619-playing.txt");
+        try
+        {
+            AudioHost.SoundSystem = system;
+            using CollectingLoggerFactory logs = new();
+            using IDisposable scope = RtlHost.IsolateLoggerFactory(logs);
+            SongPlayer player = new();
+            NotifyEvent<DelphiStringList>? change = player.Songs.OnChange;
+            player.Songs.OnChange = null;
+            _ = player.Songs.Add("g619-playing.txt");
+            player.Songs.OnChange = change;
+            Assert.True(player.Play(0));
+            player.Songs.BeginUpdate();
+            player.Songs.Clear();
+            _ = player.Songs.Add("Songs\\g619-fold4-a.it");
+            _ = player.Songs.Add("Songs\\g619-fold4-b.it");
+            player.Songs.EndUpdate();
+            Assert.Equal(0, player.Songs.Count);
+            Assert.Equal(1, system.StopCount);
+            string[] lines = Warnings(logs);
+            Assert.Equal(2, lines.Length);
+            Assert.Equal("Song list has no song Songs\\g619-fold4-b.it.", lines[0]);
+            Assert.Equal("Song list has no song Songs\\g619-fold4-a.it.", lines[1]);
+        }
+        finally
+        {
+            AudioHost.SoundSystem = previous;
+        }
+    }
+
+    [Fact]
     public void TwoMissingSongsInOneUpdateNameEachFile()
     {
         using CollectingLoggerFactory logs = new();
@@ -361,8 +438,8 @@ public sealed class ContentMissTests
             Assert.Null(AudioPlayback.PlaySample("Sounds\\g619-missing-b.wav", volume: 1, looped: false, delay: 0, panning: SamplePanning.Center, callback: null));
             string[] lines = Warnings(logs);
             Assert.Equal(2, lines.Length);
-            Assert.Contains("Sounds\\g619-missing.wav has no sound file.", collection: lines);
-            Assert.Contains("Sounds\\g619-missing-b.wav has no sound file.", collection: lines);
+            Assert.Contains("Sound file Sounds\\g619-missing.wav did not play.", collection: lines);
+            Assert.Contains("Sound file Sounds\\g619-missing-b.wav did not play.", collection: lines);
         }
         finally
         {
@@ -422,6 +499,28 @@ public sealed class ContentMissTests
         finally
         {
             cut.Dispose();
+        }
+    }
+
+    [Fact]
+    public void ASampleDoesNotSplitASurrogatePair()
+    {
+        using CollectingLoggerFactory logs = new();
+        using IDisposable scope = RtlHost.IsolateLoggerFactory(logs);
+        ImageLibraryFont font = Font("glyph-miss-surrogate.ilb", count: 32);
+        try
+        {
+            string text = new string('A', count: 36) + "\uD800\uDC00ZZZZ";
+            _ = font.GetTextWidth(text);
+            string sample = new string('A', count: 36) + "...";
+            string[] lines = Warnings(logs);
+            Assert.NotEmpty(lines);
+            Assert.All(lines, line => Assert.Contains($"in \"{sample}\".", line, comparisonType: StringComparison.Ordinal));
+            Assert.DoesNotContain("\uD800", string.Join(separator: "\n", value: lines), comparisonType: StringComparison.Ordinal);
+        }
+        finally
+        {
+            font.Dispose();
         }
     }
 
@@ -501,8 +600,35 @@ public sealed class ContentMissTests
         }
     }
 
+    private sealed class StopCountSystem : SoundSystem
+    {
+        private readonly string _playing;
+
+        internal StopCountSystem(string playing) => _playing = playing;
+
+        internal int StopCount { get; private set; }
+
+        public override bool PlaySong(string fileName, int fadeOut, int fadeIn, bool loop)
+        {
+            _ = fadeOut;
+            _ = fadeIn;
+            _ = loop;
+            return fileName == _playing;
+        }
+
+        public override bool StopSong()
+        {
+            StopCount += 1;
+            return true;
+        }
+    }
+
     private static string[] Warnings(CollectingLoggerFactory logs)
-        => [.. logs.Entries.Where(static entry => entry.EventId.Id == 35_509 && entry.Text.Contains(value: "has no ", comparisonType: StringComparison.Ordinal)).Select(static entry => entry.Text)];
+        => [.. logs.Entries.Where(static entry => entry.EventId.Id == 35_509 && IsMiss(entry.Text)).Select(static entry => entry.Text)];
+
+    private static bool IsMiss(string text)
+        => text.Contains(value: "has no ", comparisonType: StringComparison.Ordinal)
+            || text.Contains(value: "did not play.", comparisonType: StringComparison.Ordinal);
 
     private readonly record struct LogEntry(EventId EventId, LogLevel Level, string Text);
 

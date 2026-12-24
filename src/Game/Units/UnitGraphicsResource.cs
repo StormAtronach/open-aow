@@ -28,44 +28,21 @@ public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
     {
         Sequences = new ImageSequenceList(null, imageLibrary: null);
         _refCount = 0;
-        SfxLibrary sfxLibrary = new(null) { Holder = CreationHolder() };
+        SfxLibrary sfxLibrary = new(null) { Holder = CreationHolder(), NameSource = () => SoundName("select sound") };
         SfxLibraries[0] = sfxLibrary;
-        SfxLibrary sfxLibrary2 = new(null) { Holder = CreationHolder() };
+        SfxLibrary sfxLibrary2 = new(null) { Holder = CreationHolder(), NameSource = () => SoundName("move sound") };
         SfxLibraries[1] = sfxLibrary2;
-        SfxLibrary sfxLibrary3 = new(null) { Holder = CreationHolder() };
+        SfxLibrary sfxLibrary3 = new(null) { Holder = CreationHolder(), NameSource = () => SoundName("melee sound") };
         SfxLibraries[2] = sfxLibrary3;
-        SfxLibrary sfxLibrary4 = new(null) { Holder = CreationHolder() };
+        SfxLibrary sfxLibrary4 = new(null) { Holder = CreationHolder(), NameSource = () => SoundName("hit sound") };
         SfxLibraries[3] = sfxLibrary4;
-        SfxLibrary sfxLibrary5 = new(null) { Holder = CreationHolder() };
+        SfxLibrary sfxLibrary5 = new(null) { Holder = CreationHolder(), NameSource = () => SoundName("death sound") };
         SfxLibraries[4] = sfxLibrary5;
-        StampSounds();
     }
 
-    public string Name
-    {
-        get;
-        set
-        {
-            if (field == value)
-            {
-                return;
-            }
+    public string Name { get; set; } = "";
 
-            field = value;
-            StampSounds();
-        }
-    } = "";
-
-    // The five libraries are select, move, melee, hit and death.
-    private void StampSounds()
-    {
-        string unit = Name.Length == 0 ? "unit" : Name;
-        SfxLibraries[0].ListName = unit + " select sound";
-        SfxLibraries[1].ListName = unit + " move sound";
-        SfxLibraries[2].ListName = unit + " melee sound";
-        SfxLibraries[3].ListName = unit + " hit sound";
-        SfxLibraries[4].ListName = unit + " death sound";
-    }
+    private string SoundName(string role) => (Name.Length == 0 ? "unit" : Name) + " " + role;
 
     private int _faceIndex;
     private CustomImageLibrary? _faceImageLibrary;
