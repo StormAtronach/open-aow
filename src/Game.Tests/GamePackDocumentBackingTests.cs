@@ -4,6 +4,7 @@ using Aow.Formats;
 using Aow.Formats.Json;
 using Aow.Formats.Schema;
 using Aow.Formats.Tree;
+using Aow.Game.Magic.Abilities;
 using Aow.Game.Saves;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -79,6 +80,106 @@ public sealed class GamePackDocumentBackingTests
     }
 
     [Fact]
+    public void ARefusedScenarioSetKeepsTheRunningPackAndName()
+    {
+        GamePack? replacement = null;
+        string fileName = Path.Combine(EngineFixture.Root, "bad.ohss");
+        try
+        {
+            replacement = GamePack.Create(null, holder: EngineFixture.Engine);
+            GameFileResult saved = GameBoundary.PrepareSave(TreeWriter.Write(replacement, factory: new EnginePersistableFactory(EngineFixture.Engine)),
+                className: "GamePack", fileName, use: GameProfile.ScenarioSet, validators: FormatMapping.Validators, headerName: "BAD");
+            Assert.True(saved.Succeeded);
+            byte[] goodBytes = saved.Bytes!;
+            JsonObject document = GameFiles.Read(saved.Bytes!, fileName).Document;
+            JsonObject system = (JsonObject)((JsonObject)document["root"]!)["HeroLibraries"]!;
+            using HeroLibrary template = new(null) { Holder = EngineFixture.Engine, LibraryName = "BAD" };
+            _ = new Hero(template) { Holder = EngineFixture.Engine };
+            JsonObject library = DocumentBackend.Write(TreeWriter.Write(template, factory: new EnginePersistableFactory(EngineFixture.Engine)),
+                classValue: FormatSchema.Current.Get("HeroLibrary"), schema: FormatSchema.Current, engine: "game");
+            if (system.Find("SystemLibrary") is { } inline)
+            {
+                inline.Value = library;
+            }
+            else
+            {
+                _ = system.Add("SystemLibrary", library);
+            }
+            JsonObject hero = (JsonObject)((JsonArray)library["Children"]!).Items[0];
+            if (hero.Find("Player") is { } player)
+            {
+                player.Value = new JsonInteger(300);
+            }
+            else
+            {
+                _ = hero.Add("Player", new JsonInteger(300));
+            }
+            File.WriteAllBytes(fileName, bytes: GameFiles.Write(document));
+
+            GamePack running = EngineFixture.Engine.GamePack;
+            GameFileErrorException error = Assert.Throws<GameFileErrorException>(() => EngineFixture.Engine.LoadHss(fileName, edit: false, progress: null, profile: GameProfile.ScenarioSet));
+            Assert.Same(running, EngineFixture.Engine.GamePack);
+            Assert.Equal("noname.hss", EngineFixture.Engine.HssFileName);
+            Assert.Equal(fileName, error.Record.Path);
+            Assert.Contains("Player", error.Record.Report.Error?.Path, comparisonType: StringComparison.Ordinal);
+            Assert.Equal("300", error.Record.Report.Error?.Value);
+
+            string goodFile = Path.Combine(EngineFixture.Root, "good.ohss");
+            File.WriteAllBytes(goodFile, bytes: goodBytes);
+            EngineFixture.Engine.LoadHss(goodFile, edit: false, progress: null, profile: GameProfile.ScenarioSet);
+            Assert.Equal(goodFile, EngineFixture.Engine.HssFileName);
+        }
+        finally
+        {
+            replacement?.Dispose();
+            if (File.Exists(fileName))
+            {
+                File.Delete(fileName);
+            }
+            string goodFile = Path.Combine(EngineFixture.Root, "good.ohss");
+            if (File.Exists(goodFile))
+            {
+                File.Delete(goodFile);
+            }
+        }
+    }
+
+    [Fact]
+    public void TwoGoodSetLoadsWriteNoFiles()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"open-aow-k665-{Guid.NewGuid():N}");
+        string gameRoot = Path.Combine(root, "game");
+        string userRoot = Path.Combine(root, "user");
+        _ = Directory.CreateDirectory(gameRoot);
+        _ = Directory.CreateDirectory(userRoot);
+        IFileSystem previous = RtlHost.Files;
+        try
+        {
+            string firstFile = Path.Combine(gameRoot, "first.ohss");
+            string secondFile = Path.Combine(gameRoot, "second.ohss");
+            File.WriteAllBytes(firstFile, bytes: GoodSet("FIRST"));
+            File.WriteAllBytes(secondFile, bytes: GoodSet("SECOND"));
+            RtlHost.Files = new LayeredFileSystem(gameRoot, userDirectory: userRoot);
+            string[] beforeUser = Inventory(userRoot);
+            string[] beforeRelease = Inventory(Path.Combine(gameRoot, "Release"));
+
+            EngineFixture.Engine.LoadHss(firstFile, edit: false, progress: null, profile: GameProfile.ScenarioSet);
+            EngineFixture.Engine.LoadHss(secondFile, edit: false, progress: null, profile: GameProfile.ScenarioSet);
+
+            Assert.Equal(beforeUser, Inventory(userRoot));
+            Assert.Equal(beforeRelease, Inventory(Path.Combine(gameRoot, "Release")));
+        }
+        finally
+        {
+            RtlHost.Files = previous;
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void InlineCombatResourcesLoadThroughTheTacticalClassTable()
     {
         GamePack? saved = null;
@@ -108,6 +209,20 @@ public sealed class GamePackDocumentBackingTests
             EngineFixture.Engine.UnregisterEngineClasses(enlisted);
         }
     }
+
+    private static byte[] GoodSet(string name)
+    {
+        using GamePack pack = GamePack.Create(null, holder: EngineFixture.Engine);
+        GameFileResult result = GameBoundary.PrepareSave(TreeWriter.Write(pack, factory: new EnginePersistableFactory(EngineFixture.Engine)),
+            className: "GamePack", fileName: $"{name}.ohss", use: GameProfile.ScenarioSet, validators: FormatMapping.Validators, headerName: name);
+        Assert.True(result.Succeeded);
+        return result.Bytes!;
+    }
+
+    private static string[] Inventory(string root)
+        => Directory.Exists(root)
+            ? [.. Directory.EnumerateFiles(root, searchPattern: "*", searchOption: SearchOption.AllDirectories).Select(file => Path.GetRelativePath(root, path: file).Replace('\\', '/')).Order(StringComparer.Ordinal)]
+            : [];
 
     private static byte[] ReadAll(string name)
     {
