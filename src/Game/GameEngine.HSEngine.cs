@@ -77,7 +77,7 @@ public partial class GameEngine : OwningNode
                 ActivateEngineObject(_hexSpriteMap);
                 _hexSpriteMap.SetProgressHandler(null);
                 NoteInstalledGame();
-                HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(_hexSpriteMap));
+                RaiseMapLoaded(_hexSpriteMap);
                 RecordOwnedDrop(fileName, profile, operation: "open", owned: owned);
             }
             catch (Exception error)
@@ -93,6 +93,27 @@ public partial class GameEngine : OwningNode
             NoteTreeFailure(fileName, profile: profile, operation: "open", error: error);
             HostLog.FallbackAtCallSite(Logger, error: error);
         }
+    }
+
+    // Every load of a map file or of a stored map ends here. A map without a closed edge still plays, and the log says so, because a path
+    // search beside that edge fails (deviations.md section 148).
+    private void RaiseMapLoaded(GameMap map)
+    {
+        MapValidationReport report = new(new DelphiStringList());
+        if (map.MapContainer is { } container)
+        {
+            for (int i = 0; i < container.LevelCount; i++)
+            {
+                _ = container.GetMapLevel(i).ValidateMapBeforeChildren(report);
+            }
+        }
+
+        if (report.HasFailed)
+        {
+            HostLog.Warning(Logger, text: $"{map.FileName}: {report.Messages.Text}");
+        }
+
+        HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(map));
     }
 
     // A tree load that returns nothing still leaves a located failure for the dialog
@@ -399,7 +420,7 @@ public partial class GameEngine : OwningNode
                 FailMapActivation?.Invoke(result);
                 ActivateEngineObject(result);
                 result.SetProgressHandler(null);
-                HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(result));
+                RaiseMapLoaded(result);
                 RecordOwnedDrop(fullName, profile, operation: "open", owned: owned);
             }
             catch (Exception error)
@@ -557,7 +578,7 @@ public partial class GameEngine : OwningNode
         NoteInstalledGame();
         try
         {
-            HexSpriteMapLoaded?.Invoke(this, e: new GameMapEventArgs(map));
+            RaiseMapLoaded(map);
         }
         catch (Exception error) when (error is not (OutOfMemoryException or AccessViolationException))
         {

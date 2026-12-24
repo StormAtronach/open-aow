@@ -914,6 +914,7 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
         dialog.Unit7CheckBox.Checked = false;
         dialog.Unit8CheckBox.Checked = false;
         dialog.SelectionInfoLabel.Text = "";
+        dialog.Window.HasSubject = () => dialog.Caster is null || dialog.Caster.Valid();
         dialog.Window.Visible = true;
     }
 

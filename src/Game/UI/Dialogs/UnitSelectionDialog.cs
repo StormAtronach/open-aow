@@ -109,6 +109,7 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
         }
 
         SelectionLabel.Text = Event.Caption;
+        Window.HasSubject = () => Event is null || UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Event.SourceUnitId) is not null;
         Window.Visible = true;
     }
 
@@ -133,6 +134,11 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
     {
         string reason = "";
         UI.General.PlayButtonSound(0);
+        if (!Window.ValidateSubject())
+        {
+            return;
+        }
+
         if (Event.CanSelect(ref reason))
         {
             _ = Event.Select();

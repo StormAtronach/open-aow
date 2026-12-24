@@ -123,10 +123,16 @@ public class Crop(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IFir
     // Crops.pas:136
     public void EndTurn(PlayerId? player)
     {
+        // A crop with no farm beside it belongs to nobody, so no army tramples it. The original faults here
+        // (deviations.md section 142).
+        if (CropOwner is null)
+        {
+            return;
+        }
+
         ArmyHexSprite? army = Owner.GetArmyHexSprite();
         sbyte playerIndex = (sbyte)PlayerIdExtensions.ToOriginal(player);
-        // The value can be missing here, see issue #636: a crop beside no farm has no owner.
-        if (army is not null && PlayerIdExtensions.ToOriginal(army.Army.Player) == playerIndex && PlayerIdExtensions.ToOriginal(CropOwner!.Player) > 0 && playerIndex != PlayerIdExtensions.ToOriginal(CropOwner.Player))
+        if (army is not null && PlayerIdExtensions.ToOriginal(army.Army.Player) == playerIndex && PlayerIdExtensions.ToOriginal(CropOwner.Player) > 0 && playerIndex != PlayerIdExtensions.ToOriginal(CropOwner.Player))
         {
             if (GetEngine().StrategicMap.Players.GetDiplomaticRelation(CropOwner.Player, otherPlayer: PlayerId.FromOriginal(playerIndex)) == DiplomaticRelation.War)
             {

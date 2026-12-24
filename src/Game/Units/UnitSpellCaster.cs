@@ -153,13 +153,6 @@ public partial class UnitSpellCaster : SpellCaster
         return result;
     }
 
-    // Spells.PAS:1085
-    public bool Valid()
-    {
-        Troop? source = GetEngine().StrategicMap.UnitControl.FindUnit<Troop>(CasterSourceId);
-        return source is not null && (((byte)source.UnitStatus) & 16) == 0;
-    }
-
     // Spells.PAS:869
     public void SetSelection(int selection)
     {

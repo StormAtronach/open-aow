@@ -20,6 +20,24 @@ public sealed class FastBattle(CustomNode? owner) : Battle(owner)
 
     public int WallSiegeObjectCount { get; set; }
 
+    // Which enemies are held decides whether a holder strikes, so a battle can stay without a hit for a while and
+    // still be decided. In 800 such battles with the units of the game the longest run was 23 rounds, and a run
+    // gets longer by one round with a chance of about 0.8. A run of 100 rounds has a chance below 1 in a billion then.
+    private const int StalledRoundsMaximum = 100;
+
+    // A damage command hits with a chance of 10% or more, and a touch that kills or takes over succeeds with 1% or
+    // more. 2,000 rounds without any change have a chance below 1 in 100 million then, so this limit ends only a
+    // battle that no command can change.
+    private const int UnchangedRoundsMaximum = 2_000;
+
+    // The rounds in a row that changed nothing, and those of them in which no command was able to change anything.
+    private int _unchangedRounds;
+    private int _stalledRounds;
+    private bool _hasDecidingCommand;
+
+    // What a quick battle is decided by. The states of the units, such as a web, are not part of it.
+    private readonly record struct BattleTally(int AttackerCount, int DefenderCount, int HitPoints, int Mana);
+
     // AIGroup.pas:7175
     public override CombatUnit CreateCombatUnit() => new FastBattleUnit(null) { Holder = CreationHolder() };
 
@@ -254,9 +272,60 @@ public sealed class FastBattle(CustomNode? owner) : Battle(owner)
         return false;
     }
 
+    /// <summary>
+    /// Notes a command that a unit is about to run. A command decides something when it can take hit points or a
+    /// unit, or when its target can still fight, because a held enemy that gets free strikes back.
+    /// </summary>
+    internal void CommandStarted(FastBattleCommand command)
+        => _hasDecidingCommand |= command.Target is { CombatValue: not 0 }
+            || GetEngine().GamePack.AbilityControl[command.AbilityId].FastBattleCanDecide(command);
+
+    private BattleTally CountTally()
+    {
+        CombatData data = CombatData;
+        int hitPoints = 0;
+        for (int i = data.GetCount() - 1; i >= 0; i--)
+        {
+            CombatObject combatObject = data.GetObjects(i);
+            if (combatObject.GetEnabled())
+            {
+                hitPoints += combatObject.HitPoints;
+            }
+        }
+
+        return new BattleTally(
+            AttackerCount: Sides[(int)CombatSideIndex.Attacker].Count(static combatObject => combatObject.GetEnabled()),
+            DefenderCount: Sides[(int)CombatSideIndex.Defender].Count(static combatObject => combatObject.GetEnabled()),
+            HitPoints: hitPoints,
+            Mana: GetEngine().StrategicMap.Players.Sum(static player => player.MagicControl.Mana));
+    }
+
+    // The original goes on for as long as a unit does something, so a Spider Queen that webs one Battering Ram
+    // after another never ends its battle. The port ends it like a round in which nobody does anything
+    // (deviations.md section 143).
+    private void EndStalledBattle(BattleTally before)
+    {
+        // Until this round a unit can be on its way to the enemy.
+        if (Round <= GetRoundDistanceMax() || before != CountTally())
+        {
+            _unchangedRounds = 0;
+            _stalledRounds = 0;
+            return;
+        }
+
+        _unchangedRounds += 1;
+        _stalledRounds = _hasDecidingCommand ? 0 : _stalledRounds + 1;
+        if (_stalledRounds >= StalledRoundsMaximum || _unchangedRounds >= UnchangedRoundsMaximum)
+        {
+            Terminate();
+        }
+    }
+
     // AIGroup.pas:7268
     public void ExecuteCombatRound()
     {
+        BattleTally before = CountTally();
+        _hasDecidingCommand = false;
         NewRound();
         bool idle = true;
         CombatObjectList objects = [];
@@ -304,6 +373,10 @@ public sealed class FastBattle(CustomNode? owner) : Battle(owner)
             {
                 Terminate();
             }
+        }
+        else
+        {
+            EndStalledBattle(before);
         }
     }
 

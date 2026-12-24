@@ -34,6 +34,36 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
 
     protected void RaiseHide() => Hidden?.Invoke(this, e: EventArgs.Empty);
 
+    /// <summary>
+    /// Tells whether what the window is about, such as its unit or its caster, is still in the game. The window
+    /// closes at its next update when the answer is no (deviations.md section 141). A window without this test
+    /// stays open.
+    /// </summary>
+    public Func<bool>? HasSubject { get; set; }
+
+    /// <summary>
+    /// Closes the window when its subject is gone, and tells whether the subject is there. A handler that acts on
+    /// the subject asks this first, because an event can run between the last update and the click.
+    /// </summary>
+    public bool ValidateSubject()
+    {
+        if (HasSubject is null || HasSubject())
+        {
+            return true;
+        }
+
+        Visible = false;
+        return false;
+    }
+
+    protected override void RaiseUpdate()
+    {
+        if (ValidateSubject())
+        {
+            base.RaiseUpdate();
+        }
+    }
+
     // AoWBaseWin.pas:56
     public override void InvalidateRectangle(int index, ref Rect rectangle, UIComponent? sender)
     {

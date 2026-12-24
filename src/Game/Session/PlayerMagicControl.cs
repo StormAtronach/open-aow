@@ -14,6 +14,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Session;
@@ -245,13 +246,17 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
         if (mana != Mana)
         {
             Mana = mana;
-            StrategicMap strategicMap = GetEngine().StrategicMap;
-            if (strategicMap.VictoryCondition == StrategicMapVictoryCondition.AccumulateMana && strategicMap.VictoryMana <= Mana)
-            {
-                strategicMap.GameOver(Player.PlayerIndex, status: GameOverStatus.Won);
-            }
-
+            CheckManaVictory();
             Update();
+        }
+    }
+
+    private void CheckManaVictory()
+    {
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        if (strategicMap.VictoryCondition == StrategicMapVictoryCondition.AccumulateMana && strategicMap.VictoryMana <= Mana)
+        {
+            strategicMap.GameOver(Player.PlayerIndex, status: GameOverStatus.Won);
         }
     }
 
@@ -426,8 +431,14 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
             Mana = 0;
         }
 
-        // { Original bug: SetMana sees the value already stored and skips its victory check. }
-        SetMana(Mana);
+        // The original calls SetMana with the value that is already stored, so its victory test does not run for the
+        // income (Spells.PAS:2198). The port counts the income, as Player.SetGems does for gold (deviations.md
+        // section 144).
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            CheckManaVictory();
+        }
+
         Update();
     }
 

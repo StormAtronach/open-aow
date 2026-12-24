@@ -56,7 +56,13 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
     public ProductionPlace? ProductionPlace { get; set; }
     public ProductionControl? ProductionControl { get; set; }
     public Sign? Sign { get; set; }
-    public Troop? SelectedUnit { get; set; }
+
+    /// <summary>
+    /// The unit that the unit window and the unit menu show. A unit that has left the game reads as none
+    /// (deviations.md section 141).
+    /// </summary>
+    public Troop? SelectedUnit { get => field is { HasLeftGame: false } ? field : null; set; }
+
     public TacticalBattleUnitHexSprite? CombatUnit { get; set; }
 
     // AoWWinMan.pas:503

@@ -41,8 +41,14 @@ public class SpellCaster(CustomNode? owner) : EngineObject(owner), IRefCounted
     public virtual bool Cast() => true;
 
     // Spells.PAS:769
-    // The caster is in play while its casting dialog is open.
-    public Troop Source => GetEngine().StrategicMap.UnitControl.FindUnit(CasterSourceId)!;
+    // Null when the caster left the game while its casting window was open.
+    public Troop? Source => GetEngine().StrategicMap.UnitControl.FindUnitInPlay(CasterSourceId);
 
-    public virtual bool CanCast(ref string reason) => GetEngine().StrategicMap.UnitControl.FindUnit(CasterSourceId) is not null;
+    /// <summary>
+    /// Whether every unit that the cast needs is still in the game. The casting window closes when this is false
+    /// (deviations.md section 141).
+    /// </summary>
+    public virtual bool Valid() => Source is not null;
+
+    public virtual bool CanCast(ref string reason) => Valid();
 }

@@ -4,7 +4,6 @@ using System.Globalization;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Events;
-using Aow.Game.Magic.Abilities;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Game.Units;
@@ -38,9 +37,9 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
     public void DrawUnit(int index, int X, int Y, ref LockedSurface lockedSurface)
     {
         UnitShowInfo info;
-        if (index < _event.GetCount())
+        // A unit that left the game while the window is open has nothing to show.
+        if (index < _event.GetCount() && _event[index] is { } u)
         {
-            Troop? u = _event[index];
             Rect saveRectangle = lockedSurface.ClipRectangle;
             Rect rectangle = new(X + 5, Y + 4, X + 46, Y + 56);
             lockedSurface.ClipRectangle = rectangle;

@@ -222,7 +222,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         if (strategicMap.CombatMap is null)
         {
-            if (UI.General.SelectedUnit.Player == strategicMap.SeatedPlayer && AbilityAbilityList.Selected > -1)
+            if (MainWindow.ValidateSubject() && UI.General.SelectedUnit.Player == strategicMap.SeatedPlayer && AbilityAbilityList.Selected > -1)
             {
                 object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
                 Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
@@ -319,7 +319,11 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     }
 
     // AoWUnitWindow.pas:586
-    public void UnitWindowCreate() => _itemType = ItemType.Use;
+    public void UnitWindowCreate()
+    {
+        _itemType = ItemType.Use;
+        MainWindow.HasSubject = () => UI.General.SelectedUnit is not null;
+    }
 
     // AoWUnitWindow.pas:591
     public void UnitWinUpdate()
@@ -409,6 +413,11 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     public void UseAbility()
     {
         UI.General.PlayButtonSound(0);
+        if (!MainWindow.ValidateSubject())
+        {
+            return;
+        }
+
         object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
         Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
         if (a is not null && a.GetEnabled(UI.General.SelectedUnit))

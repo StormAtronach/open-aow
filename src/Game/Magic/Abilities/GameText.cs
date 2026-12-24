@@ -207,6 +207,8 @@ internal static class GameText
 
     internal static string NoHeroAnswersYourCallText { get; } = "Nobody answers your call...";
 
+    internal static string NoSummonLocationFoundText { get; } = "No nearby summon location found";
+
     internal static string OptionsText { get; } = "Options";
 
     internal static string PathOfDecayText { get; } = "Path Of Decay";
