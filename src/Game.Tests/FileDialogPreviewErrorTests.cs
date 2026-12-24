@@ -1409,6 +1409,7 @@ public sealed class FileDialogPreviewErrorTests
     {
         using DialogRun run = new();
         StrategicMap map = run.InstallGame();
+        run.PrepareLoadSurface();
         WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
         campaign.ScenarioStarted = true;
         SaveCampaignWithoutTheLiveMap(run, name: "badmap.oacg");

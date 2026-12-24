@@ -2,6 +2,7 @@
 // Translated from aowSetupEvents.pas.
 using System.Globalization;
 using Aow.Formats;
+using Aow.Formats.Tree;
 using Aow.Game.Audio;
 
 using Aow.Game.Magic.Abilities;
@@ -10,7 +11,6 @@ using Aow.Game.Net;
 
 using Aow.Game.Saves;
 using Aow.Game.Session;
-using Aow.Game.UI.Controls;
 
 using Aow.Game.World.Map;
 
@@ -173,57 +173,38 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
         FileLogRecord previousFailure = FileBoundary.LastFailure;
         bool loaded = false;
         bool fromStream = SetupControl.Stream.Length != 0;
-        bool restored = false;
-        List<(UIComponent Control, bool Visible)> held = UI.Engine.StrategicMapOrNull is not null
-            ? General.HoldWindowsForLoad(UI.General)
-            : [];
+        List<DroppedObject> dropped = [];
+        GameMap beside = null;
         try
         {
-            _ = DroppedObjectReport.Load(UI, fileName: fileName, load: dropped =>
+            beside = General.ReadWhileWindowsAreHeld(UI.General, read: () => fromStream
+                ? UI.Engine.ReadDetachedMap(SetupControl.Stream, dropped: dropped, fileName: fileName, progress: (_, message, progression) => UI.General.MapProgress(message, progression))
+                : UI.Engine.ReadGameBeside(fileName, progress: (_, message, progression) => UI.General.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped));
+            loaded = beside is not null;
+            if (loaded && !SetupControl.Settings.CustomizeLeaders)
             {
-                GameMap beside = null;
-                try
-                {
-                    beside = fromStream
-                        ? UI.Engine.ReadDetachedMap(SetupControl.Stream, dropped: dropped, fileName: fileName, progress: (_, message, progression) => UI.General.MapProgress(message, progression))
-                        : UI.Engine.ReadGameBeside(fileName, progress: (_, message, progression) => UI.General.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped);
+                _ = AudioHost.SongPlayer.Stop(false);
+                AudioHost.SongPlayer.Songs.Clear();
+                _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
+            }
 
-                    loaded = beside is not null;
-                }
-                finally
+            if (beside is not null)
+            {
+                UI.Engine.InstallReadMap(beside);
+                if (fromStream)
                 {
-                    General.RestoreWindowsAfterLoad(held);
-                    restored = true;
+                    string fileName2 = ExtractFileName(fileName);
+                    UI.Engine.StrategicMap.FileName = Combine(Combine(UI.Engine.StartupDirectory, name: "Save"), name: fileName2);
                 }
-
-                if (loaded && !SetupControl.Settings.CustomizeLeaders)
-                {
-                    _ = AudioHost.SongPlayer.Stop(false);
-                    AudioHost.SongPlayer.Songs.Clear();
-                    _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
-                }
-
-                if (beside is not null)
-                {
-                    UI.Engine.InstallReadMap(beside);
-                    if (fromStream)
-                    {
-                        string fileName2 = ExtractFileName(fileName);
-                        UI.Engine.StrategicMap.FileName = Combine(Combine(UI.Engine.StartupDirectory, name: "Save"), name: fileName2);
-                    }
-                }
-            });
+            }
         }
         finally
         {
-            if (!restored)
-            {
-                General.RestoreWindowsAfterLoad(held);
-            }
-
             UI.General.Manager.OverlayPriority = loaded ? 0 : previousOverlay;
             UI.ProgressDialog.Window.Visible = false;
         }
+
+        General.ReportDroppedObjects(UI.General, name: fileName, dropped: dropped);
 
         if (loaded)
         {

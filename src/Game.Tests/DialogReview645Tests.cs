@@ -14,8 +14,9 @@ namespace Aow.Game.Tests;
 /// <summary>
 /// Headless pins for the dialog review of issue 645. A refused load leaves the screen that was
 /// already up. A hero offer whose hero has left finishes without opening. The spell book opens a
-/// short list on page 0. A unit that has left its army closes its window. A unit shown from
-/// outside that army stays open. A notice with no event stays until the player dismisses it.
+/// short list on page 0. A disposed unit closes its window. A unit shown from outside that
+/// army stays open, including a hero of another army. A notice with no event stays until the
+/// player dismisses it.
 /// </summary>
 [Collection("Engine")]
 [EngineState]
@@ -233,7 +234,9 @@ public sealed class DialogReview645Tests
         general.UnitList = army;
         general.SelectedUnit = leaving;
 
+        // DeleteUnit leaves the unit alive. The window closes for a unit that is gone.
         Assert.True(army.DeleteUnit(leaving));
+        leaving.Dispose();
         events.TheMapArmyChanged(army);
 
         Assert.False(unit.MainWindow.Visible);
@@ -260,6 +263,61 @@ public sealed class DialogReview645Tests
 
         Assert.True(unit.MainWindow.Visible);
         Assert.Same(offered, general.SelectedUnit);
+    }
+
+    // Army A is the selected army. The realm overview opens a hero that lives in army B.
+    // An update of army A is not that hero leaving play.
+    [Fact]
+    public void AnArmyChangeLeavesAHeroFromAnotherArmyOpen()
+    {
+        using UnitMapScope scope = new();
+        scope.Map.SeatedPlayer = PlayerId.Player1;
+        using UIContext ui = new(EngineFixture.Engine);
+        using Component owner = new();
+        General general = ui.Add(new General(ui));
+        ControlWindow control = ui.Add(new ControlWindow(ui));
+        DialogControls.Fill(control, owner: owner);
+        TaskBar bar = ui.Add(new TaskBar(ui));
+        DialogControls.Fill(bar, owner: owner);
+        UnitBanner banner = ui.Add(new UnitBanner(ui));
+        DialogControls.Fill(banner, owner: owner);
+        banner.BannerMenu.Visible = false;
+        UnitWindow unit = ui.Add(new UnitWindow(ui));
+        DialogControls.Fill(unit, owner: owner);
+        RealmWindow realm = ui.Add(new RealmWindow(ui));
+        DialogControls.Fill(realm, owner: owner);
+        MapEvents events = ui.Add(new MapEvents(ui));
+        using Army armyA = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Independent };
+        using Army armyB = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Independent };
+        Troop member = new(null) { Holder = EngineFixture.Engine };
+        HeroResource resource = new(null) { Holder = EngineFixture.Engine, HeroType = HeroType.Hero };
+        MethodInfo setRace = typeof(HeroResource).GetProperty(nameof(HeroResource.Race))?.GetSetMethod(nonPublic: true)
+            ?? throw new InvalidOperationException("The hero race is missing.");
+        _ = setRace.Invoke(obj: resource, parameters: [-1]);
+        Hero hero = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            Player = PlayerId.Independent,
+            HeroName = "Bram",
+            HeroResource = resource,
+        };
+        Assert.True(armyA.AddUnit(member));
+        Assert.True(armyB.AddUnit(hero));
+        general.UnitList = armyA;
+        general.GeneralCreate();
+        _ = realm.HeroNameList.Items.AddObject("Bram", item: armyB);
+        _ = realm.HeroHealthList.Items.AddObject("10/10", item: hero);
+        realm.HeroNameList.Selected = 0;
+
+        realm.HeroInfoClick();
+
+        Assert.True(unit.MainWindow.Visible);
+        Assert.Same(hero, general.SelectedUnit);
+
+        events.TheMapArmyChanged(armyA);
+
+        Assert.True(unit.MainWindow.Visible);
+        Assert.Same(hero, general.SelectedUnit);
     }
 
     [Fact]

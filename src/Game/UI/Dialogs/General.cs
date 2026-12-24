@@ -2,6 +2,7 @@
 // Translated from AoWWinMan.pas.
 using System.Globalization;
 using Aow.Formats;
+using Aow.Formats.Tree;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
@@ -721,34 +722,29 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         // before the install, and the close records the layout the player had. A failure hides
         // the progress window, puts those windows back, clears ExitPending and leaves the game
         // and the music. The old game closes only after that read has activated a map.
+        // A message or an error is shown after the windows are back. The install runs before
+        // the dropped-object list, so the close does not hide that list.
         GameEngine engine = controller.UI.Engine;
         int previousOverlay = controller.Manager.PendingOverlayPriority;
         ShowLoadProgress(controller, name: name);
-        List<(UIComponent Control, bool Visible)> held = engine.StrategicMapOrNull is not null
-            ? HoldWindowsForLoad(controller)
-            : [];
         GameMap map = null;
+        List<DroppedObject> dropped = [];
         try
         {
-            _ = DroppedObjectReport.Load(controller.UI, fileName: name, load: dropped =>
-            {
-                try
-                {
-                    map = engine.ReadGameBeside(name, progress: (_, message, progression) => controller.MapProgress(message, progression), profile: GameProfile.WorldMap, dropped: dropped);
-                }
-                finally
-                {
-                    HideLoadProgress(controller, overlay: previousOverlay);
-                }
-            });
+            map = ReadWhileWindowsAreHeld(controller, read: () => engine.ReadGameBeside(
+                name,
+                progress: (_, message, progression) => controller.MapProgress(message, progression),
+                profile: GameProfile.WorldMap,
+                dropped: dropped));
         }
         finally
         {
-            RestoreWindowsAfterLoad(held);
+            HideLoadProgress(controller, overlay: previousOverlay);
         }
 
         if (map is null)
         {
+            ReportDroppedObjects(controller, name: name, dropped: dropped);
             engine.StrategicMapOrNull?.RecallExit();
             return false;
         }
@@ -757,6 +753,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         AudioHost.SongPlayer.Songs.Clear();
         _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
         engine.InstallReadMap(map);
+        ReportDroppedObjects(controller, name: name, dropped: dropped);
         if (engine.Demo && engine.StrategicMap is not null && !engine.StrategicMap.ShowAllPlayers)
         {
             controller.ReturnToTitle();
@@ -766,19 +763,44 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         return engine.StrategicMap is not null;
     }
 
+    // Holds the running game's windows, runs the read and puts the windows back.
+    // The read shows no window. The caller shows a message or an error after this returns.
+    // In a load that installs, the install runs before that message, so the close does not hide it.
+    internal static GameMap ReadWhileWindowsAreHeld(General controller, Func<GameMap> read)
+    {
+        List<(UIComponent Control, bool Visible)> held = controller.UI.Engine.StrategicMapOrNull is not null
+            ? HoldWindowsForLoad(controller)
+            : [];
+        try
+        {
+            return read();
+        }
+        finally
+        {
+            RestoreWindowsAfterLoad(held);
+        }
+    }
+
+    internal static void ReportDroppedObjects(General controller, string name, List<DroppedObject> dropped)
+    {
+        if (dropped.Count == 0)
+        {
+            return;
+        }
+
+        DroppedObjectReport report = new(name);
+        report.Dropped.AddRange(dropped);
+        _ = report.Report(controller.UI);
+    }
+
     // A draw during a load must not paint the running game's windows on the map being read.
     // The progress window stays up. Visibility is stored and written back without the hide
     // event, so an open dialog does not finish.
-    internal static List<(UIComponent Control, bool Visible)> HoldWindowsForLoad(General controller)
+    private static List<(UIComponent Control, bool Visible)> HoldWindowsForLoad(General controller)
     {
         List<(UIComponent Control, bool Visible)> held = [];
         WindowManager manager = controller.Manager;
-        if (manager is null)
-        {
-            return held;
-        }
-
-        UIComponent progress = controller.UI.ProgressDialog?.Window;
+        UIComponent progress = controller.UI.ProgressDialog.Window;
         for (int i = 0; i < manager.Children.Count; i++)
         {
             UIComponent child = manager.Children[i];
@@ -794,7 +816,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         return held;
     }
 
-    internal static void RestoreWindowsAfterLoad(List<(UIComponent Control, bool Visible)> held)
+    private static void RestoreWindowsAfterLoad(List<(UIComponent Control, bool Visible)> held)
     {
         for (int i = 0; i < held.Count; i++)
         {

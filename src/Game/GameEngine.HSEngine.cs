@@ -51,17 +51,7 @@ public partial class GameEngine : OwningNode
             return;
         }
 
-        try
-        {
-            InstallReadMap(map);
-        }
-        catch (Exception error) when (error is not (OutOfMemoryException or AccessViolationException))
-        {
-            // CloseHsm threw before the new map was installed. Drop the new map. A dispose throw
-            // has already cleared the slot. A throw from the closing event leaves the old map there.
-            DiscardFailedMap(map, installed: false);
-            throw;
-        }
+        InstallReadMap(map);
     }
 
     // A tree load that returns nothing still leaves a located failure for the dialog
@@ -606,7 +596,19 @@ public partial class GameEngine : OwningNode
     // this method.
     public void InstallReadMap(GameMap map)
     {
-        CloseHsm(null);
+        try
+        {
+            CloseHsm(null);
+        }
+        catch (Exception)
+        {
+            // CloseHsm threw before the new map was installed. Drop the new map. A dispose throw
+            // has already cleared the hex slot. The new map can still be the combat map, and a
+            // throw from the closing event leaves the old map in the hex slot.
+            DiscardFailedMap(map, installed: false);
+            throw;
+        }
+
         SetHexSpriteMap(map);
         NoteInstalledGame();
         try

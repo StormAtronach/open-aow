@@ -134,6 +134,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
             if (!AttemptMatches(name, campaign: true) && !TryPrepareCampaign(name))
             {
+                UI.Engine.StrategicMapOrNull?.RecallExit();
                 return;
             }
 
@@ -143,6 +144,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
         if (!AttemptMatches(name, campaign: false) && !TryPrepareMap(name))
         {
+            UI.Engine.StrategicMapOrNull?.RecallExit();
             return;
         }
 
@@ -1378,25 +1380,22 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         if (campaign.ScenarioStarted)
         {
             bool shown = ShowCampaignProgress(name);
-            List<(UIComponent Control, bool Visible)> held = shown && UI.General?.Manager is not null && UI.Engine.StrategicMapOrNull is not null
-                ? General.HoldWindowsForLoad(UI.General)
-                : [];
             try
             {
-                started = shown
+                started = General.ReadWhileWindowsAreHeld(UI.General, read: () => shown
                     ? UI.Engine.ReadDetachedMap(campaign.Stream, dropped: dropped, fileName: name, progress: CampaignMapProgress)
-                    : UI.Engine.ReadDetachedMap(campaign.Stream, dropped: dropped, fileName: name);
-                if (started is null)
-                {
-                    campaign.Dispose();
-                    PresentFileError(FileErrorText(name, previousFailure: previousFailure));
-                    return false;
-                }
+                    : UI.Engine.ReadDetachedMap(campaign.Stream, dropped: dropped, fileName: name));
             }
             finally
             {
-                General.RestoreWindowsAfterLoad(held);
                 HideCampaignProgress(shown);
+            }
+
+            if (started is null)
+            {
+                campaign.Dispose();
+                PresentFileError(FileErrorText(name, previousFailure: previousFailure));
+                return false;
             }
         }
 

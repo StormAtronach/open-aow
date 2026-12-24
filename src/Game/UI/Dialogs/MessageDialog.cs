@@ -5,7 +5,6 @@ using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
-using Aow.Rtl.Host;
 
 namespace Aow.Game.UI.Dialogs;
 
@@ -32,28 +31,10 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
 
     // AoWMessageDlg.pas:68
     // Hiding the window raises this method again. The second call returns. After the current
-    // event's done call, a message that arrived while a notice was up is shown. The original
-    // finish leaves that held message unshown (deviations.md section 133).
+    // event's done call, a message that arrived while a notice was up is shown
+    // (deviations.md section 133).
     public void FinishDialog()
     {
-        if (GateSwitches.EmulateOriginalBugs)
-        {
-            if (_event is null && _heldEvent is not null)
-            {
-                ShowHeldMessage();
-                return;
-            }
-
-            Window.Visible = false;
-            ExecuteDoneEvent originalDone = _done;
-            MessageEventLog originalLog = _event;
-            _done = null;
-            _event = null;
-            originalDone?.Invoke(originalLog);
-            _ = (originalLog?.Release());
-            return;
-        }
-
         if (_finishing)
         {
             return;

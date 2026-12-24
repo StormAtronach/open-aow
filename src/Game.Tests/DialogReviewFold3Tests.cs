@@ -15,6 +15,7 @@ using Aow.Game.UI.Dialogs;
 using Aow.Game.UI.Grids;
 using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
+using Aow.Game.World.Structures;
 using Aow.Platform;
 
 namespace Aow.Game.Tests;
@@ -445,45 +446,92 @@ public sealed class DialogReviewFold3Tests
         }
     }
 
+    // A dungeon the fixture engine does not register is dropped and the load goes on. The list
+    // is a child of the window manager, the same place the layout puts the message window.
     [Fact]
-    public void FinishDialogLeavesTheHeldEventWhileEmulating()
+    public void ALoadThatDropsAnObjectLeavesTheListUp()
     {
-        using EmulatedOriginalBugs emulation = new(isOn: true);
-        using UIContext ui = new(EngineFixture.Engine);
-        using Component owner = new();
-        MessageDialog dialog = ui.Add(new MessageDialog(ui));
-        FillControls(dialog, owner);
-        dialog.Window.Visible = true;
-        _ = dialog.MessageMemo.Items.Add("notice");
-        int heldDone = 0;
-        int shownDone = 0;
-        MessageEventLog held = new(null, holder: EngineFixture.Engine);
-        MessageEventLog shown = new(null, holder: EngineFixture.Engine);
-        try
+        using RunningGame game = RunningGame.Open();
+        Assert.False(game.Engine.ClassTable.ContainsKey(EngineClass.Of<Dungeon>().ClassId));
+        File.WriteAllBytes(Path.Combine(game.SaveDirectory, "dropped.oasg"), bytes: GameFiles.Write(MapDocument(dropDungeon: true)));
+        game.Message.Window.SetOwner(game.General.Manager);
+        game.Message.Window.Visible = false;
+        Assert.True(RtlHost.Files.SetCurrentDirectory(game.SaveDirectory));
+        game.FileDialog.Mode = 0;
+        game.FileDialog.SaveFileNameEdit.Text = "dropped.oasg";
+
+        game.FileDialog.OpenbutClick();
+
+        Assert.NotSame(game.OldMap, game.Engine.HexSpriteMap);
+        Assert.True(game.Message.Window.Visible);
+        Assert.Contains("could not be read", game.Message.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFailedStartedCampaignLeavesTheErrorUp()
+    {
+        using RunningGame game = RunningGame.Open();
+        string mapFile = game.WriteSave("live.oasg");
+        Assert.True(General.LoadGame(game.General, name: mapFile), userMessage: FileBoundary.LastFailure?.ToString());
+        ShowMagicAndRelation(game);
+        game.EnsureCampaignClass();
+        game.Engine.NewCampaign(WorldMapCampaign.ClassId);
+        WorldMapCampaign started = game.Engine.Campaign ?? throw new InvalidOperationException("The campaign is missing.");
+        started.ScenarioStarted = true;
+        Assert.True(RtlHost.Files.SetCurrentDirectory(game.SaveDirectory));
+        game.Engine.SaveCampaign("started.oacg");
+        StrategicMap running = game.Engine.StrategicMap ?? throw new InvalidOperationException("The running map is missing.");
+        game.Message.Window.SetOwner(game.General.Manager);
+        game.Message.Window.Visible = false;
+        game.FileDialog.Window.Visible = true;
+        game.FileDialog.Mode = 0;
+        game.FileDialog.SaveFileNameEdit.Text = "started.oacg";
+        bool saw = false;
+        game.Engine.FailMapActivation = _ =>
         {
-            _ = held.Message.Add("held-a");
-            _ = shown.Message.Add("shown-b");
-            MessageDialog.ShowMessageEvent(dialog, eventValue: held, done: _ => heldDone++);
-            MessageDialog.ShowMessageEvent(dialog, eventValue: shown, done: _ => shownDone++);
+            saw = true;
+            throw new IOException("activation failed");
+        };
 
-            dialog.FinishDialog();
+        game.FileDialog.OpenbutClick();
 
-            Assert.Equal(0, heldDone);
-            Assert.Equal(1, shownDone);
-            Assert.False(dialog.Window.Visible);
-            Assert.DoesNotContain("held-a", dialog.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
+        Assert.True(saw);
+        Assert.Same(running, game.Engine.HexSpriteMap);
+        Assert.True(game.Magic.Visible);
+        Assert.True(game.Relation.Visible);
+        Assert.True(game.FileDialog.Window.Visible);
+        Assert.True(game.Message.Window.Visible);
+        Assert.True(game.Message.MessageMemo.Items.Count > 0);
+        Assert.Equal(1, game.Closing);
+    }
 
-            dialog.FinishDialog();
+    [Fact]
+    public void ARefusedMapLoadClearsExitPending()
+    {
+        using RunningGame game = RunningGame.Open();
+        game.OldMap.ExecuteExitGame();
+        Assert.True(game.OldMap.ExitPending);
 
-            Assert.Equal(0, heldDone);
-            Assert.True(dialog.Window.Visible);
-            Assert.Contains("held-a", dialog.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
-        }
-        finally
-        {
-            held.Dispose();
-            shown.Dispose();
-        }
+        game.FileDialog.LoadSelectedGame(Path.Combine(game.SaveDirectory, "missing.oasg"));
+
+        Assert.False(game.OldMap.ExitPending);
+        Assert.Same(game.OldMap, game.Engine.HexSpriteMap);
+        Assert.True(game.Message.Window.Visible);
+    }
+
+    [Fact]
+    public void ARefusedCampaignLoadClearsExitPending()
+    {
+        using RunningGame game = RunningGame.Open();
+        game.EnsureCampaignClass();
+        game.OldMap.ExecuteExitGame();
+        Assert.True(game.OldMap.ExitPending);
+
+        game.FileDialog.LoadSelectedGame(Path.Combine(game.SaveDirectory, "missing.oacg"));
+
+        Assert.False(game.OldMap.ExitPending);
+        Assert.Same(game.OldMap, game.Engine.HexSpriteMap);
+        Assert.True(game.Message.Window.Visible);
     }
 
     private static void AssertClosed(RunningGame game, bool playStarted)
@@ -563,14 +611,22 @@ public sealed class DialogReviewFold3Tests
         }
     }
 
-    private static JsonObject MapDocument()
+    private static JsonObject MapDocument(bool dropDungeon = false)
     {
+        JsonArray sprites = new();
+        if (dropDungeon)
+        {
+            _ = sprites.Add(new JsonObject()
+                .Add("$class", new JsonString("Dungeon"))
+                .Add("ResourceId", new JsonInteger(424_242)));
+        }
+
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("MapLevel"))
             .Add("$slot", new JsonInteger(0))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
-            .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
+            .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", sprites))));
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
             .Add("$slot", new JsonInteger(6))

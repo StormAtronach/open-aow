@@ -2143,14 +2143,14 @@ A picture draw can advance a presentation counter and the presentation random st
 
 ## 133. A message finish shows the event a notice held (issues 645, 646 and 647)
 
-**Original.** `TMessageDlg.FinishDialog` (`AoWMessageDlg.pas` 68 to 80) hides the window, runs the completion and releases the event. The port also holds one event while a notice with no event is on screen. Finishing the event that replaced that notice left the held event without its completion, and the window stayed hidden.
+**Original.** `TMessageDlg.FinishDialog` (`AoWMessageDlg.pas` 68 to 80) hides the window, runs the completion and releases the event. The original keeps no second event. A message replaces the one on screen.
 
-**Port.** `MessageDialog.FinishDialog` shows that held event after the current event's completion, and a hide during the finish does not enter the method again. With `GateSwitches.EmulateOriginalBugs` the finish leaves the held event unshown, and a later finish that finds no current event shows it.
+**Port.** This item holds one event while a notice with no event is on screen. `MessageDialog.FinishDialog` shows that held event after the current event's completion, and a hide during the finish does not enter the method again. There is no emulation switch. The original has no held event, so a frame cannot show one.
 
 | layer | handling |
 |---|---|
-| product tests | `DialogReviewFold3Tests.FinishDialogShowsTheHeldEvent` shows the held event after the finish. `DialogReviewFold3Tests.FinishDialogLeavesTheHeldEventWhileEmulating` keeps it unshown under the switch |
-| oracle, scenarios, frames | emulated. The frame host sets `AOW_EMULATE_ORIGINAL_BUGS=1`, so a finish does not open the held event over the picture the original drew |
+| product tests | `DialogReviewFold3Tests.FinishDialogShowsTheHeldEvent` shows the held event after the finish |
+| oracle, scenarios, frames | port only. No compared picture shows a held event |
 | persistence | unaffected. The held event is not a stored field |
 
 ## 145. A bridge over underground ice is a way (issue 655)
