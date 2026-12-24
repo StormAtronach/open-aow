@@ -178,7 +178,7 @@ public sealed class DelphiListOperationTests
             playerB.Status = PlayerStatus.Playing;
             playerA.PlayerRace = 11;
             playerB.PlayerRace = 11;
-            DiplomaticActionList actions = seated.DiplomaticActions ?? throw new InvalidOperationException("The action list is missing.");
+            DiplomaticActionList actions = seated.DiplomaticActionsOrNull ?? throw new InvalidOperationException("The action list is missing.");
             _ = new DiplomaticAction(actions)
             {
                 Holder = EngineFixture.Engine,

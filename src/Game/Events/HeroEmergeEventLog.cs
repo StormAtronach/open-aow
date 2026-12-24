@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -50,7 +49,7 @@ public partial class HeroEmergeEventLog(CustomNode? owner, EngineObject holder) 
         }
         else
         {
-            Hero hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
+            Hero? hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
             if (hero is not null)
             {
                 if (hero.Player == Player)
@@ -108,7 +107,7 @@ public partial class HeroEmergeEventLog(CustomNode? owner, EngineObject holder) 
     // Hero.PAS:214
     public HeroJoinEventLog? CreateHeroJoinEventLog()
     {
-        Hero hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
+        Hero? hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
         HeroJoinEventLog result;
         if (hero is not null && hero.Player == PlayerId.Independent && hero.OfferToJoin(Player) && hero.ArmyOwner is { } army)
         {

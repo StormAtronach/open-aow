@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -10,7 +9,7 @@ using Aow.Rtl;
 namespace Aow.Game.Combat.Actions;
 
 // (strike mode)
-public class StrikeCombatAction(CustomNode owner) : DamageCombatAction(owner)
+public class StrikeCombatAction(CustomNode? owner) : DamageCombatAction(owner)
 {
     public new const int ClassId = 131_754;
 
@@ -26,8 +25,9 @@ public class StrikeCombatAction(CustomNode owner) : DamageCombatAction(owner)
     // AoWAb.PAS:1163
     protected override void ExecuteCore(Battle combat)
     {
-        CombatObject source = combat.CombatData.FindId(SourceId);
-        CombatObject target = combat.CombatData.FindId(TargetId);
+        // The action names two objects of the battle, which keeps its objects until it ends.
+        CombatObject source = combat.CombatData.FindId(SourceId)!;
+        CombatObject target = combat.CombatData.FindId(TargetId)!;
         DamageDone = source.DoDamage(target, Damage).TruncateToByte();
         if (Effects != DamageTypes.None)
         {
@@ -47,7 +47,7 @@ public class StrikeCombatAction(CustomNode owner) : DamageCombatAction(owner)
         if (StrikeMode.Contains(StrikeModes.Entangled) && target is CombatUnit { Troop.IsRetired: false } entangledTarget)
         {
             _ = GetEngine().GamePack.AbilityControl[AbilityId.Entangled].Expand(entangledTarget.Troop);
-            UnitEnchantmentAbilityData data = entangledTarget.Troop.GetAbilityData<UnitEnchantmentAbilityData>(AbilityId.Entangled);
+            UnitEnchantmentAbilityData? data = entangledTarget.Troop.FindAbilityData<UnitEnchantmentAbilityData>(AbilityId.Entangled);
             data?.EnchantmentPlayerIndex = PlayerId.FromOriginal(source.CombatPlayer);
         }
     }
@@ -59,11 +59,13 @@ public class StrikeCombatAction(CustomNode owner) : DamageCombatAction(owner)
         {
             if (Damage == 0)
             {
-                viewer.Combat.CombatData.FindId(SourceId).PlaySfx(1);
+                // The action names an object of the battle, which keeps its objects until it ends.
+                viewer.Combat.CombatData.FindId(SourceId)!.PlaySfx(1);
             }
             else
             {
-                viewer.Combat.CombatData.FindId(SourceId).PlaySfx(0);
+                // The action names an object of the battle, which keeps its objects until it ends.
+                viewer.Combat.CombatData.FindId(SourceId)!.PlaySfx(0);
             }
         }
 

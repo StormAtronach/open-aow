@@ -76,7 +76,7 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
                 int targetMana = TargetMana();
                 strategicMap.Players.GetPlayers(Player).MagicControl.SetMana(player.MagicControl.Mana - targetMana);
                 RechargeDays = 0;
-                _storm.InitializeStorm(Player, (tokenEvent.Param & 0xFF).TruncateToSByte(), ((tokenEvent.Param >>> 8) & 0xFF).TruncateToSByte(), L: ((tokenEvent.Param >>> 16) & 0xFF).TruncateToSByte());
+                _storm.InitializeStorm(Player, (tokenEvent.Param & 0xFF).TruncateToSByte(), ((tokenEvent.Param >>> 8) & 0xFF).TruncateToSByte(), mapLevel: ((tokenEvent.Param >>> 16) & 0xFF).TruncateToSByte());
             }
 
             if (_storm is not null)
@@ -135,15 +135,15 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
             Storm storm = CreateStorm();
             int hexLevel = HexLevel;
             int hexY = HexY;
-            if (storm.GetBestTarget(player, HexX, hexY, L: hexLevel, range: 12, out MapCoordinate target, info: out StormDamageInfo damage))
+            if (storm.GetBestTarget(player, HexX, hexY, mapLevel: hexLevel, range: 12, out MapCoordinate target, info: out StormDamageInfo damage))
             {
-                int value = damage.EnemyDamage - damage.FriendlyDamage;
-                if (value > TargetMana() * 0.75)
+                int netDamage = damage.EnemyDamage - damage.FriendlyDamage;
+                if (netDamage > TargetMana() * 0.75)
                 {
                     StrategicMap requestMap = GetEngine().StrategicMap;
-                    Player? playerAIBudget = requestMap.Players.GetPlayers(player);
+                    Player? budgetPlayer = requestMap.Players.GetPlayers(player);
                     int targetMana = TargetMana();
-                    if (requestMap.Players.GetPlayers(player).AIBudget.RequestBudgetExpense(0, mana: targetMana, budget: playerAIBudget.AIBudget.DefaultBudget, usePool: true))
+                    if (requestMap.Players.GetPlayers(player).AIBudget.RequestBudgetExpense(0, mana: targetMana, budget: budgetPlayer.AIBudget.DefaultBudget, usePool: true))
                     {
                         BattleFieldInfo.SetupBattleFieldInfo(out BattleFieldInfo friendly, player, relation: 0, requests: BattleFieldInfoRequests.None, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
                         friendly.EnemyRelations = DiplomaticRelations.None;
@@ -156,14 +156,14 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
                         int hexY3 = HexY;
                         int hexX2 = HexX;
                         GetEngine().StrategicMap.RetrieveBattleFieldInfo(hexX2, hexY3, hexLevel3, radius: 8, info: ref enemy);
-                        if (friendly.FriendlyStrength < enemy.Strength || value > 100)
+                        if (friendly.FriendlyStrength < enemy.Strength || netDamage > 100)
                         {
-                            if (StormTargetSelected(target.X, target.Y, L: target.MapLevel))
+                            if (StormTargetSelected(target.X, target.Y, mapLevel: target.MapLevel))
                             {
                                 StrategicMap expenseMap = GetEngine().StrategicMap;
-                                Player? playerLocal = expenseMap.Players.GetPlayers(player);
+                                Player? expensePlayer = expenseMap.Players.GetPlayers(player);
                                 int targetMana2 = TargetMana();
-                                _ = expenseMap.Players.GetPlayers(player).AIBudget.BudgetExpenseMade(0, mana: targetMana2, budget: playerLocal.AIBudget.DefaultBudget, mode: AIBudgetManager.ExpenseMode.PoolThenBudget);
+                                _ = expenseMap.Players.GetPlayers(player).AIBudget.BudgetExpenseMade(0, mana: targetMana2, budget: expensePlayer.AIBudget.DefaultBudget, mode: AIBudgetManager.ExpenseMode.PoolThenBudget);
                             }
                         }
                     }
@@ -198,23 +198,23 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
     public virtual Storm CreateStorm() => null!;
 
     // Altar.pas:110
-    public virtual bool StormTargetSelected(int X, int Y, int L)
+    public virtual bool StormTargetSelected(int x, int y, int mapLevel)
     {
         string reason = "";
         if (CanTarget(ref reason) && !GetEngine().StrategicMap.Players.GetPlayers(Player).GetBusy())
         {
             // The initialization below sets it.
             TokenControl? eventControl = null;
-            StructureTokenEvent eventValue = RefCountedInitialization.Run(
+            StructureTokenEvent tokenEvent = RefCountedInitialization.Run(
                 CreateTokenEvent,
                 initialize: built =>
                 {
                     SetupTokenEvent(built);
-                    built.Param = X + (Y << 8) + (L << 16);
+                    built.Param = x + (y << 8) + (mapLevel << 16);
                     built.Action = 0;
                     eventControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(Player);
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventControl!.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => eventControl!.AddEvent(tokenEvent));
             return true;
         }
         else
@@ -307,7 +307,7 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
                 break;
             case TargetSelectionChange.Selected:
                 selection.Changed -= TargetSelection_Changed;
-                if (StormTargetSelected(selection.Target.X, selection.Target.Y, L: selection.Target.MapLevel))
+                if (StormTargetSelected(selection.Target.X, selection.Target.Y, mapLevel: selection.Target.MapLevel))
                 {
                     selection.Deactivate();
                 }

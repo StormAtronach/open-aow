@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -67,8 +66,8 @@ public class SingleTargetCombatAction(CustomNode? owner) : CombatAction(owner)
     // Combat2.pas:764
     public override void ShowFightingObjects(CombatViewer viewer, int frame, int x, int y, in LockedSurface surface)
     {
-        CombatObject source = viewer.Combat.CombatData.FindId(SourceId);
-        CombatObject target = viewer.Combat.CombatData.FindId(TargetId);
+        CombatObject? source = viewer.Combat.CombatData.FindId(SourceId);
+        CombatObject? target = viewer.Combat.CombatData.FindId(TargetId);
         if (!Mode.Contains(SingleTargetModes.Defensive))
         {
             viewer.DefaultShowFightingObjects(source, target, frame, x, y, surface);

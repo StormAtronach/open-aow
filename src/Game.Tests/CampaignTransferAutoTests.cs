@@ -19,7 +19,7 @@ public sealed class CampaignTransferAutoTests
     {
         GameEngine engine = EngineFixture.Engine;
         WorldMapCampaign? previousCampaign = engine.Campaign;
-        WorldMapCampaign campaign = new(null!) { Holder = engine };
+        WorldMapCampaign campaign = new(null) { Holder = engine };
         SetCampaign(engine, campaign: campaign);
         try
         {

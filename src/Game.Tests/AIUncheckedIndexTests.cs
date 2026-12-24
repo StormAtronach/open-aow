@@ -23,20 +23,20 @@ public sealed class AIUncheckedIndexTests
         using IDisposable restore = EngineFixture.UseMap(map);
         Player player = map.Players[PlayerId.Player1];
         player.PlayerType = PlayerType.Cpu1;
-        using Resource resource = new(null!) { Holder = EngineFixture.Engine };
+        using Resource resource = new(null) { Holder = EngineFixture.Engine };
         resource.TerrainList.SetTerrain(0, value: 1);
         resource.TerrainList.SetTerrain(1, value: 1);
         resource.ActivateMessage();
-        using City city = new(null!, holder: EngineFixture.Engine);
+        using City city = new(null, holder: EngineFixture.Engine);
         city.SetResource(resource);
         city.Player = player.PlayerIndex;
         _ = player.Structures.AddChild(city);
-        using CityAIPlayerAction action = new(null!)
+        using CityAIPlayerAction action = new(null)
         {
             Holder = EngineFixture.Engine,
             Control = player.AIControl,
         };
-        using AICityUpgradeBudget upgradeBudget = new(null!)
+        using AICityUpgradeBudget upgradeBudget = new(null)
         {
             Holder = EngineFixture.Engine,
             Owner = player.AIBudget.Budgets,
@@ -390,12 +390,12 @@ public sealed class AIUncheckedIndexTests
 
                 _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(communication);
                 communication.Release();
-                Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+                Map.TokenManager.Initialize(Map.PlayerCommunicator);
                 Map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Local);
                 Map.CurrentPlayer = PlayerId.Player1;
                 Assert.True(Map.AIExecutor.ActivatePlayer(PlayerId.Player1));
                 Control = Map.Players[PlayerId.Player1].AIControl;
-                Control.Actions!.Clear();
+                Control.Actions.Clear();
                 _undo.Keep(() => Map.AIExecutor.DeactivatePlayer(PlayerId.Player1));
                 _previousMessage = LegacyApplication.MessageHandler;
                 LegacyApplication.MessageHandler = message =>
@@ -427,7 +427,7 @@ public sealed class AIUncheckedIndexTests
 
         public AIPlayerControl Control { get; }
 
-        public AIPlayerActionList Actions => Control.Actions!;
+        public AIPlayerActionList Actions => Control.Actions;
 
         public List<LogLine> Lines { get; } = [];
 

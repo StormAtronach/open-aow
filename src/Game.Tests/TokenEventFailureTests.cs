@@ -366,7 +366,7 @@ public sealed class TokenEventFailureTests
             DialogRequest shown = Assert.Single(dialogs.Requests);
             Assert.Equal("Error during Token ExeStrike", shown.Text);
             Assert.Contains(errors.Entries, filter: entry => entry.Level == LogLevel.Error && entry.EventId == 35_521 && entry.Error is InvalidOperationException);
-            Assert.True(LogbookHolds(arena.Combat, action: strike), userMessage: $"log {arena.Combat.Logbook!.Actions.GetCount()} flag {arena.Combat.LogCombatActions} ref {strike.RefCount}");
+            Assert.True(LogbookHolds(arena.Combat, action: strike), userMessage: $"log {arena.Combat.Logbook.Actions.GetCount()} flag {arena.Combat.LogCombatActions} ref {strike.RefCount}");
             Assert.Equal(1, strike.RefCount);
             Assert.Equal(0, attacker.MovePoints);
         }
@@ -954,7 +954,7 @@ public sealed class TokenEventFailureTests
 
     private static bool LogbookHolds(TacticalBattle combat, CombatAction action)
     {
-        CombatActionList actions = combat.Logbook!.Actions;
+        CombatActionList actions = combat.Logbook.Actions;
         for (int i = 0; i < actions.GetCount(); i++)
         {
             if (ReferenceEquals(actions.GetChild(i), action))

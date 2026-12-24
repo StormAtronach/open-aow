@@ -195,10 +195,10 @@ public class CombatObstacle(CustomNode? owner) : MultiHexMapObject(owner)
     public void ShowShadow(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(StoredHexX, StoredHexY, out int x, out int y);
-        int difference = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCombatObstacle.ShowShadow");
-        pixelXSurface = difference;
-        int difference2 = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TCombatObstacle.ShowShadow");
-        pixelYSurface = difference2;
+        int surfaceX = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCombatObstacle.ShowShadow");
+        pixelXSurface = surfaceX;
+        int surfaceY = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TCombatObstacle.ShowShadow");
+        pixelYSurface = surfaceY;
         base.Resource.ShowComplexImage(pixelXSurface, pixelYSurface, lockedSurface, index: 40, offset: (uint)(Owner.HexX + (Owner.HexY << 4)));
     }
 
@@ -206,10 +206,10 @@ public class CombatObstacle(CustomNode? owner) : MultiHexMapObject(owner)
     public void ShowOverlay(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         HexGeometry.HexToPixel(StoredHexX, StoredHexY, out int x, out int y);
-        int difference3 = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCombatObstacle.ShowOverlay");
-        pixelXSurface = difference3;
-        int difference4 = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TCombatObstacle.ShowOverlay");
-        pixelYSurface = difference4;
+        int surfaceX = TacticalArithmetic.Subtract(x, right: pixelXSurface, procedure: "TCombatObstacle.ShowOverlay");
+        pixelXSurface = surfaceX;
+        int surfaceY = TacticalArithmetic.Subtract(y, right: pixelYSurface, procedure: "TCombatObstacle.ShowOverlay");
+        pixelYSurface = surfaceY;
         base.Resource.ShowComplexImage(pixelXSurface, pixelYSurface, lockedSurface, index: 41, offset: (uint)(Owner.HexX + (Owner.HexY << 4)));
     }
 

@@ -23,11 +23,11 @@ public class TowerConstructionControl(CustomNode? owner) : StructureConstruction
     // Tower.pas:146
     public override bool CanConstruct(Troop troop, ref string reason)
     {
-        MapCoordinate coordinate40 = troop.GetLocation();
-        _ = coordinate40.X;
-        _ = coordinate40.Y;
-        int hexLevel = coordinate40.MapLevel;
-        if (hexLevel == 0)
+        MapCoordinate location = troop.GetLocation();
+        _ = location.X;
+        _ = location.Y;
+        int mapLevel = location.MapLevel;
+        if (mapLevel == 0)
         {
             return base.CanConstruct(troop, ref reason);
         }

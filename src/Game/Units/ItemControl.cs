@@ -223,8 +223,8 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
             Item item = _items[i];
             if (!item.IsSpawned && types.Contains(item.ItemType.ToFlag()))
             {
-                int value = item.ObtainValue;
-                if (value >= minValue && value <= maxValue)
+                int itemValue = item.ObtainValue;
+                if (itemValue >= minValue && itemValue <= maxValue)
                 {
                     list.Add(new ItemOffer(item, Availability: (int)item.Availability));
                 }
@@ -236,7 +236,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
     }
 
     // Army.PAS:4826
-    public int GenerateItems(ItemTypes types, CustomNode owner, int value)
+    public int GenerateItems(ItemTypes types, CustomNode owner, int budget)
     {
         int result = 0;
         List<ItemOffer> list = [];
@@ -255,14 +255,14 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
         {
             Item? candidate = list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1)].Item;
             int itemValue = candidate.ObtainValue;
-            if (itemValue > value)
+            if (itemValue > budget)
             {
                 int attempts = 10;
-                int difference = Math.Abs(itemValue - value);
+                int difference = Math.Abs(itemValue - budget);
                 do
                 {
                     item = list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1)].Item;
-                    int distance = Math.Abs(item.ObtainValue - value);
+                    int distance = Math.Abs(item.ObtainValue - budget);
                     if (distance < difference)
                     {
                         difference = distance;
@@ -272,7 +272,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
                     attempts -= 1;
                 }
                 while (!(attempts == 0));
-                if (value < difference)
+                if (budget < difference)
                 {
                     candidate = null;
                     done = true;
@@ -283,7 +283,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
             {
                 candidate.SetOwner(owner);
                 list.RemoveAt(list.FindIndex(offer => ReferenceEquals(offer.Item, candidate)));
-                value -= candidate.ObtainValue;
+                budget -= candidate.ObtainValue;
                 result += 1;
             }
         }

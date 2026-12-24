@@ -68,7 +68,7 @@ public sealed class StructureBorderTests
             LockedSurface lockedSurface = default;
             Assert.Equal(GraphicsResult.Ok, target.Clear(Color.Black));
             Assert.Equal(GraphicsResult.Ok, target.Lock(ref lockedSurface));
-            Assert.True(structure.ShowBorderImage(lockedSurface, R: new Rect(0, 0, Width, height)));
+            Assert.True(structure.ShowBorderImage(lockedSurface, rectangle: new Rect(0, 0, Width, height)));
             int[] rows = new int[height];
             for (int y = 0; y < height; y++)
             {

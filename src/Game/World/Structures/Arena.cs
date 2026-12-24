@@ -36,7 +36,7 @@ public partial class Arena(CustomNode? owner) : Structure(owner)
             // Arena.CreateTokenEvent constructs ArenaTokenEvent for Arena actions.
             ArenaTokenEvent arenaTokenEvent = (ArenaTokenEvent)tokenEvent;
             string errorText = "";
-            if (CanTrainUnits(PlayerId.FromOriginal((sbyte)tokenEvent.Param), units: arenaTokenEvent.UnitIds, ref errorText))
+            if (CanTrainUnits(PlayerId.FromOriginal((sbyte)tokenEvent.Param), unitIds: arenaTokenEvent.UnitIds, ref errorText))
             {
                 for (int i = 0, last = arenaTokenEvent.UnitIds.Count - 1; i <= last; i++)
                 {
@@ -107,25 +107,25 @@ public partial class Arena(CustomNode? owner) : Structure(owner)
     }
 
     // Arena.pas:159
-    public bool CanTrainUnits(PlayerId? player, List<int> units, ref string errorText)
+    public bool CanTrainUnits(PlayerId? player, List<int> unitIds, ref string errorText)
     {
         bool result;
-        if (units.Count != 0)
+        if (unitIds.Count != 0)
         {
-            int total = 0;
-            int i = units.Count;
+            int totalCost = 0;
+            int index = unitIds.Count;
             result = true;
-            while (result && i != 0)
+            while (result && index != 0)
             {
-                i -= 1;
-                int unit = units[i];
-                Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(unit);
+                index -= 1;
+                int unitId = unitIds[index];
+                Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(unitId);
                 if (troop is not null)
                 {
                     int cost = UnitTrainCost(troop);
                     if (cost != -1)
                     {
-                        total += cost;
+                        totalCost += cost;
                     }
                     else
                     {
@@ -140,7 +140,7 @@ public partial class Arena(CustomNode? owner) : Structure(owner)
 
             if (result)
             {
-                if (GetEngine().StrategicMap.Players.GetPlayers(player).Gems >= total)
+                if (GetEngine().StrategicMap.Players.GetPlayers(player).Gems >= totalCost)
                 {
                     return true;
                 }
@@ -164,7 +164,7 @@ public partial class Arena(CustomNode? owner) : Structure(owner)
     public bool TrainUnits(PlayerId? player, List<int> units, out string errorText)
     {
         errorText = "";
-        if (CanTrainUnits(player, units, ref errorText) && !GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy())
+        if (CanTrainUnits(player, unitIds: units, ref errorText) && !GetEngine().StrategicMap.Players.GetPlayers(player).GetBusy())
         {
             // The initialization below sets it.
             TokenControl? eventControl = null;
@@ -191,8 +191,8 @@ public partial class Arena(CustomNode? owner) : Structure(owner)
     // Arena.pas:215
     public bool CanEnter(PlayerId? player)
     {
-        ArmyHexSprite? army = Owner.GetArmyHexSprite();
-        return army is not null && army.Army.Player == player;
+        ArmyHexSprite? armyHexSprite = Owner.GetArmyHexSprite();
+        return armyHexSprite is not null && armyHexSprite.Army.Player == player;
     }
 
     // Arena.pas:223
@@ -209,12 +209,12 @@ public partial class Arena(CustomNode? owner) : Structure(owner)
             RefCountedInitialization.HandOffAndRelease(log, handOff: () =>
             {
                 // CanEnter has found the army.
-                ArmyHexSprite army = Owner.GetArmyHexSprite()!;
-                for (int i = 0, last = army.Army.Units.Count - 1; i <= last; i++)
+                ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite()!;
+                for (int i = 0, last = armyHexSprite.Army.Units.Count - 1; i <= last; i++)
                 {
-                    Troop? troop = army.Army.Units.GetUnit(i);
+                    Troop? troop = armyHexSprite.Army.Units.GetUnit(i);
                     log.UnitIds.Add(troop.UnitId);
-                    if (UnitTrainCost(army.Army.Units.GetUnit(i)) != -1)
+                    if (UnitTrainCost(armyHexSprite.Army.Units.GetUnit(i)) != -1)
                     {
                         log.Trainable = (log.Trainable | (1 << i)).TruncateToByte();
                     }

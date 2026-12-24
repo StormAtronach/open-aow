@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -34,7 +33,7 @@ public sealed class AIMoveExecutorArmyList(CustomNode? owner) : OwningNode(owner
             AIMoveExecutorArmy executorArmy = this[index];
             if (army.HexX == executorArmy.Location.X && army.HexY == executorArmy.Location.Y && army.HexLevel == executorArmy.Location.MapLevel)
             {
-                executorArmy.RetrieveArmy(255, army: out ArmyHexSprite foundArmy, armySelection: out int foundSelection);
+                executorArmy.RetrieveArmy(255, army: out ArmyHexSprite? foundArmy, armySelection: out int foundSelection);
                 if (army == foundArmy && foundSelection == selection)
                 {
                     return index;

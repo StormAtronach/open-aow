@@ -82,7 +82,7 @@ public sealed class CatalogWalkCoverageTests
             caster.PlayerType = PlayerType.Human;
             caster.MagicControl.CheatEnabled = true;
 
-            battle = new FastBattle(null!) { Holder = EngineFixture.Engine };
+            battle = new FastBattle(null) { Holder = EngineFixture.Engine };
             _ = new CombatPlayer(battle.CombatData.Players)
             {
                 Holder = EngineFixture.Engine,
@@ -98,7 +98,7 @@ public sealed class CatalogWalkCoverageTests
             troop = new Unit(null) { Holder = EngineFixture.Engine };
             source.SetUnit(troop);
 
-            ability = new SpellCastingAbility(null!, holder: EngineFixture.Engine);
+            ability = new SpellCastingAbility(null, holder: EngineFixture.Engine);
             using FastBattleCommandList commands = new(source, combat: battle, side: battle.Sides[(int)CombatSideIndex.Attacker]);
             ability.FastBattlePrefetchCombatCommands(commands);
 

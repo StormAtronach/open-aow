@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -17,7 +16,8 @@ public class AIGroupControlTargetList(CustomNode? owner) : ReferenceNode(owner),
 
     int IChildSink<AIGroupControlTarget>.AddChild(AIGroupControlTarget child) => AddChild(child);
 
-    public AIGroupControl Control { get; init; }
+    // The group control sets itself in the initializer.
+    public AIGroupControl Control { get; init; } = null!;
 
     /// <summary>The targets of this list, in their stored order.</summary>
     public AIGroupControlTargetCollection Targets => new(this);

@@ -22,7 +22,7 @@ public sealed class SavingsBudgetLoadTests
 
         player.AIBudget.AttachToEngineAfterChildren(EngineFixture.Engine);
 
-        Assert.Null(player.AIBudget.DefaultBudget);
+        Assert.Null(player.AIBudget.DefaultBudgetOrNull);
         Assert.Equal(0, player.AIBudget.Budgets.GetCount());
     }
 
@@ -34,7 +34,7 @@ public sealed class SavingsBudgetLoadTests
         using EmulatedOriginalBugs emulation = new(isOn: false);
         using LoadStatus status = new(loading: true);
         using Player player = Cpu();
-        AISavingsBudget savings = new(null!) { Holder = EngineFixture.Engine };
+        AISavingsBudget savings = new(null) { Holder = EngineFixture.Engine };
         savings.SetOwner(player.AIBudget.Budgets);
 
         player.AIBudget.AttachToEngineAfterChildren(EngineFixture.Engine);
@@ -97,7 +97,7 @@ public sealed class SavingsBudgetLoadTests
 
         player.AIBudget.AttachToEngineAfterChildren(EngineFixture.Engine);
 
-        Assert.Null(player.AIBudget.DefaultBudget);
+        Assert.Null(player.AIBudget.DefaultBudgetOrNull);
         Assert.Equal(0, player.AIBudget.Budgets.GetCount());
     }
 

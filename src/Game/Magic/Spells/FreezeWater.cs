@@ -36,20 +36,20 @@ public class FreezeWater : GlobalTargetSpell
     }
 
     // GlobalTargetSpells.pas:823
-    public override bool TargetSelected(Troop source, int X, int Y, int L)
+    public override bool TargetSelected(Troop source, int x, int y, int mapLevel)
     {
         // The initialize step below sets it.
-        TokenControl eventValueControl = null!;
-        FreezeWaterTokenEvent eventValue = RefCountedInitialization.Run(
+        TokenControl tokenControl = null!;
+        FreezeWaterTokenEvent tokenEvent = RefCountedInitialization.Run(
             () => new FreezeWaterTokenEvent(null),
             initialize: built =>
             {
                 built.Holder = CreationHolder();
                 built.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
-                built.SetLocation(X.TruncateToSByte(), Y.TruncateToSByte(), layer: L.TruncateToSByte());
-                eventValueControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
+                built.SetLocation(x.TruncateToSByte(), y.TruncateToSByte(), layer: mapLevel.TruncateToSByte());
+                tokenControl = GetEngine().StrategicMap.TokenManager.GetTokenControl(source.Player);
             });
-        RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+        RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenControl.AddEvent(tokenEvent));
         return true;
     }
 
@@ -60,8 +60,8 @@ public class FreezeWater : GlobalTargetSpell
             return false;
         }
 
-        sbyte storedTerrain = field.TerrainNumber;
-        return (storedTerrain is (sbyte)TerrainType.Water or (sbyte)TerrainType.UndergroundWater) && field.FindNoneTransparentHexSprite(typeof(Structure)) is null && field.GetArmyHexSprite() is null;
+        sbyte terrainNumber = field.TerrainNumber;
+        return (terrainNumber is (sbyte)TerrainType.Water or (sbyte)TerrainType.UndergroundWater) && field.FindNoneTransparentHexSprite(typeof(Structure)) is null && field.GetArmyHexSprite() is null;
     }
 
     public override bool ValidTargetSelectionMapField(MapField field)
@@ -71,14 +71,14 @@ public class FreezeWater : GlobalTargetSpell
             return false;
         }
 
-        sbyte storedTerrain = field.TerrainNumber;
-        if ((storedTerrain is not (sbyte)TerrainType.Water and not (sbyte)TerrainType.UndergroundWater) || field.FindNoneTransparentHexSprite(typeof(Structure)) is not null)
+        sbyte terrainNumber = field.TerrainNumber;
+        if ((terrainNumber is not (sbyte)TerrainType.Water and not (sbyte)TerrainType.UndergroundWater) || field.FindNoneTransparentHexSprite(typeof(Structure)) is not null)
         {
             return false;
         }
 
-        ArmyHexSprite? army = field.GetArmyHexSprite();
-        return army is null || !army.VisibleForSeatedPlayer();
+        ArmyHexSprite? armyHexSprite = field.GetArmyHexSprite();
+        return armyHexSprite is null || !armyHexSprite.VisibleForSeatedPlayer();
     }
 
     private static readonly string s_freezeWaterText = "Freeze Water";

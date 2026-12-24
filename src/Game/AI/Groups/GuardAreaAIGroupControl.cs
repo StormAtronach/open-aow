@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from IndependentAG.pas.
 using Aow.Engine.Nodes;
 
@@ -9,7 +8,7 @@ using Aow.Game.World.Movement;
 
 namespace Aow.Game.AI.Groups;
 
-public class GuardAreaAIGroupControl(CustomNode owner) : AIGroupControl(owner)
+public class GuardAreaAIGroupControl(CustomNode? owner) : AIGroupControl(owner)
 {
     public new GuardAreaAIGroup Group => GetGroup<GuardAreaAIGroup>();
 

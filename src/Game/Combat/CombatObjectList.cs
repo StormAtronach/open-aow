@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Rtl;
 
@@ -8,5 +7,6 @@ namespace Aow.Game.Combat;
 public sealed class CombatObjectList : DelphiList<CombatObject>
 {
     // AIGroup.pas:7352
-    public CombatObject? GetObject(int index) => List[index];
+    // The battle adds only its objects, so every slot below the count holds one.
+    public CombatObject GetObject(int index) => List[index]!;
 }

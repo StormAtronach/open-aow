@@ -1,6 +1,6 @@
-#nullable disable warnings
 // Translated from NetworkE.pas.
 
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Session;
@@ -9,10 +9,16 @@ namespace Aow.Game.Net;
 
 // FTokenManager, FPC. Sends the token events of the local players in token packages and files
 // the received ones with their players' token controls
-public sealed class TokenPackageDistributor(TokenManager manager)
+public sealed class TokenPackageDistributor(TokenManager? manager)
 {
-    internal TokenManager TokenManager { get; } = manager;
-    internal PlayerCommunicator Pc { get; private set; }
+    // A construction test passes no manager.
+    internal TokenManager? TokenManager { get; } = manager;
+
+    // The map sets it when it initializes the token manager. Before that it is null, and a reader that asks
+    // for that state reads the nullable twin.
+    [AllowNull]
+    internal PlayerCommunicator Pc { get => field!; private set; }
+    internal PlayerCommunicator? PcOrNull => Pc;
 
     // NetworkE.pas:1136
     // { The token events of a package from another system go to the token control of the sending player,
@@ -64,10 +70,10 @@ public sealed class TokenPackageDistributor(TokenManager manager)
     // NetworkE.pas:1119
     public void SetPC(PlayerCommunicator communicator)
     {
-        Pc?.Received -= DataPackageReceived;
+        PcOrNull?.Received -= DataPackageReceived;
 
         Pc = communicator;
-        Pc?.Received += DataPackageReceived;
+        PcOrNull?.Received += DataPackageReceived;
     }
 
     // NetworkE.pas:1128

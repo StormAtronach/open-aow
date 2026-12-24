@@ -7,7 +7,7 @@ namespace Aow.Game.World.Hexes;
 
 public partial class IsometricHex
 {
-    protected void UpdateTransitionCore(Type peer, bool water, Action<int, int>? shore = null)
+    protected void UpdateTransitionCore(Type peer, bool isWater, Action<int, int>? shore = null)
     {
         OpenSides = 0;
         Sides &= 0b1100_0000;
@@ -21,27 +21,27 @@ public partial class IsometricHex
                 MapField neighbour = level.GetField(walk.X, walk.Y);
                 // A neighbour without a terrain yet reads -1, as the original reads it, in play too (a dead tree
                 // regrowing changes the terrain beside such a field).
-                int neighbourTerrain = neighbour.TryGetTerrain(out TerrainType terrain) ? terrain.ToOriginal() : -1;
+                int neighbourTerrainNumber = neighbour.TryGetTerrain(out TerrainType terrain) ? terrain.ToOriginal() : -1;
                 HexSprite? sprite = neighbour.FindOwnedHexSprite(peer);
-                bool peerFound = sprite is not null;
+                bool hasPeer = sprite is not null;
                 sprite ??= neighbour.FindOwnedHexSprite(typeof(BorderHex));
                 if (sprite is null)
                 {
                     OpenSides |= (byte)(1 << (walk.HexNumber - 1));
-                    if (water)
+                    if (isWater)
                     {
                         // A water hexagon passes its shore handler.
-                        shore!(walk.HexNumber, neighbourTerrain switch { 3 => 40, 5 => 80, _ => 0 });
+                        shore!(walk.HexNumber, neighbourTerrainNumber switch { 3 => 40, 5 => 80, _ => 0 });
                     }
                 }
-                else if ((!water || peerFound) && neighbourTerrain != GetTerrain(0).ToOriginal())
+                else if ((!isWater || hasPeer) && neighbourTerrainNumber != GetTerrain(0).ToOriginal())
                 {
                     Sides |= (byte)(1 << (walk.HexNumber - 1));
                 }
             }
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
-        if (water || OpenSides != 0)
+        if (isWater || OpenSides != 0)
         {
             Dynamic ??= new DynamicIsometricHex(this);
         }

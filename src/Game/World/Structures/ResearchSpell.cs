@@ -44,8 +44,8 @@ public sealed record ResearchSpell(int Index) : ProductionOrder
     public override bool CanExecute(ProductionControl control, ref string reason)
     {
         Waiting(control, ref reason);
-        Player players = control.GetEngine().StrategicMap.Players.GetPlayers(control.GetPlayer());
-        if (control.UnitResearchGold(Index) <= players.Gems)
+        Player player = control.GetEngine().StrategicMap.Players.GetPlayers(control.GetPlayer());
+        if (control.UnitResearchGold(Index) <= player.Gems)
         {
             return true;
         }

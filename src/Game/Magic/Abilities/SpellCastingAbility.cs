@@ -36,23 +36,23 @@ public class SpellCastingAbility : MultiLevelAbility
         CombatObject source = commands.Source;
         if (source is CombatUnit sourceUnit)
         {
-            CombatPlayer players = combat.CombatData.Players.GetPlayers(source.CombatPlayer);
-            if (GetEngine().StrategicMap.Players.GetPlayers(players.Player).PlayerType != PlayerType.Human || sourceUnit.Troop.GetCastingSpellId() is null)
+            CombatPlayer combatPlayer = combat.CombatData.Players.GetPlayers(source.CombatPlayer);
+            if (GetEngine().StrategicMap.Players.GetPlayers(combatPlayer.Player).PlayerType != PlayerType.Human || sourceUnit.Troop.GetCastingSpellId() is null)
             {
                 CombatSideIndex side = source.Side;
                 CombatSideIndex opponentSide = source.OpponentSide;
                 if (combat.Sides[(int)side].Strength < combat.Sides[(int)opponentSide].Strength * 2 || source.HitPoints < 10 || (combat.CombatData.WallType != 0 && !combat.CombatData.WallBreached && CanCastBreachWallSpell(sourceUnit.Troop)))
                 {
-                    sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(commands.Source.GetPlayer());
-                    PlayerMagicControl magic = GetEngine().StrategicMap.Players.GetPlayers(player).MagicControl;
+                    sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(commands.Source.GetPlayer());
+                    PlayerMagicControl magic = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).MagicControl;
                     Spell? spell;
                     if (!magic.GetCheatEnabled())
                     {
                         string error = "";
                         for (int i = magic.Spells.Count - 1; i >= 0; i--)
                         {
-                            int item = magic.Spells[i];
-                            spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(item));
+                            int spellId = magic.Spells[i];
+                            spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(spellId));
                             if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat))
                             {
                                 if (sourceUnit.Troop.CanCastSpellInstantly(spell.SpellId, mana: spell.BaseManaCost, reason: ref error))
@@ -66,8 +66,8 @@ public class SpellCastingAbility : MultiLevelAbility
                     {
                         foreach (CatalogSlot<Spell?> spellRow in CatalogSequence.Forward(GetEngine().GamePack.SpellControl.RegisteredSpells))
                         {
-                            int i = spellRow.Slot;
-                            spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(i));
+                            int spellId = spellRow.Slot;
+                            spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(spellId));
                             if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat))
                             {
                                 spell.FastBattlePrefetchCombatCommands(commands);
@@ -128,20 +128,20 @@ public class SpellCastingAbility : MultiLevelAbility
         damageValues = default;
         if (attacker is CombatUnit attackerUnit)
         {
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(attacker.GetPlayer());
-            PlayerMagicControl magic = GetEngine().StrategicMap.Players.GetPlayers(player).MagicControl;
+            sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(attacker.GetPlayer());
+            PlayerMagicControl magic = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).MagicControl;
             Troop source = attackerUnit.Troop;
-            AbilityDamageValues values = default;
+            AbilityDamageValues spellDamageValues = default;
             for (int i = magic.Spells.Count - 1; i >= 0; i--)
             {
-                int item = magic.Spells[i];
-                Spell? spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(item));
+                int spellId = magic.Spells[i];
+                Spell? spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(spellId));
                 if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat) && source.GetCastingPointsMax() >= spell.BaseManaCost)
                 {
-                    spell.FastBattleGetDamageValues(attacker, target: defender, wallSituation, ref values);
-                    if (damageValues.SourceDamage < values.SourceDamage)
+                    spell.FastBattleGetDamageValues(attacker, target: defender, wallSituation, values: ref spellDamageValues);
+                    if (damageValues.SourceDamage < spellDamageValues.SourceDamage)
                     {
-                        damageValues = values;
+                        damageValues = spellDamageValues;
                     }
                 }
             }
@@ -154,20 +154,20 @@ public class SpellCastingAbility : MultiLevelAbility
         damageValues = default;
         if (attacker is CombatUnit attackerUnit)
         {
-            sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(attacker.GetPlayer());
-            PlayerMagicControl magic = GetEngine().StrategicMap.Players.GetPlayers(player).MagicControl;
+            sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(attacker.GetPlayer());
+            PlayerMagicControl magic = GetEngine().StrategicMap.Players.GetPlayers(playerNumber).MagicControl;
             Troop source = attackerUnit.Troop;
-            AbilityDamageValues values = default;
+            AbilityDamageValues spellDamageValues = default;
             for (int i = magic.Spells.Count - 1; i >= 0; i--)
             {
-                int item = magic.Spells[i];
-                Spell? spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(item));
+                int spellId = magic.Spells[i];
+                Spell? spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(spellId));
                 if (spell is not null && spell.SpellControlTypes.Contains(SpellControlTypes.Combat) && source.GetCastingPoints() >= spell.BaseManaCost)
                 {
-                    spell.FastBattleGetDamageValues(attacker, target: defender, wallSituation: WallSituation.None, ref values);
-                    if (damageValues.SourceDamage < values.SourceDamage)
+                    spell.FastBattleGetDamageValues(attacker, target: defender, wallSituation: WallSituation.None, values: ref spellDamageValues);
+                    if (damageValues.SourceDamage < spellDamageValues.SourceDamage)
                     {
-                        damageValues = values;
+                        damageValues = spellDamageValues;
                     }
                 }
             }
@@ -197,24 +197,24 @@ public class SpellCastingAbility : MultiLevelAbility
         {
             PlayerMagicControl magic = GetEngine().StrategicMap.Players.GetPlayers(troop.Player).MagicControl;
             result = magic.GetCheatEnabled();
-            int i = magic.Spells.Count;
+            int spellIndex = magic.Spells.Count;
             SpellCombatInfo info = default;
             string error = "";
-            while (!result && i != 0)
+            while (!result && spellIndex != 0)
             {
-                i -= 1;
-                int item = magic.Spells[i];
-                Spell? spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(item));
+                spellIndex -= 1;
+                int spellId = magic.Spells[spellIndex];
+                Spell? spell = GetEngine().GamePack.SpellControl.FindSpell(SpellId.FromInt32(spellId));
                 if (spell is not null && spell.SpellType == SpellType.Combat)
                 {
                     spell.GetCombatInfo(troop, ref info);
-                    bool condition = info.DamageTypes.Contains(DamageTypes.Wall);
-                    if (condition)
+                    bool canBreachWall = info.DamageTypes.Contains(DamageTypes.Wall);
+                    if (canBreachWall)
                     {
-                        condition = hero.CanCastCombatSpell(SpellId.FromInt32(magic.Spells[i]), reason: ref error);
+                        canBreachWall = hero.CanCastCombatSpell(SpellId.FromInt32(magic.Spells[spellIndex]), reason: ref error);
                     }
 
-                    result = condition;
+                    result = canBreachWall;
                 }
             }
         }

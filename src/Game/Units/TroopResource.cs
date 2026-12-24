@@ -58,7 +58,7 @@ public class TroopResource(CustomNode? owner) : EngineResource(owner), IEditorDr
     public virtual int GetObtainValue() => 0;
 
     // UnitRes.PAS:33
-    public void SetUnitGraphicsResourceIndex(int value) => UnitGraphicsResourceIndex = value;
+    public void SetUnitGraphicsResourceIndex(int index) => UnitGraphicsResourceIndex = index;
 
     // UnitRes.PAS:62
     public override string ResourceEditName() => "Unit";

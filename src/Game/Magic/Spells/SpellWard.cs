@@ -26,11 +26,11 @@ public class SpellWard : GlobalEnchantmentSpell
     public override bool ExecuteTokenEvent(SpellTokenEvent eventValue, Troop source, int executeCount)
     {
         _ = base.ExecuteTokenEvent(eventValue, source, executeCount);
-        MapCoordinate coordinate79 = source.GetLocation();
-        int x = coordinate79.X;
-        int y = coordinate79.Y;
-        int l = coordinate79.MapLevel;
-        _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, l, radius: 0);
+        MapCoordinate location = source.GetLocation();
+        int x = location.X;
+        int y = location.Y;
+        int mapLevel = location.MapLevel;
+        _ = GetEngine().StrategicMap.ValidateObservation(source.Player, x, y, mapLevel, radius: 0);
         _ = GetEngine().StrategicMap.AddEffect(WorldEffectType.SpellWard);
         _ = CastSounds.Play(0);
         CastingDone(source, mana: eventValue.EventMana);

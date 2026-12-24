@@ -53,12 +53,12 @@ public class Terrain(CustomNode? owner) : TerrainMapObject(owner), IFireTarget, 
         {
             if (GetEngine().StrategicMap.Random(20) == 0)
             {
-                TerrainMapObjectResource? r = FindCompatibleResource(base.Resource.TerrainType, overlayType: 1, decorationType: 0);
-                if (r is not null)
+                TerrainMapObjectResource? replacement = FindCompatibleResource(base.Resource.TerrainType, overlayType: 1, decorationType: 0);
+                if (replacement is not null)
                 {
                     MapField oldOwner = Owner;
                     RemoveFromMap();
-                    SetResource(r);
+                    SetResource(replacement);
                     Owner = oldOwner;
                     _ = PlaceOnMap();
                     if (base.Resource.Level <= 15)

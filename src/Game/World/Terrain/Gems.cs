@@ -107,10 +107,10 @@ public class Gems(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IAIT
             case AITargetMode.Attack:
                 if (info.Player != PlayerId.Independent)
                 {
-                    int value = (_amount / 5) + 15;
-                    if (value > priority)
+                    int amountPriority = (_amount / 5) + 15;
+                    if (amountPriority > priority)
                     {
-                        priority = value;
+                        priority = amountPriority;
                     }
                 }
 
@@ -135,16 +135,16 @@ public class Gems(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IAIT
         if (armyHexSprite.Army.Player != PlayerId.Independent)
         {
             StrategicMap watchMap = GetEngine().StrategicMap;
-            bool condition = watchMap.SeatedPlayer == armyHexSprite.Army.Player;
-            if (!condition)
+            bool isWatched = watchMap.SeatedPlayer == armyHexSprite.Army.Player;
+            if (!isWatched)
             {
                 int hexLevel = HexLevel;
                 int hexY = HexY;
                 int hexX = HexX;
-                condition = watchMap.Watching(hexX, hexY, L: hexLevel, radius: 0);
+                isWatched = watchMap.Watching(hexX, hexY, L: hexLevel, radius: 0);
             }
 
-            if (condition)
+            if (isWatched)
             {
                 _ = AudioPlayback.PlaySample("SFX\\EVENTS\\GOLD.WAV");
             }
@@ -153,9 +153,9 @@ public class Gems(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IAIT
             player.SetGems(player.Gems + _amount);
 
             // The initialize step below sets both.
-            EventLogbook eventValueControl = null!;
+            EventLogbook logbook = null!;
             StrategicMap eventLogMap = null!;
-            LocationTextEventLog eventValue = RefCountedInitialization.Run(
+            LocationTextEventLog log = RefCountedInitialization.Run(
                 () => new LocationTextEventLog(null, holder: CreationHolder()),
                 initialize: built =>
                 {
@@ -164,9 +164,9 @@ public class Gems(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IAIT
                     built.Text = Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_goldFoundFormat), args: [_amount.ToString(CultureInfo.InvariantCulture)]);
                     built.SetLocation(level: HexLevel, y: HexY, x: HexX);
                     // The log reads the day and player of its creator engine, so it lands on that engine's map too.
-                    eventValueControl = eventLogMap.Players.GetPlayers(armyHexSprite.Army.Player).EventLogbook;
+                    logbook = eventLogMap.Players.GetPlayers(armyHexSprite.Army.Player).EventLogbook;
                 });
-            RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
+            RefCountedInitialization.HandOffAndRelease(log, handOff: () => logbook.AddEvent(log));
             Dispose();
         }
     }

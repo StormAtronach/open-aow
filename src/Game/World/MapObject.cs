@@ -44,7 +44,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     }
 
     // MAPOBJ.PAS:145
-    public override void SetTerrain(int index, int terrain) => _resource.TerrainList.SetTerrain(index, value: terrain);
+    public override void SetTerrain(int index, int terrainNumber) => _resource.TerrainList.SetTerrain(index, value: terrainNumber);
 
     // MAPOBJ.PAS:150
     public override int TerrainCount => _resource.TerrainList.Count;
@@ -57,7 +57,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     }
 
     // MAPOBJ.PAS:162
-    public override void SetOverlay(int index, int overlay) => _resource.TerrainList.SetOverlay(index, value: overlay);
+    public override void SetOverlay(int index, int overlay) => _resource.TerrainList.SetOverlay(index, overlayNumber: overlay);
 
     // MAPOBJ.PAS:167
     public override int OverlayCount => _resource.TerrainList.Count;
@@ -342,7 +342,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
     public virtual MapObjectResourceList GetResourceList(GameEngine engine) => engine.GamePack.MapObjectResourceList;
 
     // MAPOBJ.PAS:68
-    public virtual void SetResource(MapObjectResource value) => _resource = value;
+    public virtual void SetResource(MapObjectResource resource) => _resource = resource;
 
     // MAPOBJ.PAS:307
     public virtual bool CanPlace(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
@@ -351,13 +351,13 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
         {
             MapField mapField = mapContainer.GetField(hexX, hexY, hexLevel);
             HexSprite? hexSprite = mapField.GetMaxLevelNoneTransparentHexSprite();
-            bool condition = hexSprite is null || hexSprite.Level < 10;
-            if (condition)
+            bool isPlaceable = hexSprite is null || hexSprite.Level < 10;
+            if (isPlaceable)
             {
-                condition = mapField.CanChangeTerrain(overlay: GetOverlay(0), sender: this, terrain: GetTerrain(0));
+                isPlaceable = mapField.CanChangeTerrain(overlay: GetOverlay(0), sender: this, terrain: GetTerrain(0));
             }
 
-            return condition;
+            return isPlaceable;
         }
         else
         {
@@ -377,7 +377,7 @@ public partial class MapObject(CustomNode? owner) : HexSprite(owner), IClearable
 
     protected T GetResource<T>() where T : MapObjectResource => (T)_resource;
 
-    internal void SetResourceWithoutOverrides(MapObjectResource value) => _resource = value;
+    internal void SetResourceWithoutOverrides(MapObjectResource resource) => _resource = resource;
 
     public MapObjectStatuses Status { get; protected set; }
 }

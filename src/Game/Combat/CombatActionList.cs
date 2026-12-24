@@ -5,7 +5,7 @@ using Aow.Game.Combat.Actions;
 
 namespace Aow.Game.Combat;
 
-public class CombatActionList(CustomNode owner) : ReferenceNode(owner), IChildList<CombatAction>
+public class CombatActionList(CustomNode? owner) : ReferenceNode(owner), IChildList<CombatAction>
 {
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only a CombatAction, so the cast never fails.

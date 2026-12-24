@@ -445,7 +445,7 @@ public sealed class OriginalBugs521Tests
     public void TheDefendersOfACornerAreSoughtOnTheMapOnly()
     {
         using GrassMap map = new(width: 3, height: 3);
-        PassiveAIGroup group = new(null!) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
+        PassiveAIGroup group = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 };
         _ = group.AddChild(new MovesOverAnything(null) { Holder = EngineFixture.Engine });
         using GroupDefenseSelector selector = new(group);
 

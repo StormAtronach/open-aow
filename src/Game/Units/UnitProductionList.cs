@@ -42,17 +42,17 @@ public sealed class UnitProductionList(CustomNode? owner) : OwningNode(owner), I
     // Structur.PAS:55
     public void SortOnLevel() => SortChildren<UnitProduction>(CompareUnitProductionLevel);
 
-    private static int CompareUnitProductionLevel(UnitProduction item1, UnitProduction item2)
+    private static int CompareUnitProductionLevel(UnitProduction leftProduction, UnitProduction rightProduction)
     {
-        UnitProduction unitProduction = item1;
-        GamePack gamePack = item1.GetEngine().GamePack;
-        int number = (gamePack.UnitResources.GetUnitResourceOrNull(unitProduction.UnitIndex) is not null) ? (gamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex).Level * 2) : 0;
-        int number2 = (gamePack.UnitResources.GetUnitResourceOrNull(item2.UnitIndex) is not null) ? (gamePack.UnitResources.GetUnitResource(item2.UnitIndex).Level * 2) : 0;
-        int number3 = number - number2;
-        if (number3 == 0)
+        UnitProduction unitProduction = leftProduction;
+        GamePack gamePack = leftProduction.GetEngine().GamePack;
+        int leftLevel = (gamePack.UnitResources.GetUnitResourceOrNull(unitProduction.UnitIndex) is not null) ? (gamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex).Level * 2) : 0;
+        int rightLevel = (gamePack.UnitResources.GetUnitResourceOrNull(rightProduction.UnitIndex) is not null) ? (gamePack.UnitResources.GetUnitResource(rightProduction.UnitIndex).Level * 2) : 0;
+        int comparison = leftLevel - rightLevel;
+        if (comparison == 0)
         {
-            number3 = item1.UnitIndex - item2.UnitIndex;
+            comparison = leftProduction.UnitIndex - rightProduction.UnitIndex;
         }
-        return number3;
+        return comparison;
     }
 }

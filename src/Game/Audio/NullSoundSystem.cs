@@ -114,15 +114,15 @@ public sealed class NullSoundSystem : SoundSystem
         return true;
     }
 
-    internal static void RegisterSoundSystem(SoundSystemClass classValue)
+    internal static void RegisterSoundSystem(SoundSystemClass soundSystemClass)
     {
         AudioHost.SoundSystems ??= [];
-        string name = classValue.Name;
+        string name = soundSystemClass.Name;
         if (AudioHost.SoundSystems.Find(name) is null)
         {
-            _ = AudioHost.SoundSystems.Add(classValue);
+            _ = AudioHost.SoundSystems.Add(soundSystemClass);
             return;
         }
-        throw new InvalidOperationException($"Sound System with name: {classValue.Name} already registered");
+        throw new InvalidOperationException($"Sound System with name: {soundSystemClass.Name} already registered");
     }
 }

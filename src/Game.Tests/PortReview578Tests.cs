@@ -188,7 +188,7 @@ public sealed class PortReview578Tests
 
         AbstractRoadResource roadResource = new(null) { Holder = EngineFixture.Engine };
         roadResource.TerrainList.SetTerrain(0, value: (int)TerrainType.Grass);
-        roadResource.TerrainList.SetOverlay(0, value: (int)OverlayType.Road);
+        roadResource.TerrainList.SetOverlay(0, overlayNumber: (int)OverlayType.Road);
         AbstractRoad road = new(null) { Holder = EngineFixture.Engine };
         road.SetResource(roadResource);
         Assert.True(map.PlaceHex(road, hexX: 2, hexY: 1, L: 0));
@@ -198,7 +198,7 @@ public sealed class PortReview578Tests
 
         // All three MapObjectResourceTerrainControl entries return null for terrain -1.
         Assert.Null(pack.RoadControl.Place(container, 2, 1, L: 0, terrainType: -1));
-        Assert.Null(pack.RoadControl.PlaceClass(container, 2, 1, L: 0, terrainType: -1, classId: roadResource.EngineClass.ClassId));
+        Assert.Null(pack.RoadControl.PlaceClass(container, 2, 1, mapLevel: 0, terrainType: -1, classId: roadResource.EngineClass.ClassId));
         Assert.Null(pack.RoadControl.CreateMapObject(-1));
 
         using FloodControl flood = new(null) { Holder = EngineFixture.Engine };
@@ -272,7 +272,7 @@ public sealed class PortReview578Tests
             Assert.Null(control.TacticalBattleUnitHexSprite);
 
             combatMap.Mouse.SetCapture(control);
-            combatMap.Mouse.Down(MouseButton.Left, shift: ShiftStates.None, X: 48, Y: 4);
+            combatMap.Mouse.Down(MouseButton.Left, shift: ShiftStates.None, viewX: 48, viewY: 4);
             Assert.Equal(1, combatMap.Mouse.HexX);
             Assert.Equal(-1, combatMap.Mouse.HexY);
 
@@ -309,7 +309,7 @@ public sealed class PortReview578Tests
             MemberNames.Field(typeof(CombatMap), name: "SeatedCombatPlayer")!.SetValue(combatMap, value: (sbyte)0);
             MemberNames.Field(typeof(CombatMap), name: "CurrentCombatPlayer")!.SetValue(combatMap, value: (sbyte)1);
             combatMap.Mouse.SetCapture(combatMap.UnitSelection);
-            combatMap.Mouse.Down(MouseButton.Left, shift: ShiftStates.None, X: 48, Y: 4);
+            combatMap.Mouse.Down(MouseButton.Left, shift: ShiftStates.None, viewX: 48, viewY: 4);
             Assert.Equal(1, combatMap.Mouse.HexX);
             Assert.Equal(-1, combatMap.Mouse.HexY);
 
@@ -335,7 +335,7 @@ public sealed class PortReview578Tests
         _ = CreateGrid(map, width: 6, height: 6, terrain: TerrainType.Grass);
 
         // Top 16 pixels of odd column 1 gives HexX == 1, HexY == -1.
-        map.Mouse.Move(ShiftStates.None, X: 48, Y: 4);
+        map.Mouse.Move(ShiftStates.None, viewX: 48, viewY: 4);
         Assert.Equal(1, map.Mouse.HexX);
         Assert.Equal(-1, map.Mouse.HexY);
 
@@ -354,7 +354,7 @@ public sealed class PortReview578Tests
         using IDisposable mapScope = EngineFixture.UseMap(map);
 
         _ = CreateGrid(map, width: 6, height: 6, terrain: TerrainType.Grass);
-        map.Mouse.Move(ShiftStates.None, X: 48, Y: 4);
+        map.Mouse.Move(ShiftStates.None, viewX: 48, viewY: 4);
         Assert.Equal(1, map.Mouse.HexX);
         Assert.Equal(-1, map.Mouse.HexY);
 
@@ -381,7 +381,7 @@ public sealed class PortReview578Tests
         map.SelectedArmy.SetCurrentMove(-1);
         map.Mouse.SetCapture(map.SelectedArmy);
 
-        map.Mouse.Down(MouseButton.Left, shift: ShiftStates.Shift, X: 48, Y: 4);
+        map.Mouse.Down(MouseButton.Left, shift: ShiftStates.Shift, viewX: 48, viewY: 4);
         map.SelectedArmy.MouseDownEvent(map.Mouse, e: EventArgs.Empty);
 
         Assert.Equal(2, map.SelectedArmy.MoveSettingsList.Count);
@@ -405,7 +405,7 @@ public sealed class PortReview578Tests
         map.SelectedArmy.SetCurrentMove(-1);
         map.Mouse.SetCapture(map.SelectedArmy);
 
-        map.Mouse.Down(MouseButton.Left, shift: ShiftStates.Ctrl, X: 48, Y: 4);
+        map.Mouse.Down(MouseButton.Left, shift: ShiftStates.Ctrl, viewX: 48, viewY: 4);
         map.SelectedArmy.MouseDownEvent(map.Mouse, e: EventArgs.Empty);
 
         Assert.Equal(2, map.SelectedArmy.MoveSettingsList.Count);
@@ -429,7 +429,7 @@ public sealed class PortReview578Tests
         _ = map.SelectedArmy.AddMoveObject(secondArmy);
         map.SelectedArmy.SetCurrentMove(-1);
 
-        map.SelectedArmy.SelectPath(1, -1, L: 0);
+        map.SelectedArmy.SelectPath(1, -1, mapLevel: 0);
 
         Assert.Equal(2, map.SelectedArmy.MoveSettingsList.Count);
         Assert.Equal(-1, map.SelectedArmy.CurrentMove);
@@ -452,7 +452,7 @@ public sealed class PortReview578Tests
         _ = selector.AddMoveObject(firstArmy);
         selector.SetCurrentMove(0);
 
-        selector.SelectPath(1, -1, L: 0);
+        selector.SelectPath(1, -1, mapLevel: 0);
 
         Assert.Equal(1, selector.MoveSettingsList.Count);
         Assert.Equal(0, selector.CurrentMove);

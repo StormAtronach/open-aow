@@ -114,7 +114,7 @@ public sealed class SelectionNoCurrentUnitTests
         Assert.Same(builder, selection.ArmyHexSprite);
         Assert.Equal(SelectedArmyMode.Default, ReadMode(selection));
         Army builderArmy = builder.Army ?? throw new InvalidOperationException("Army is null.");
-        builderArmy.SetDestinationPosition(9, 8, L: 0);
+        builderArmy.SetDestinationPosition(9, 8, mapLevel: 0);
         Exception? error = Record.Exception(selection.Update);
         Assert.Null(error);
     }
@@ -628,15 +628,15 @@ public sealed class SelectionNoCurrentUnitTests
         {
             HexGeometry.HexToPixel(startX, startY, out int pixelX1, out int pixelY1);
             HexGeometry.HexToPixel(endX, endY, out int pixelX2, out int pixelY2);
-            Map.Mouse.Down(MouseButton.Left, shift: ShiftStates.None, X: pixelX1, Y: pixelY1);
-            Map.Mouse.Move(ShiftStates.None, X: pixelX2, Y: pixelY2);
-            Map.Mouse.Up(MouseButton.Left, shift: ShiftStates.None, X: pixelX2, Y: pixelY2);
+            Map.Mouse.Down(MouseButton.Left, shift: ShiftStates.None, viewX: pixelX1, viewY: pixelY1);
+            Map.Mouse.Move(ShiftStates.None, viewX: pixelX2, viewY: pixelY2);
+            Map.Mouse.Up(MouseButton.Left, shift: ShiftStates.None, viewX: pixelX2, viewY: pixelY2);
         }
 
         public void Click(int x, int y, ShiftStates shift)
         {
             HexGeometry.HexToPixel(x, y, out int pixelX, out int pixelY);
-            Map.Mouse.Down(MouseButton.Left, shift: shift, X: pixelX, Y: pixelY);
+            Map.Mouse.Down(MouseButton.Left, shift: shift, viewX: pixelX, viewY: pixelY);
         }
 
         public void Dispose()
@@ -706,16 +706,16 @@ public sealed class SelectionNoCurrentUnitTests
         public void Click(int x, int y, ShiftStates shift)
         {
             HexGeometry.HexToPixel(x, y, out int pixelX, out int pixelY);
-            Map.Mouse.Down(MouseButton.Left, shift: shift, X: pixelX, Y: pixelY);
+            Map.Mouse.Down(MouseButton.Left, shift: shift, viewX: pixelX, viewY: pixelY);
         }
 
         public void DragRectangle(int startX, int startY, int endX, int endY)
         {
             HexGeometry.HexToPixel(startX, startY, out int pixelX1, out int pixelY1);
             HexGeometry.HexToPixel(endX, endY, out int pixelX2, out int pixelY2);
-            Map.Mouse.Down(MouseButton.Left, shift: ShiftStates.None, X: pixelX1, Y: pixelY1);
-            Map.Mouse.Move(ShiftStates.None, X: pixelX2, Y: pixelY2);
-            Map.Mouse.Up(MouseButton.Left, shift: ShiftStates.None, X: pixelX2, Y: pixelY2);
+            Map.Mouse.Down(MouseButton.Left, shift: ShiftStates.None, viewX: pixelX1, viewY: pixelY1);
+            Map.Mouse.Move(ShiftStates.None, viewX: pixelX2, viewY: pixelY2);
+            Map.Mouse.Up(MouseButton.Left, shift: ShiftStates.None, viewX: pixelX2, viewY: pixelY2);
         }
 
         public void Dispose()

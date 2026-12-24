@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;

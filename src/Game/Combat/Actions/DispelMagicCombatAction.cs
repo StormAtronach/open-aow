@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -57,7 +56,7 @@ public class DispelMagicCombatAction(CustomNode? owner) : SingleTargetCombatActi
                     : source.DoDamage(target, damage: target.HitPoints);
             }
 
-            enchantments?.Dispose();
+            enchantments.Dispose();
         }
     }
 
@@ -88,7 +87,7 @@ public class DispelMagicCombatAction(CustomNode? owner) : SingleTargetCombatActi
     }
 
     // AoWAb.PAS:3994
-    public void Generate(CombatObject source, CombatObject? target, int dispelMana)
+    public void Generate(CombatObject source, CombatObject target, int dispelMana)
     {
         SourceId = source.Id;
         TargetId = target.Id;
@@ -109,7 +108,7 @@ public class DispelMagicCombatAction(CustomNode? owner) : SingleTargetCombatActi
                 }
             }
 
-            enchantmentList?.Dispose();
+            enchantmentList.Dispose();
         }
     }
 }

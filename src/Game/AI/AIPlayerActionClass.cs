@@ -25,7 +25,7 @@ public sealed class AIPlayerActionClass
     public int Priority => _priority();
     public AIPlayerProcessPhases SupportedPhases { get; }
 
-    public AIPlayerAction CreateInstance(CustomNode owner, EngineObject holder) => Class.Create<AIPlayerAction>(owner, holder: holder);
+    public AIPlayerAction CreateInstance(CustomNode? owner, EngineObject holder) => Class.Create<AIPlayerAction>(owner, holder: holder);
 
     public static AIPlayerActionClass Register<T>() where T : AIPlayerAction, IAIPlayerActionClass
         => s_catalog.Add(typeof(T), new AIPlayerActionClass(EngineClass.Of<T>(), priority: static () => T.Priority, T.SupportedPhases));

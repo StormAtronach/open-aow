@@ -85,15 +85,15 @@ public partial class WizardsTower(CustomNode? owner) : Structure(owner)
         {
             Army army = placedArmy.Army;
             AIGroup? group = null;
-            int i = 0;
+            int unitIndex = 0;
             int cost = BuyCost();
             bool found = false;
             MapCoordinate location = HexGeometry.PackMapCoordinate(mapLevel: HexLevel, y: HexY, x: HexX);
-            while (!found && i != army.Units.Count)
+            while (!found && unitIndex != army.Units.Count)
             {
-                group = army.Units.GetUnit(i).Group;
+                group = army.Units.GetUnit(unitIndex).Group;
                 found = group is not null && group.TargetLocation == location && group.GoldBudget == cost;
-                i += 1;
+                unitIndex += 1;
             }
 
             string reason = "";
@@ -117,8 +117,8 @@ public partial class WizardsTower(CustomNode? owner) : Structure(owner)
             switch (info.Mode)
             {
                 case AITargetMode.Attack:
-                    sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Owner.GetPlayer());
-                    if (player != PlayerIdExtensions.ToOriginal(info.Player) && (player <= 0 || AbilityRules.ValidAttackRelation(info.Player, independentRelation: 0, targetPlayer: PlayerId.FromOriginal(player), targetRace: 0, engine: GetEngine())) && ValidAITarget(info.Player))
+                    sbyte fieldPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Owner.GetPlayer());
+                    if (fieldPlayerNumber != PlayerIdExtensions.ToOriginal(info.Player) && (fieldPlayerNumber <= 0 || AbilityRules.ValidAttackRelation(info.Player, independentRelation: 0, targetPlayer: PlayerId.FromOriginal(fieldPlayerNumber), targetRace: 0, engine: GetEngine())) && ValidAITarget(info.Player))
                     {
                         if (data.Priority < 10)
                         {

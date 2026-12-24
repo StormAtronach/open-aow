@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -11,7 +10,7 @@ using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.AI;
 
-public class ResearchSpellAIPlayerAction(CustomNode owner) : AIPlayerAction(owner), IAIPlayerActionClass
+public class ResearchSpellAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), IAIPlayerActionClass
 {
     private readonly record struct ResearchChoice(SpellId Spell, int Value);
 
@@ -25,8 +24,9 @@ public class ResearchSpellAIPlayerAction(CustomNode owner) : AIPlayerAction(owne
             Control.Player.MagicControl.ListResearchSpells(spells, spellTypes: SpellTypes.Combat | SpellTypes.Unit | SpellTypes.Global);
             for (int i = 0, last = spells.GetCount() - 1; i <= last; i++)
             {
-                int weight = (spells[i].CastDuration * 100) + 100;
-                Spell spell = spells[i];
+                // The magic control lists only spells.
+                int weight = (spells[i]!.CastDuration * 100) + 100;
+                Spell spell = spells[i]!;
                 int netPowerToResearch = Control.Player.MagicControl.GetNetPowerToResearch();
                 weight -= Control.Player.MagicControl.ResearchTurns(netPowerToResearch, points: spell.ResearchCost);
                 if (weight <= 0)
@@ -34,7 +34,7 @@ public class ResearchSpellAIPlayerAction(CustomNode owner) : AIPlayerAction(owne
                     weight = 1;
                 }
 
-                choices.Add(new ResearchChoice(spells[i].SpellId, Value: weight));
+                choices.Add(new ResearchChoice(spells[i]!.SpellId, Value: weight));
             }
 
             if (choices.Count != 0)

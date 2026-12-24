@@ -33,7 +33,7 @@ public class Pad(CustomNode? owner) : FixedImageLibraryTerrainMapObject(owner)
         {
             if (EngineOrNull is not null && !Engine.GamePack.Status.Contains(HexSpriteSetStatuses.Destroying))
             {
-                Engine.GamePack.PadControl.UnregisterPadResource(this, size: _padSize);
+                Engine.GamePack.PadControl.UnregisterPadResource(this, padSize: _padSize);
             }
 
             base.Dispose();
@@ -64,7 +64,7 @@ public class Pad(CustomNode? owner) : FixedImageLibraryTerrainMapObject(owner)
                 }
             }
 
-            Engine.GamePack.PadControl.RegisterPadResource(this, size: _padSize);
+            Engine.GamePack.PadControl.RegisterPadResource(this, padSize: _padSize);
         }
 
         // Pad.pas:79

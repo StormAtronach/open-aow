@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -20,7 +19,8 @@ public sealed class CombatSide(CustomNode? owner) : OwningNode(owner), IChildLis
     int IChildSink<CombatObject>.AddChild(CombatObject child) => AddChild(child);
 
     public int SideIndex { get; set; }
-    public CombatSide Opponent { get; set; }
+    // The battle links its two sides in its constructor.
+    public CombatSide Opponent { get; set; } = null!;
     public int Strength { get; private set; }
     public int ConquerCount { get; private set; }
 

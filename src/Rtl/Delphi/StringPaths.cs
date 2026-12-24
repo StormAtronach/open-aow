@@ -74,27 +74,27 @@ public static class DelphiPaths
     public static string ExtractFileDir(string? name)
     {
         name = RequireString(name);
-        int delimiter = Delimiter(name);
-        if (delimiter > 1 && name[delimiter - 1] == '\\' && name[delimiter - 2] is not ('\\' or ':'))
+        int delimiterPosition = Delimiter(name);
+        if (delimiterPosition > 1 && name[delimiterPosition - 1] == '\\' && name[delimiterPosition - 2] is not ('\\' or ':'))
         {
-            delimiter--;
+            delimiterPosition--;
         }
 
-        return name[..delimiter];
+        return name[..delimiterPosition];
     }
 
     public static string ExtractFileExt(string? name)
     {
         name = RequireString(name);
-        int delimiter = Delimiter(name, includesDot: true);
-        return delimiter > 0 && name[delimiter - 1] == '.' ? name[(delimiter - 1)..] : "";
+        int delimiterPosition = Delimiter(name, includesDot: true);
+        return delimiterPosition > 0 && name[delimiterPosition - 1] == '.' ? name[(delimiterPosition - 1)..] : "";
     }
 
     public static string ChangeFileExt(string? name, string? extension)
     {
         name = RequireString(name);
-        int delimiter = Delimiter(name, includesDot: true);
-        return (delimiter > 0 && name[delimiter - 1] == '.' ? name[..(delimiter - 1)] : name) + RequireString(extension);
+        int delimiterPosition = Delimiter(name, includesDot: true);
+        return (delimiterPosition > 0 && name[delimiterPosition - 1] == '.' ? name[..(delimiterPosition - 1)] : name) + RequireString(extension);
     }
 
     public static string ExpandFileName(string? name)

@@ -676,18 +676,18 @@ public class DelphiStringList : DelphiStringCollection
         }
 
         Changing();
-        QuickSort(0, count - 1);
+        QuickSort(0, last: count - 1);
         Changed();
     }
 
-    private void QuickSort(int left, int right)
+    private void QuickSort(int first, int last)
     {
         int leftIndex;
         do
         {
-            leftIndex = left;
-            int rightIndex = right;
-            string pivot = items[(left + right) >> 1].Text;
+            leftIndex = first;
+            int rightIndex = last;
+            string pivot = items[(first + last) >> 1].Text;
             do
             {
                 while (AnsiCompareText(items[leftIndex].Text, pivot) < 0)
@@ -707,13 +707,13 @@ public class DelphiStringList : DelphiStringCollection
                     rightIndex--;
                 }
             } while (leftIndex <= rightIndex);
-            if (left < rightIndex)
+            if (first < rightIndex)
             {
-                QuickSort(left, rightIndex);
+                QuickSort(first, last: rightIndex);
             }
 
-            left = leftIndex;
-        } while (leftIndex < right);
+            first = leftIndex;
+        } while (leftIndex < last);
     }
 
     // CLASSES.PAS TStringList.Destroy does not destroy associated objects.

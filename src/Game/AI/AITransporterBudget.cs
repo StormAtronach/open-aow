@@ -10,5 +10,5 @@ public class AITransporterBudget : AIBudget
     public new const int ClassId = 131_742;
 
     // AI.pas:2192
-    public AITransporterBudget(CustomNode owner) : base(owner) => DayGoldMax = 15;
+    public AITransporterBudget(CustomNode? owner) : base(owner) => DayGoldMax = 15;
 }

@@ -407,18 +407,18 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
             if (budget > 0)
             {
                 RandSeed = GetEngine().StrategicMap.Random(1_048_575);
-                int collection = Resource.Defenders.GetRandomCollection();
-                if (collection != -1)
+                int collectionIndex = Resource.Defenders.GetRandomCollection();
+                if (collectionIndex != -1)
                 {
-                    UnitIndexList units = new();
+                    UnitIndexList unitIndexes = new();
                     UnitIndexListCollection unitIndexListCollection = Resource.Defenders;
-                    for (int i = unitIndexListCollection.GetCollectionCount(collection) - 1; i >= 0; i--)
+                    for (int i = unitIndexListCollection.GetCollectionCount(collectionIndex) - 1; i >= 0; i--)
                     {
-                        units.Items.Add(unitIndexListCollection.GetU(collection, index: i));
+                        unitIndexes.Items.Add(unitIndexListCollection.GetU(collectionIndex, index: i));
                     }
 
                     int hexY = HexY;
-                    _ = AbilityRules.PlaceRandomUnits(HexX, hexY, L: HexLevel, player: PlayerId.Independent, units, level: 4, value: budget, types: UnitTypes.Humanoid | UnitTypes.Creature, engine: GetEngine());
+                    _ = AbilityRules.PlaceRandomUnits(HexX, hexY, L: HexLevel, player: PlayerId.Independent, units: unitIndexes, level: 4, value: budget, types: UnitTypes.Humanoid | UnitTypes.Creature, engine: GetEngine());
                     armyHexSprite = Owner.GetArmyHexSprite();
                     if (armyHexSprite is not null && armyHexSprite.Army.Player == PlayerId.Independent)
                     {
@@ -604,11 +604,11 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
         if (GetMagicSphere() == MagicSphere.None)
         {
             // Unit lists live on the production resource. Another resource throws, as the old cast did.
-            ProductionPlaceResource r = GetResource<ProductionPlaceResource>();
-            foreach (CatalogSlot<int> unitRow in CatalogSequence.Forward(r.Units.Items))
+            ProductionPlaceResource resource = GetResource<ProductionPlaceResource>();
+            foreach (CatalogSlot<int> unitRow in CatalogSequence.Forward(resource.Units.Items))
             {
-                int unit = unitRow.Entry;
-                ProductionControl.UnitProductions.Add(unit, researched: false);
+                int unitIndex = unitRow.Entry;
+                ProductionControl.UnitProductions.Add(unitIndex, researched: false);
             }
 
             ProductionControl.UnitProductions.SortOnLevel();

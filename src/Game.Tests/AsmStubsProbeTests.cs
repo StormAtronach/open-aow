@@ -260,7 +260,7 @@ public sealed class AsmStubsProbeTests
             for (int j = 0; j < s_values.Length; j++)
             {
                 field.FieldFlags = 0;
-                field.SetExploredRaw(PlayerId.FromOriginal(s_values[i]), value: s_values[j]);
+                field.SetExploredRaw(PlayerId.FromOriginal(s_values[i]), exploredValue: s_values[j]);
                 string tag = $"{Decrement(i)}_{Decrement(j)}";
                 AddHex(lines, label: $"AoWE.TAoWMapField.SetExplored_raw_{tag}", value: field.FieldFlags);
                 AddNumber(lines, label: $"AoWE.TAoWMapField.GetExplored_extreme_{tag}", value: field.GetExplored(PlayerId.FromOriginal(s_values[i])) ? 1 : 0);
@@ -382,7 +382,7 @@ public sealed class AsmStubsProbeTests
                 string tag = $"{Decrement(i)}_{Decrement(j)}";
                 AddNumber(lines, label: $"HSEngine.HXtoV_{tag}", value: HexGeometry.HexToV(i, j));
                 AddNumber(lines, label: $"HSEngine.HXtoH_{tag}", value: HexGeometry.HexToH(i, j));
-                HexGeometry.HVtoHex(i, v: j, out int x, out int y);
+                HexGeometry.HVtoHex(i, vAxis: j, out int x, out int y);
                 AddNumber(lines, label: $"HSEngine.HVtoHX_X_{tag}", value: x);
                 AddNumber(lines, label: $"HSEngine.HVtoHX_Y_{tag}", value: y);
                 HexGeometry.PixelToHex(i, vertical: j, out x, out y);

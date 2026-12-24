@@ -240,12 +240,12 @@ internal static class TacticalArithmetic
             }
 
             HostLog.CaughtFailureAgain(RtlHost.Logger, error: error, text: "Error during Token");
-            TacticalBattleUnitHexSprite? sprite = unit.UnitHexSprite;
+            TacticalBattleUnitHexSprite? sprite = unit.UnitHexSpriteOrNull;
             if (sprite is not null)
             {
                 sprite.SelectedAbility = -1;
                 sprite.SelectedSpell = -1;
-                CombatMap? combatMap = unit.GetEngine()?.CombatMap;
+                CombatMap? combatMap = unit.FindEngine()?.CombatMapOrNull;
                 if (combatMap is not null && unit.CombatPlayer == combatMap.CurrentCombatPlayer)
                 {
                     TacticalBattlePlayer player = combatMap.Players.GetPlayers(combatMap.CurrentCombatPlayer);

@@ -244,7 +244,7 @@ public class CommandAbility : TouchAbility
             {
                 for (int i = data.CommandedUnits.Count - 1; i >= 0; i--)
                 {
-                    CombatUnit target = source.Combat.CombatData.FindId<CombatUnit>(data.CommandedUnits[i]);
+                    CombatUnit? target = source.Combat.CombatData.FindId<CombatUnit>(data.CommandedUnits[i]);
                     if (target is not null)
                     {
                         Uncommand(target);
@@ -263,7 +263,7 @@ public class CommandAbility : TouchAbility
             CommandedAbilityData? data = GetEngine().GamePack.AbilityControl.GetAbility<CommandedAbility>(CommandedAbilityId).GetData(troopOwner);
             // { Original reads Data before checking it for nil. }
             // The value can be missing here, see issue #636.
-            CombatUnit source = target.Combat.CombatData.FindId<CombatUnit>(data!.SourceId);
+            CombatUnit? source = target.Combat.CombatData.FindId<CombatUnit>(data!.SourceId);
             if (data is not null)
             {
                 target.SetCombatPlayer(data.OriginalCombatPlayer);

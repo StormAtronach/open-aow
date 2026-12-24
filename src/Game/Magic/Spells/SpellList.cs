@@ -35,25 +35,25 @@ public sealed class SpellList : IDisposable
     // Spells.PAS:744
     public void SortOnLevel() => _spells.Sort(CompareSpellLevels);
 
-    public static int CompareSpellNames(Spell? item1, Spell? item2)
+    public static int CompareSpellNames(Spell? leftSpell, Spell? rightSpell)
     {
         // The sorted list holds no empty slot.
-        int number = DelphiTextCompare.CompareText(item1!.SpellName, item2!.SpellName);
-        if (number == 0)
+        int comparison = DelphiTextCompare.CompareText(leftSpell!.SpellName, rightSpell!.SpellName);
+        if (comparison == 0)
         {
-            number = item1.SpellLevel - item2.SpellLevel;
+            comparison = leftSpell.SpellLevel - rightSpell.SpellLevel;
         }
-        return number;
+        return comparison;
     }
 
-    public static int CompareSpellLevels(Spell? item1, Spell? item2)
+    public static int CompareSpellLevels(Spell? leftSpell, Spell? rightSpell)
     {
         // The sorted list holds no empty slot.
-        int number = item1!.SpellLevel - item2!.SpellLevel;
-        if (number == 0)
+        int comparison = leftSpell!.SpellLevel - rightSpell!.SpellLevel;
+        if (comparison == 0)
         {
-            number = DelphiTextCompare.CompareText(item1.SpellName, item2.SpellName);
+            comparison = DelphiTextCompare.CompareText(leftSpell.SpellName, rightSpell.SpellName);
         }
-        return number;
+        return comparison;
     }
 }

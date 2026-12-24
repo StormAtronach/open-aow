@@ -33,7 +33,7 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
     // AoWMessageDlg.pas:68
     // Hiding the window raises this method again. The second call returns. After the current
     // event's done call, a message that arrived while a notice was up is shown. The original
-    // finish leaves that held message unshown (deviations.md section 132).
+    // finish leaves that held message unshown (deviations.md section 133).
     public void FinishDialog()
     {
         if (GateSwitches.EmulateOriginalBugs)

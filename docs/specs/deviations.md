@@ -2129,7 +2129,6 @@ A picture draw can advance a presentation counter and the presentation random st
 | oracle, scenarios, frames | unaffected. Fail-fast hosts rethrow, and a draw that is left out writes the pixels of the items that finished |
 | persistence | unaffected. A draw failure is not saved state |
 
-
 ## 131. A stored spell page, an untranslated relation, a sorted file list and an empty seat (issues 645, 646 and 647)
 
 **Original.** `TSpellBook.ShowCasting` (`AoWSpellBook.pas` 536) keeps the stored page when that page has no spell of the recalled type, and the page store lives for the process. `TRelationWindow.HighlightPlayer` adds `TDiplomaticRelationRStr` with no `TranslateRStr`. `TFileDialog.SortByName` (`AoWFileDialog.pas` 522) returns the folder rows to two of the three file lists, and a click then reads another row. The task bar and the start menu run a seated player's command while the seat is empty.
@@ -2142,7 +2141,7 @@ A picture draw can advance a presentation counter and the presentation random st
 | oracle, scenarios, frames | unaffected. The page is not part of a compared trace, the tooltip is not drawn into a capture, and neither the file list nor the empty seat is a compared picture |
 | persistence | unaffected. None of these values is a stored field |
 
-## 132. A message finish shows the event a notice held (issues 645, 646 and 647)
+## 133. A message finish shows the event a notice held (issues 645, 646 and 647)
 
 **Original.** `TMessageDlg.FinishDialog` (`AoWMessageDlg.pas` 68 to 80) hides the window, runs the completion and releases the event. The port also holds one event while a notice with no event is on screen. Finishing the event that replaced that notice left the held event without its completion, and the window stayed hidden.
 
@@ -2153,3 +2152,27 @@ A picture draw can advance a presentation counter and the presentation random st
 | product tests | `DialogReviewFold3Tests.FinishDialogShowsTheHeldEvent` shows the held event after the finish. `DialogReviewFold3Tests.FinishDialogLeavesTheHeldEventWhileEmulating` keeps it unshown under the switch |
 | oracle, scenarios, frames | emulated. The frame host sets `AOW_EMULATE_ORIGINAL_BUGS=1`, so a finish does not open the held event over the picture the original drew |
 | persistence | unaffected. The held event is not a stored field |
+
+## 145. A bridge over underground ice is a way (issue 655)
+
+**Original.** The movement table (`AoWEPACK.dpl`, file offset 0x1E72FC) holds -1, impassable, for underground ice with a road and with a bridge, for all eight kinds of movement. The same ice alone costs 4, and a bridge over surface ice, water, underground water, lava or coast costs 3 on foot and 4 in the air. The game ships a bridge resource for underground ice, so such a bridge stands on a map as a wall. Nobody enters it, no path crosses it, and an army on a bridge keeps the water under it from freezing.
+
+**Port.** With the switch off, `GameEngine.InitializeMovePoints` takes the two entries of each kind of movement from surface ice: 3 for walking, forestry, cave crawling and mountaineering, 4 for flying, and impassable for swimming, lava crossing and tunneling alone. Every shipped unit that crosses lava or tunnels also walks or flies. Every reader of the movement points starts from these tables, so path finding, transports, the computer players and battles agree. With the switch on, the entries stay -1. The tables are built once per engine start. No road resource exists for underground ice, so the road entry changes no map.
+
+| layer | handling |
+|---|---|
+| product tests | `FrozenBridge655Tests.UndergroundIceCostsWhatSurfaceIceCostsUnderARoadAndABridge` compares all 256 sets of movement, and `AnArmyCrossesAnUndergroundBridgeOverIce` finds the path of a walker, a flyer and a tunneler, each under both switch states. `EngineStartupSnapshot.json` holds the tables of the port |
+| oracle, scenarios, frames | emulated. The hosts set the switch before the engine starts |
+| persistence | unaffected. The tables are not saved |
+
+## 146. Ice under a bridge melts (issue 655)
+
+**Original.** A hexagon bridge keeps its terrain in a field of its own (`FTerrain`, `HxBridge.pas` 100), which a load takes from the resource and a placement from the map field. A terrain change replaces the resource only (`HxBridge.pas` 327 and `MAPOBJ.PAS` 848). When the water under a bridge freezes, the bridge takes the picture for ice and still answers water. The map field reads its terrain from the bridge, so it goes back to water, and Path of Frost, Freeze Water and Ice Storm place no melting timer. The next load takes the terrain from the resource. The hex is then ice without a timer and stays ice for the rest of the game. A Fire Storm leaves the ice under a surface bridge for the same reason. It happens on the surface and underground. `TBridge` and the roads answer the terrain of their resource and do not have the defect.
+
+**Port.** With the switch off, `HexBridge.SetResource` takes the terrain of the new resource. The hex freezes at once, holds a timer across a save and a load, and thaws like every other hex. With the switch on, the bridge keeps its old terrain. Ice without a timer in a save from before this change stays, because the save does not tell it from the ice of the map.
+
+| layer | handling |
+|---|---|
+| product tests | `FrozenBridge655Tests.ABridgeThatFreezesThawsLikeEveryOtherHex` covers the three ways to freeze, with and without a save and a load, and `AFireStormMeltsTheIceUnderASurfaceBridge` the other direction, each under both switch states. `AnArmyOnTheBridgeStaysWhenItFreezesAndThaws` keeps the army |
+| oracle, scenarios, frames | emulated. The hosts set the switch |
+| persistence | the format is unchanged. A save holds the resource of the bridge, and now also the timer of the ice under it |

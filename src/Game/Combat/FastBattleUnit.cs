@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -299,7 +298,7 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
         {
             for (int i = fastBattleCommandList.GetCount() - 1; i >= 0; i--)
             {
-                FastBattleCommand? command = fastBattleCommandList[i];
+                FastBattleCommand command = fastBattleCommandList[i];
                 int hitPoints = HitPoints;
                 if (command.TargetDamageValue >= hitPoints * 75)
                 {
@@ -314,8 +313,8 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
             fastBattleCommandList.Sort();
             if (fastBattleCommandList[0].MoveCost <= moveCost)
             {
-                FastBattleCommand? command = fastBattleCommandList[0];
-                FastBattleCommand? bestCommand = fastBattleCommandList[0];
+                FastBattleCommand command = fastBattleCommandList[0];
+                FastBattleCommand bestCommand = fastBattleCommandList[0];
                 executed = GetEngine().GamePack.AbilityControl[bestCommand.AbilityId].FastBattleExecuteCombatCommand(this, command: command);
                 if (fastBattleCommandList[0].AbilityId == AbilityId.SpellCasting)
                 {
@@ -355,7 +354,7 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
             }
         }
 
-        fastBattleCommandList?.Dispose();
+        fastBattleCommandList.Dispose();
         return executed;
     }
 
@@ -366,7 +365,8 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
         if (Side == CombatSideIndex.Defender && !State.Contains(FastBattleUnitStates.OutsideWall))
         {
             byte position = Position;
-            return (position & 0xF) <= 7 && position >>> 4 <= 7 && Combat.CombatData.Parties.GetParty((byte)(position >>> 4)).Wall != 0 && !Combat.CombatData.Wall.Status.Contains(CombatObjectStatuses.Destroyed);
+            // The position names the party of the unit. A party behind a wall has the wall in the battle.
+            return (position & 0xF) <= 7 && position >>> 4 <= 7 && Combat.CombatData.Parties.GetParty((byte)(position >>> 4))!.Wall != 0 && !Combat.CombatData.Wall!.Status.Contains(CombatObjectStatuses.Destroyed);
         }
 
         return false;

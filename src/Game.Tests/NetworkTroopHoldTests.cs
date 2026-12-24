@@ -109,7 +109,7 @@ public sealed class NetworkTroopHoldTests
                 }
             };
 
-            ExecuteResult result = world.Map.TokenManager!.TokenExecutor.ExecuteTokenEvent(terminate);
+            ExecuteResult result = world.Map.TokenManager.TokenExecutor.ExecuteTokenEvent(terminate);
             Assert.Equal(ExecuteResult.Done, result);
             _ = terminate.Release();
         }
@@ -124,7 +124,7 @@ public sealed class NetworkTroopHoldTests
         Player leavingPlayer = world.Map.Players[leaving];
         Assert.Equal(PlayerType.Cpu3, leavingPlayer.PlayerType);
         Assert.Equal(PlayerStatus.Playing, leavingPlayer.Status);
-        PlayerCommunicationSettings slot = world.Remote.GetPlayers(PlayerIdExtensions.ToOriginal(leaving))!;
+        PlayerCommunicationSettings slot = world.Remote.GetPlayers(PlayerIdExtensions.ToOriginal(leaving));
         Assert.Equal(ConnectionMode.Global, slot.ConnectionMode);
         Assert.Equal(0, slot.SystemId);
         Assert.Equal(-1, world.Map.Players.HumanPlayers.IndexOf((byte)PlayerIdExtensions.ToOriginal(leaving)));
@@ -577,8 +577,8 @@ public sealed class NetworkTroopHoldTests
         List<TroopSnapshot> before = Snapshot(firstUnit, secondUnit);
 
         // Advance TokenCounter to 1 so a package with TokenCounter 0 exercises the stale-discard branch.
-        TokenEvent advance = new(null!) { Holder = EngineFixture.Engine };
-        world.Map.TokenManager!.TokenExecutor.AddSystemEvent(advance);
+        TokenEvent advance = new(null) { Holder = EngineFixture.Engine };
+        world.Map.TokenManager.TokenExecutor.AddSystemEvent(advance);
         _ = advance.Release();
         _ = world.Map.TokenManager.TokenExecutor.ProcessSystemTokenEvents();
         Assert.Equal(1, world.Map.TokenManager.TokenExecutor.TokenCounter);
@@ -616,7 +616,7 @@ public sealed class NetworkTroopHoldTests
         world.Remote.DataReceived(bytes, size: bytes.Length, systemId: NetworkWorld.RemoteSystemId);
         world.Map.PlayerCommunicator.Process();
 
-        TokenControl remoteControl = world.Map.TokenManager.GetTokenControl(PlayerId.Player2)!;
+        TokenControl remoteControl = world.Map.TokenManager.GetTokenControl(PlayerId.Player2);
         Assert.Equal(3, remoteControl.GetCount());
         _ = Assert.IsType<DisbandUnitTokenEvent>(remoteControl[0]);
         _ = Assert.IsType<UnitSpellTokenEvent>(remoteControl[1]);
@@ -641,7 +641,7 @@ public sealed class NetworkTroopHoldTests
         Player leavingPlayer = world.Map.Players[PlayerId.Player2];
         Assert.Equal(PlayerType.Cpu3, leavingPlayer.PlayerType);
         Assert.Equal(PlayerStatus.Playing, leavingPlayer.Status);
-        PlayerCommunicationSettings slot = world.Remote.GetPlayers(PlayerIdExtensions.ToOriginal(PlayerId.Player2))!;
+        PlayerCommunicationSettings slot = world.Remote.GetPlayers(PlayerIdExtensions.ToOriginal(PlayerId.Player2));
         Assert.Equal(ConnectionMode.Global, slot.ConnectionMode);
         Assert.Equal(0, slot.SystemId);
         Assert.NotEqual(-1, leavingPlayer.Armies.Holder.FindChildIndex(secondArmy));
@@ -760,8 +760,8 @@ public sealed class NetworkTroopHoldTests
         using NetworkWorld world = new(playMode: PlayMode.Turn, seatedPlayer: PlayerId.Player1);
         (_, Unit liveUnit) = world.PlaceArmy(x: 1, y: 1, player: PlayerId.Player1);
         List<TroopSnapshot> before = Snapshot(liveUnit);
-        int registeredHeroesBefore = world.Map.HeroControl!.GetCount();
-        int registeredUnitsBefore = world.Map.UnitControl!.Units.Count;
+        int registeredHeroesBefore = world.Map.HeroControl.GetCount();
+        int registeredUnitsBefore = world.Map.UnitControl.Units.Count;
 
         EngineClass[] setupClasses =
         [
@@ -788,7 +788,7 @@ public sealed class NetworkTroopHoldTests
 
             host.DataReceived(bytes, size: bytes.Length, senderId: 20);
 
-            Assert.Equal("NetLeader", host.Settings.GetSettings(0)!.Leader!.HeroName);
+            Assert.Equal("NetLeader", host.Settings.GetSettings(0).Leader.HeroName);
             Assert.Equal(registeredHeroesBefore, world.Map.HeroControl.GetCount());
             Assert.Equal(registeredUnitsBefore, world.Map.UnitControl.Units.Count);
             AssertTroopsIntact(world.Map, snapshots: before);
@@ -851,7 +851,7 @@ public sealed class NetworkTroopHoldTests
                 PlayerId = PlayerId.Player1,
                 Behavior = new SetupPlayerBehavior(PlayerType: (byte)PlayerType.Human, Flags: 20),
             };
-            player1Setting.Leader!.SetHeroResourceIndex(world.HeroResourceIndex);
+            player1Setting.Leader.SetHeroResourceIndex(world.HeroResourceIndex);
             player1Setting.Leader.HeroName = "CustomNetLeader";
             player1Setting.Leader.UnitId = player1Leader.UnitId;
             player1Setting.Leader.SetHitPoints(1);
@@ -862,7 +862,7 @@ public sealed class NetworkTroopHoldTests
                 PlayerId = PlayerId.Player2,
                 Behavior = new SetupPlayerBehavior(PlayerType: (byte)PlayerType.Independent, Flags: 0),
             };
-            player2Setting.Leader!.SetHeroResourceIndex(world.HeroResourceIndex);
+            player2Setting.Leader.SetHeroResourceIndex(world.HeroResourceIndex);
             player2Setting.Leader.HeroName = "IndepCustomLeader";
             player2Setting.Leader.UnitId = indepLeader.UnitId;
             player2Setting.Leader.SetHitPoints(1);
@@ -891,7 +891,7 @@ public sealed class NetworkTroopHoldTests
             Assert.False(player1Leader.IsDisposed);
             Assert.False(player1Leader.IsRetired);
             Assert.NotEqual(-1, world.Map.Players[PlayerId.Player1].Heroes.FindChildIndex(player1Leader));
-            Assert.NotEqual(-1, world.Map.HeroControl!.IndexOf(player1Leader));
+            Assert.NotEqual(-1, world.Map.HeroControl.IndexOf(player1Leader));
             Assert.Same(player1Army, player1Unit.Owner);
 
             // 2. Independent-type player's armies and structures now belong to PlayerId.Independent.
@@ -1173,7 +1173,7 @@ public sealed class NetworkTroopHoldTests
                 {
                     if (EngineFixture.GamePack.RaceResources.GetRaceResource(raceIndex) is null)
                     {
-                        RaceResource raceResource = new(null!) { Holder = EngineFixture.Engine };
+                        RaceResource raceResource = new(null) { Holder = EngineFixture.Engine };
                         EngineFixture.GamePack.RaceResources.SetChild(raceIndex, child: raceResource);
                         _addedRaceResources.Add((raceIndex, raceResource));
                     }
@@ -1268,7 +1268,7 @@ public sealed class NetworkTroopHoldTests
 
                 _ = Map.PlayerCommunicator.ActivatePlayerCommunicationControl(Remote);
                 Remote.Release();
-                Map.TokenManager!.Initialize(Map.PlayerCommunicator);
+                Map.TokenManager.Initialize(Map.PlayerCommunicator);
                 Map.SetupPlayerControl(playMode, connection: PlayerConnectionType.Network);
                 Map.Players.Update();
                 Map.CurrentPlayer = currentPlayer ?? (playMode == PlayMode.Simultaneous ? PlayerId.Independent : seatedPlayer);

@@ -46,10 +46,10 @@ public class MultiLevelAbility(CustomNode? owner, EngineObject holder, AbilityId
         // Each level up to the current one adds its own cost. The original adds the cost of the
         // current level once per level (AoWAb.PAS GetSkillPoints, deviations.md). The shipped
         // abilities cost the same at every level, so both sums agree on them.
-        for (int i = level; i >= 1; --i)
+        for (int coveredLevel = level; coveredLevel >= 1; --coveredLevel)
         {
             // Leadership stores the cost of level 1 only and Transport none, so a higher level reads the default 0, as TIntegerList.Get does.
-            sum += LevelCosts.ItemOrDefault(i, defaultValue: 0);
+            sum += LevelCosts.ItemOrDefault(coveredLevel, defaultValue: 0);
         }
 
         return sum;

@@ -341,7 +341,7 @@ public sealed class RecoveredConstantCorrectionsTests
         _ = AttachSingleLevel(map, width: 8, height: 8);
         using IDisposable mapScope = EngineFixture.UseMap(map);
 
-        map.AIGroupManager!.RegisterAIGroupClasses([AIGroupClass.Of<NormalAIGroup>()]);
+        map.AIGroupManager.RegisterAIGroupClasses([AIGroupClass.Of<NormalAIGroup>()]);
         PlayerId player = new(1);
         PlayerId otherPlayer = new(2);
         AIGroup group = map.AIGroupManager.CreateGroup(player, relation: 0, behavior: GroupBehavior.Normal)
@@ -364,7 +364,7 @@ public sealed class RecoveredConstantCorrectionsTests
         locationProperty.SetValue(control, value: group.GetLocation());
 
         // Turn 1: a failed move splits firstStragglerTroop into a new group and marks Split.
-        control.MoveExecutor!.Status = AIMoveExecutorStatus.Failed;
+        control.MoveExecutor.Status = AIMoveExecutorStatus.Failed;
         control.MoveExecutorDone(control.MoveExecutor);
 
         Assert.Equal(2, map.AIGroupManager.Groups.Count);

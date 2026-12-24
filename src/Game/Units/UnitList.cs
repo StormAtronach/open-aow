@@ -217,65 +217,65 @@ public class UnitList(CustomNode? owner) : ObservableNode(owner), IChildList<Tro
     internal static int UnitsToIndependentRelation(UnitUserList units, int defaultRelation)
     {
         int relation = -1;
-        bool sameRace = true;
-        int i = units.Count;
-        while (sameRace && i != 0)
+        bool isSameRace = true;
+        int unitIndex = units.Count;
+        while (isSameRace && unitIndex != 0)
         {
-            i -= 1;
-            int race = units[i].GetRace();
-            if (race != -1 && race != relation)
+            unitIndex -= 1;
+            int unitRaceIndex = units[unitIndex].GetRace();
+            if (unitRaceIndex != -1 && unitRaceIndex != relation)
             {
                 if (relation == -1)
                 {
-                    relation = race.TruncateToSByte();
+                    relation = unitRaceIndex.TruncateToSByte();
                 }
                 else
                 {
-                    sameRace = false;
+                    isSameRace = false;
                 }
             }
         }
 
-        if (sameRace && relation == -1)
+        if (isSameRace && relation == -1)
         {
             relation = defaultRelation;
         }
 
         if (relation == -1)
         {
-            sameRace = false;
+            isSameRace = false;
         }
 
-        i = units.Count;
-        while (sameRace && i != 0)
+        unitIndex = units.Count;
+        while (isSameRace && unitIndex != 0)
         {
-            i -= 1;
-            bool condition = relation == units[i].GetRace();
-            if (!condition)
+            unitIndex -= 1;
+            bool isCompatible = relation == units[unitIndex].GetRace();
+            if (!isCompatible)
             {
-                Alignment alignment = units[i].GetAlignment();
-                condition = units.GetEngine().GamePack.RaceResources.GetRaceResource(relation).Alignments.Contains(alignment.ToFlag());
+                Alignment alignment = units[unitIndex].GetAlignment();
+                isCompatible = units.GetEngine().GamePack.RaceResources.GetRaceResource(relation).Alignments.Contains(alignment.ToFlag());
             }
 
-            sameRace = condition;
+            isSameRace = isCompatible;
         }
-        if (!sameRace)
+        if (!isSameRace)
         {
-            bool evil = true;
-            bool good = true;
-            bool neutral = true;
-            i = 0;
+            bool isEvil = true;
+            bool isGood = true;
+            bool isNeutral = true;
+            unitIndex = 0;
             int last = units.Count - 1;
-            for (; i <= last; i += 1)
+            for (; unitIndex <= last; unitIndex += 1)
             {
-                Troop troop = units[i];
+                Troop troop = units[unitIndex];
                 Alignment alignmentAlignment = troop.GetAlignment();
-                evil = evil && AlignmentTables.EvilAlignments.Contains(alignmentAlignment.ToFlag()) && (troop.GetRace() == -1 || alignmentAlignment is Alignment.Evil or Alignment.PureEvil);
-                good = good && AlignmentTables.GoodAlignments.Contains(alignmentAlignment.ToFlag()) && (troop.GetRace() == -1 || alignmentAlignment is Alignment.PureGood or Alignment.Good);
-                neutral = neutral && AlignmentTables.NeutralAlignments.Contains(alignmentAlignment.ToFlag());
+                isEvil = isEvil && AlignmentTables.EvilAlignments.Contains(alignmentAlignment.ToFlag()) && (troop.GetRace() == -1 || alignmentAlignment is Alignment.Evil or Alignment.PureEvil);
+                isGood = isGood && AlignmentTables.GoodAlignments.Contains(alignmentAlignment.ToFlag()) && (troop.GetRace() == -1 || alignmentAlignment is Alignment.PureGood or Alignment.Good);
+                isNeutral = isNeutral && AlignmentTables.NeutralAlignments.Contains(alignmentAlignment.ToFlag());
             }
 
-            return good && !evil ? -2 : evil && !good ? -4 : -3;
+            return isGood && !isEvil ? -2 : isEvil && !isGood ? -4 : -3;
         }
         else
         {

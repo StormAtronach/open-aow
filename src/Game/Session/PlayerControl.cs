@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -35,8 +34,8 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     // PlayerC.PAS:7
     public override void Dispose()
     {
-        StrategicMap strategicMap = GetEngine()?.StrategicMap;
-        if (strategicMap is not null && strategicMap.TokenManager is not null)
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
+        if (strategicMap is not null && strategicMap.TokenManagerOrNull is not null)
         {
             TokenExecutor tokenExecutor = strategicMap.TokenManager.TokenExecutor;
             tokenExecutor.SetGetSyncValueHandler(null);
@@ -61,7 +60,8 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         strategicMap.LockRelationsChanged();
         for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
-            EventLogbook logbook = null;
+            // The initialize step below sets it.
+            EventLogbook logbook = null!;
             TextEventLog log = RefCountedInitialization.Run(
                 () => new NewDayEventLog(null, holder: CreationHolder()),
                 initialize: built =>
@@ -145,10 +145,10 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         GetEngine().StrategicMap.Players.EndUpdate();
         if (!GateSwitches.EmulateOriginalBugs)
         {
-            strategicMap.UnitControl?.RefreshStrengthCaches();
+            strategicMap.UnitControlOrNull?.RefreshStrengthCaches();
             for (int index = strategicMap.Players.Count - 1; index >= 0; index--)
             {
-                strategicMap.Players.GetPlayers(index)?.RefreshCropIncome();
+                strategicMap.Players.FindPlayer(index)?.RefreshCropIncome();
             }
         }
     }
@@ -267,7 +267,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         StrategicMap strategicMap = GetEngine().StrategicMap;
         if (strategicMap.ConnectionType == PlayerConnectionType.Network && !strategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            if (strategicMap.PlayerCommunicator.PlayerCommunicationControl is null)
+            if (strategicMap.PlayerCommunicator.PlayerCommunicationControlOrNull is null)
             {
                 throw new InvalidOperationException("Please setup DirectPlayPCC");
             }
@@ -279,7 +279,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         else
         {
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-            if ((engineStrategicMap.Status.Contains(HexSpriteMapStatuses.Editting) || engineStrategicMap.ConnectionType is PlayerConnectionType.Local or PlayerConnectionType.Email) && engineStrategicMap.PlayerCommunicator.PlayerCommunicationControl is null)
+            if ((engineStrategicMap.Status.Contains(HexSpriteMapStatuses.Editting) || engineStrategicMap.ConnectionType is PlayerConnectionType.Local or PlayerConnectionType.Email) && engineStrategicMap.PlayerCommunicator.PlayerCommunicationControlOrNull is null)
             {
                 LocalPlayerCommunicationControl playerCommunicationControl = new(this);
                 playerCommunicationControl.Setup(engineStrategicMap.Players.Count);
@@ -465,7 +465,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                     {
                         if (mode != ExitGameMode.Reload)
                         {
-                            string namedFile = null;
+                            string? namedFile = null;
                             GameEngine promptEngine = GetEngine();
                             if (promptEngine.Campaign is null && !IsEmpty(promptEngine.StrategicMap.FileName) && !DocumentKind.Map.HasExtension(ExtractFileExt(promptEngine.StrategicMap.FileName)))
                             {
@@ -502,7 +502,8 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                         }
                         else
                         {
-                            done(mode, Exited: true);
+                            // Reload comes from the load window, which passes a callback.
+                            done!(mode, Exited: true);
                         }
                     }
                     else
@@ -577,7 +578,8 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (strategicMap.Players.GetPlayers(playerNumber).GameOverStatus == GameOverStatus.None)
             {
-                if (strategicMap.TokenManager.PlayerReady(strategicMap.CurrentPlayer) && strategicMap.TokenManager.TokenExecutor.ActiveTokenControl.Count == 0)
+                // The setup of the map activates the first token control, and one is active from then on.
+                if (strategicMap.TokenManager.PlayerReady(strategicMap.CurrentPlayer) && strategicMap.TokenManager.TokenExecutor.ActiveTokenControl!.Count == 0)
                 {
                     int framesLeft = _disconnectedPlayers[i].FramesLeft;
                     if (framesLeft > 0)
@@ -631,11 +633,13 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     // PlayerC.PAS:54
     public void OutOfSync(object sender)
     {
-        if (GetEngine().StrategicMap.TokenManager.TokenExecutor.ActiveTokenControl.Active)
+        // The executor reports a sync error while it runs the events of its active token control.
+        if (GetEngine().StrategicMap.TokenManager.TokenExecutor.ActiveTokenControl!.Active)
         {
             if (!_outOfSyncShown)
             {
-                StrategicMap strategicMap = null;
+                // The initialize step below sets it.
+                StrategicMap strategicMap = null!;
                 PlayerConnectionEventLog log = RefCountedInitialization.Run(
                     () => new PlayerConnectionEventLog(null, holder: CreationHolder()),
                     initialize: built =>
@@ -656,7 +660,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     // PlayerC.PAS:295
     public void ListPlayerInfo(DelphiStringCollection strings)
     {
-        PlayerCommunicationControl? playerCommunicationControl = GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControl;
+        PlayerCommunicationControl playerCommunicationControl = GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControl;
         for (int playerNumber = 0, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
             string text = $"Player {playerNumber.ToString(CultureInfo.InvariantCulture)}";
@@ -717,8 +721,9 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     {
         if (log.PressedButton == PressedEventLogButton.Yes)
         {
-            string currentFileName = GetEngine().Campaign is not null ? GetEngine().Campaign.FileName : GetEngine().StrategicMap.FileName;
-            if (RtlHost.Files.IsExternalPath(currentFileName) || (GetEngine().Campaign is null && (IsEmpty(GetEngine().StrategicMap.FileName) || DocumentKind.Map.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))) || (GetEngine().Campaign is not null && (IsEmpty(GetEngine().Campaign.FileName) || DocumentKind.CampaignMap.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))))
+            // Each read of the campaign below follows a test of it, and nothing runs between them.
+            string currentFileName = GetEngine().Campaign is not null ? GetEngine().Campaign!.FileName : GetEngine().StrategicMap.FileName;
+            if (RtlHost.Files.IsExternalPath(currentFileName) || (GetEngine().Campaign is null && (IsEmpty(GetEngine().StrategicMap.FileName) || DocumentKind.Map.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))) || (GetEngine().Campaign is not null && (IsEmpty(GetEngine().Campaign!.FileName) || DocumentKind.CampaignMap.HasExtension(ExtractFileExt(GetEngine().StrategicMap.FileName)))))
             {
                 StrategicMap strategicMap = GetEngine().StrategicMap;
                 SaveGameEventLog saveLog = RefCountedInitialization.Run(
@@ -792,7 +797,8 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (strategicMap.PlayMode == PlayMode.Simultaneous || strategicMap.CurrentPlayer == strategicMap.SeatedPlayer)
             {
-                TokenControl tokenEventControl = null;
+                // The initialize step below sets it.
+                TokenControl tokenEventControl = null!;
                 TerminatePlayerTokenEvent tokenEvent = RefCountedInitialization.Run(
                     () => new TerminatePlayerTokenEvent(null),
                     initialize: built =>

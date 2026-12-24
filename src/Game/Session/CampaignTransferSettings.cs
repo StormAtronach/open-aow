@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Collections;
@@ -43,6 +42,7 @@ public sealed class CampaignTransferSettings : EngineObject
     public Leader? Leader { get; private set; }
 
     public HeroList Heroes { get; }
+    // The list has no empty slot, so every index below the count holds an item.
     public ItemList Items { get; }
     public UnitList Units { get; }
 
@@ -69,9 +69,9 @@ public sealed class CampaignTransferSettings : EngineObject
     public override void Dispose()
     {
         Clear();
-        Heroes?.Dispose();
-        Items?.Dispose();
-        Units?.Dispose();
+        Heroes.Dispose();
+        Items.Dispose();
+        Units.Dispose();
         // { Original bug: the three selected-index lists are never freed. }
         base.Dispose();
     }
@@ -186,7 +186,8 @@ public sealed class CampaignTransferSettings : EngineObject
         levelCounts[1 - 1] = 8;
         levelCounts[2 - 1] = 4;
         levelCounts[3 - 1] = 1;
-        levelCounts[4 - 1] = GetEngine().Campaign.RaceHistory.Count > 2 ? 1 : 0;
+        // Only a campaign transfers units.
+        levelCounts[4 - 1] = GetEngine().Campaign!.RaceHistory.Count > 2 ? 1 : 0;
 
         for (int level = 4; level >= 1; level--)
         {
@@ -205,8 +206,9 @@ public sealed class CampaignTransferSettings : EngineObject
                 // { Original bug: the per-level quota is tested but never decremented. }
                 while (levelCounts[level - 1] != 0 && candidates.Count != 0 && Units.Count != maxUnits)
                 {
+                    // The index is below the count.
                     int index = Random(candidates.Count);
-                    Troop? abstractUnit = candidates[index];
+                    Troop abstractUnit = candidates[index]!;
                     _ = Units.AddUnit(abstractUnit);
                     candidates.Delete(index);
                 }
@@ -218,7 +220,7 @@ public sealed class CampaignTransferSettings : EngineObject
     public void Retrieve()
     {
         Clear();
-        StrategicMap strategicMap = GetEngine()?.StrategicMap;
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             UnitUserList units = new(null)
@@ -227,7 +229,8 @@ public sealed class CampaignTransferSettings : EngineObject
             };
             // With no human player the read past the end gives player 0, as TByteList.Get does.
             sbyte player = (sbyte)strategicMap.Players.HumanPlayers.ItemOrDefault(0, defaultValue: (byte)0);
-            Leader = strategicMap.Players.GetPlayers(player).Leader.Copy<Leader>(GetEngine());
+            // The scenario ends with a leader, because his death loses it.
+            Leader = strategicMap.Players.GetPlayers(player).Leader!.Copy<Leader>(GetEngine());
             Leader.MarkScopeTemporary();
             Leader.RemoveEnchantments();
             Leader.RemoveHandicaps();
@@ -322,7 +325,7 @@ public sealed class CampaignTransferSettings : EngineObject
             _researchPointsLeft = engineStrategicMap.Players.GetPlayers(player).MagicControl.ResearchPointsLeft;
             RandSeed = engineStrategicMap.Random(16777215);
             GenerateTransferUnits(units);
-            units?.Dispose();
+            units.Dispose();
         }
     }
 
@@ -341,9 +344,9 @@ public sealed class CampaignTransferSettings : EngineObject
     // Diplomacy.pas:1955
     public bool AddItem(int index)
     {
-        if (index >= 0 && index < Items.Count && SelectedItems.IndexOf(index) == -1 && Items.GetItem(index).CampaignTransferPoints <= TransferPointsLeft)
+        if (index >= 0 && index < Items.Count && SelectedItems.IndexOf(index) == -1 && Items.GetItem(index)!.CampaignTransferPoints <= TransferPointsLeft)
         {
-            int campaignTransferPoints = Items.GetItem(index).CampaignTransferPoints;
+            int campaignTransferPoints = Items.GetItem(index)!.CampaignTransferPoints;
             TransferPointsLeft -= campaignTransferPoints;
             SelectedItems.Add(index);
             return true;
@@ -359,7 +362,7 @@ public sealed class CampaignTransferSettings : EngineObject
     {
         if (SelectedItems.Remove(index))
         {
-            int campaignTransferPoints = Items.GetItem(index).CampaignTransferPoints;
+            int campaignTransferPoints = Items.GetItem(index)!.CampaignTransferPoints;
             TransferPointsLeft += campaignTransferPoints;
             return true;
         }
@@ -471,7 +474,7 @@ public sealed class CampaignTransferSettings : EngineObject
     // A refused preview leaves the selection as it was and returns false. The caller shows the file.
     public bool SetupSelection(string fileName)
     {
-        StrategicMap map = GetEngine().CreatePreviewHsm<StrategicMap>(fileName, profile: GameProfile.WorldMap);
+        StrategicMap? map = GetEngine().CreatePreviewHsm<StrategicMap>(fileName, profile: GameProfile.WorldMap);
         if (map is null)
         {
             return false;
@@ -481,12 +484,13 @@ public sealed class CampaignTransferSettings : EngineObject
         try
         {
             TransferPointsMax = map.CampaignSettings.TransferPointsMax;
-            if (GetEngine().Campaign.DifficultyLevel == CampaignDifficultyLevel.Easy)
+            // Only a campaign selects what it transfers.
+            if (GetEngine().Campaign!.DifficultyLevel == CampaignDifficultyLevel.Easy)
             {
                 TransferPointsMax = Round(TransferPointsMax * 1.5);
             }
 
-            if (GetEngine().Campaign.DifficultyLevel == CampaignDifficultyLevel.Hard)
+            if (GetEngine().Campaign!.DifficultyLevel == CampaignDifficultyLevel.Hard)
             {
                 TransferPointsMax = Round(TransferPointsMax * 0.5);
             }
@@ -529,7 +533,7 @@ public sealed class CampaignTransferSettings : EngineObject
             {
                 if (SelectedItems.IndexOf(i) == -1)
                 {
-                    points = Items.GetItem(i).CampaignTransferPoints;
+                    points = Items.GetItem(i)!.CampaignTransferPoints;
                     if (points <= TransferPointsLeft)
                     {
                         candidates.Add(new CampaignTransferCandidate(CampaignTransferKind.Item, Index: i, Points: points));
@@ -580,7 +584,7 @@ public sealed class CampaignTransferSettings : EngineObject
     // Diplomacy.pas:2109
     public void ExecuteSelection()
     {
-        StrategicMap strategicMap = GetEngine()?.StrategicMap;
+        StrategicMap? strategicMap = FindEngine()?.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             strategicMap.SynchronizeBegin();
@@ -593,7 +597,8 @@ public sealed class CampaignTransferSettings : EngineObject
                     player = (sbyte)(player - 1);
                 }
 
-                if (GetEngine().Campaign.CompletedScenarios.Count != 0)
+                // Only a campaign carries a selection to its next map.
+                if (GetEngine().Campaign!.CompletedScenarios.Count != 0)
                 {
                     strategicMap.Players.GetPlayers(player).MagicControl.ResearchPercentage = _researchPercentage;
                 }
@@ -610,7 +615,8 @@ public sealed class CampaignTransferSettings : EngineObject
                 Player? fPlayersPlayers = strategicMap.Players.GetPlayers(player);
                 fPlayersPlayers.MagicControl.ExternalMana += SelectedTransferMana;
                 Leader? leader = strategicMap.Players.GetPlayers(player).Leader;
-                MapCoordinate coordinate23 = leader.GetLocation();
+                // ValidateLeader gave the player a leader when the map started.
+                MapCoordinate coordinate23 = leader!.GetLocation();
                 int x = coordinate23.X;
                 int y = coordinate23.Y;
                 int l = coordinate23.MapLevel;
@@ -628,11 +634,11 @@ public sealed class CampaignTransferSettings : EngineObject
                     for (int j = SelectedItems.Count - 1; j >= 0; j--)
                     {
                         int item = SelectedItems[j];
-                        itemItem = Items.GetItem(item);
+                        itemItem = Items.GetItem(item)!;
                         if (leader.UnitId == itemItem.ItemId)
                         {
                             int fSelectedItemsItem = SelectedItems[j];
-                            itemItem = Items.GetItem(fSelectedItemsItem).Copy<Item>(GetEngine());
+                            itemItem = Items.GetItem(fSelectedItemsItem)!.Copy<Item>(GetEngine());
                             if (leader.AutoPlaceItem(itemItem))
                             {
                                 SelectedItems.RemoveAt(j);
@@ -663,11 +669,11 @@ public sealed class CampaignTransferSettings : EngineObject
                     for (int j = SelectedItems.Count - 1; j >= 0; j--)
                     {
                         int fSelectedItemsItem = SelectedItems[j];
-                        itemItem = Items.GetItem(fSelectedItemsItem);
+                        itemItem = Items.GetItem(fSelectedItemsItem)!;
                         if (hero.UnitId == itemItem.ItemId)
                         {
                             int item2 = SelectedItems[j];
-                            itemItem = Items.GetItem(item2).Copy<Item>(GetEngine());
+                            itemItem = Items.GetItem(item2)!.Copy<Item>(GetEngine());
                             if (hero.AutoPlaceItem(itemItem))
                             {
                                 SelectedItems.RemoveAt(j);
@@ -687,7 +693,7 @@ public sealed class CampaignTransferSettings : EngineObject
                 for (int i = SelectedItems.Count - 1; i >= 0; i--)
                 {
                     int item = SelectedItems[i];
-                    itemItem = Items.GetItem(item).Copy<Item>(GetEngine());
+                    itemItem = Items.GetItem(item)!.Copy<Item>(GetEngine());
                     GetEngine().StrategicMap.ItemControl.RegisterItem(itemItem);
                     if (!itemItem.IsDisposed)
                     {

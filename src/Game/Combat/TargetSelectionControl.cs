@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 
 using Aow.Engine.Nodes;
@@ -62,7 +61,8 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
     public void Dispose()
     {
         Changed = null;
-        HexNumbers = null;
+        // Nothing reads the hexes of a disposed control.
+        HexNumbers = null!;
         if (ImageLibrary is not null)
         {
             // { Original links the image library again when destroying the control. }

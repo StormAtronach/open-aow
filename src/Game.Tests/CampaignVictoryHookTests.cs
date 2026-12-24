@@ -85,7 +85,7 @@ public sealed class CampaignVictoryHookTests
             (map.TokenManager ?? throw new InvalidOperationException("the token manager is missing")).CreatePlayer(player.PlayerIndex);
             control = new AIPlayerControl(null) { Holder = EngineFixture.Engine, Player = player };
             ProbeAction probe = new(null) { Holder = EngineFixture.Engine };
-            probe.SetOwner(control.Actions ?? throw new InvalidOperationException("the action list is missing"));
+            probe.SetOwner(control.ActionsOrNull ?? throw new InvalidOperationException("the action list is missing"));
             _ = typeof(AIPlayerControl).GetProperty(nameof(AIPlayerControl.Phase))!
                 .GetSetMethod(nonPublic: true)!
                 .Invoke(control, parameters: [AIPlayerProcessPhase.Main]);

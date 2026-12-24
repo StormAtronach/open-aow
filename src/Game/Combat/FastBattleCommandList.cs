@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Rtl;
 
@@ -39,7 +38,8 @@ public sealed class FastBattleCommandList : IDisposable
     }
 
     // AIGroup.pas:6742
-    public FastBattleCommand? this[int index] => _commands.List[index];
+    // Only a new command is added, so every slot below the count holds one.
+    public FastBattleCommand this[int index] => _commands.List[index]!;
 
     // AIGroup.pas:6747
     public int GetCount() => _commands.Count;
@@ -57,5 +57,5 @@ public sealed class FastBattleCommandList : IDisposable
     // AIGroup.pas:6768
     public void Sort() => _commands.Sort(CompareFastBattleCommands);
 
-    private static int CompareFastBattleCommands(FastBattleCommand? firstCommand, FastBattleCommand? secondCommand) => secondCommand.ExpectedDamageValue - firstCommand.ExpectedDamageValue;
+    private static int CompareFastBattleCommands(FastBattleCommand? firstCommand, FastBattleCommand? secondCommand) => secondCommand!.ExpectedDamageValue - firstCommand!.ExpectedDamageValue;
 }

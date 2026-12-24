@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -29,7 +28,8 @@ public class WebCombatAction(CustomNode? owner) : SingleTargetCombatAction(owner
     {
         if (Successful)
         {
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
+            // The action names an object of the battle, which keeps its objects until it ends.
+            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId)!;
             _ = GetEngine().GamePack.AbilityControl[AbilityId.Webbed].Expand(target.Troop);
         }
     }

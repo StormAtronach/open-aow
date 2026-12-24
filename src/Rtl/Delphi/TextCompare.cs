@@ -47,7 +47,7 @@ public static class DelphiTextCompare
         return left.Length - right.Length;
     }
 
-    public static int CompareStr(string? a, string? b) => Cp1252.Compare(a, b);
+    public static int CompareStr(string? left, string? right) => Cp1252.Compare(left, right);
     public static int CompareText(string? a, string? b) => CompareBytes(a, b, map: UpCase);
     public static int AnsiCompareStr(string? left, string? right) => CompareBytes(left, right, map: CollationByte);
     public static int AnsiCompareText(string? left, string? right) => CompareBytes(left, right, code => CollationByte(Fold1252(code)));

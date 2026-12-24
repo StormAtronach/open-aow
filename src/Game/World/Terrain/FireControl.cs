@@ -20,7 +20,7 @@ public sealed class FireControl(GamePack creator) : IDisposable
     public Fire.Resource? GetRandomFireResource(FireType fireType)
     {
         List<Fire.Resource> resources = [];
-        resources.AddRange(_resources.Where(item => item.FireType == fireType));
+        resources.AddRange(_resources.Where(resource => resource.FireType == fireType));
         Fire.Resource? result = resources.Count != 0 ? resources[Random(resources.Count)] : null;
 
         resources.Clear();
@@ -28,7 +28,7 @@ public sealed class FireControl(GamePack creator) : IDisposable
     }
 
     // Structur.PAS:3747
-    public Fire? PlaceFire(int X, int Y, int L, FireType fireType)
+    public Fire? PlaceFire(int x, int y, int L, FireType fireType)
     {
         Fire.Resource? resource = GetRandomFireResource(fireType);
         Fire result;
@@ -37,7 +37,7 @@ public sealed class FireControl(GamePack creator) : IDisposable
             Fire fire = resource.CreateResourceUser<Fire>();
             StrategicMap strategicMap = Creator.GetEngine().StrategicMap;
             fire.Player = strategicMap.CurrentPlayer;
-            if (!strategicMap.PlaceHex(fire, X, Y, L))
+            if (!strategicMap.PlaceHex(fire, x, y, L))
             {
                 fire.Dispose();
                 return null;

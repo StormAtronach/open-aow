@@ -115,7 +115,7 @@ public sealed class BattleAISpellEffectTests
         TacticalBattleUnit allyTarget = new(null) { Holder = EngineFixture.Engine, MovePoints = 0 };
         allyTarget.SetUnit(allyTroop);
 
-        CombatMoveControlSettings settings = new(null!) { Holder = EngineFixture.Engine };
+        CombatMoveControlSettings settings = new(null) { Holder = EngineFixture.Engine };
         return (unit, allyTarget, settings);
     }
 
@@ -232,7 +232,7 @@ public sealed class BattleAISpellEffectTests
             abilities.Clear();
             _ = abilities.Add(new CombatAbilityRef { Ability = AbilityId.SpellCasting, Spell = SpellId.FromOriginal(spellIndex) });
 
-            battleAI.CheckUnit(targetX: 2, targetY: 3, hits: 1, hitPoints: 10, settings, unit, target: null, abilities, wall: null);
+            battleAI.CheckUnit(targetX: 2, targetY: 3, hits: 1, hitPoints: 10, settings, unit, target: null!, abilities, wall: null);
 
             bool expected = ExpectedSpellActive(TacticalTables.SpellTypes[spellIndex]);
             Assert.Equal(expected, actual: spells[spellIndex].CalledGetCombatInfo);

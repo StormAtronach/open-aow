@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWSetup.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine;
 
 using Aow.Engine.Nodes;
@@ -22,7 +22,11 @@ public sealed class PlayerSetupSettings : EngineObject
     // AoW.exe
     public PlayerSetupStatuses Status { get; set; }
 
-    public Leader? Leader { get; private set; }
+    // The constructor sets it. Only disposed settings have none, and a reader that asks for that state reads
+    // the nullable twin.
+    [AllowNull]
+    public Leader Leader { get => field!; private set; }
+    public Leader? LeaderOrNull => Leader;
 
     public PlayerId? PlayerId { get; set; } = Session.PlayerId.Independent;
     public int BehaviorMode { get; set; }
@@ -32,7 +36,7 @@ public sealed class PlayerSetupSettings : EngineObject
     // AoWSetup.pas:305
     public override void Dispose()
     {
-        Leader?.Dispose();
+        LeaderOrNull?.Dispose();
         Leader = null;
         base.Dispose();
     }

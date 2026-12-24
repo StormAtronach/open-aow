@@ -29,46 +29,46 @@ public sealed class PadControl : ControlStyleObject
     }
 
     // MoveT.PAS:3629
-    public MapObjectResource? GetPadResource(int size) => size < PadResources.Count ? PadResources[size] : null;
+    public MapObjectResource? GetPadResource(int padSize) => padSize < PadResources.Count ? PadResources[padSize] : null;
 
     // MoveT.PAS:3635
-    public void SetPadResource(int size, MapObjectResource? resource)
+    public void SetPadResource(int padSize, MapObjectResource? resource)
     {
-        while (PadResources.Count <= size)
+        while (PadResources.Count <= padSize)
         {
             PadResources.Add(null);
         }
 
-        PadResources[size] = resource;
+        PadResources[padSize] = resource;
     }
 
     // MoveT.PAS:3641
-    public void RegisterPadResource(MapObjectResource resource, int size)
+    public void RegisterPadResource(MapObjectResource resource, int padSize)
     {
-        if (GetPadResource(size) is null)
+        if (GetPadResource(padSize) is null)
         {
-            SetPadResource(size, resource);
+            SetPadResource(padSize, resource);
         }
     }
 
     // MoveT.PAS:3646
-    public void UnregisterPadResource(MapObjectResource resource, int size)
+    public void UnregisterPadResource(MapObjectResource resource, int padSize)
     {
-        if (resource == GetPadResource(size))
+        if (resource == GetPadResource(padSize))
         {
-            SetPadResource(size, resource: null);
+            SetPadResource(padSize, resource: null);
         }
     }
 
     // MoveT.PAS:3651
-    public bool CanPlacePad(int X, int Y, int L, int size)
+    public bool CanPlacePad(int x, int y, int mapLevel, int padSize)
     {
-        MapObjectResource? resource = GetPadResource(size);
+        MapObjectResource? resource = GetPadResource(padSize);
         bool result;
         if (resource is not null)
         {
             ImageLibraryTerrainMapObject pad = resource.CreateResourceUser<ImageLibraryTerrainMapObject>();
-            result = pad.CanPlace(GetEngine().StrategicMap.MapContainer, X, Y, L);
+            result = pad.CanPlace(GetEngine().StrategicMap.MapContainer, x, y, mapLevel);
             pad.Dispose();
         }
         else
@@ -80,9 +80,9 @@ public sealed class PadControl : ControlStyleObject
     }
 
     // MoveT.PAS:3666
-    public ImageLibraryTerrainMapObject? PlacePad(int X, int Y, int L, int size)
+    public ImageLibraryTerrainMapObject? PlacePad(int x, int y, int mapLevel, int padSize)
     {
-        MapObjectResource? resource = GetPadResource(size);
-        return resource?.PlaceResourceUser<ImageLibraryTerrainMapObject>(GetEngine().StrategicMap, X, Y, L);
+        MapObjectResource? resource = GetPadResource(padSize);
+        return resource?.PlaceResourceUser<ImageLibraryTerrainMapObject>(GetEngine().StrategicMap, x, y, mapLevel);
     }
 }

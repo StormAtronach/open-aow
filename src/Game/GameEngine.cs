@@ -25,6 +25,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using Aow.Rtl.Localize;
 using static Aow.Rtl.DelphiStreams;
 using static Aow.Rtl.DelphiStrings;
@@ -161,10 +162,10 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     // so a failed load cannot leave the copy on a map that was disposed. Assigning the map does
     // not reset the per-game failure log. A game start and a game load do that themselves, so a
     // detached read can swap the slot and restore it without clearing the log.
-    public virtual void SetHexSpriteMap(GameMap? value)
+    public virtual void SetHexSpriteMap(GameMap? map)
     {
-        _hexSpriteMap = value;
-        if (value is StrategicMap strategicMap)
+        _hexSpriteMap = map;
+        if (map is StrategicMap strategicMap)
         {
             StrategicMap = strategicMap;
             StrategicMap.Current = strategicMap;
@@ -200,17 +201,17 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     }
 
     // Army.PAS:5648
-    public void TranslateEngineObject(EngineObject objectValue, IvDictionary dictionary)
+    public void TranslateEngineObject(EngineObject engineObject, IvDictionary dictionary)
     {
         TranslateTextStream stream = new(this)
         {
             FDictionary = dictionary
         };
-        stream.Object(objectValue, id: 0);
+        stream.Object(engineObject, id: 0);
     }
 
     // Army.PAS:5660
-    public void TranslateEngineObjectFromFile(EngineObject objectValue, string fileName)
+    public void TranslateEngineObjectFromFile(EngineObject engineObject, string fileName)
     {
         if (RtlHost.Files.FileExists(fileName))
         {
@@ -221,7 +222,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
                 dictionary.Open();
                 dictionary.SetLanguage(LocalizationLanguage.Column((int)Registry.GetLanguage()));
 
-                TranslateEngineObject(objectValue, dictionary);
+                TranslateEngineObject(engineObject, dictionary);
                 dictionary.Close();
             }
             finally
@@ -232,7 +233,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     }
 
     // Army.PAS:5741
-    public string TranslateResourceString(string S) => Dictionary.Language > 0 ? Dictionary.Translate(S) : CompareText(S, GameText.UndeadPluralText) == 0 ? GameText.UndeadText : S;
+    public string TranslateResourceString(string text) => Dictionary.Language > 0 ? Dictionary.Translate(text) : CompareText(text, GameText.UndeadPluralText) == 0 ? GameText.UndeadText : text;
 
     // Army.PAS:5915
     public int MajorVersion => (Version >>> 24) & 0xFF;
@@ -339,11 +340,11 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             try
             {
                 memory.Position = 0;
-                bool registered = default;
-                _ = memory.Read(Bytes.Of(ref registered));
+                bool isRegistered = default;
+                _ = memory.Read(Bytes.Of(ref isRegistered));
                 string name = "";
                 StringFromStream(ref name, stream: memory);
-                return registered;
+                return isRegistered;
             }
             finally
             {
@@ -365,8 +366,8 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             try
             {
                 memory.LoadFromFile($"{StartupDirectory}RELEASE\\GENERAL.PFS");
-                bool registered = default;
-                _ = memory.Read(Bytes.Of(ref registered));
+                bool isRegistered = default;
+                _ = memory.Read(Bytes.Of(ref isRegistered));
                 string name = "";
                 StringFromStream(ref name, stream: memory);
                 return AbilityRules.Encode(name);
@@ -390,17 +391,17 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             string result = "";
             if (text.Length >= 4)
             {
-                int value = 0;
+                int checksum = 0;
                 for (int i = 1; i <= text.Length; i++)
                 {
-                    value += Cp1252.Byte(text[i - 1]);
+                    checksum += Cp1252.Byte(text[i - 1]);
                 }
 
                 for (int i = 1; i <= 4; i++)
                 {
-                    string hex = unchecked((uint)((Cp1252.Byte(text[i - 1]) * value) + i)).ToString("X6", provider: CultureInfo.InvariantCulture);
+                    string hex = unchecked((uint)((Cp1252.Byte(text[i - 1]) * checksum) + i)).ToString("X6", provider: CultureInfo.InvariantCulture);
                     result += hex[^1].ToString();
-                    value += Cp1252.Byte(hex[^1]) + Cp1252.Byte(hex[0]);
+                    checksum += Cp1252.Byte(hex[^1]) + Cp1252.Byte(hex[0]);
                 }
             }
 
@@ -546,7 +547,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         if (Campaign is not null)
         {
             GameMap? map = StrategicMapOrNull;
-            bool modified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
+            bool isModified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
             try
             {
                 Campaign.Stream.Clear();
@@ -559,7 +560,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             }
             catch
             {
-                map?.RestoreModified(modified);
+                map?.RestoreModified(isModified);
                 throw;
             }
         }
@@ -576,7 +577,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         }
 
         GameMap? map = StrategicMapOrNull;
-        bool modified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
+        bool isModified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
         MemoryStream stream = Campaign.Stream;
         long position = stream.Position;
         byte[] live = stream.ToArray();
@@ -600,7 +601,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             stream.Clear();
             stream.Write(live);
             stream.Position = position;
-            map?.RestoreModified(modified);
+            map?.RestoreModified(isModified);
         }
     }
 
@@ -626,7 +627,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         s_fullConstruction = true;
         try
         {
-            return ConstructionContext.Create((owner, playerInput), static (context, value) => new GameEngine(context, value.owner, value.playerInput));
+            return ConstructionContext.Create((owner, playerInput), static (context, arguments) => new GameEngine(context, arguments.owner, arguments.playerInput));
         }
         finally
         {
@@ -929,7 +930,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         RegisterStrikeGroup3(control);
     }
 
-    private static void InitializeMovePoints()
+    internal static void InitializeMovePoints()
     {
         foreach (ref MovePointTable table in MovementTables.MovePointTables.AsSpan())
         {
@@ -940,25 +941,37 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         {
             for (int overlay = -1; overlay <= 11; overlay++)
             {
-                for (int terrain = 0; terrain <= 15; terrain++)
+                for (int terrainNumber = 0; terrainNumber <= 15; terrainNumber++)
                 {
                     int points = 127;
+                    int templateTerrain = TemplateTerrain(terrainNumber, overlay);
                     for (int moveType = 0; moveType <= 7; moveType++)
                     {
-                        if ((mask & MoveBits[moveType]) != 0 && s_movementTemplates[moveType][terrain][overlay - MovementTables.FirstOverlay] != -1 && s_movementTemplates[moveType][terrain][overlay - MovementTables.FirstOverlay] < points)
+                        int templatePoints = s_movementTemplates[moveType][templateTerrain][overlay - MovementTables.FirstOverlay];
+                        if ((mask & MoveBits[moveType]) != 0 && templatePoints != -1 && templatePoints < points)
                         {
-                            points = s_movementTemplates[moveType][terrain][overlay - MovementTables.FirstOverlay];
+                            points = templatePoints;
                         }
                     }
 
                     if (points != 127)
                     {
-                        MovementTables.MovePointTables[mask][terrain][overlay - MovementTables.FirstOverlay] = (sbyte)points;
+                        MovementTables.MovePointTables[mask][terrainNumber][overlay - MovementTables.FirstOverlay] = (sbyte)points;
                     }
                 }
             }
         }
     }
+
+    // The template of the original closes underground ice with a road or a bridge to every move type, and the
+    // game ships a bridge for that ice. The two overlays take the costs of surface ice (deviations.md
+    // section 145).
+    private static int TemplateTerrain(int terrain, int overlay)
+        => !GateSwitches.EmulateOriginalBugs
+            && terrain == TerrainType.UndergroundIce.ToOriginal()
+            && overlay is (int)OverlayType.Road or (int)OverlayType.Bridge
+                ? TerrainType.Ice.ToOriginal()
+                : terrain;
 
     private static void RegisterGroupControls()
     {
@@ -1005,7 +1018,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         engine.RegisterEngineClasses([EngineClass.Of<UnitSpellTokenEvent>(), EngineClass.Of<UnitSpellCombatAction>()]);
     }
 
-    internal static void StringFromStream(ref string S, Stream stream)
+    internal static void StringFromStream(ref string text, Stream stream)
     {
         int length = default;
         stream.ReadExactly(Bytes.Of(ref length));
@@ -1015,17 +1028,17 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         }
 
         byte[] buffer = new byte[length];
-        Cp1252.Encode(S)[..Math.Min(S.Length, length)].CopyTo(buffer);
+        Cp1252.Encode(text)[..Math.Min(text.Length, length)].CopyTo(buffer);
         // A failed read leaves the resized value in the destination.
-        S = Cp1252.Decode(buffer);
+        text = Cp1252.Decode(buffer);
         int transferred = stream.Read(buffer);
         if (transferred != buffer.Length)
         {
-            S = Cp1252.Decode(buffer);
+            text = Cp1252.Decode(buffer);
             return;
         }
 
-        S = Cp1252.Decode(buffer);
+        text = Cp1252.Decode(buffer);
     }
 
     private static void RegisterEventLog(GameEngine engine) => engine.RegisterEngineClasses([EngineClass.Of<TextEventLog>(), EngineClass.Of<EndTurnEventLog>(), EngineClass.Of<GameOverEventLog>(), EngineClass.Of<LocationTextEventLog>()]);

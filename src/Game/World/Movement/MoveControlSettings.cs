@@ -157,15 +157,15 @@ public partial class MoveControlSettings : EngineObject, IRefCounted
     // MoveT.PAS:162
     // A CPU seat paths with the AI move mode. A driven human keeps its type and takes that same
     // mode while the host plays the seat. A human who plays the turn paths without it.
-    public void SetupArmy(ArmyHexSprite army, int selection)
+    public void SetupArmy(ArmyHexSprite armyHexSprite, int selection)
     {
-        ArmyHexSprite = army;
+        ArmyHexSprite = armyHexSprite;
         Selection = selection;
-        Units.AddUnits(army.Army.Units, selection);
-        Source = new MapCoordinate(army.HexX, army.HexY, army.HexLevel);
-        Player = army.Army.Player;
+        Units.AddUnits(armyHexSprite.Army.Units, selection);
+        Source = new MapCoordinate(armyHexSprite.HexX, armyHexSprite.HexY, armyHexSprite.HexLevel);
+        Player = armyHexSprite.Army.Player;
         _ = MovePointTable;
-        MovePointTable movePointTable = army.Army.CreateMovePointTable(selection);
+        MovePointTable movePointTable = armyHexSprite.Army.CreateMovePointTable(selection);
         MovePointTable = movePointTable;
         if (HeadlessHooks.HandSeatToAI(GetEngine().StrategicMap.Players.GetPlayers(Player).PlayerType))
         {
@@ -194,12 +194,12 @@ public partial class MoveControlSettings : EngineObject, IRefCounted
             _levelCount = levelCount;
             _movePointsClear = true;
             int offset = 0;
-            int rowSize = width * 4;
+            int rowByteCount = width * 4;
             Array.Resize(ref _rowOffsets, newSize: height);
             for (int i = 0; i <= height - 1; i++)
             {
                 _rowOffsets[i] = offset;
-                offset += rowSize;
+                offset += rowByteCount;
             }
 
             Array.Resize(ref _levelData, newSize: levelCount);

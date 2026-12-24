@@ -23,11 +23,11 @@ public class BuildRoadsControl(CustomNode? owner) : ConstructionControl(owner)
     // AoWAb.PAS:5464
     public override bool CanConstruct(Troop troop, ref string reason)
     {
-        MapCoordinate coordinate29 = troop.GetLocation();
-        _ = coordinate29.X;
-        _ = coordinate29.Y;
-        int l = coordinate29.MapLevel;
-        if (l == 0)
+        MapCoordinate location = troop.GetLocation();
+        _ = location.X;
+        _ = location.Y;
+        int mapLevel = location.MapLevel;
+        if (mapLevel == 0)
         {
             return base.CanConstruct(troop, ref reason);
         }

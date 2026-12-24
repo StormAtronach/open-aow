@@ -307,7 +307,7 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
         }
 
         StrategicMap strategicMap = UI.Engine.StrategicMap;
-        if (strategicMap is not null && strategicMap.PlayerCommunicator.PlayerCommunicationControl is not null)
+        if (strategicMap is not null && strategicMap.PlayerCommunicator.PlayerCommunicationControlOrNull is not null)
         {
             sbyte player = (sbyte)strategicMap.PlayerCommunicator.PlayerCommunicationControl.IndexOfSystemId(id);
             if (player != -1)

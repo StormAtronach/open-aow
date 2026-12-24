@@ -1,6 +1,6 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -26,14 +26,23 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
         _processCyclesMax = 10;
     }
 
-    public Player Player { get; init; }
-    public AIPlayerActionList? Actions { get; private set; }
+    // The player sets itself in the initializer.
+    public Player Player { get; init; } = null!;
+    // The constructor makes it. Only a disposed control has none, and a reader that asks for that state reads the
+    // nullable twin.
+    [AllowNull]
+    public AIPlayerActionList Actions { get => field!; private set; }
+    public AIPlayerActionList? ActionsOrNull => Actions;
 
     private AIPlayerAction? _action;
     private int _actionIndex;
     private int _processCyclesMax;
 
-    public AIMoveExecutor? MoveExecutor { get; private set; }
+    // The constructor makes it. Only a disposed control has none, and a reader that asks for that state reads the
+    // nullable twin.
+    [AllowNull]
+    public AIMoveExecutor MoveExecutor { get => field!; private set; }
+    public AIMoveExecutor? MoveExecutorOrNull => MoveExecutor;
     public AIPlayerProcessPhase Phase { get; private set; }
 
     public float DefenseStrengthMultiplier { get; set; }
@@ -44,7 +53,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
         Reset();
         try
         {
-            Actions?.Dispose();
+            ActionsOrNull?.Dispose();
             Actions = null;
         }
         catch (Exception error)
@@ -54,7 +63,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
 
         try
         {
-            MoveExecutor?.Dispose();
+            MoveExecutorOrNull?.Dispose();
             MoveExecutor = null;
         }
         catch (Exception error)
@@ -115,7 +124,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
         Actions.Clear();
         for (int i = 0, last = GetEngine().StrategicMap.AIPlayerActionManager.GetCount() - 1; i <= last; i++)
         {
-            AIPlayerActionClass? actionClass = GetEngine().StrategicMap.AIPlayerActionManager.GetRegisteredClasses(i);
+            AIPlayerActionClass actionClass = GetEngine().StrategicMap.AIPlayerActionManager.GetRegisteredClasses(i);
             if (actionClass.SupportedPhases.Contains(phase.ToFlag()))
             {
                 AIPlayerAction action = actionClass.CreateInstance(null, holder: CreationHolder());
@@ -125,7 +134,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
                 }
                 else
                 {
-                    action?.Dispose();
+                    action.Dispose();
                 }
             }
         }
@@ -370,7 +379,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
                 Player? otherPlayer = strategicMap.Players.GetPlayers(playerNumber);
                 Player? ownPlayer = strategicMap.Players.GetPlayers(Player.PlayerIndex);
                 Status raceRelation = strategicMap.Races.GetRace(ownPlayer.PlayerRace).GetDefaultRaceRelation(otherPlayer.PlayerRace);
-                DiplomaticAction action = Player.DiplomaticActions.FindLastAction(DeclareWar.Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(playerNumber.TruncateToSByte()), target: Player.PlayerIndex, otherPlayerNumber: -1);
+                DiplomaticAction? action = Player.DiplomaticActions.FindLastAction(DeclareWar.Kind, reaction: DiplomaticActionReaction.None, source: PlayerId.FromOriginal(playerNumber.TruncateToSByte()), target: Player.PlayerIndex, otherPlayerNumber: -1);
                 if (action is not null)
                 {
                     int days = GetEngine().StrategicMap.Day - action.Day;

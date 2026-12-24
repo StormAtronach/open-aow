@@ -86,12 +86,12 @@ public class ItemExplorationSite : ExplorationSite
         if (combatResult is CombatResult.Victory or CombatResult.NoDefenders)
         {
             // The army that searched the site stands on it.
-            ArmyHexSprite army = Owner.GetArmyHexSprite()!;
+            ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite()!;
             ItemExplorationSiteEventLog log = RefCountedInitialization.Run(
                 () => new ItemExplorationSiteEventLog(null, holder: CreationHolder()),
                 initialize: built =>
                 {
-                    built.Player = army.Army.Player;
+                    built.Player = armyHexSprite.Army.Player;
                     built.Title = AbilityRules.TranslateResourceString(GetEngine(), S: s_itemsFoundText);
                     built.Location = new MapCoordinate(X: HexX, Y: HexY, MapLevel: HexLevel);
                 });

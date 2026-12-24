@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from MainAG.pas.
 using Aow.Engine.Nodes;
 
@@ -32,7 +31,7 @@ public class FortifyAIGroupControl : AIGroupControl
     }
 
     // MainAG.pas:256
-    public FortifyAIGroupControl(CustomNode owner) : base(owner)
+    public FortifyAIGroupControl(CustomNode? owner) : base(owner)
     {
         _targetSelector = RefCountedInitialization.Run(
             () => new AIGroupTargetSelector(null),
@@ -138,7 +137,7 @@ public class FortifyAIGroupControl : AIGroupControl
                         if (Targets.GetTargets(targetIndex).Location != Location)
                         {
                             AIGroupControlTarget targetLocation = Targets.GetTargets(targetIndex);
-                            ArmyHexSprite army = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(targetLocation.Location).GetArmyHexSprite();
+                            ArmyHexSprite? army = GetEngine().StrategicMap.MapContainer.GetFieldMapCoordinate(targetLocation.Location).GetArmyHexSprite();
                             if (army is not null)
                             {
                                 int count = army.Army.Units.Count;
@@ -157,7 +156,7 @@ public class FortifyAIGroupControl : AIGroupControl
                     if (!isBetterTarget)
                     {
                         AIGroupControlTarget target = Targets.GetTargets(0);
-                        isBetterTarget = currentTarget.Data.Priority < target.Data.Priority;
+                        isBetterTarget = currentTarget!.Data.Priority < target.Data.Priority;
                     }
 
                     newTarget = isBetterTarget ? Targets.GetTargets(0) : currentTarget;
@@ -566,7 +565,8 @@ public class FortifyAIGroupControl : AIGroupControl
             BattleFieldStrength totalStrength = default;
             for (int i = settings.ProcessedMapFields.Count - 1; i >= 0; i--)
             {
-                MapField? mapField = settings.ProcessedMapFields[i];
+                // The index is below the count, and the move control lists only fields.
+                MapField mapField = settings.ProcessedMapFields[i]!;
                 totalStrength += mapField.GetBattleFieldStrength(in info);
             }
 
@@ -662,12 +662,12 @@ public class FortifyAIGroupControl : AIGroupControl
 
             if (passive.Count != 0)
             {
-                AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior: GroupBehavior.Passive);
+                AIGroup group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(Group.Player, relation: Group.IndependentRelation, behavior: GroupBehavior.Passive);
                 RefCountedInitialization.HandOffAndRelease(group, handOff: () => _ = group.AddUnits(passive.Units));
             }
 
-            passive?.Dispose();
-            units?.Dispose();
+            passive.Dispose();
+            units.Dispose();
         }
     }
 

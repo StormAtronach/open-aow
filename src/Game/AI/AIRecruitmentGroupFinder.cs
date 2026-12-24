@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.AI.Groups;
@@ -34,7 +33,8 @@ public class AIRecruitmentGroupFinder : AIGroupTask
         }
     }
 
-    private AIGroupControl _control;
+    // Activate sets it before the task runs.
+    private AIGroupControl _control = null!;
     private readonly AIMoveTargetSelector _selector;
     private int _range;
     private int _step;
@@ -44,6 +44,7 @@ public class AIRecruitmentGroupFinder : AIGroupTask
     // AIGroup.pas:1987
     public override void Dispose()
     {
+        // A task whose constructor threw is released half built, so this test is live.
         _selector?.Dispose();
         base.Dispose();
     }
@@ -100,7 +101,7 @@ public class AIRecruitmentGroupFinder : AIGroupTask
     // AIGroup.pas:1998
     public void RecruitGroupFoundEvent(MoveTarget target, ref bool searchDone)
     {
-        ArmyHexSprite armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(target.Location.X, target.Location.Y, target.Location.MapLevel).GetArmyHexSprite();
+        ArmyHexSprite? armyHexSprite = GetEngine().StrategicMap.MapContainer.GetField(target.Location.X, target.Location.Y, target.Location.MapLevel).GetArmyHexSprite();
         if (armyHexSprite is not null)
         {
             for (int i = armyHexSprite.Army.Units.Count - 1; i >= 0; i--)

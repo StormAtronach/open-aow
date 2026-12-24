@@ -290,7 +290,7 @@ public sealed class FileDialogPreviewErrorTests
             lastExited = exited;
         });
         Assert.Equal(0, calls);
-        SaveGameEventLog save = new(null!, holder: map) { FileName = "ab:c" };
+        SaveGameEventLog save = new(null, holder: map) { FileName = "ab:c" };
         Exception? error = Record.Exception(() => map.PlayerControl.ExitSaveGameCallback(save));
         Assert.Null(error);
         Assert.False(map.ExitPending);
@@ -305,7 +305,7 @@ public sealed class FileDialogPreviewErrorTests
             lastExited = exited;
         });
         Assert.Equal(1, calls);
-        MessageEventLog cancel = new(null!, holder: map);
+        MessageEventLog cancel = new(null, holder: map);
         _ = cancel.Cancel();
         map.PlayerControl.SaveGameOnExitCallback(cancel);
         Assert.True(stillModified && calls == 2, userMessage: $"modified={stillModified} calls={calls} exited={lastExited}");
@@ -369,8 +369,8 @@ public sealed class FileDialogPreviewErrorTests
         map.ShowingMessage += (_, args) => warnings.Add(args.Info.Text);
         map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
         map.SetModified();
-        PlayerConnectionEventLog connection = new(null!, holder: map);
-        SaveGameEventLog save = new(null!, holder: map) { FileName = "ab:c" };
+        PlayerConnectionEventLog connection = new(null, holder: map);
+        SaveGameEventLog save = new(null, holder: map) { FileName = "ab:c" };
         Exception? error = Record.Exception(() => connection.ExitSaveGameCallback(save));
         Assert.Null(error);
         Assert.False(map.ExitPending);
@@ -384,7 +384,7 @@ public sealed class FileDialogPreviewErrorTests
             lastExited = exited;
         });
         Assert.Equal(0, calls);
-        MessageEventLog cancel = new(null!, holder: map);
+        MessageEventLog cancel = new(null, holder: map);
         _ = cancel.Cancel();
         map.PlayerControl.SaveGameOnExitCallback(cancel);
         Assert.True(stillModified && calls == 1, userMessage: $"modified={stillModified} calls={calls} exited={lastExited}");
@@ -545,9 +545,9 @@ public sealed class FileDialogPreviewErrorTests
         map.ConnectionType = PlayerConnectionType.Email;
         map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Email);
         _ = Assert.IsType<PbemPlayerControl>(map.PlayerControl);
-        Player player = map.Players.GetPlayers(PlayerId.Independent)!;
+        Player player = map.Players.GetPlayers(PlayerId.Independent);
         player.Status = PlayerStatus.Playing;
-        player.PbemSettings!.Status = PbemPlayerStatuses.Playing;
+        player.PbemSettings.Status = PbemPlayerStatuses.Playing;
         map.FileName = "bad\u0000.asg";
         List<string> warnings = [];
         map.ShowingMessage += (_, args) => warnings.Add(args.Info.Text);

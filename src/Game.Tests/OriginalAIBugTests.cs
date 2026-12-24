@@ -44,9 +44,9 @@ public sealed class OriginalAIBugTests
     {
         using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         using AIBudgetManager manager = new(null) { Holder = EngineFixture.Engine };
-        AIBudget first = new(null!) { Holder = EngineFixture.Engine, Gold = 10, Mana = 0 };
+        AIBudget first = new(null) { Holder = EngineFixture.Engine, Gold = 10, Mana = 0 };
         first.SetOwner(manager.Budgets);
-        AIBudget second = new(null!) { Holder = EngineFixture.Engine, Gold = 0, Mana = 6 };
+        AIBudget second = new(null) { Holder = EngineFixture.Engine, Gold = 0, Mana = 6 };
         second.SetOwner(manager.Budgets);
 
         manager.ReturnFromBudgets(gold: 0, mana: 6);
@@ -208,20 +208,20 @@ public sealed class OriginalAIBugTests
         using IDisposable packScope = EngineFixture.UsePack(pack);
         pack.AbilityControl.RegisterAbility(PassiveAbilities.CreateMovementAbility(AbilityId.Walking, name: "Walking", moveTypes: MoveTypes.Walking, engine: EngineFixture.Engine));
         pack.AbilityControl.RegisterAbility(new StrikeAbility(null, holder: EngineFixture.Engine));
-        pack.AbilityControl.RegisterAbility(new TransportAbility(null!, holder: EngineFixture.Engine));
+        pack.AbilityControl.RegisterAbility(new TransportAbility(null, holder: EngineFixture.Engine));
         UnitResource resource = new(null) { Holder = EngineFixture.Engine };
         SetField(resource, name: "<Alignment>k__BackingField", value: Alignment.Good);
         _ = resource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Walking);
         _ = resource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Strike);
         resource.SetOwner(pack.UnitResources);
-        RaceResource raceResource = new(null!) { Holder = EngineFixture.Engine };
+        RaceResource raceResource = new(null) { Holder = EngineFixture.Engine };
         SetField(raceResource, name: "<Alignments>k__BackingField", value: AlignmentTables.GoodAlignments);
         raceResource.SetOwner(pack.RaceResources);
         using MapScope map = new();
         map.Map.Races.Update();
         map.Map.Races.ResetDefaultRelations();
         map.Map.Races.ResetPlayerRelations();
-        map.Map.Races.GetRace(0)!.SetPlayerRelationValue(PlayerId.FromInt32(1), value: 100);
+        map.Map.Races.GetRace(0).SetPlayerRelationValue(PlayerId.FromInt32(1), value: 100);
         map.Map.DefendersSeed = 25;
         DelphiRandom.RandSeed = 25;
         using AIGroupControl groupControl = CreateGroupControl();
@@ -250,8 +250,8 @@ public sealed class OriginalAIBugTests
             map.Map.SynchronizeEnd();
         }
 
-        AIGroupUnitProduction selectedProduction = Assert.Single(production.Productions!);
-        Assert.Equal(expectedMovePoints, actual: selectedProduction.ProductionLocation!.MovePoints);
+        AIGroupUnitProduction selectedProduction = Assert.Single(production.Productions);
+        Assert.Equal(expectedMovePoints, actual: selectedProduction.ProductionLocation.MovePoints);
     }
 
     [Theory]
@@ -306,7 +306,7 @@ public sealed class OriginalAIBugTests
         AddBattleStrength(map, location: new MapCoordinate(20, 20, 0), strength: secondAdvantage);
         using AIGroupControl groupControl = CreateLocatedGroupControl(new MapCoordinate(20, 20, 0));
         using AIGroup candidateGroup = CreateLocatedGroup(new MapCoordinate(0, 0, 0));
-        using AIGroupControlTarget target = new(null!) { Holder = EngineFixture.Engine };
+        using AIGroupControlTarget target = new(null) { Holder = EngineFixture.Engine };
         using AIGroupCooperationControl cooperation = new(null) { Holder = EngineFixture.Engine };
         _ = cooperation.Setup(groupControl, target);
         _ = cooperation.Activate(groupControl);
@@ -333,7 +333,7 @@ public sealed class OriginalAIBugTests
         using AIGroupTargetSelector selector = new(null) { Holder = EngineFixture.Engine };
         SetField(selector, name: "<GroupControl>k__BackingField", value: groupControl);
         selector.Reset();
-        using AIGroupControlTarget target = new(null!)
+        using AIGroupControlTarget target = new(null)
         {
             Holder = EngineFixture.Engine,
             MovePoints = movePoints,
@@ -347,17 +347,17 @@ public sealed class OriginalAIBugTests
     public void ZeroMoveTargetSetupSortsTheUnreachableTargetLast()
     {
         using MapScope map = new();
-        MapField field = map.Map.MapContainer!.GetField(0, 0, level: 0);
+        MapField field = map.Map.MapContainer.GetField(0, 0, level: 0);
         _ = field.AddHexSprite(new AITargetSprite { Holder = EngineFixture.Engine }, hexNumber: 0);
         using AIGroupControl groupControl = CreateGroupControl(moves: 0);
-        AIGroupControlTarget reachableTarget = new(null!)
+        AIGroupControlTarget reachableTarget = new(null)
         {
             Holder = EngineFixture.Engine,
             Location = new MapCoordinate(0, 0, 0),
             MovePoints = 0,
         };
         groupControl.Targets.Add(reachableTarget);
-        AIGroupControlTarget unreachableTarget = new(null!)
+        AIGroupControlTarget unreachableTarget = new(null)
         {
             Holder = EngineFixture.Engine,
             Location = new MapCoordinate(0, 0, 0),
@@ -388,23 +388,23 @@ public sealed class OriginalAIBugTests
         using IDisposable packScope = EngineFixture.UsePack(pack);
         pack.AbilityControl.RegisterAbility(PassiveAbilities.CreateMovementAbility(AbilityId.Walking, name: "Walking", moveTypes: MoveTypes.Walking, engine: EngineFixture.Engine));
         pack.AbilityControl.RegisterAbility(new StrikeAbility(null, holder: EngineFixture.Engine));
-        pack.AbilityControl.RegisterAbility(new TransportAbility(null!, holder: EngineFixture.Engine));
+        pack.AbilityControl.RegisterAbility(new TransportAbility(null, holder: EngineFixture.Engine));
         UnitResource resource = new(null) { Holder = EngineFixture.Engine };
         SetField(resource, name: "<Alignment>k__BackingField", value: Alignment.Good);
         _ = resource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Walking);
         _ = resource.Abilities[(int)Unit.Rank.None].ExpandAbility(AbilityId.Strike);
         resource.SetOwner(pack.UnitResources);
-        RaceResource raceResource = new(null!) { Holder = EngineFixture.Engine };
+        RaceResource raceResource = new(null) { Holder = EngineFixture.Engine };
         SetField(raceResource, name: "<Alignments>k__BackingField", value: AlignmentTables.GoodAlignments);
         raceResource.SetOwner(pack.RaceResources);
         using MapScope map = new();
         map.Map.Races.Update();
         map.Map.Races.ResetDefaultRelations();
         map.Map.Races.ResetPlayerRelations();
-        map.Map.Races.GetRace(0)!.SetPlayerRelationValue(PlayerId.FromInt32(1), value: 100);
+        map.Map.Races.GetRace(0).SetPlayerRelationValue(PlayerId.FromInt32(1), value: 100);
         map.Map.DefendersSeed = 25;
         DelphiRandom.RandSeed = 25;
-        MapField field = map.Map.MapContainer!.GetField(0, 0, level: 0);
+        MapField field = map.Map.MapContainer.GetField(0, 0, level: 0);
         _ = field.AddHexSprite(new AITargetSprite { Holder = EngineFixture.Engine }, hexNumber: 0);
         AddBattleStrength(map, location: new MapCoordinate(0, 0, 0), strength: 1);
         using AIGroupControl groupControl = CreateGroupControl(moves: 0);
@@ -422,7 +422,7 @@ public sealed class OriginalAIBugTests
             AddProductionLocation(groupControl, productionControl, movePoints: 0);
         }
 
-        AIGroupControlTarget unreachableTarget = new(null!)
+        AIGroupControlTarget unreachableTarget = new(null)
         {
             Holder = EngineFixture.Engine,
             Location = new MapCoordinate(0, 0, 0),
@@ -432,7 +432,7 @@ public sealed class OriginalAIBugTests
         AIGroupControlTarget? reachableTarget = null;
         if (includeReachableTarget)
         {
-            reachableTarget = new AIGroupControlTarget(null!)
+            reachableTarget = new AIGroupControlTarget(null)
             {
                 Holder = EngineFixture.Engine,
                 Location = new MapCoordinate(0, 0, 0),
@@ -464,7 +464,7 @@ public sealed class OriginalAIBugTests
         using AIGroupTargetSelector selector = new(null) { Holder = EngineFixture.Engine };
         SetField(selector, name: "<GroupControl>k__BackingField", value: groupControl);
         selector.Reset();
-        using AIGroupControlTarget target = new(null!)
+        using AIGroupControlTarget target = new(null)
         {
             Holder = EngineFixture.Engine,
             MovePoints = -3,
@@ -490,7 +490,7 @@ public sealed class OriginalAIBugTests
         _ = map.Map.Players[1].AIGroups.AddChild(other);
         using AIGroupTargetSelector selector = new(null) { Holder = EngineFixture.Engine };
         SetField(selector, name: "<GroupControl>k__BackingField", value: groupControl);
-        using AIGroupControlTarget target = new(null!)
+        using AIGroupControlTarget target = new(null)
         {
             Holder = EngineFixture.Engine,
             Location = new MapCoordinate(0, 0, 0),
@@ -528,11 +528,11 @@ public sealed class OriginalAIBugTests
         using AIGroupTargetSelector selector = new(null) { Holder = EngineFixture.Engine };
         SetField(selector, name: "<GroupControl>k__BackingField", value: groupControl);
         SetField(selector, name: "_targetLimit", value: 2);
-        MapField field = map.Map.MapContainer!.GetField(0, 0, level: 0);
+        MapField field = map.Map.MapContainer.GetField(0, 0, level: 0);
         _ = field.AddHexSprite(new AITargetSprite { Holder = EngineFixture.Engine }, hexNumber: 0);
         for (int i = 0; i < 4; i++)
         {
-            groupControl.Targets.Add(new AIGroupControlTarget(null!) { Holder = EngineFixture.Engine, Location = new MapCoordinate(0, 0, 0) });
+            groupControl.Targets.Add(new AIGroupControlTarget(null) { Holder = EngineFixture.Engine, Location = new MapCoordinate(0, 0, 0) });
         }
 
         _ = selector.Activate(groupControl);
@@ -620,11 +620,11 @@ public sealed class OriginalAIBugTests
     private static AIGroupControl CreateGroupControl(int moves = 10)
     {
         AIGroup group = CreateGroup(moves);
-        return new AIGroupControl(null!) { Holder = EngineFixture.Engine, Group = group };
+        return new AIGroupControl(null) { Holder = EngineFixture.Engine, Group = group };
     }
 
     private static AIGroupControl CreateLocatedGroupControl(MapCoordinate location)
-        => new(null!) { Holder = EngineFixture.Engine, Group = CreateLocatedGroup(location) };
+        => new(null) { Holder = EngineFixture.Engine, Group = CreateLocatedGroup(location) };
 
     private static AIGroup CreateLocatedGroup(MapCoordinate location)
     {

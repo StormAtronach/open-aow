@@ -52,9 +52,9 @@ public sealed class OwnershipTests
     [Fact]
     public void TypedChildListReadsTheChildrenInStoredOrder()
     {
-        AIBudgetList list = new(null!) { Holder = EngineFixture.Engine };
+        AIBudgetList list = new(null) { Holder = EngineFixture.Engine };
         AIBudget first = new(list);
-        AIBudget second = new(null!) { Holder = EngineFixture.Engine };
+        AIBudget second = new(null) { Holder = EngineFixture.Engine };
         try
         {
             IChildSink<AIBudget> sink = list;
@@ -76,15 +76,15 @@ public sealed class OwnershipTests
     [Fact]
     public void TypedChildListRefusesAnotherChildAtTheGenericAdder()
     {
-        AIBudgetList list = new(null!) { Holder = EngineFixture.Engine };
-        OwningNode stranger = new(null!) { Holder = EngineFixture.Engine };
+        AIBudgetList list = new(null) { Holder = EngineFixture.Engine };
+        OwningNode stranger = new(null) { Holder = EngineFixture.Engine };
         try
         {
             ArgumentException error = Assert.Throws<ArgumentException>(() => list.AddChild(stranger));
             Assert.Contains("AIBudgetList does not take a child of type OwningNode", error.Message, comparisonType: StringComparison.Ordinal);
             _ = Assert.Throws<ArgumentException>(() => list.SetChild(0, child: stranger));
             Assert.Equal(0, list.Count);
-            _ = Assert.Throws<ArgumentException>(() => new EventLogList(null!) { Holder = EngineFixture.Engine }.AddChild(stranger));
+            _ = Assert.Throws<ArgumentException>(() => new EventLogList(null) { Holder = EngineFixture.Engine }.AddChild(stranger));
         }
         finally
         {

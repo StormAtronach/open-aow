@@ -40,29 +40,29 @@ public class Resource : PlayerCropStructureResource
     public override int ResourceUserClassId() => City.ClassId;
 
     // City.pas:2643
-    public void ShowCity(int X, int Y, in LockedSurface lockedSurface, City city)
+    public void ShowCity(int x, int y, in LockedSurface lockedSurface, City city)
     {
-        int dX = ImageOffsetX + X;
-        int dY = Y;
-        dY += ImageOffsetY;
+        int imageX = ImageOffsetX + x;
+        int imageY = y;
+        imageY += ImageOffsetY;
         LibraryImage? image = city.WallBackImage;
-        image?.Show(dX, dY, lockedSurface);
+        image?.Show(imageX, imageY, lockedSurface);
 
         if (city.CityImage is not null)
         {
             // { Original blinks the selected city from frame bits. }
             if (city.GetSelected() && (GetEngine().StrategicMap.Frame & 0b0110) == 0b0110)
             {
-                city.CityImage.ShowTransparent(dX, dY, lockedSurface);
+                city.CityImage.ShowTransparent(imageX, imageY, lockedSurface);
             }
             else
             {
-                city.CityImage.Show(dX, dY, lockedSurface);
+                city.CityImage.Show(imageX, imageY, lockedSurface);
             }
         }
 
         image = city.WallFrontImage;
-        image?.Show(dX, dY, lockedSurface);
+        image?.Show(imageX, imageY, lockedSurface);
     }
 
     // City.pas:2661

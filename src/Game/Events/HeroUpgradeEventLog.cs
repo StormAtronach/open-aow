@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -35,7 +34,7 @@ public partial class HeroUpgradeEventLog(CustomNode? owner, EngineObject holder)
     // Hero.PAS:66
     public override string GetText()
     {
-        Hero hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
+        Hero? hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(UnitId);
         if (hero is not null)
         {
             if (NewLevel - OldLevel == 1)
@@ -54,11 +53,11 @@ public partial class HeroUpgradeEventLog(CustomNode? owner, EngineObject holder)
     }
 
     // Hero.PAS:76
-    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent done)
+    public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         UnitControl unitControl = strategicMap.UnitControl;
-        Hero hero = unitControl.FindUnit<Hero>(UnitId);
+        Hero? hero = unitControl.FindUnit<Hero>(UnitId);
         if (hero is not null && strategicMap.SeatedPlayer == hero.Player)
         {
             if (hero.UpgradePending)
@@ -93,7 +92,7 @@ public partial class HeroUpgradeEventLog(CustomNode? owner, EngineObject holder)
     // Hero.PAS:102
     public override void ViewLocation()
     {
-        Troop troop = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
+        Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(UnitId);
         if (troop is not null)
         {
             MapCoordinate location = troop.GetLocation();

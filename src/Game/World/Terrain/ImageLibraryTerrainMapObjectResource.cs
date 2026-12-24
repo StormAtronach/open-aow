@@ -12,7 +12,7 @@ public class ImageLibraryTerrainMapObjectResource(CustomNode? owner) : MultiHexM
     public new const int ClassId = 131_463;
 
     // ILTer.pas:279
-    public override void SetCellImage(LibraryImage value)
+    public override void SetCellImage(LibraryImage image)
     {
     }
 

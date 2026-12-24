@@ -33,7 +33,7 @@ public class FireMasteryEnchantment : GlobalEnchantment, ITurnCycle
             StrategicMap strategicMap = GetEngine().StrategicMap;
             if (strategicMap.Players.GetPlayers(playerValue).MagicControl.ActiveEnchantments.Contains(PlayerEnchantmentTypes.FireMastery))
             {
-                UpdateFire(2, explosions: !strategicMap.RequestCombatType);
+                UpdateFire(2, hasExplosions: !strategicMap.RequestCombatType);
             }
         }
     }
@@ -97,30 +97,30 @@ public class FireMasteryEnchantment : GlobalEnchantment, ITurnCycle
             }
         }
 
-        UpdateFire(15, explosions: true);
+        UpdateFire(15, hasExplosions: true);
         return true;
     }
 
     // GlobalEnchantmentSpells.pas:1696
-    public void UpdateFire(int factor, bool explosions)
+    public void UpdateFire(int factor, bool hasExplosions)
     {
         RandSeed = GetEngine().StrategicMap.Random(16777215);
-        for (int l = 0, last = GetEngine().StrategicMap.MapContainer.LevelCount - 1; l <= last; l++)
+        for (int mapLevel = 0, last = GetEngine().StrategicMap.MapContainer.LevelCount - 1; mapLevel <= last; mapLevel++)
         {
-            MapLevel mapLevel = GetEngine().StrategicMap.MapContainer.GetMapLevel(l);
-            for (int y = 1, lastY = mapLevel.Height - 1; y <= lastY; y++)
+            MapLevel level = GetEngine().StrategicMap.MapContainer.GetMapLevel(mapLevel);
+            for (int y = 1, lastY = level.Height - 1; y <= lastY; y++)
             {
-                for (int x = 1, lastX = mapLevel.Width - 2; x <= lastX; x++)
+                for (int x = 1, lastX = level.Width - 2; x <= lastX; x++)
                 {
-                    int chance = MapField.IgnitionChance(mapLevel.GetField(x, y));
+                    int chance = MapField.IgnitionChance(level.GetField(x, y));
                     if (chance > 0)
                     {
                         if (GetEngine().StrategicMap.Random(10_000) < chance * factor)
                         {
-                            Fire? fire = GetEngine().GamePack.FireControl.PlaceFire(x, y, l, fireType: FireType.Large);
+                            Fire? fire = GetEngine().GamePack.FireControl.PlaceFire(x, y, L: mapLevel, fireType: FireType.Large);
                             if (fire is not null)
                             {
-                                if (explosions)
+                                if (hasExplosions)
                                 {
                                     fire.SetupExplosion(PresentationRandom.Draw(30));
                                 }

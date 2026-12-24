@@ -5,10 +5,10 @@ namespace Aow.Game.World.Map;
 
 public static class HexGeometry
 {
-    internal static void HVtoHex(int h, int v, out int x, out int y)
+    internal static void HVtoHex(int hAxis, int vAxis, out int x, out int y)
     {
-        x = h + v;
-        y = (v - h) >> 1;
+        x = hAxis + vAxis;
+        y = (vAxis - hAxis) >> 1;
     }
 
     internal static int RadiusToHexNumber(int radius) => radius <= 10 ? RadiusToHexNumberTable[radius] : ((radius - 1) * radius * 3) + 1;
@@ -17,31 +17,31 @@ public static class HexGeometry
     {
         if (hexNumber != 0)
         {
-            int r = ((int)Math.Sqrt(((hexNumber - 1) * 12) + 9) + 3) / 6;
-            hexNumber = hexNumber - ((r - 1) * r * 3) - 1;
-            int side = hexNumber / r;
-            int position = hexNumber % r;
+            int radius = ((int)Math.Sqrt(((hexNumber - 1) * 12) + 9) + 3) / 6;
+            hexNumber = hexNumber - ((radius - 1) * radius * 3) - 1;
+            int side = hexNumber / radius;
+            int position = hexNumber % radius;
             switch (side)
             {
                 case 0:
-                    HVtoHex(r, v: position - r, out newHexX, out newHexY);
+                    HVtoHex(radius, vAxis: position - radius, out newHexX, out newHexY);
                     break;
                 case 1:
-                    newHexX = r;
-                    newHexY = position - ((r + 1) / 2);
+                    newHexX = radius;
+                    newHexY = position - ((radius + 1) / 2);
                     break;
                 case 2:
-                    HVtoHex(-position, v: r, out newHexX, out newHexY);
+                    HVtoHex(-position, vAxis: radius, out newHexX, out newHexY);
                     break;
                 case 3:
-                    HVtoHex(-r, v: r - position, out newHexX, out newHexY);
+                    HVtoHex(-radius, vAxis: radius - position, out newHexX, out newHexY);
                     break;
                 case 4:
-                    newHexX = -r;
-                    newHexY = -position + (r / 2);
+                    newHexX = -radius;
+                    newHexY = -position + (radius / 2);
                     break;
                 case 5:
-                    HVtoHex(position, v: -r, out newHexX, out newHexY);
+                    HVtoHex(position, vAxis: -radius, out newHexX, out newHexY);
                     break;
                 default:
                     break;
@@ -116,31 +116,31 @@ public static class HexGeometry
         }
         else
         {
-            int r = ((int)Math.Sqrt(((hexNumber - 1) * 12) + 9) + 3) / 6;
-            hexNumber = hexNumber - ((r - 1) * r * 3) - 1;
-            int side = hexNumber / r;
-            int position = hexNumber % r;
+            int radius = ((int)Math.Sqrt(((hexNumber - 1) * 12) + 9) + 3) / 6;
+            hexNumber = hexNumber - ((radius - 1) * radius * 3) - 1;
+            int side = hexNumber / radius;
+            int position = hexNumber % radius;
             switch (side)
             {
                 case 0:
-                    HVtoHex(r, v: position - r, out hexX, out hexY);
+                    HVtoHex(radius, vAxis: position - radius, out hexX, out hexY);
                     break;
                 case 1:
-                    hexX = r;
-                    hexY = position - ((r + 1) / 2);
+                    hexX = radius;
+                    hexY = position - ((radius + 1) / 2);
                     break;
                 case 2:
-                    HVtoHex(-position, v: r, out hexX, out hexY);
+                    HVtoHex(-position, vAxis: radius, out hexX, out hexY);
                     break;
                 case 3:
-                    HVtoHex(-r, v: r - position, out hexX, out hexY);
+                    HVtoHex(-radius, vAxis: radius - position, out hexX, out hexY);
                     break;
                 case 4:
-                    hexX = -r;
-                    hexY = -position + (r / 2);
+                    hexX = -radius;
+                    hexY = -position + (radius / 2);
                     break;
                 case 5:
-                    HVtoHex(position, v: -r, out hexX, out hexY);
+                    HVtoHex(position, vAxis: -radius, out hexX, out hexY);
                     break;
                 default:
                     break;
@@ -176,28 +176,28 @@ public static class HexGeometry
         return difference == int.MinValue ? 1 << 30 : difference >> 1;
     }
 
-    internal static int DeltaHexToRadius(int x1, int y1, int x2, int y2)
+    internal static int DeltaHexToRadius(int sourceX, int sourceY, int targetX, int targetY)
     {
-        int dX = Math.Abs(x1 - x2);
-        int dY = Math.Abs(y1 - y2);
+        int deltaX = Math.Abs(sourceX - targetX);
+        int deltaY = Math.Abs(sourceY - targetY);
         int result;
-        if (dY >= dX)
+        if (deltaY >= deltaX)
         {
-            bool up = (dX & 1) != 0 && ((!((x1 & 1) != 0) && y1 < y2) || (!((x2 & 1) != 0) && y2 < y1));
-            return up ? ((dX + 1) >>> 1) + dY : (dX >>> 1) + dY;
+            bool isRoundedUp = (deltaX & 1) != 0 && ((!((sourceX & 1) != 0) && sourceY < targetY) || (!((targetX & 1) != 0) && targetY < sourceY));
+            return isRoundedUp ? ((deltaX + 1) >>> 1) + deltaY : (deltaX >>> 1) + deltaY;
         }
         else
         {
-            result = dX;
-            int half = (dX + 1) >>> 1;
-            if ((dX & 1) != 0 && ((!((x1 & 1) != 0) && y1 < y2) || (!((x2 & 1) != 0) && y2 < y1)))
+            result = deltaX;
+            int half = (deltaX + 1) >>> 1;
+            if ((deltaX & 1) != 0 && ((!((sourceX & 1) != 0) && sourceY < targetY) || (!((targetX & 1) != 0) && targetY < sourceY)))
             {
-                dY += 1;
+                deltaY += 1;
             }
 
-            if (dY > half)
+            if (deltaY > half)
             {
-                result += dY - half;
+                result += deltaY - half;
             }
         }
 
@@ -206,82 +206,82 @@ public static class HexGeometry
 
     internal static int HexToRadius(int hexX, int hexY)
     {
-        int dX = Math.Abs(hexX);
-        int dY = Math.Abs(hexY);
+        int deltaX = Math.Abs(hexX);
+        int deltaY = Math.Abs(hexY);
         int result;
-        if (dY >= dX)
+        if (deltaY >= deltaX)
         {
-            bool up = (dX & 1) != 0 && (hexY > 0 || (!((hexX & 1) != 0) && hexY < 0));
-            return up ? ((dX + 1) >>> 1) + dY : (dX >>> 1) + dY;
+            bool isRoundedUp = (deltaX & 1) != 0 && (hexY > 0 || (!((hexX & 1) != 0) && hexY < 0));
+            return isRoundedUp ? ((deltaX + 1) >>> 1) + deltaY : (deltaX >>> 1) + deltaY;
         }
         else
         {
-            result = dX;
-            int half = (dX + 1) >>> 1;
-            if ((dX & 1) != 0 && (hexY > 0 || (!((hexX & 1) != 0) && hexY < 0)))
+            result = deltaX;
+            int half = (deltaX + 1) >>> 1;
+            if ((deltaX & 1) != 0 && (hexY > 0 || (!((hexX & 1) != 0) && hexY < 0)))
             {
-                dY += 1;
+                deltaY += 1;
             }
 
-            if (dY > half)
+            if (deltaY > half)
             {
-                result += dY - half;
+                result += deltaY - half;
             }
         }
 
         return result;
     }
 
-    internal static void HexToHV(int hexX, int hexY, out int H, out int V)
+    internal static void HexToHV(int hexX, int hexY, out int hAxis, out int vAxis)
     {
-        H = HexToH(hexX, hexY);
-        V = HexToV(hexX, hexY);
+        hAxis = HexToH(hexX, hexY);
+        vAxis = HexToV(hexX, hexY);
     }
 
     internal static int HexToHexNumber(int hexX, int hexY)
     {
-        int r = HexToRadius(hexX, hexY);
-        if (r != 0)
+        int radius = HexToRadius(hexX, hexY);
+        if (radius != 0)
         {
-            HexToHV(hexX, hexY, out int h, out int v);
+            HexToHV(hexX, hexY, out int hAxis, out int vAxis);
             int side;
             int position;
-            if (r == h)
+            if (radius == hAxis)
             {
                 side = 0;
-                position = v + r;
+                position = vAxis + radius;
             }
             else
             {
-                if (r == v)
+                if (radius == vAxis)
                 {
                     side = 2;
-                    position = -h;
+                    position = -hAxis;
                 }
                 else
                 {
-                    if (-r == h)
+                    if (-radius == hAxis)
                     {
                         side = 3;
-                        position = -v + r;
+                        position = -vAxis + radius;
                     }
                     else
                     {
-                        if (-r == v)
+                        if (-radius == vAxis)
                         {
                             side = 5;
-                            position = h;
+                            position = hAxis;
                         }
                         else
                         {
-                            if (r == hexX)
+                            if (radius == hexX)
                             {
                                 side = 1;
                                 position = ((hexX + 1) / 2) + hexY;
                             }
                             else
                             {
-                                if (r == -hexX)
+                                if (radius == -hexX)
                                 {
                                     side = 4;
                                     position = -hexY - (hexX / 2);
@@ -296,7 +296,7 @@ public static class HexGeometry
                 }
             }
 
-            return position + ((r - 1) * r * 3) + 1 + (side * r);
+            return position + ((radius - 1) * radius * 3) + 1 + (side * radius);
         }
         else
         {
@@ -304,17 +304,17 @@ public static class HexGeometry
         }
     }
 
-    internal static int DeltaHexToHexNumber(int x1, int y1, int x2, int y2)
+    internal static int DeltaHexToHexNumber(int sourceX, int sourceY, int targetX, int targetY)
     {
-        TranslateHex(x1, y1, 0, 0, x2, y2, out x2, out y2);
-        return HexToHexNumber(x2, y2);
+        TranslateHex(sourceX, sourceY, 0, 0, targetX, targetY, out targetX, out targetY);
+        return HexToHexNumber(targetX, targetY);
     }
 
-    internal static int DeltaHexToHexNumberFast(int x1, int y1, int x2, int y2)
+    internal static int DeltaHexToHexNumberFast(int sourceX, int sourceY, int targetX, int targetY)
     {
-        return x1 == x2
-            ? y2 < y1 ? 1 : y2 > y1 ? 4 : 0
-            : !((x1 & 1) != 0) ? x2 < x1 ? y2 < y1 ? 6 : 5 : y2 < y1 ? 2 : 3 : x2 < x1 ? y2 > y1 ? 5 : 6 : y2 > y1 ? 3 : 2;
+        return sourceX == targetX
+            ? targetY < sourceY ? 1 : targetY > sourceY ? 4 : 0
+            : !((sourceX & 1) != 0) ? targetX < sourceX ? targetY < sourceY ? 6 : 5 : targetY < sourceY ? 2 : 3 : targetX < sourceX ? targetY > sourceY ? 5 : 6 : targetY > sourceY ? 3 : 2;
     }
 
     internal static void HexToPixel(int hexX, int hexY, out int pixelX, out int pixelY)
@@ -325,21 +325,21 @@ public static class HexGeometry
 
     internal static int HexToHexDirection(int hexX, int hexY)
     {
-        int h = HexToH(hexX, hexY);
-        return h > 0
+        int hAxis = HexToH(hexX, hexY);
+        return hAxis > 0
             ? hexX < 0 ? 6 : HexToV(hexX, hexY) < 0 ? 1 : 2
-            : h < 0 ? hexX > 0 ? 3 : HexToV(hexX, hexY) > 0 ? 4 : 5 : hexX < 0 ? 6 : hexX > 0 ? 3 : 0;
+            : hAxis < 0 ? hexX > 0 ? 3 : HexToV(hexX, hexY) > 0 ? 4 : 5 : hexX < 0 ? 6 : hexX > 0 ? 3 : 0;
     }
 
-    internal static int DeltaHexToHexDirection(int x1, int y1, int x2, int y2)
+    internal static int DeltaHexToHexDirection(int sourceX, int sourceY, int targetX, int targetY)
     {
-        x2 -= x1;
-        y2 -= y1;
-        if ((x2 & 1) != 0 && (x1 & 1) != 0)
+        targetX -= sourceX;
+        targetY -= sourceY;
+        if ((targetX & 1) != 0 && (sourceX & 1) != 0)
         {
-            y2 -= 1;
+            targetY -= 1;
         }
 
-        return HexToHexDirection(x2, y2);
+        return HexToHexDirection(targetX, targetY);
     }
 }

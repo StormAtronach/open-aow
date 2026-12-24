@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
@@ -17,7 +16,8 @@ public class TacticalBattleHighPrayerCombatAction(CustomNode? owner) : Exclusive
         base.ExecuteCore(combat);
         if (Succeeded)
         {
-            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId);
+            // The action names an object of the battle, which keeps its objects until it ends.
+            CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId)!;
             target.SetHitPoints((target.HitPoints + 5).TruncateToByte());
             _ = GetEngine().GamePack.AbilityControl[AbilityId.HighPrayerBlessing].Expand(target.Troop);
         }

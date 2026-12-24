@@ -62,21 +62,21 @@ public class FlagEvent(CustomNode? owner) : MapObject(owner), IFieldViewer, ITur
     public bool GetTriggerPlayer(PlayerId? player) => PlayerIdExtensions.ToOriginal(player) > 0 && (_triggerPlayers & (1 << (PlayerIdExtensions.ToOriginal(player) - 1))) != 0;
 
     // FlagEvents.pas:120
-    public void SetTriggerPlayer(PlayerId? player, bool value)
+    public void SetTriggerPlayer(PlayerId? player, bool isTriggerPlayer)
     {
         if (PlayerIdExtensions.ToOriginal(player) > 0)
         {
-            _triggerPlayers = !value ? _triggerPlayers & ~(1 << (PlayerIdExtensions.ToOriginal(player) - 1)) : _triggerPlayers | (1 << (PlayerIdExtensions.ToOriginal(player) - 1));
+            _triggerPlayers = !isTriggerPlayer ? _triggerPlayers & ~(1 << (PlayerIdExtensions.ToOriginal(player) - 1)) : _triggerPlayers | (1 << (PlayerIdExtensions.ToOriginal(player) - 1));
         }
     }
 
     // FlagEvents.pas:134
     public void UpdateInstantTrigger()
     {
-        sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(Owner.GetPlayer());
-        if (player != -1 && GetTriggerPlayer(PlayerId.FromOriginal(player)) && Trigger(PlayerId.FromOriginal(player)))
+        sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(Owner.GetPlayer());
+        if (playerNumber != -1 && GetTriggerPlayer(PlayerId.FromOriginal(playerNumber)) && Trigger(PlayerId.FromOriginal(playerNumber)))
         {
-            SetTriggerPlayer(PlayerId.FromOriginal(player), value: false);
+            SetTriggerPlayer(PlayerId.FromOriginal(playerNumber), isTriggerPlayer: false);
         }
     }
 
@@ -85,7 +85,7 @@ public class FlagEvent(CustomNode? owner) : MapObject(owner), IFieldViewer, ITur
     {
         if (player == Owner.GetPlayer() && GetTriggerPlayer(player) && Trigger(player))
         {
-            SetTriggerPlayer(player, value: false);
+            SetTriggerPlayer(player, isTriggerPlayer: false);
         }
     }
 }

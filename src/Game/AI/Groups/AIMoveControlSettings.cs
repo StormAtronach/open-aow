@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -41,7 +40,7 @@ public class AIMoveControlSettings : EngineObject, IRefCounted
 
     public MovePointTable MovePointTable { get; private set; }
 
-    private readonly NotifyEvent<object> _done;
+    private readonly NotifyEvent<object>? _done;
 
     internal void Complete(object sender) => _done?.Invoke(sender);
 
@@ -49,7 +48,8 @@ public class AIMoveControlSettings : EngineObject, IRefCounted
     public int MovePointsMax { get; private set; }
     public int QuickMovePointsMax { get; private set; }
     public MoveModes MoveMode { get; set; }
-    public ArmyHexSprite ArmyHexSprite { get; private set; }
+    // Setup sets it before the control reads the settings.
+    public ArmyHexSprite ArmyHexSprite { get; private set; } = null!;
     public int Selection { get; private set; }
     public AIMoveControlStatus Status { get; set; }
     public int MovePoints { get; set; }
@@ -63,6 +63,7 @@ public class AIMoveControlSettings : EngineObject, IRefCounted
     // AIGroup.pas:3849
     public override void Dispose()
     {
+        // Settings whose constructor threw are released half built, so this test is live.
         TransportPath?.Dispose();
         base.Dispose();
     }
@@ -118,7 +119,7 @@ public class AIMoveControlSettings : EngineObject, IRefCounted
         => SetDestinationPosition(new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)level));
 
     // AIGroup.pas:3901
-    public void Setup(ArmyHexSprite? army, int selection, int x, int y, int mapLevel)
+    public void Setup(ArmyHexSprite army, int selection, int x, int y, int mapLevel)
     {
         int hexLevel = army.HexLevel;
         int hexY = army.HexY;

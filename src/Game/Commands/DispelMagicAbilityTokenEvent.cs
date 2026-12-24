@@ -83,7 +83,7 @@ public class DispelMagicAbilityTokenEvent(CustomNode? owner) : TokenEvent(owner)
                 }
             }
 
-            ability.SetEnabled(source, enabled: false);
+            ability.SetEnabled(source, isEnabled: false);
             MapCoordinate location = target.GetLocation();
             int x = location.X;
             int y = location.Y;

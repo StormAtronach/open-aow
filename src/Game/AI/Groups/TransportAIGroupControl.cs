@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from MainAG.pas.
 using Aow.Engine.Nodes;
 
@@ -10,7 +9,7 @@ using Aow.Game.Units;
 
 namespace Aow.Game.AI.Groups;
 
-public class TransportAIGroupControl(CustomNode owner) : AIGroupControl(owner)
+public class TransportAIGroupControl(CustomNode? owner) : AIGroupControl(owner)
 {
 
     // MainAG.pas:822
@@ -116,7 +115,8 @@ public class TransportAIGroupControl(CustomNode owner) : AIGroupControl(owner)
         Troop? transporter = Group.Leader;
         if (transporter is not null && transporter.Owner is Army)
         {
-            Army? army = transporter.ArmyOwner;
+            // The test above found the army.
+            Army army = transporter.ArmyOwner!;
             for (int i = 0, last = army.Units.Count - 1; i <= last; i++)
             {
                 bool isMissing = transporter != army.Units.GetUnit(i);

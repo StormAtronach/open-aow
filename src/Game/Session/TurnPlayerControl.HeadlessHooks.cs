@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Host;
 
 using Aow.Game.World.Map;
@@ -31,7 +30,7 @@ public partial class TurnPlayerControl
         for (int i = 0; i < turnOrderCount; i++)
         {
             sbyte candidate = (sbyte)strategicMap.TurnOrder[i];
-            if (strategicMap.Players.GetPlayers(candidate) is { Status: PlayerStatus.Playing })
+            if (strategicMap.Players.FindPlayer(candidate) is { Status: PlayerStatus.Playing })
             {
                 return true;
             }
@@ -96,7 +95,7 @@ public partial class TurnPlayerControl
         while (!found)
         {
             sbyte nextPlayerNumber = (sbyte)strategicMap.TurnOrder[index];
-            found = strategicMap.Players.GetPlayers(nextPlayerNumber) is { Status: PlayerStatus.Playing };
+            found = strategicMap.Players.FindPlayer(nextPlayerNumber) is { Status: PlayerStatus.Playing };
             if (!found)
             {
                 base.NewTurn(PlayerId.FromOriginal(nextPlayerNumber));

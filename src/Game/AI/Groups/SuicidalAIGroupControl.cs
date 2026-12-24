@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from MainAG.pas.
 using Aow.Engine.Nodes;
 
@@ -6,7 +5,7 @@ using Aow.Game.Combat;
 
 namespace Aow.Game.AI.Groups;
 
-public class SuicidalAIGroupControl(CustomNode owner) : AIGroupControl(owner)
+public class SuicidalAIGroupControl(CustomNode? owner) : AIGroupControl(owner)
 {
 
     // MainAG.pas:750

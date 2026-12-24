@@ -35,20 +35,20 @@ public static class GamePersistence
             {
                 int x = body.UnsignedByte("X", value.X);
                 int y = body.UnsignedByte("Y", value.Y);
-                int level = body.UnsignedByte("MapLevel", value.MapLevel);
+                int mapLevel = body.UnsignedByte("MapLevel", value.MapLevel);
                 if (body.Loading)
                 {
-                    loaded = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)level);
+                    loaded = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
                 }
             }
             else
             {
                 int x = body.Int32("X", value.X);
                 int y = body.Int32("Y", value.Y);
-                int level = body.Int32("MapLevel", value.MapLevel);
+                int mapLevel = body.Int32("MapLevel", value.MapLevel);
                 if (body.Loading)
                 {
-                    loaded = new MapCoordinate((sbyte)InRange(name, component: "X", stored: x), (sbyte)InRange(name, component: "Y", stored: y), (sbyte)InRange(name, component: "MapLevel", stored: level));
+                    loaded = new MapCoordinate((sbyte)InRange(name, component: "X", stored: x), (sbyte)InRange(name, component: "Y", stored: y), (sbyte)InRange(name, component: "MapLevel", stored: mapLevel));
                 }
             }
         });
@@ -143,7 +143,7 @@ public static class GamePersistence
             for (int i = 0; i < pairs.Count; i++)
             {
                 list.SetTerrain(i, value: pairs[i].First);
-                list.SetOverlay(i, value: pairs[i].Second);
+                list.SetOverlay(i, overlayNumber: pairs[i].Second);
             }
         });
     }

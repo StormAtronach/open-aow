@@ -51,7 +51,7 @@ internal static class CampaignSeatMode
             return;
         }
 
-        if (map.PlayerCommunicator?.PlayerCommunicationControl?.GetPlayers(campaignSeat) is PlayerCommunicationSettings settings)
+        if (map.PlayerCommunicator?.PlayerCommunicationControlOrNull?.FindPlayer(campaignSeat) is PlayerCommunicationSettings settings)
         {
             settings.ConnectionMode = ConnectionMode.Local;
         }
@@ -60,7 +60,7 @@ internal static class CampaignSeatMode
     private static string LiveMode(StrategicMap map, int seat)
     {
         TokenControl? tokenControl = map.TokenManager?.GetTokenControl(PlayerId.FromOriginal(seat));
-        PlayerCommunicationSettings? settings = map.PlayerCommunicator?.PlayerCommunicationControl?.GetPlayers(seat);
+        PlayerCommunicationSettings? settings = map.PlayerCommunicator?.PlayerCommunicationControlOrNull?.FindPlayer(seat);
         return tokenControl is not null
             ? ModeName(isLocal: tokenControl.Local(), isGlobal: tokenControl.Global(), isRemote: tokenControl.Remote())
             : settings is null

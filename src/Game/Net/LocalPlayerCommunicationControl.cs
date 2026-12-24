@@ -44,7 +44,7 @@ public sealed class LocalPlayerCommunicationControl(EngineObject creator) : Play
     // NetworkE.pas:703
     public override void Dispose()
     {
-        PackageDataList?.Dispose();
+        PackageDataList.Dispose();
         base.Dispose();
     }
 

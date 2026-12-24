@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.World.Movement;
@@ -59,7 +58,7 @@ public class DefaultMoveExecutorControl(CustomNode? owner) : AIMoveExecutorContr
                     }
                 }
 
-                armies?.Dispose();
+                armies.Dispose();
                 break;
             case 1:
                 int index = 0;
@@ -90,7 +89,7 @@ public class DefaultMoveExecutorControl(CustomNode? owner) : AIMoveExecutorContr
                     }
                 }
 
-                armies?.Dispose();
+                armies.Dispose();
                 Done();
                 break;
             case 2:

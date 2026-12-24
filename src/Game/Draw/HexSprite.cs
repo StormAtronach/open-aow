@@ -40,7 +40,7 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
     public virtual FootprintCell<TerrainType> GetTerrain(int hexNumber) => FootprintCell<TerrainType>.Outside;
 
     // HXSPRITE.PAS:121
-    public virtual void SetTerrain(int hexNumber, int terrain)
+    public virtual void SetTerrain(int hexNumber, int terrainNumber)
     {
     }
 

@@ -15,10 +15,10 @@ public class PathStepList : DefaultItemList<PathStep>
     public int AddMapCoordinate(int x, int y, int mapLevel) => Add(new PathStep(Location: new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel), MoveCost: 0));
 
     // HSEngine.pas:1709
-    public int IndexOfMapCoordinate(int X, int Y, int L)
+    public int IndexOfMapCoordinate(int x, int y, int mapLevel)
     {
         int result = 0;
-        while (result < Count && (List[result].Location.X != X || List[result].Location.Y != Y || List[result].Location.MapLevel != L))
+        while (result < Count && (List[result].Location.X != x || List[result].Location.Y != y || List[result].Location.MapLevel != mapLevel))
         {
             result += 1;
         }
@@ -40,15 +40,15 @@ public class PathStepList : DefaultItemList<PathStep>
         SetCapacity(count);
         while (count != Count)
         {
-            PathStep item = ReadStep(stream);
-            if (item == Default)
+            PathStep step = ReadStep(stream);
+            if (step == Default)
             {
                 stream.ReadExactly(Bytes.Of(ref run));
                 SetCount(Count + run);
             }
             else
             {
-                _ = Add(item);
+                _ = Add(step);
             }
         }
     }
@@ -56,37 +56,37 @@ public class PathStepList : DefaultItemList<PathStep>
     // HSEngine.pas:1850
     public void SaveToStream(Stream stream)
     {
-        int i;
+        int index;
         int count = Count;
         int DefaultRun()
         {
             int result = 0;
-            int j = i;
-            while (j < Count && List[j] == Default)
+            int runEnd = index;
+            while (runEnd < Count && List[runEnd] == Default)
             {
                 result += 1;
-                j += 1;
+                runEnd += 1;
             }
 
             return result;
         }
 
-        i = 0;
+        index = 0;
         WriteStep(stream, step: Default);
         stream.Write(Bytes.Of(ref count));
-        while (Count != i)
+        while (Count != index)
         {
             int run = DefaultRun();
             if (run > 0)
             {
                 WriteStep(stream, step: Default);
                 stream.Write(Bytes.Of(ref run));
-                i += run;
+                index += run;
             }
             else
             {
-                WriteStep(stream, step: List[i]);
-                i += 1;
+                WriteStep(stream, step: List[index]);
+                index += 1;
             }
         }
     }

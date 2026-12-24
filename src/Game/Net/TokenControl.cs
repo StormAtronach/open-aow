@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from NetworkE.pas.
 using Aow.Game.Combat;
 using Aow.Game.Commands;
@@ -9,6 +8,7 @@ namespace Aow.Game.Net;
 // FEvents, FTokenManager, FPlayer, FActive. The token events of one player
 public sealed class TokenControl : IDisposable
 {
+    // Only a construction test passes no manager, and its control is not asked for events or connections.
     private readonly TokenManager? _tokenManager;
 
     // NetworkE.pas:1189
@@ -42,7 +42,7 @@ public sealed class TokenControl : IDisposable
             Events.Add(tokenEvent);
         }
 
-        _tokenManager?.TokenExecutor?.ReportAdded(tokenEvent, queue: TokenEventQueue.Player, player: Player);
+        _tokenManager?.TokenExecutor.ReportAdded(tokenEvent, queue: TokenEventQueue.Player, player: Player);
     }
 
     // NetworkE.pas:1293
@@ -62,7 +62,7 @@ public sealed class TokenControl : IDisposable
                             () => new SyncTokenEvent(null),
                             initialize: built =>
                             {
-                                built.Holder = _tokenManager.Owner;
+                                built.Holder = _tokenManager!.Owner;
                                 built.SyncValue = executor.GetSyncValue();
                             });
                         RefCountedInitialization.HandOffAndRelease(syncEvent, handOff: () => Events.Insert(0, tokenEvent: syncEvent));
@@ -70,7 +70,7 @@ public sealed class TokenControl : IDisposable
 
                     TokenEvent tokenEvent = RefCountedInitialization.Run(
                         () => new PassTokenTokenEvent(null),
-                        initialize: built => built.Holder = _tokenManager.Owner);
+                        initialize: built => built.Holder = _tokenManager!.Owner);
                     RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => Events.Add(tokenEvent));
                 }
 
@@ -124,12 +124,12 @@ public sealed class TokenControl : IDisposable
     {
         if (Local() && !Global() && events.Count != 0)
         {
-            _tokenManager.TokenPackageDistributor.SendTokenEvents(PlayerIdExtensions.ToOriginal(Player), receiver: NetworkSession.AllPlayers, events);
+            _tokenManager!.TokenPackageDistributor.SendTokenEvents(PlayerIdExtensions.ToOriginal(Player), receiver: NetworkSession.AllPlayers, events);
         }
     }
 
     // NetworkE.pas:1169
-    public TokenControl(TokenManager manager, PlayerId? player)
+    public TokenControl(TokenManager? manager, PlayerId? player)
     {
         // A construction test passes no manager.
         Events = new TokenEventList(null) { Holder = manager?.Owner };
@@ -173,7 +173,7 @@ public sealed class TokenControl : IDisposable
             _tokenManager.TokenExecutor.RemoveTokenControl(this);
         }
 
-        Events?.Dispose();
+        Events.Dispose();
     }
 
     // NetworkE.pas:1223
@@ -188,21 +188,21 @@ public sealed class TokenControl : IDisposable
     // NetworkE.pas:1246
     public bool Local()
     {
-        PlayerCommunicationControl? playerCommunicationControl = _tokenManager.TokenPackageDistributor.Pc.PlayerCommunicationControl;
+        PlayerCommunicationControl playerCommunicationControl = _tokenManager!.TokenPackageDistributor.Pc.PlayerCommunicationControl;
         return playerCommunicationControl.GetPlayers(PlayerIdExtensions.ToOriginal(Player)).ConnectionMode == ConnectionMode.Local;
     }
 
     // NetworkE.pas:1252
     public bool Global()
     {
-        PlayerCommunicationControl? playerCommunicationControl = _tokenManager.TokenPackageDistributor.Pc.PlayerCommunicationControl;
+        PlayerCommunicationControl playerCommunicationControl = _tokenManager!.TokenPackageDistributor.Pc.PlayerCommunicationControl;
         return playerCommunicationControl.GetPlayers(PlayerIdExtensions.ToOriginal(Player)).ConnectionMode == ConnectionMode.Global;
     }
 
     // NetworkE.pas:1258
     public bool Remote()
     {
-        PlayerCommunicationControl? playerCommunicationControl = _tokenManager.TokenPackageDistributor.Pc.PlayerCommunicationControl;
+        PlayerCommunicationControl playerCommunicationControl = _tokenManager!.TokenPackageDistributor.Pc.PlayerCommunicationControl;
         return playerCommunicationControl.GetPlayers(PlayerIdExtensions.ToOriginal(Player)).ConnectionMode == ConnectionMode.Remote;
     }
 
@@ -213,17 +213,17 @@ public sealed class TokenControl : IDisposable
     {
         if (Remote())
         {
-            int eventCount = 0;
+            int prefetchableCount = 0;
             bool isInOrder = true;
             bool isPassToken = false;
-            while (isInOrder && !isPassToken && eventCount < Events.Count)
+            while (isInOrder && !isPassToken && prefetchableCount < Events.Count)
             {
-                isInOrder = Events[eventCount].TokenCounter == executor.TokenCounter + eventCount;
-                isPassToken = Events[eventCount].EngineClass.ClassId == NetworkSession.ClassIdPassTokenTokenEvent;
-                eventCount += 1;
+                isInOrder = Events[prefetchableCount].TokenCounter == executor.TokenCounter + prefetchableCount;
+                isPassToken = Events[prefetchableCount].EngineClass.ClassId == NetworkSession.ClassIdPassTokenTokenEvent;
+                prefetchableCount += 1;
             }
 
-            return isInOrder ? eventCount : 0;
+            return isInOrder ? prefetchableCount : 0;
         }
         else
         {

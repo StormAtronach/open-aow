@@ -70,8 +70,8 @@ public class Leader(CustomNode? owner) : Hero(owner)
             // { reload FPlayer }
             if (strategicMap.Players.GetPlayers((sbyte)(byte)PlayerIdExtensions.ToOriginal(Player)).PlayerRace != Race)
             {
-                Player players = strategicMap.Players.GetPlayers(Player);
-                SetHeroResourceIndex(GetEngine().GamePack.HeroResources.Find(players.PlayerRace, heroType: HeroType.HeroLeader));
+                Player player = strategicMap.Players.GetPlayers(Player);
+                SetHeroResourceIndex(GetEngine().GamePack.HeroResources.Find(player.PlayerRace, heroType: HeroType.HeroLeader));
                 Changed();
             }
         }
@@ -85,11 +85,11 @@ public class Leader(CustomNode? owner) : Hero(owner)
     public override void EditDrop(EditorDrop drop)
     {
         MapContainer map = drop.Map;
-        int l = drop.Level;
+        int mapLevel = drop.Level;
         HexGeometry.PixelToHex(drop.PixelX, vertical: drop.PixelY, out int x, out int y);
-        bool placed = x >= 0 && y >= 0 && x < map.Width && y < map.Height && Place(x, y, l, Player, mode: UnitPlaceModes.None) is not null;
+        bool isPlaced = x >= 0 && y >= 0 && x < map.Width && y < map.Height && Place(x, y, L: mapLevel, Player, mode: UnitPlaceModes.None) is not null;
 
-        drop.IsPlaced = placed;
+        drop.IsPlaced = isPlaced;
     }
 
     // Hero.PAS:2774
@@ -313,9 +313,9 @@ public class Leader(CustomNode? owner) : Hero(owner)
     public int SphereCount => _spheres.Count;
 
     // Hero.PAS:2818
-    public void SetSpherePicksMax(int value)
+    public void SetSpherePicksMax(int maximum)
     {
-        SpherePicksMax = CountDomain.FitByte(value);
+        SpherePicksMax = CountDomain.FitByte(maximum);
         while (_spheres.Count > SpherePicksMax)
         {
             _spheres.RemoveAt(_spheres.Count - 1);
@@ -354,10 +354,10 @@ public class Leader(CustomNode? owner) : Hero(owner)
     // Hero.PAS:2870
     public bool DeleteSphere(MagicSphere sphere)
     {
-        int i = _spheres.FindLastIndex(sphere, match: static (sought, stored) => stored == (byte)sought);
-        if (i >= 0)
+        int index = _spheres.FindLastIndex(sphere, match: static (sought, stored) => stored == (byte)sought);
+        if (index >= 0)
         {
-            _spheres.RemoveAt(i);
+            _spheres.RemoveAt(index);
             return true;
         }
 
