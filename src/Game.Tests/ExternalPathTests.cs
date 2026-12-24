@@ -63,7 +63,40 @@ public sealed class ExternalPathTests
             Directory.SetCurrentDirectory(outside);
             MethodInfo expand = typeof(MainForm).GetMethod("ExpandCommandLine", bindingAttr: BindingFlags.Static | BindingFlags.NonPublic)
                 ?? throw new InvalidOperationException("The command-line expansion is missing.");
-            Assert.Equal(save, expand.Invoke(null, parameters: ["relative.oasg"]));
+            // The process directory is already resolved. /var/folders and /private/var/folders are one directory.
+            string expected = PhysicalFileSystem.Canonical(save, followFinalLink: true);
+            Assert.Equal(expected, expand.Invoke(null, parameters: ["relative.oasg"]));
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(previousDirectory);
+            RtlHost.Files = previousFiles;
+        }
+    }
+
+    [Fact]
+    public void ARelativeCommandLineSaveThroughALinkedDirectoryUsesTheResolvedProcessDirectory()
+    {
+        using LinkedProcessDirectory linked = new();
+        File.WriteAllText(Path.Combine(linked.RealDirectory, "relative.oasg"), contents: "relative");
+        LayeredFileSystem files = new(linked.GameDirectory, userDirectory: linked.UserDirectory);
+        IFileSystem previousFiles = RtlHost.Files;
+        string previousDirectory = Directory.GetCurrentDirectory();
+        try
+        {
+            RtlHost.Files = files;
+            Directory.SetCurrentDirectory(linked.LinkDirectory);
+            MethodInfo expand = typeof(MainForm).GetMethod("ExpandCommandLine", bindingAttr: BindingFlags.Static | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("The command-line expansion is missing.");
+            object? expanded = expand.Invoke(null, parameters: ["relative.oasg"]);
+            string throughProcess = Path.Combine(Directory.GetCurrentDirectory(), "relative.oasg");
+            Assert.Equal(throughProcess, expanded);
+            if (!OperatingSystem.IsWindows())
+            {
+                string throughLink = Path.Combine(linked.LinkDirectory, "relative.oasg");
+                Assert.Equal(PhysicalFileSystem.Canonical(throughLink, followFinalLink: true), expanded);
+                Assert.NotEqual(throughLink, expanded);
+            }
         }
         finally
         {
@@ -121,5 +154,43 @@ public sealed class ExternalPathTests
         internal string Root => _directory.FullName;
 
         public void Dispose() => _directory.Delete(recursive: true);
+    }
+
+    // The link is removed before the real tree. A recursive delete through the link removes the target.
+    private sealed class LinkedProcessDirectory : IDisposable
+    {
+        private readonly string _root = Path.Combine(Path.GetTempPath(), "openaow-linked-" + Guid.NewGuid().ToString("N"));
+
+        internal LinkedProcessDirectory()
+        {
+            RealDirectory = Path.Combine(_root, "private", "var");
+            LinkDirectory = Path.Combine(_root, "var");
+            GameDirectory = Path.Combine(_root, "game");
+            UserDirectory = Path.Combine(_root, "user");
+            _ = Directory.CreateDirectory(RealDirectory);
+            _ = Directory.CreateDirectory(GameDirectory);
+            _ = Directory.CreateSymbolicLink(LinkDirectory, pathToTarget: RealDirectory);
+        }
+
+        internal string RealDirectory { get; }
+
+        internal string LinkDirectory { get; }
+
+        internal string GameDirectory { get; }
+
+        internal string UserDirectory { get; }
+
+        public void Dispose()
+        {
+            if (Directory.Exists(LinkDirectory) && new DirectoryInfo(LinkDirectory).LinkTarget is not null)
+            {
+                Directory.Delete(LinkDirectory);
+            }
+
+            if (Directory.Exists(_root) && new DirectoryInfo(_root).LinkTarget is null)
+            {
+                Directory.Delete(_root, recursive: true);
+            }
+        }
     }
 }

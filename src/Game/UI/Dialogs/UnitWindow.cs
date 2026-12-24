@@ -215,25 +215,13 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
 
     // ShowUnit calls the ability-list handler for the unit on screen. A join offer is selected
     // there without a place in the army list, and that is not a unit that left the army.
-    private bool SelectedUnitRemains()
-    {
-        Troop selected = UI.General.SelectedUnit;
-        return selected is not null && !selected.IsDisposed;
-    }
-
-    private void CloseDepartedUnit()
-    {
-        UI.General.SelectedUnit = null;
-        MainWindow?.Visible = false;
-    }
-
     // AoWUnitWindow.pas:507
     public void T1AbilityLBChange(ListBox sender)
     {
-        if (!SelectedUnitRemains())
+        if (!MainWindow.ValidateSubject())
         {
             AbilityUseButton.Visible = false;
-            CloseDepartedUnit();
+            UI.General.SelectedUnit = null;
             return;
         }
 
@@ -433,9 +421,9 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     // AoWUnitWindow.pas:653
     public void UseAbility()
     {
-        if (!SelectedUnitRemains())
+        if (!MainWindow.ValidateSubject())
         {
-            CloseDepartedUnit();
+            UI.General.SelectedUnit = null;
             return;
         }
 
