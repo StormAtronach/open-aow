@@ -193,8 +193,8 @@ public class CombatHex(CustomNode? owner) : AbstractHexagon(owner)
             if (imageIndex != -1)
             {
                 imageIndex = (PresentationRandom.Draw(2) * 3) + (imageIndex * 6) + (side - 1);
-                // The value can be missing here, see issue #636: a library file that is not there links no library.
-                _transitions[side - 1] = GetResource<Resource>().TransitionLibrary!.GetSafe(imageIndex) is not null ? (byte)imageIndex : (byte)255;
+                // A library file that is not there links no library, and the hexagon has no transition then.
+                _transitions[side - 1] = GetResource<Resource>().TransitionLibrary?.GetSafe(imageIndex) is not null ? (byte)imageIndex : (byte)255;
             }
             else
             {
@@ -251,9 +251,8 @@ public class CombatHex(CustomNode? owner) : AbstractHexagon(owner)
             LibraryImage? result = null;
             if (ImageSequenceList is not null && ImageSequenceList.Count > 0 && ImageSequenceList.GetImageSequence(0) is not null)
             {
-                // The test above found the sequence. Its library can be missing here, see issue #636: a library
-                // file that is not there links no library.
-                result = ImageSequenceList.GetImageSequence(0)!.ImageLibrary![10];
+                // The test above found the sequence. A library file that is not there links no library.
+                result = ImageSequenceList.GetImageSequence(0)!.ImageLibrary?.GetSafe(10);
             }
 
             result ??= base.GetCellImage();

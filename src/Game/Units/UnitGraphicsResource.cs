@@ -28,19 +28,21 @@ public sealed class UnitGraphicsResource : EngineResource, IEngineAttachment
     {
         Sequences = new ImageSequenceList(null, imageLibrary: null);
         _refCount = 0;
-        SfxLibrary sfxLibrary = new(null) { Holder = CreationHolder() };
+        SfxLibrary sfxLibrary = new(null) { Holder = CreationHolder(), NameSource = () => SoundName("select sound") };
         SfxLibraries[0] = sfxLibrary;
-        SfxLibrary sfxLibrary2 = new(null) { Holder = CreationHolder() };
+        SfxLibrary sfxLibrary2 = new(null) { Holder = CreationHolder(), NameSource = () => SoundName("move sound") };
         SfxLibraries[1] = sfxLibrary2;
-        SfxLibrary sfxLibrary3 = new(null) { Holder = CreationHolder() };
+        SfxLibrary sfxLibrary3 = new(null) { Holder = CreationHolder(), NameSource = () => SoundName("melee sound") };
         SfxLibraries[2] = sfxLibrary3;
-        SfxLibrary sfxLibrary4 = new(null) { Holder = CreationHolder() };
+        SfxLibrary sfxLibrary4 = new(null) { Holder = CreationHolder(), NameSource = () => SoundName("hit sound") };
         SfxLibraries[3] = sfxLibrary4;
-        SfxLibrary sfxLibrary5 = new(null) { Holder = CreationHolder() };
+        SfxLibrary sfxLibrary5 = new(null) { Holder = CreationHolder(), NameSource = () => SoundName("death sound") };
         SfxLibraries[4] = sfxLibrary5;
     }
 
     public string Name { get; set; } = "";
+
+    private string SoundName(string role) => (Name.Length == 0 ? "unit" : Name) + " " + role;
 
     private int _faceIndex;
     private CustomImageLibrary? _faceImageLibrary;

@@ -22,7 +22,6 @@ public sealed partial class WindowManager : UIComponent
     private InterfaceImageLibrary? _foregroundTexture;
     private InterfaceImageLibrary? _backgroundTexture;
     private int _overlayPriority;
-    private int _newOverlayPriority;
     private int _oldCursor;
     private readonly int _defaultCursor;
     [Published]
@@ -456,11 +455,11 @@ public sealed partial class WindowManager : UIComponent
     // AOWWinManager.pas:157
     public override void Draw(LockedSurface lockedSurface)
     {
-        if (_overlayPriority > _newOverlayPriority)
+        if (_overlayPriority > PendingOverlayPriority)
         {
             foreach (UIComponent? c in Children)
             {
-                if (c.Priority >= _newOverlayPriority && c.Priority < _overlayPriority && c.Visible)
+                if (c.Priority >= PendingOverlayPriority && c.Priority < _overlayPriority && c.Visible)
                 {
                     c.IsDrawn = false;
                     c.SurfaceValid = false;
@@ -468,7 +467,7 @@ public sealed partial class WindowManager : UIComponent
             }
         }
 
-        _overlayPriority = _newOverlayPriority;
+        _overlayPriority = PendingOverlayPriority;
         SizedRectangle rectangle = new(WinLeft, WinTop, WinWidth, WinHeight);
         _backgroundTexture.DrawTiled(_imageLibraryIndexTBack, area: rectangle, ref lockedSurface);
     }
@@ -694,9 +693,9 @@ public sealed partial class WindowManager : UIComponent
     // AOWWinManager.pas:138
     public void SetOverPriority(int value)
     {
-        if (value != _overlayPriority || value != _newOverlayPriority)
+        if (value != _overlayPriority || value != PendingOverlayPriority)
         {
-            _newOverlayPriority = value;
+            PendingOverlayPriority = value;
             IsDrawn = false;
         }
     }
@@ -728,6 +727,10 @@ public sealed partial class WindowManager : UIComponent
 
     [Published]
     public int OverlayPriority { get => _overlayPriority; set => SetOverPriority(value); }
+
+    // The getter above returns the value Draw has applied. A load saves this one, which is the
+    // value set since that draw, and writes it back when the load fails.
+    internal int PendingOverlayPriority { get; private set; }
 
     internal void SetOverlayPriorityImmediately(int value) => _overlayPriority = value;
 

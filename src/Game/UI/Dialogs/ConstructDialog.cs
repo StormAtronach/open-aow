@@ -26,7 +26,7 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
 
         _ = request.AddRef();
         _request = request;
-        if (UI.Engine.StrategicMap.UnitControl.FindUnit(_request.UnitId) is null)
+        if (UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(_request.UnitId) is null)
         {
             Window.Visible = false;
             Finish();
@@ -34,6 +34,7 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
         }
 
         UpdateConstructions();
+        Window.HasSubject = () => _request is null || UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(_request.UnitId) is not null;
         Window.Visible = true;
     }
 
@@ -48,7 +49,7 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
     public void UpdateConstructions()
     {
         Window.IsDrawn = false;
-        Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnit(_request.UnitId);
+        Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(_request.UnitId);
         if (u is null)
         {
             Window.Visible = false;
@@ -107,6 +108,11 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
     public void ConstructBtnClick()
     {
         UI.General.PlayButtonSound(0);
+        if (!Window.ValidateSubject())
+        {
+            return;
+        }
+
         bool condition = ConstructionList.Selected >= 0;
         if (condition)
         {
@@ -116,13 +122,7 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
 
         if (condition)
         {
-            Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnit(_request.UnitId);
-            if (u is null)
-            {
-                Window.Visible = false;
-                return;
-            }
-
+            Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(_request.UnitId);
             ConstructionControl? control = ConstructionList.Items.Objects[ConstructionList.Selected];
             string reason = "";
             if (control.CanConstruct(u, ref reason))

@@ -500,7 +500,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         {
             if (tokenEvent.Action == -2)
             {
-                Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnit(tokenEvent.Param);
+                Troop? troop = GetEngine().StrategicMap.UnitControl.FindUnitInPlay(tokenEvent.Param);
                 if (troop is not null && ExecuteRebuild(troop))
                 {
                     troop.Killed();

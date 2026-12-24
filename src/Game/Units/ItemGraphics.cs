@@ -66,8 +66,7 @@ public sealed class ItemGraphics(CustomNode? owner) : EngineResource(owner)
     public LibraryImage? GetCellImage()
     {
         _ = AddRef();
-        // The value can be missing here, see issue #636.
-        LibraryImage? image = _imageLibrary![ImageIndex];
+        LibraryImage? image = ItemImage;
         _ = Release();
         return image;
     }
@@ -116,6 +115,7 @@ public sealed class ItemGraphics(CustomNode? owner) : EngineResource(owner)
     }
 
     // Army.PAS:5161
-    public LibraryImage? ItemImage => _imageLibrary?[ImageIndex];
+    // Null for a resource without a library and for an index that the library does not have.
+    public LibraryImage? ItemImage => _imageLibrary?.GetSafe(ImageIndex);
 
 }

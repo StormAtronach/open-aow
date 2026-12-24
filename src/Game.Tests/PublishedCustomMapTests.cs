@@ -13,6 +13,7 @@ using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Platform;
 using Aow.Rtl.Localize;
+using Microsoft.Extensions.Logging;
 
 namespace Aow.Game.Tests;
 
@@ -140,6 +141,10 @@ internal sealed class PublishedMapSession : IDisposable
 
     private readonly ImageMissRecorder? _images;
 
+    private readonly ILoggerFactory _surveyLogs;
+
+    private readonly IDisposable _surveyScope;
+
     private bool _logAttached;
 
     private bool _disposed;
@@ -163,6 +168,8 @@ internal sealed class PublishedMapSession : IDisposable
         _wasRandomizeSuppressed = DelphiRandom.SuppressRandomize;
         _savedRandSeed = DelphiRandom.RandSeed;
         _userDirectory = Directory.CreateTempSubdirectory("openaow-published-");
+        _surveyLogs = LoggerFactory.Create(builder => builder.AddProvider(new ContentSurveyWarnings(mapName)));
+        _surveyScope = RtlHost.IsolateLoggerFactory(_surveyLogs);
         try
         {
             Open(mapName);
@@ -255,6 +262,8 @@ internal sealed class PublishedMapSession : IDisposable
         }
 
         _disposed = true;
+        _surveyScope.Dispose();
+        _surveyLogs.Dispose();
         if (_logAttached)
         {
             Map.ExecutingEventLog -= OnEvent;
@@ -342,9 +351,21 @@ internal sealed class PublishedMapSession : IDisposable
             throw new InvalidOperationException($"{MapName} is still loading.");
         }
 
-        if (Engine.HexSpriteMap is not StrategicMap)
+        if (Engine.HexSpriteMap is not StrategicMap map)
         {
             throw new InvalidOperationException($"{MapName} did not load a strategic map: {FileBoundary.LastFailure}");
+        }
+
+        // The edge of every level is closed (deviations.md section 148).
+        MapValidationReport edges = new(new DelphiStringList());
+        for (int level = 0; level < map.MapContainer.LevelCount; level++)
+        {
+            _ = map.MapContainer.GetMapLevel(level).ValidateMapBeforeChildren(edges);
+        }
+
+        if (edges.HasFailed)
+        {
+            throw new InvalidOperationException($"{MapName} has an open edge: {edges.Messages.Text}");
         }
     }
 

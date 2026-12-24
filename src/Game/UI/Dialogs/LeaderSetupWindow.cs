@@ -658,7 +658,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
         {
             FaceResource? face = UI.Engine.GamePack.FaceResources.GetFaceResource(index);
             _ = face.AddRef();
-            face.FaceImage.ShowStretched(r, lockedSurface);
+            face.FaceImage?.ShowStretched(r, lockedSurface);
             _ = face.Release();
         }
     }

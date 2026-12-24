@@ -38,10 +38,10 @@ public class HeroUpdateTokenEvent(CustomNode? owner) : TokenEvent(owner)
         Troop? troop = strategicMap.UnitControl.FindUnit(UnitId);
         if (troop is null)
         {
-            // A missing id is a nil hero. The original reads FPlayer and faults.
-            // ExecuteTokenEvent catches the fault, shows the message and returns erDone.
-            // Returning erDoneHalt stops the rest of Process.
-            _ = troop!.Player;
+            // The hero left the game before its order came up. The original reads FPlayer and faults, and
+            // ExecuteTokenEvent shows a message and returns erDone. The port returns erDone without the fault
+            // (deviations.md section 141). Returning erDoneHalt stops the rest of Process.
+            return ExecuteResult.Done;
         }
 
         if (troop is Hero hero && ((strategicMap.Combat is null && strategicMap.CurrentPlayer == hero.Player) || (strategicMap.Combat is not null && strategicMap.Combat.CombatData.Players.GetPlayers((sbyte)strategicMap.Combat.CombatData.CurrentPlayer).Player == PlayerIdExtensions.ToOriginal(hero.Player))))

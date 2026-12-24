@@ -46,7 +46,7 @@ public class CityTargetSpell : Spell
     public virtual void TargetSelection_Changed(object? sender, TargetSelectionChangedEventArgs e)
     {
         TargetSelectionControl targetSelection = (TargetSelectionControl)sender!;
-        Troop? source = GetEngine().StrategicMap.UnitControl.FindUnit(_sourceId);
+        Troop? source = GetEngine().StrategicMap.UnitControl.FindUnitInPlay(_sourceId);
         if (source is not null)
         {
             switch (e.Change)
@@ -248,7 +248,7 @@ public class CityTargetSpell : Spell
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         MapLevel level = strategicMap.MapContainer.GetMapLevel(mapLevel);
-        Troop? source = strategicMap.UnitControl.FindUnit(_sourceId);
+        Troop? source = strategicMap.UnitControl.FindUnitInPlay(_sourceId);
         if (source is not null && x >= 0 && y >= 0 && x < level.Width && y < level.Height)
         {
             MapField field = level.GetField(x, y);

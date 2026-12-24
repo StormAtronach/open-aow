@@ -16,6 +16,9 @@ public class SongList : EngineObject
     // Sound.pas:801
     public new const int ClassId = 2_162_692;
 
+    private HashSet<string>? _droppedSongs;
+    private bool _readingSongs;
+
     public SongList(CustomNode? owner) : base(owner)
     {
         Songs = new DelphiStringList
@@ -30,21 +33,50 @@ public class SongList : EngineObject
 
     // Sound.pas:819
     // { Reads the song titles; a file that cannot be read is dropped from the list. }
-    internal void SongsChanged(object sender)
+    internal void SongsChanged(object sender) => ReadSongs(Songs, names: SongNames, reported: ref _droppedSongs, reading: ref _readingSongs);
+
+    // Delete notifies again. A nested call returns and this loop reads every entry.
+    internal static void ReadSongs(DelphiStringList songs, DelphiStringList names, ref HashSet<string>? reported, ref bool reading)
     {
-        SongNames.Clear();
-        for (int i = Songs.Count - 1; i >= 0; i--)
+        if (reading)
         {
-            try
+            return;
+        }
+
+        reading = true;
+        try
+        {
+            names.Clear();
+            for (int i = songs.Count - 1; i >= 0; i--)
             {
-                string songName = AudioPlayback.GetSongName(Songs[i]);
-                SongNames.Insert(0, value: songName);
-            }
-            catch
-            {
-                Songs.Delete(i);
+                try
+                {
+                    names.Insert(0, value: AudioPlayback.GetSongName(songs[i]));
+                }
+                catch
+                {
+                    NoteDropped(ref reported, name: songs[i]);
+                    songs.Delete(i);
+                }
             }
         }
+        finally
+        {
+            reading = false;
+        }
+    }
+
+    // A file that did not open is named once on this list.
+    protected void NoteDroppedSong(string name) => NoteDropped(ref _droppedSongs, name: name);
+
+    internal static void NoteDropped(ref HashSet<string>? reported, string name)
+    {
+        if (!(reported ??= []).Add(name))
+        {
+            return;
+        }
+
+        HostLog.Warning(Logger, text: $"Song list has no song {name}.");
     }
 
     // Sound.pas:806

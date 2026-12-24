@@ -292,6 +292,11 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
     // AoWMagic.pas:296
     public void SpellIcnDraw(Image sender, LockedSurface surface)
     {
+        if (!SeatedCommand.Available(UI))
+        {
+            return;
+        }
+
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         PlayerMagicControl magic = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl;
         if (magic.ResearchSpellId is not null)

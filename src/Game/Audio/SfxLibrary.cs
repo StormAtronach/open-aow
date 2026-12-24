@@ -1,6 +1,8 @@
 #nullable disable warnings
 // Translated from Sound.pas.
+using System.Globalization;
 using Aow.Engine.Nodes;
+using Aow.Rtl;
 
 namespace Aow.Game.Audio;
 
@@ -10,6 +12,13 @@ public sealed class SfxLibrary(CustomNode? owner) : OwningNode(owner), IChildLis
     // The sequence in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only a SfxSequence, so the read never fails.
     public SfxSequence this[int index] => GetChild<SfxSequence>(index);
+
+    // An ability or a spell stores its name. A unit sound reads the name through NameSource. Empty names the type.
+    internal string ListName { get; set; } = "";
+
+    internal Func<string>? NameSource { get; init; }
+
+    private HashSet<int> _reportedIds;
 
     protected sealed override bool AcceptsChild(EngineObject child) => child is SfxSequence;
 
@@ -21,20 +30,26 @@ public sealed class SfxLibrary(CustomNode? owner) : OwningNode(owner), IChildLis
     public SfxSequence? GetSfxSequence(int index) => index >= 0 && index < Count ? this[index] : null;
 
     // Sound.pas:1096
-    public Sample? Play(int id)
-    {
-        SfxSequence? s = Find(id);
-        return s?.Play();
-    }
+    public Sample? Play(int id) => Find(id) is { } found ? found.Play() : Missing(id);
 
     // Sound.pas:1107
     public Sample? Play(int id, int volume, bool looped, int delay, SamplePanning panning, Action<Sample, SampleCallbackMode>? callback)
+        => Find(id) is { } found ? found.Play(volume, looped, delay, panning, callback) : Missing(id);
+
+    private Sample? Missing(int id)
     {
-        SfxSequence? s = Find(id);
-        return s?.Play(volume, looped, delay, panning, callback);
+        if (!(_reportedIds ??= []).Add(id))
+        {
+            return null;
+        }
+
+        string name = NameSource?.Invoke() ?? (ListName.Length == 0 ? nameof(SfxLibrary) : ListName);
+        HostLog.Warning(RtlHost.Logger, text: string.Create(CultureInfo.InvariantCulture, handler: $"{name} has no sound effect {id}."));
+        return null;
     }
 
     // Sound.pas:1119
+    // Find stays quiet. A move frame asks for an id most frames do not have.
     public SfxSequence? Find(int id)
     {
         int i = 0;

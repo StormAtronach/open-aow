@@ -105,6 +105,12 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
     private bool SkipsHolderCount => _use != TroopUse.Counted;
 
+    /// <summary>
+    /// Whether the troop is over for the player: disposed, retired, or a dead hero that the game still lists.
+    /// A copy that an event log holds is not listed, and it can be shown.
+    /// </summary>
+    internal bool HasLeftGame => IsDisposed || IsRetired || (UnitStatus.Contains(UnitStatuses.Registered) && UnitStatus.Contains(UnitStatuses.Killed));
+
     // Guards operational entry points after disposal while allowing this troop's own Dispose
     // teardown to run SetOwner(null) and Deactivate.
     protected void ThrowIfDisposed()
@@ -2366,6 +2372,25 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         }
     }
 
+    /// <summary>Whether a hex that <see cref="Place"/> scans in this mode can take the unit.</summary>
+    public bool CanPlaceNear(int X, int Y, int L, PlayerId? player, UnitPlaceModes mode)
+    {
+        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
+        while ((walk.Radius == 0 || mode.Contains(UnitPlaceModes.ScanArea)) && walk.Radius < PlaceScanRadius)
+        {
+            if (CanPlace(walk.X, walk.Y, L, player, mode))
+            {
+                return true;
+            }
+
+            HexNumberWalkData.WalkToNextHexNumber(ref walk);
+        }
+
+        return false;
+    }
+
+    private const int PlaceScanRadius = 30;
+
     // Unit.PAS:1454
     public ArmyHexSprite? Place(int X, int Y, int L, PlayerId? player, UnitPlaceModes mode)
     {
@@ -2373,7 +2398,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         ThrowIfRetired();
         ArmyHexSprite? result = null;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
-        while (result is null && (walk.Radius == 0 || mode.Contains(UnitPlaceModes.ScanArea)) && walk.Radius < 30)
+        while (result is null && (walk.Radius == 0 || mode.Contains(UnitPlaceModes.ScanArea)) && walk.Radius < PlaceScanRadius)
         {
             if (CanPlace(walk.X, walk.Y, L, player, mode))
             {

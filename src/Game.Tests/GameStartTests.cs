@@ -1,5 +1,6 @@
 using System.Reflection;
 using Aow.Game.Audio;
+using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
@@ -63,6 +64,30 @@ public sealed class GameStartTests
         Assert.Equal(autoCombatSentinel, actual: harness.TaskBar.AutoCombatCheckBox.Visible);
         Assert.Equal(race, harness.TaskBar.WorldTurnButton.LastPlayer);
         Assert.Equal(9, harness.TaskBar.PlayerIndicatorFrame.WinWidth);
+    }
+
+    [Fact]
+    public void StartGameClearsTheStoredSpellPage()
+    {
+        using StartHarness harness = StartHarness.Open();
+        SpellBook book = harness.General.UI.Add(new SpellBook(harness.General.UI));
+        book.SpellBookCreate();
+        PlayerSpellPages pages = BookPages(book);
+        pages.Remember(playerIndex: 1, spellType: SpellType.Global, page: 1);
+
+        General.StartGame(harness.General);
+
+        PlayerSpellPages.PlayerSpellPage stored = pages.Recall(1);
+        Assert.Equal(SpellType.Global, stored.SpellType);
+        Assert.Equal(0, stored.Page);
+    }
+
+    private static PlayerSpellPages BookPages(SpellBook book)
+    {
+        FieldInfo field = typeof(SpellBook).GetField(name: "_playerPages", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The spell book page store is missing.");
+        return field.GetValue(book) as PlayerSpellPages
+            ?? throw new InvalidOperationException("The spell book page store is missing.");
     }
 
     private static void SeatPlayingPlayer(StrategicMap map, int race)

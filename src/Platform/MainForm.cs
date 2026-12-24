@@ -599,6 +599,8 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         }
     }
 
+    public void KeyUp(int key, ShiftStates shift) => UI.MapWindow.ReleaseEndTurnKey(key);
+
     public void KeyPress(byte key) => UI.General.Manager.CheckKeyPress(ref key);
 
     public void DoubleClick()
@@ -636,6 +638,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         if (!active)
         {
             Display.MouseButtons = default;
+            UI.MapWindow.ReleaseEndTurnKeys();
         }
     }
 

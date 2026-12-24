@@ -17,6 +17,8 @@ public class CosmagicSurgerySpellCaster(CustomNode? owner) : SpellCaster(owner)
     public int FaceIndex { get; set; }
     public int TargetUnitId { get; set; }
 
+    public override bool Valid() => base.Valid() && GetEngine().StrategicMap.UnitControl.FindUnitInPlay(TargetUnitId) is not null;
+
     // UnitSpells.pas:870
     public override bool CanCast(ref string reason) => base.CanCast(ref reason);
 

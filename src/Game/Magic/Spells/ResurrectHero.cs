@@ -8,7 +8,6 @@ using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Session;
-using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 
@@ -51,28 +50,19 @@ public class ResurrectHero : Spell
         }
         if (executeCount == 20)
         {
-            HeroList heroes = new(null) { Holder = CreationHolder() };
-            GetEngine().StrategicMap.HeroControl.ListDeadHeroes(heroes);
-            for (int i = heroes.Count - 1; i >= 0; i--)
+            // The last free hex can go between the activation and the arrival.
+            if (HeroArrival.ListDeadWithRoom(this, source) is not { } heroes)
             {
-                if (heroes.GetHero(i) is Leader || heroes.GetHero(i).GetLevel() > GetEngine().StrategicMap.Players.GetPlayers(source.Player).BaseHeroJoinLevel + 2)
-                {
-                    _ = heroes.RemoveChild(heroes.GetHero(i));
-                }
+                HeroArrival.ShowNoRoom(this, source);
+                return false;
             }
 
             if (heroes.Count != 0)
             {
-                MapCoordinate coordinate76 = source.GetLocation();
-                x = coordinate76.X;
-                y = coordinate76.Y;
-                layer = coordinate76.MapLevel;
                 int count = heroes.Count;
-                Hero hero = heroes.GetHero(GetEngine().StrategicMap.Random(count));
+                Hero hero = heroes[GetEngine().StrategicMap.Random(count)];
                 hero.Resurrect();
-                // The scan looks 29 hexes far for a free hex, and as in the original the spell reads on without a
-                // test for a hero that found none.
-                ArmyHexSprite army = hero.Place(x, y, L: layer, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea | UnitPlaceModes.CreateNewArmy)!;
+                ArmyHexSprite army = HeroArrival.Place(hero, source);
                 LocationTextEventLog log = RefCountedInitialization.Run(
                     () => new LocationTextEventLog(null, holder: CreationHolder()),
                     initialize: built =>
@@ -114,7 +104,6 @@ public class ResurrectHero : Spell
             }
 
             CastingDone(source, mana: eventValue.EventMana);
-            heroes.Dispose();
             return false;
         }
         else
@@ -122,6 +111,10 @@ public class ResurrectHero : Spell
             return true;
         }
     }
+
+    // The original starts the spell without a hex that can take the hero (deviations.md section 140).
+    public override bool CanActivate(Troop source, ref string messageText)
+        => base.CanActivate(source, ref messageText) && HeroArrival.Allows(this, heroes: HeroArrival.ListDeadWithRoom(this, source), ref messageText);
 
     // GlobalSpells.pas:1062
     public override bool Activate(Troop source)

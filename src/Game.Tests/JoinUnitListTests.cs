@@ -39,6 +39,25 @@ public sealed class JoinUnitListTests
         Assert.Equal(0b010, selection);
     }
 
+    // A dead hero keeps its id.
+    [Fact]
+    public void ADeadHeroIsSkippedWithItsSelectionBit()
+    {
+        using UnitMapScope scope = new();
+        Unit first = scope.Register(NewUnit(21));
+        Hero second = scope.Register(new Hero(null) { Holder = EngineFixture.Engine, UnitId = 22, Player = PlayerId.Independent });
+        JoinEventLog log = new(null, holder: EngineFixture.Engine) { Selection = 0b0011 };
+        log.UnitIds.AddRange([21, 22]);
+        second.UnitStatus |= UnitStatuses.Killed;
+        using UnitUserList units = new(null) { Holder = EngineFixture.Engine };
+
+        int selection = log.ListJoinUnits(units);
+
+        Assert.Equal([first], Listed(units));
+        Assert.Equal(0b0001, selection);
+        Assert.True(log.HasUnitInPlay());
+    }
+
     [Fact]
     public void WithEveryUnitInPlayTheSelectionIsTheStoredOne()
     {

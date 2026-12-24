@@ -120,7 +120,9 @@ public class StormSpell : Spell
             int mapLevel = location.MapLevel;
             TargetSelectionControl selection = GetEngine().StrategicMap.TargetSelection;
             _targetStorm = CreateStorm();
-            selection.Initialize(this);
+            // The original names the spell as the source, so the selection does not end with the caster
+            // (deviations.md section 141).
+            selection.Initialize(source);
             selection.TargetMode |= TargetSelectionModes.ValidateDistance | TargetSelectionModes.ExternalFloater;
             selection.SourceLocation = new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)mapLevel);
             GetEngine().StrategicMap.MakeVisible(x, y, mapLevel, radius: 5);
@@ -222,7 +224,7 @@ public class StormSpell : Spell
                 break;
             case TargetSelectionChange.Selected:
                 selection.Changed -= TargetSelection_Changed;
-                if (ExecuteStormSpell(_source, selection.Target.X, selection.Target.Y, mapLevel: selection.Target.MapLevel))
+                if (_source.HasLeftGame || ExecuteStormSpell(_source, selection.Target.X, selection.Target.Y, mapLevel: selection.Target.MapLevel))
                 {
                     selection.Deactivate();
                 }

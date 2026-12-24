@@ -91,6 +91,8 @@ public sealed class PhysicalFileSystem : IFileSystem
 {
     public string CurrentDirectory { get => field ?? Directory.GetCurrentDirectory(); private set; }
 
+    public bool IsExternalPath(string path) => false;
+
     public bool SetCurrentDirectory(string path)
     {
         if (!TryExpand(path, out string full) || !Directory.Exists(full))

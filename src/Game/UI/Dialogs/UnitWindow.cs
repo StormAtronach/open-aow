@@ -213,16 +213,37 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     // AoWUnitWindow.pas:502
     public void HelpClick() => UI.General.PlayButtonSound(0);
 
+    // ShowUnit calls the ability-list handler for the unit on screen. A join offer is selected
+    // there without a place in the army list, and that is not a unit that left the army.
+    private bool SelectedUnitRemains()
+    {
+        Troop selected = UI.General.SelectedUnit;
+        return selected is not null && !selected.IsDisposed;
+    }
+
+    private void CloseDepartedUnit()
+    {
+        UI.General.SelectedUnit = null;
+        MainWindow?.Visible = false;
+    }
+
     // AoWUnitWindow.pas:507
     public void T1AbilityLBChange(ListBox sender)
     {
+        if (!SelectedUnitRemains())
+        {
+            AbilityUseButton.Visible = false;
+            CloseDepartedUnit();
+            return;
+        }
+
         AbilityAbilityList.Selected = sender.Selected;
         AbilityTypeList.Selected = sender.Selected;
         AbilitySourceList.Selected = sender.Selected;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         if (strategicMap.CombatMap is null)
         {
-            if (UI.General.SelectedUnit.Player == strategicMap.SeatedPlayer && AbilityAbilityList.Selected > -1)
+            if (MainWindow.ValidateSubject() && UI.General.SelectedUnit.Player == strategicMap.SeatedPlayer && AbilityAbilityList.Selected > -1)
             {
                 object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
                 Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
@@ -319,7 +340,11 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     }
 
     // AoWUnitWindow.pas:586
-    public void UnitWindowCreate() => _itemType = ItemType.Use;
+    public void UnitWindowCreate()
+    {
+        _itemType = ItemType.Use;
+        MainWindow.HasSubject = () => UI.General.SelectedUnit is not null;
+    }
 
     // AoWUnitWindow.pas:591
     public void UnitWinUpdate()
@@ -408,7 +433,18 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     // AoWUnitWindow.pas:653
     public void UseAbility()
     {
+        if (!SelectedUnitRemains())
+        {
+            CloseDepartedUnit();
+            return;
+        }
+
         UI.General.PlayButtonSound(0);
+        if (!MainWindow.ValidateSubject())
+        {
+            return;
+        }
+
         object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
         Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
         if (a is not null && a.GetEnabled(UI.General.SelectedUnit))
@@ -546,7 +582,8 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     // AoWUnitWindow.pas:855
     public void Gnd3MouseDown(CheckBox sender, MouseButton button, ShiftStates shift, int X, int Y)
     {
-        if (UI.General.SelectedUnit is not null)
+        // A dead hero has no player, and nobody moves his items.
+        if (UI.General.SelectedUnit is { Player: not null })
         {
             if (!UI.Engine.StrategicMap.Players.GetPlayers(UI.General.SelectedUnit.Player).GetBusy())
             {

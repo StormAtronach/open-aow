@@ -24,6 +24,7 @@ public sealed class StartupSongList : SongList
             }
             catch
             {
+                NoteDroppedSong(Songs[i]);
                 name = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.FileNotFoundText);
             }
 

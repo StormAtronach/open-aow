@@ -48,10 +48,12 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
     public void LStartClick(int side)
     {
         UI.General.PlayButtonSound(0);
-        UI.Graphics.FactionWindow.ReleaseDiscardableImageData();
-        FactionPanel.Visible = false;
-        Fade = 0;
-        StartCampaignJoin(UI.CampaignJoinDialog, faction: side);
+        if (StartCampaignJoin(UI.CampaignJoinDialog, faction: side))
+        {
+            UI.Graphics.FactionWindow.ReleaseDiscardableImageData();
+            FactionPanel.Visible = false;
+            Fade = 0;
+        }
     }
 
     // AoWSelFactionWin.pas:82
@@ -213,41 +215,40 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
         }
     }
 
-    private static void StartCampaignJoin(CampaignJoinDialog dialog, int faction)
+    // The campaign, the first scenario and its human leader are checked before any screen change.
+    // A refusal leaves the faction choice where it was.
+    private static bool StartCampaignJoin(CampaignJoinDialog dialog, int faction)
     {
-        dialog.ResetCampaignJoin();
-        dialog.Faction = faction;
-        dialog.Stage = 0;
-        DelphiStringList value = [];
-        switch (dialog.Faction)
+        int texture = 0;
+        bool loadedSide = false;
+        switch (faction)
         {
             case 0:
                 if (!LoadWorldCampaign(dialog.UI.WorldMap, name: "Keepers.cam"))
                 {
-                    return;
+                    return false;
                 }
 
-                dialog.CharacterGenerationPanel.ImageLibraryIndexTexture = 10;
-                dialog.UI.Engine.GamePack.TextControl.RetrieveText(10, text: (DelphiStringCollection)(object)value);
+                texture = 10;
+                loadedSide = true;
                 break;
             case 1:
                 if (!LoadWorldCampaign(dialog.UI.WorldMap, name: "Storm.cam"))
                 {
-                    return;
+                    return false;
                 }
 
-                dialog.CharacterGenerationPanel.ImageLibraryIndexTexture = 11;
-                dialog.UI.Engine.GamePack.TextControl.RetrieveText(11, text: (DelphiStringCollection)(object)value);
+                texture = 11;
+                loadedSide = true;
                 break;
             default:
                 break;
         }
 
-        ParseFontText(value.Text, strings: (DelphiStringCollection)(object)dialog.ScrollText, font: dialog.UI.Fonts.Age15WhiteOnGrey, maxWidth: 300);
         WorldMapCampaign? campaign = dialog.UI.WorldMap.Campaign;
         if (campaign is null)
         {
-            return;
+            return false;
         }
 
         int id = WorldMapCampaign.GetCampaignScenario(campaign, index: 0).GetPath(0);
@@ -258,7 +259,7 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
         if (hexSpriteMap is null)
         {
             dialog.UI.FileDialogWindow.PresentLoadFailure(previewName, previousFailure: previousPreview);
-            return;
+            return false;
         }
 
         int i;
@@ -272,11 +273,23 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
             FileBoundary.RecordLoadFailure(previewName, profile: GameProfile.WorldMap, operation: "preview", error: error);
             dialog.UI.FileDialogWindow.PresentLoadFailure(previewName, previousFailure: previousPreview);
             hexSpriteMap.Dispose();
-            return;
+            return false;
         }
 
         dialog.Leader.Assign(players.LeaderSetup, dialog.UI.Engine);
         hexSpriteMap.Dispose();
+        dialog.ResetCampaignJoin();
+        dialog.Faction = faction;
+        dialog.Stage = 0;
+        DelphiStringList value = [];
+        if (loadedSide)
+        {
+            dialog.CharacterGenerationPanel.ImageLibraryIndexTexture = texture;
+            dialog.UI.Engine.GamePack.TextControl.RetrieveText(texture, text: (DelphiStringCollection)(object)value);
+        }
+
+        ParseFontText(value.Text, strings: (DelphiStringCollection)(object)dialog.ScrollText, font: dialog.UI.Fonts.Age15WhiteOnGrey, maxWidth: 300);
+        return true;
     }
 
     // A refused campaign shows the file and leaves the installed campaign in place. The caller

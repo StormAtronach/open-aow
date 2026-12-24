@@ -192,6 +192,9 @@ public sealed class FileDialogRegressionTests : IDisposable
         _ = SetPendingControl(running);
         NewCampaign();
         EngineFixture.Engine.Campaign!.ScenarioStarted = true;
+        fixture.Ui.General.Manager = new WindowManager(fixture.Owner);
+        ProgressDialog progress = fixture.Ui.Add(new ProgressDialog(fixture.Ui));
+        SetProperty(progress, name: nameof(ProgressDialog.Window), value: new Window(fixture.Owner));
         string chosen = WriteCampaign("held.oacg");
         fixture.Dialog.Mode = 0;
         fixture.Dialog.SaveFileNameEdit.Text = DelphiPaths.ExtractFileName(chosen);

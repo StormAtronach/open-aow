@@ -4,6 +4,7 @@ using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
 using Aow.Game.Magic;
+using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
@@ -62,7 +63,8 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
                         _ = EnchantmentList.Items.AddObject(name, item: IntToObject(enchantmentEnchantmentId.EnchantmentId));
                         GlobalEnchantment enchantmentPlayerIndex = magic.Enchantments.GetEnchantments(i);
                         Player? player = UI.Engine.StrategicMap.Players.GetPlayers(enchantmentPlayerIndex.PlayerIndex);
-                        _ = OwnerList.Items.Add(player.Leader.HeroName);
+                        // A map with fixed leaders can have a player without one.
+                        _ = OwnerList.Items.Add(player.Leader?.HeroName ?? UI.Engine.TranslateResourceString(GameTables.UnknownText));
                     }
                 }
             }
@@ -130,15 +132,10 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
                 Location = Location with { X = -1 };
             }
 
-            if (Location.X == -1)
+            // Without a caster the window closes at its next update.
+            if (Location.X == -1 && _caster.Source is { } source)
             {
-                {
-                    MapCoordinate coordinate41 = _caster.Source.GetLocation();
-                    int coordinateX = coordinate41.X;
-                    int coordinateY = coordinate41.Y;
-                    int coordinateMapLevel = coordinate41.MapLevel;
-                    Location = new MapCoordinate((sbyte)coordinateX, (sbyte)coordinateY, (sbyte)coordinateMapLevel);
-                }
+                Location = source.GetLocation();
             }
 
             UpdateChance();
@@ -160,6 +157,7 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
         UpdateEnchantments();
         SelectEnchantment(0);
         UI.General.Manager.OverlayPriority = 49;
+        Window.HasSubject = () => _caster is null || _caster.Valid();
         Window.Visible = true;
     }
 
@@ -170,6 +168,11 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
     public void CastBtnClick()
     {
         string reason = "";
+        if (!Window.ValidateSubject())
+        {
+            return;
+        }
+
         if (_caster.CanCast(ref reason))
         {
             if (_caster.Cast())

@@ -24,11 +24,12 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
         _ = (_caster?.Release());
         _ = caster.AddRef();
         _caster = caster;
-        Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnit(_caster.TargetUnitId);
+        Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(_caster.TargetUnitId);
         if (u is not null)
         {
             string name = u.GetName();
             UnitNameLabel.Text = name;
+            Window.HasSubject = () => _caster is null || _caster.Valid();
             Window.Visible = true;
         }
         else
@@ -57,6 +58,11 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
     {
         string reason = "";
         UI.General.PlayButtonSound(0);
+        if (!Window.ValidateSubject())
+        {
+            return;
+        }
+
         if (_caster.CanCast(ref reason))
         {
             _ = _caster.Cast();
@@ -89,7 +95,7 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
         {
             FaceResource? resource = UI.Engine.GamePack.FaceResources.GetFaceResource(face);
             _ = resource.AddRef();
-            resource.FaceImage.ShowStretched(r, lockedSurface);
+            resource.FaceImage?.ShowStretched(r, lockedSurface);
             _ = resource.Release();
         }
     }

@@ -1,4 +1,5 @@
 // Translated from HSEngine.pas and AoWE.pas.
+using System.Globalization;
 using Aow.Engine;
 
 using Aow.Engine.Nodes;
@@ -7,7 +8,7 @@ namespace Aow.Game.World.Map;
 
 // A map level owns its fields in row order. The fields are its children.
 // Field size and neighbour offsets keep the recovered layout values.
-public partial class MapLevel(CustomNode? owner) : CustomNode(owner), IOwned<MapContainer>, IOwnedSink<MapContainer>, IEngineAttachment, IMapRelease
+public partial class MapLevel(CustomNode? owner) : CustomNode(owner), IOwned<MapContainer>, IOwnedSink<MapContainer>, IEngineAttachment, IMapRelease, IMapValidation
 {
 
     // The container the level belongs to. AcceptsOwner admits only a container, so the cast never
@@ -46,6 +47,44 @@ public partial class MapLevel(CustomNode? owner) : CustomNode(owner), IOwned<Map
     {
         DestroyHexSprite();
         return NodeWalk.StopBelow;
+    }
+
+    // The rows of border terrain that the editor writes on each side (StrategicMap.InitializeMapLevel).
+    private const int BorderWidth = 6;
+
+    /// <summary>
+    /// The outer six rows on every side of a level are border terrain, as the editor writes them. The path search, a
+    /// bridge and other walks from a hex inside step off the map without them (deviations.md section 148).
+    /// </summary>
+    public virtual NodeWalk ValidateMapBeforeChildren(MapValidationReport report)
+    {
+        int openCount = 0;
+        MapCoordinate first = MapCoordinate.None;
+        for (int y = 0; y < Height; y++)
+        {
+            bool isInnerRow = y >= BorderWidth && y < Height - BorderWidth;
+            for (int x = 0; x < Width; x++)
+            {
+                if (isInnerRow && x >= BorderWidth && x < Width - BorderWidth)
+                {
+                    continue;
+                }
+
+                if (GetField(x, y).TerrainNumber != (int)TerrainType.Border)
+                {
+                    openCount += 1;
+                    first = openCount == 1 ? new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)HexLevel) : first;
+                }
+            }
+        }
+
+        if (openCount > 0)
+        {
+            _ = report.Messages.Add(string.Create(CultureInfo.InvariantCulture, handler: $"Level {HexLevel}: the edge of the map has hexes without border terrain, {openCount} in all, the first at ({first.X}, {first.Y})"));
+            report.Fail();
+        }
+
+        return NodeWalk.Continue;
     }
 
     // HSEngine.pas:2935

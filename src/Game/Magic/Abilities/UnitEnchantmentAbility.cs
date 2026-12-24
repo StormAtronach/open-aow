@@ -74,8 +74,9 @@ public class UnitEnchantmentAbility : AdjustableAbility
                 ? AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.UnknownText)
                 : source is not null && PlayerIdExtensions.ToOriginal(source.Player) == data.Enchantment.Source
                     ? AbilityRules.TranslateResourceString(GetEngine(), S: GameText.ManaText)
-                    // The value can be missing here, see issue #636.
-                    : GetEngine().StrategicMap.Players.GetPlayers(data.Enchantment.Source).Leader!.HeroName;
+                    // A map with fixed leaders can have a player without one (deviations.md section 142).
+                    : strategicMap.Players.GetPlayers(data.Enchantment.Source).Leader?.HeroName
+                        ?? AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.UnknownText);
         }
         else
         {

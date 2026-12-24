@@ -117,13 +117,11 @@ public class SummonSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         {
             if (source.Player == GetEngine().StrategicMap.SeatedPlayer)
             {
-                string noSummonLocationFound = AbilityRules.TranslateResourceString(GetEngine(), S: s_noSummonLocationFoundText);
+                string noSummonLocationFound = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.NoSummonLocationFoundText);
                 GetEngine().StrategicMap.ShowMessage(noSummonLocationFound);
             }
         }
 
         return false;
     }
-
-    private static readonly string s_noSummonLocationFoundText = "No nearby summon location found";
 }

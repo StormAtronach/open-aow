@@ -369,7 +369,7 @@ public class UnitSpell : Spell
     public void OnValidateTarget(TargetSelectionControl control, sbyte x, sbyte y, sbyte mapLevel, ref bool isValid)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        Troop? source = strategicMap.UnitControl.FindUnit(control.SourceUnitId);
+        Troop? source = strategicMap.UnitControl.FindUnitInPlay(control.SourceUnitId);
         if (source is not null)
         {
             if (strategicMap.Visible(x, y, L: mapLevel, radius: 0))
@@ -392,7 +392,7 @@ public class UnitSpell : Spell
     public void TargetSelection_Changed(object? sender, TargetSelectionChangedEventArgs e)
     {
         TargetSelectionControl control = (TargetSelectionControl)sender!;
-        Troop? source = GetEngine().StrategicMap.UnitControl.FindUnit(control.SourceUnitId);
+        Troop? source = GetEngine().StrategicMap.UnitControl.FindUnitInPlay(control.SourceUnitId);
         if (source is not null)
         {
             switch (e.Change)

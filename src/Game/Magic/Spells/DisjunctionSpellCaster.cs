@@ -146,12 +146,11 @@ public class DisjunctionSpellCaster(CustomNode? owner) : SpellCaster(owner)
     public bool GetEnoughMana()
     {
         // FPlayer is on TAbstractUnit. FCastingProgress is on THero, so only that read tests for a hero.
-        Troop? source = GetEngine().StrategicMap.UnitControl.FindUnit(CasterSourceId);
-        if (SelectedEnchantment() is not null)
+        Troop? source = Source;
+        if (source is not null && SelectedEnchantment() is not null)
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            // The caster is in play while its casting dialog is open.
-            if (!strategicMap.Players.GetPlayers(source!.Player).MagicControl.GetCheatEnabled())
+            if (!strategicMap.Players.GetPlayers(source.Player).MagicControl.GetCheatEnabled())
             {
                 if (source is Hero hero)
                 {

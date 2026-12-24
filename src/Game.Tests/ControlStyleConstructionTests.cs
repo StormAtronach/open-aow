@@ -277,7 +277,7 @@ public sealed class ControlStyleConstructionTests
         public bool DeleteFile(string path) => _files.DeleteFile(Checked(path));
         public bool RenameFile(string source, string target) => _files.RenameFile(Checked(source), target: Checked(target));
         public bool ReplaceFile(string source, string target) => _files.ReplaceFile(Checked(source), target: Checked(target));
-        public bool IsExternalPath(string path) => ((IFileSystem)_files).IsExternalPath(Checked(path));
+        public bool IsExternalPath(string path) => _files.IsExternalPath(Checked(path));
         public string Layer(string path) => _files.Layer(Checked(path));
         public bool CreateDirectory(string path) => _files.CreateDirectory(Checked(path));
         public bool RemoveDirectory(string path) => _files.RemoveDirectory(Checked(path));
