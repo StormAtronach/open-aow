@@ -11,6 +11,11 @@ public partial class NewTurnEventLog(CustomNode? owner, EngineObject holder) : E
     public string Text { get; set; } = "";
     public NewTurnEventLogMode Mode { get; set; }
     public NewTurnEventLogDialogStyles DialogStyle { get; set; }
+
+    // The window only says whose turn it is, and its callback seats that player.
+    public override bool ReopensAfterBattle => false;
+
+    public override bool IsDueAfterBattle(PlayerId? seat) => true;
 }
 
 public enum NewTurnEventLogMode : byte

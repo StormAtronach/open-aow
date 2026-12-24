@@ -291,6 +291,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // disposed half built with the engine, so the null tests below are live.
     public override void Dispose()
     {
+        _isClosing = true;
         StopTokenEventLogging();
         LockMapChangedEvent();
         SetViewLevelHandler(null);
@@ -1132,6 +1133,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         info.Immediate = immediate;
         if (!immediate)
         {
+            info.Seat = SeatedPlayer;
             _ = log.AddRef();
             _executeEventLogCallBacks.Add(info);
             if (AILockCount == 0)
@@ -1671,14 +1673,25 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:1937
     public void ExecuteNextEventLog()
     {
-        ExecuteEventLogInfo info = default;
-        if (_executeEventLogCallBacks.GetCount() != 0)
+        // The lock covers the completed entries too, so an entry that their callbacks add only joins the queue.
+        AILockCount += 1;
+        int index = FindNextEventLog();
+        while (index != -1 && !IsStillDue(_executeEventLogCallBacks.GetItem(index)))
         {
-            AILockCount += 1;
-            info = _executeEventLogCallBacks.GetItem(0);
-            info.Done = ExecuteEventLogDone;
-            ExecutingEventLog?.Invoke(this, e: new ExecuteEventLogEventArgs(info));
+            CompleteEventLog(index);
+            index = FindNextEventLog();
         }
+
+        if (index == -1)
+        {
+            AILockCount -= 1;
+            return;
+        }
+
+        _executeEventLogCallBacks.GetItem(index).IsOpen = true;
+        ExecuteEventLogInfo info = _executeEventLogCallBacks.GetItem(index);
+        info.Done = ExecuteEventLogDone;
+        ExecutingEventLog?.Invoke(this, e: new ExecuteEventLogEventArgs(info));
     }
 
     // AoWHSMap.PAS:1950
@@ -1714,13 +1727,17 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:1969
     public void ExecuteEventLogDone(EventLog log)
     {
-        if (_executeEventLogCallBacks.GetCount() > 0 && log == _executeEventLogCallBacks.GetItem(0).Log)
+        int index = _executeEventLogCallBacks.FindOpen(log);
+        if (index != -1)
         {
-            ExecuteEventLogInfo info = _executeEventLogCallBacks.GetItem(0);
-            _executeEventLogCallBacks.Delete(0);
-            info.Done?.Invoke(info.Log);
-
-            _ = info.Log.Release();
+            if (_isBattleHidingWindows && log.ReopensAfterBattle)
+            {
+                _executeEventLogCallBacks.GetItem(index).IsOpen = false;
+            }
+            else
+            {
+                CompleteEventLog(index);
+            }
         }
 
         SetExecuteEventLogDelay(2);
@@ -2350,6 +2367,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         }
 
         CombatMap = loaded;
+        HoldEventLogsForBattle();
         CombatMapCreated?.Invoke(this, e: EventArgs.Empty);
         return true;
     }
@@ -2390,7 +2408,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             Combat = result;
             if (GameType == GameType.Tutorial && classId == 2_228_496)
             {
-                TutorialControl.ShowMessage(53, immediate: false, onceOnly: true);
+                TutorialControl.ShowMessage(53, immediate: false, onceOnly: true, showsDuringBattle: true);
             }
 
             if (classId == 2_228_496)
@@ -2494,7 +2512,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                         built.DialogStyle = NewTurnEventLogDialogStyles.Closeable;
                         built.Text = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.YourTurnContinuesText);
                     });
-                RefCountedInitialization.HandOffAndRelease(log, handOff: () => TriggerExecuteEventLog(log, immediate: false, done: ShowSeatedPlayerCallback));
+                RefCountedInitialization.HandOffAndRelease(log, handOff: () => QueueTurnContinues(log));
             }
             else if (battle.EngineClass.ClassId == TacticalBattle.ClassId)
             {
@@ -2524,6 +2542,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 Combat = null;
             }
         });
+        teardown.Step("release waiting events", step: ReleaseEventLogsAfterBattle);
         teardown.Finish();
     }
 

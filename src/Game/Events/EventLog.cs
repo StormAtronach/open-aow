@@ -45,6 +45,18 @@ public partial class EventLog : EngineObject, IOwned<EventLogList>, IOwnedSink<E
 
     public int RefCount { get; private set; }
 
+    /// <summary>
+    /// True for a log whose window opens over a running battle. The other logs wait for its end
+    /// (docs/specs/deviations.md section 164).
+    /// </summary>
+    public bool ShowsDuringBattle { get; set; }
+
+    /// <summary>
+    /// Whether the window opens again after the battle that closed it. A log that answers no counts as
+    /// closed by the player, and its done callback runs at the start of the battle.
+    /// </summary>
+    public virtual bool ReopensAfterBattle => true;
+
     // EventLog.pas:334
     public override void SetOwner(CustomNode? owner)
     {
@@ -174,6 +186,13 @@ public partial class EventLog : EngineObject, IOwned<EventLogList>, IOwnedSink<E
             return false;
         }
     }
+
+    /// <summary>
+    /// Whether a log that waited for the end of a battle still opens. <paramref name="seat"/> is the
+    /// player it joined the queue for. The logbook of another player replays the log at the start of that
+    /// player's next turn.
+    /// </summary>
+    public virtual bool IsDueAfterBattle(PlayerId? seat) => seat == GetEngine().StrategicMap.SeatedPlayer;
 
     // EventLog.pas:432
     public virtual void ViewLocation()

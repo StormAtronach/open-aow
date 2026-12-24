@@ -32,6 +32,14 @@ public sealed class ExecuteEventLogCallbackList : IDisposable
     // EventLog.pas:305
     public void Add(in ExecuteEventLogInfo info) => _list.Add(info);
 
+    internal void InsertFirst(in ExecuteEventLogInfo info) => _list.Insert(0, item: info);
+
+    /// <summary>The place of the entry of this log whose window is open, or -1.</summary>
+    internal int FindOpen(EventLog log) => _list.FindIndex(info => info.IsOpen && info.Log == log);
+
+    /// <summary>The place of the first entry that opens over a battle and is not open yet, or -1.</summary>
+    internal int FindForBattle() => _list.FindIndex(static info => !info.IsOpen && info.Log.ShowsDuringBattle);
+
     // EventLog.pas:314
     public void Delete(int index)
     {

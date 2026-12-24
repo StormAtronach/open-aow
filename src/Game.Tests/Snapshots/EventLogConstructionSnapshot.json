@@ -82,7 +82,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -184,7 +185,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -213,7 +215,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -317,7 +320,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -419,7 +423,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -448,7 +453,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -550,7 +556,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -650,7 +657,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -677,7 +685,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -779,7 +788,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -879,7 +889,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -906,7 +917,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -937,6 +949,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -972,6 +985,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -999,6 +1013,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "LocationTextEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -1036,6 +1051,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -1071,6 +1087,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -1098,6 +1115,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "LocationTextEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -1141,7 +1159,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -1176,7 +1195,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -1203,7 +1223,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -1240,7 +1261,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -1275,7 +1297,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -1302,7 +1325,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -1333,7 +1357,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -1362,7 +1387,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -1383,7 +1409,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -1414,7 +1441,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -1443,7 +1471,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -1464,7 +1493,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -1506,7 +1536,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -1546,7 +1577,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -1578,7 +1610,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -1620,7 +1653,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -1660,7 +1694,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -1692,7 +1727,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -1723,7 +1759,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -1752,7 +1789,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -1773,7 +1811,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -1804,7 +1843,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -1833,7 +1873,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -1854,7 +1895,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -1884,7 +1926,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -1912,7 +1955,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -1932,7 +1976,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -1962,7 +2007,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -1990,7 +2036,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -2010,7 +2057,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -2044,7 +2092,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -2076,7 +2125,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -2100,7 +2150,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -2134,7 +2185,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -2166,7 +2218,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -2190,7 +2243,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -2222,6 +2276,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -2266,6 +2321,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -2302,6 +2358,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "MessageEventLog.Buttons": 0,
                 "MessageEventLog.Header": "",
                 "MessageEventLog.Layout": 0,
@@ -2339,6 +2396,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -2383,6 +2441,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -2419,6 +2478,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "MessageEventLog.Buttons": 0,
                 "MessageEventLog.Header": "",
                 "MessageEventLog.Layout": 0,
@@ -2455,7 +2515,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -2484,7 +2545,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -2505,7 +2567,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -2536,7 +2599,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -2565,7 +2629,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -2586,7 +2651,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -2616,7 +2682,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -2644,7 +2711,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -2664,7 +2732,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -2694,7 +2763,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -2722,7 +2792,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -2742,7 +2813,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -2773,6 +2845,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Help",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -2813,6 +2886,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Help",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -2845,6 +2919,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "HelpMessageEventLog.HelpFileName": "",
                 "HelpMessageEventLog.Message": null,
                 "HelpMessageEventLog.Mode": 0
@@ -2878,6 +2953,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Help",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -2918,6 +2994,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Help",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -2950,6 +3027,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "HelpMessageEventLog.HelpFileName": "",
                 "HelpMessageEventLog.Message": null,
                 "HelpMessageEventLog.Mode": 0
@@ -2983,6 +3061,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "GameOverEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
             "DelphiStringCollection.UpdateCount": 0,
@@ -3022,6 +3101,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "GameOverEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
             "DelphiStringCollection.UpdateCount": 0,
@@ -3053,6 +3133,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "GameOverEventLog.Message": {
                   "$type": "Aow.Rtl.DelphiStringList",
                   "DelphiStringCollection.UpdateCount": 0,
@@ -3094,6 +3175,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "GameOverEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
             "DelphiStringCollection.UpdateCount": 0,
@@ -3133,6 +3215,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "GameOverEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
             "DelphiStringCollection.UpdateCount": 0,
@@ -3164,6 +3247,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "GameOverEventLog.Message": {
                   "$type": "Aow.Rtl.DelphiStringList",
                   "DelphiStringCollection.UpdateCount": 0,
@@ -3205,6 +3289,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "GlobalEnchantmentEventLog.EnchantmentPlayer": 0,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -3241,6 +3326,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "GlobalEnchantmentEventLog.EnchantmentPlayer": 0,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -3269,6 +3355,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "GlobalEnchantmentEventLog.EnchantmentPlayer": 0,
                 "LocationTextEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -3307,6 +3394,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "GlobalEnchantmentEventLog.EnchantmentPlayer": 0,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -3343,6 +3431,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "GlobalEnchantmentEventLog.EnchantmentPlayer": 0,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -3371,6 +3460,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "GlobalEnchantmentEventLog.EnchantmentPlayer": 0,
                 "LocationTextEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -3409,6 +3499,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Help",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -3449,6 +3540,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Help",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -3481,6 +3573,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "HelpMessageEventLog.HelpFileName": "",
                 "HelpMessageEventLog.Message": null,
                 "HelpMessageEventLog.Mode": 0
@@ -3514,6 +3607,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Help",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -3554,6 +3648,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Help",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -3586,6 +3681,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "HelpMessageEventLog.HelpFileName": "",
                 "HelpMessageEventLog.Message": null,
                 "HelpMessageEventLog.Mode": 0
@@ -3619,6 +3715,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HeroEmergeEventLog.LocationName": "",
           "HeroEmergeEventLog.UnitId": 0,
           "HeroEmergeEventLog._emergeDay": 0,
@@ -3652,6 +3749,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HeroEmergeEventLog.LocationName": "",
           "HeroEmergeEventLog.UnitId": 0,
           "HeroEmergeEventLog._emergeDay": 0,
@@ -3677,6 +3775,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "HeroEmergeEventLog.LocationName": "",
                 "HeroEmergeEventLog.UnitId": 0,
                 "HeroEmergeEventLog._emergeDay": 0,
@@ -3712,6 +3811,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HeroEmergeEventLog.LocationName": "",
           "HeroEmergeEventLog.UnitId": 0,
           "HeroEmergeEventLog._emergeDay": 0,
@@ -3745,6 +3845,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HeroEmergeEventLog.LocationName": "",
           "HeroEmergeEventLog.UnitId": 0,
           "HeroEmergeEventLog._emergeDay": 0,
@@ -3770,6 +3871,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "HeroEmergeEventLog.LocationName": "",
                 "HeroEmergeEventLog.UnitId": 0,
                 "HeroEmergeEventLog._emergeDay": 0,
@@ -3805,6 +3907,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -3857,6 +3960,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -3901,6 +4005,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "JoinEventLog.FirstUnitId": 0,
                 "JoinEventLog.Gold": 0,
                 "JoinEventLog.JoinIndex": -1,
@@ -3955,6 +4060,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -4007,6 +4113,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -4051,6 +4158,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "JoinEventLog.FirstUnitId": 0,
                 "JoinEventLog.Gold": 0,
                 "JoinEventLog.JoinIndex": -1,
@@ -4105,6 +4213,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HeroUpgradeEventLog.NewLevel": 0,
           "HeroUpgradeEventLog.OldLevel": 0,
           "HeroUpgradeEventLog.UnitId": 0,
@@ -4137,6 +4246,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HeroUpgradeEventLog.NewLevel": 0,
           "HeroUpgradeEventLog.OldLevel": 0,
           "HeroUpgradeEventLog.UnitId": 0,
@@ -4161,6 +4271,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "HeroUpgradeEventLog.NewLevel": 0,
                 "HeroUpgradeEventLog.OldLevel": 0,
                 "HeroUpgradeEventLog.UnitId": 0,
@@ -4195,6 +4306,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HeroUpgradeEventLog.NewLevel": 0,
           "HeroUpgradeEventLog.OldLevel": 0,
           "HeroUpgradeEventLog.UnitId": 0,
@@ -4227,6 +4339,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HeroUpgradeEventLog.NewLevel": 0,
           "HeroUpgradeEventLog.OldLevel": 0,
           "HeroUpgradeEventLog.UnitId": 0,
@@ -4251,6 +4364,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "HeroUpgradeEventLog.NewLevel": 0,
                 "HeroUpgradeEventLog.OldLevel": 0,
                 "HeroUpgradeEventLog.UnitId": 0,
@@ -4285,6 +4399,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "ItemExplorationSiteEventLog.ItemIds": [],
           "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
           "ItemExplorationSiteEventLog.Location": {
@@ -4332,6 +4447,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "ItemExplorationSiteEventLog.ItemIds": [],
           "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
           "ItemExplorationSiteEventLog.Location": {
@@ -4371,6 +4487,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "ItemExplorationSiteEventLog.ItemIds": [],
                 "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
                 "ItemExplorationSiteEventLog.Location": {
@@ -4420,6 +4537,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "ItemExplorationSiteEventLog.ItemIds": [],
           "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
           "ItemExplorationSiteEventLog.Location": {
@@ -4467,6 +4585,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "ItemExplorationSiteEventLog.ItemIds": [],
           "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
           "ItemExplorationSiteEventLog.Location": {
@@ -4506,6 +4625,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "ItemExplorationSiteEventLog.ItemIds": [],
                 "ItemExplorationSiteEventLog.ItemIdsDefault": 0,
                 "ItemExplorationSiteEventLog.Location": {
@@ -4555,6 +4675,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -4607,6 +4728,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -4651,6 +4773,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "JoinEventLog.FirstUnitId": 0,
                 "JoinEventLog.Gold": 0,
                 "JoinEventLog.JoinIndex": -1,
@@ -4705,6 +4828,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -4757,6 +4881,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -4801,6 +4926,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "JoinEventLog.FirstUnitId": 0,
                 "JoinEventLog.Gold": 0,
                 "JoinEventLog.JoinIndex": -1,
@@ -4855,6 +4981,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -4890,6 +5017,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -4917,6 +5045,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "LocationTextEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -4954,6 +5083,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -4989,6 +5119,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -5016,6 +5147,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "LocationTextEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -5053,6 +5185,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -5096,6 +5229,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -5131,6 +5265,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "MessageEventLog.Buttons": 0,
                 "MessageEventLog.Header": "",
                 "MessageEventLog.Layout": 0,
@@ -5167,6 +5302,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -5210,6 +5346,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -5245,6 +5382,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "MessageEventLog.Buttons": 0,
                 "MessageEventLog.Header": "",
                 "MessageEventLog.Layout": 0,
@@ -5281,6 +5419,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -5342,6 +5481,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -5395,6 +5535,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "JoinEventLog.FirstUnitId": 0,
                 "JoinEventLog.Gold": 0,
                 "JoinEventLog.JoinIndex": -1,
@@ -5458,6 +5599,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -5519,6 +5661,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -5572,6 +5715,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "JoinEventLog.FirstUnitId": 0,
                 "JoinEventLog.Gold": 0,
                 "JoinEventLog.JoinIndex": -1,
@@ -5635,6 +5779,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "TextEventLog.Text": ""
         }
       },
@@ -5664,6 +5809,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "TextEventLog.Text": ""
         }
       },
@@ -5685,6 +5831,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "TextEventLog.Text": ""
               }
             }
@@ -5716,6 +5863,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "TextEventLog.Text": ""
         }
       },
@@ -5745,6 +5893,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "TextEventLog.Text": ""
         }
       },
@@ -5766,6 +5915,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "TextEventLog.Text": ""
               }
             }
@@ -5797,6 +5947,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "NewTurnEventLog.DialogStyle": 0,
           "NewTurnEventLog.Mode": 0,
           "NewTurnEventLog.Text": "",
@@ -5829,6 +5980,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "NewTurnEventLog.DialogStyle": 0,
           "NewTurnEventLog.Mode": 0,
           "NewTurnEventLog.Text": "",
@@ -5853,6 +6005,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "NewTurnEventLog.DialogStyle": 0,
                 "NewTurnEventLog.Mode": 0,
                 "NewTurnEventLog.Text": "",
@@ -5887,6 +6040,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "NewTurnEventLog.DialogStyle": 0,
           "NewTurnEventLog.Mode": 0,
           "NewTurnEventLog.Text": "",
@@ -5919,6 +6073,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "NewTurnEventLog.DialogStyle": 0,
           "NewTurnEventLog.Mode": 0,
           "NewTurnEventLog.Text": "",
@@ -5943,6 +6098,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "NewTurnEventLog.DialogStyle": 0,
                 "NewTurnEventLog.Mode": 0,
                 "NewTurnEventLog.Text": "",
@@ -5977,6 +6133,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "PasswordEventLog.Password": "",
           "PasswordEventLog.PressedButton": 0,
           "PasswordEventLog.Prompt": "Enter password:",
@@ -6009,6 +6166,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "PasswordEventLog.Password": "",
           "PasswordEventLog.PressedButton": 0,
           "PasswordEventLog.Prompt": "Enter password:",
@@ -6033,6 +6191,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "PasswordEventLog.Password": "",
                 "PasswordEventLog.PressedButton": 0,
                 "PasswordEventLog.Prompt": "",
@@ -6067,6 +6226,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "PasswordEventLog.Password": "",
           "PasswordEventLog.PressedButton": 0,
           "PasswordEventLog.Prompt": "Enter password:",
@@ -6099,6 +6259,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "PasswordEventLog.Password": "",
           "PasswordEventLog.PressedButton": 0,
           "PasswordEventLog.Prompt": "Enter password:",
@@ -6123,6 +6284,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "PasswordEventLog.Password": "",
                 "PasswordEventLog.PressedButton": 0,
                 "PasswordEventLog.Prompt": "",
@@ -6157,6 +6319,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -6202,6 +6365,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -6239,6 +6403,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "MessageEventLog.Buttons": 0,
                 "MessageEventLog.Header": "",
                 "MessageEventLog.Layout": 0,
@@ -6277,6 +6442,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -6322,6 +6488,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -6359,6 +6526,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "MessageEventLog.Buttons": 0,
                 "MessageEventLog.Header": "",
                 "MessageEventLog.Layout": 0,
@@ -6397,6 +6565,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "PlayerMagicEventLog.EnchantmentName": "",
           "PlayerMagicEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -6435,6 +6604,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "PlayerMagicEventLog.EnchantmentName": "",
           "PlayerMagicEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -6465,6 +6635,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "PlayerMagicEventLog.EnchantmentName": "",
                 "PlayerMagicEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -6505,6 +6676,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "PlayerMagicEventLog.EnchantmentName": "",
           "PlayerMagicEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -6543,6 +6715,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "PlayerMagicEventLog.EnchantmentName": "",
           "PlayerMagicEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -6573,6 +6746,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "PlayerMagicEventLog.EnchantmentName": "",
                 "PlayerMagicEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
@@ -6613,6 +6787,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -6671,6 +6846,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -6721,6 +6897,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "JoinEventLog.FirstUnitId": 0,
                 "JoinEventLog.Gold": 0,
                 "JoinEventLog.JoinIndex": -1,
@@ -6781,6 +6958,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -6839,6 +7017,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "JoinEventLog.FirstUnitId": 0,
           "JoinEventLog.Gold": 0,
           "JoinEventLog.JoinIndex": -1,
@@ -6889,6 +7068,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "JoinEventLog.FirstUnitId": 0,
                 "JoinEventLog.Gold": 0,
                 "JoinEventLog.JoinIndex": -1,
@@ -6949,6 +7129,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -6984,6 +7165,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -7011,6 +7193,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "LocationTextEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -7048,6 +7231,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -7083,6 +7267,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -7110,6 +7295,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "LocationTextEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -7147,6 +7333,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -7182,6 +7369,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -7209,6 +7397,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "LocationTextEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -7246,6 +7435,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -7281,6 +7471,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "LocationTextEventLog.Location": {
             "$type": "Aow.Game.World.Map.MapCoordinate",
             "MapCoordinate.MapLevel": -1,
@@ -7308,6 +7499,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "LocationTextEventLog.Location": {
                   "$type": "Aow.Game.World.Map.MapCoordinate",
                   "MapCoordinate.MapLevel": -1,
@@ -7345,6 +7537,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -7389,6 +7582,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -7425,6 +7619,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "MessageEventLog.Buttons": 0,
                 "MessageEventLog.Header": "",
                 "MessageEventLog.Layout": 0,
@@ -7462,6 +7657,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -7506,6 +7702,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -7542,6 +7739,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "MessageEventLog.Buttons": 0,
                 "MessageEventLog.Header": "",
                 "MessageEventLog.Layout": 0,
@@ -7579,6 +7777,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -7622,6 +7821,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -7657,6 +7857,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "MessageEventLog.Buttons": 0,
                 "MessageEventLog.Header": "",
                 "MessageEventLog.Layout": 0,
@@ -7693,6 +7894,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -7736,6 +7938,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "MessageEventLog.Buttons": 0,
           "MessageEventLog.Header": "",
           "MessageEventLog.Layout": 0,
@@ -7771,6 +7974,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "MessageEventLog.Buttons": 0,
                 "MessageEventLog.Header": "",
                 "MessageEventLog.Layout": 0,
@@ -7807,6 +8011,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SaveGameEventLog.DefaultName": "",
           "SaveGameEventLog.Directory": "",
           "SaveGameEventLog.FileName": "",
@@ -7840,6 +8045,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SaveGameEventLog.DefaultName": "",
           "SaveGameEventLog.Directory": "",
           "SaveGameEventLog.FileName": "",
@@ -7865,6 +8071,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "SaveGameEventLog.DefaultName": "",
                 "SaveGameEventLog.Directory": "",
                 "SaveGameEventLog.FileName": "",
@@ -7900,6 +8107,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SaveGameEventLog.DefaultName": "",
           "SaveGameEventLog.Directory": "",
           "SaveGameEventLog.FileName": "",
@@ -7933,6 +8141,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SaveGameEventLog.DefaultName": "",
           "SaveGameEventLog.Directory": "",
           "SaveGameEventLog.FileName": "",
@@ -7958,6 +8167,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "SaveGameEventLog.DefaultName": "",
                 "SaveGameEventLog.Directory": "",
                 "SaveGameEventLog.FileName": "",
@@ -7993,6 +8203,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SendEmailGameEventLog.Mode": 0,
           "SendEmailGameEventLog.SendPlayer": 0
         }
@@ -8023,6 +8234,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SendEmailGameEventLog.Mode": 0,
           "SendEmailGameEventLog.SendPlayer": 0
         }
@@ -8045,6 +8257,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "SendEmailGameEventLog.Mode": 0,
                 "SendEmailGameEventLog.SendPlayer": 0
               }
@@ -8077,6 +8290,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SendEmailGameEventLog.Mode": 0,
           "SendEmailGameEventLog.SendPlayer": 0
         }
@@ -8107,6 +8321,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SendEmailGameEventLog.Mode": 0,
           "SendEmailGameEventLog.SendPlayer": 0
         }
@@ -8129,6 +8344,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "SendEmailGameEventLog.Mode": 0,
                 "SendEmailGameEventLog.SendPlayer": 0
               }
@@ -8160,7 +8376,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -8188,7 +8405,8 @@
           "EventLog.Day": 0,
           "EventLog.Id": 0,
           "EventLog.Player": 0,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -8208,7 +8426,8 @@
                 "EventLog.Day": 0,
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -8238,7 +8457,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": null,
@@ -8266,7 +8486,8 @@
           "EventLog.Day": 7,
           "EventLog.Id": 0,
           "EventLog.Player": -56,
-          "EventLog.RefCount": 1
+          "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false
         }
       },
       "Observations": [
@@ -8286,7 +8507,8 @@
                 "EventLog.Day": 7,
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
-                "EventLog.RefCount": 1
+                "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false
               }
             }
           }
@@ -8317,6 +8539,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SmtpEventLog.Error": "",
           "SmtpEventLog.FileName": "",
           "SmtpEventLog.FromAddress": "",
@@ -8361,6 +8584,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SmtpEventLog.Error": "",
           "SmtpEventLog.FileName": "",
           "SmtpEventLog.FromAddress": "",
@@ -8397,6 +8621,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "SmtpEventLog.Error": "",
                 "SmtpEventLog.FileName": "",
                 "SmtpEventLog.FromAddress": "",
@@ -8443,6 +8668,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SmtpEventLog.Error": "",
           "SmtpEventLog.FileName": "",
           "SmtpEventLog.FromAddress": "",
@@ -8487,6 +8713,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SmtpEventLog.Error": "",
           "SmtpEventLog.FileName": "",
           "SmtpEventLog.FromAddress": "",
@@ -8523,6 +8750,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "SmtpEventLog.Error": "",
                 "SmtpEventLog.FileName": "",
                 "SmtpEventLog.FromAddress": "",
@@ -8569,6 +8797,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SpellCastEventLog.SpellId": 0,
           "SpellCastEventLog.UnitId": 0
         }
@@ -8599,6 +8828,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SpellCastEventLog.SpellId": 0,
           "SpellCastEventLog.UnitId": 0
         }
@@ -8621,6 +8851,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "SpellCastEventLog.SpellId": 0,
                 "SpellCastEventLog.UnitId": 0
               }
@@ -8653,6 +8884,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SpellCastEventLog.SpellId": 0,
           "SpellCastEventLog.UnitId": 0
         }
@@ -8683,6 +8915,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "SpellCastEventLog.SpellId": 0,
           "SpellCastEventLog.UnitId": 0
         }
@@ -8705,6 +8938,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "SpellCastEventLog.SpellId": 0,
                 "SpellCastEventLog.UnitId": 0
               }
@@ -8737,6 +8971,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "TextEventLog.Text": ""
         }
       },
@@ -8766,6 +9001,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "TextEventLog.Text": ""
         }
       },
@@ -8787,6 +9023,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "TextEventLog.Text": ""
               }
             }
@@ -8818,6 +9055,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "TextEventLog.Text": ""
         }
       },
@@ -8847,6 +9085,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "TextEventLog.Text": ""
         }
       },
@@ -8868,6 +9107,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "TextEventLog.Text": ""
               }
             }
@@ -8899,6 +9139,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Tutorial",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -8939,6 +9180,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Tutorial",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -8971,6 +9213,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "HelpMessageEventLog.HelpFileName": "",
                 "HelpMessageEventLog.Message": null,
                 "HelpMessageEventLog.Mode": 0
@@ -9004,6 +9247,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Tutorial",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -9044,6 +9288,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "HelpMessageEventLog.HelpFileName": "Tutorial",
           "HelpMessageEventLog.Message": {
             "$type": "Aow.Rtl.DelphiStringList",
@@ -9076,6 +9321,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "HelpMessageEventLog.HelpFileName": "",
                 "HelpMessageEventLog.Message": null,
                 "HelpMessageEventLog.Mode": 0
@@ -9109,6 +9355,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "UserEventLog.Data": null
         }
       },
@@ -9138,6 +9385,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": 0,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "UserEventLog.Data": null
         }
       },
@@ -9159,6 +9407,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": 0,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "UserEventLog.Data": null
               }
             }
@@ -9190,6 +9439,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "UserEventLog.Data": null
         }
       },
@@ -9219,6 +9469,7 @@
           "EventLog.Id": 0,
           "EventLog.Player": -56,
           "EventLog.RefCount": 1,
+          "EventLog.ShowsDuringBattle": false,
           "UserEventLog.Data": null
         }
       },
@@ -9240,6 +9491,7 @@
                 "EventLog.Id": 0,
                 "EventLog.Player": -56,
                 "EventLog.RefCount": 1,
+                "EventLog.ShowsDuringBattle": false,
                 "UserEventLog.Data": null
               }
             }

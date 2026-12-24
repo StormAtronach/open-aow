@@ -43,8 +43,8 @@ public sealed partial class CombatMapEvents
         UI.CombatScanner.Scanner.UpdateStep = -1;
 
         UI.MapWindow.MainWindow.Visible = true;
-        UI.General.HideWindows();
         StrategicMap strategicMap = UI.Engine.StrategicMap;
+        strategicMap.HideWindowsForBattle(UI.General.HideWindows);
         CombatMap.Current = strategicMap.CombatMap;
         UI.Engine.CombatMap = strategicMap.CombatMap;
         UI.MapWindow.MainWindow.Visible = UI.Engine.CombatMap.PlaySounds;

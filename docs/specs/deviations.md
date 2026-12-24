@@ -2468,7 +2468,7 @@ With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
 
 | layer | handling |
 |---|---|
-| product tests | `GameStartTests.StartGameForgetsTheItemsAndTheBattleUnitOfTheLastMap` reads both after a start. `EventWindowBattle670Tests.AWindowThatABattleHidesReportsDoneAndTheNextOneOpens` reads the unit after a battle |
+| product tests | `GameStartTests.StartGameForgetsTheItemsAndTheBattleUnitOfTheLastMap` reads both after a start. `EventWindowBattle670Tests.TheEventQueueWaitsForEachBattleAndKeepsItsOrder` reads the unit after a battle |
 | oracle, scenarios, frames | unaffected. No compared run loads a map while items are selected |
 | persistence | unaffected. Neither is stored |
 
@@ -2483,3 +2483,25 @@ With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
 | product tests | `SoundDialogStartTests.AQualityAfterNoneStartsWithTheSliderVolumesAndTheMusic` has the three qualities, and the highest one with music off |
 | oracle, scenarios, frames | unaffected. No compared run opens the sound dialog, and none plays sound |
 | persistence | unaffected |
+
+## 164. The event queue waits for the end of a battle (issue 670)
+
+**Original.** A tactical battle hides every window (`HideWindows`, `AoWWinMan.pas` 484). A window of the event queue that closes reports its log done, whoever closed it. So a battle that starts while the window is open drops the event unread, and the queue (`ExecuteNextEventLog`, `AoWHSMap.PAS` 1928) opens the next window over the battle. When the hidden window is "Do you want to save this game?", `TPlayerControl.SaveGameOnExitCallback` (`PlayerC.PAS` 326) knows only Yes, No and Cancel. The exit callback stays set, and Load, Quit and the window close then do nothing. `ExitNetworkGameCallback` (`PlayerC.PAS` 372) clears the callback for no answer at all.
+
+**Port.** `StrategicMap.BattleEvents.cs` holds the queue from the moment the battle map is installed to the last step of `DestroyCombat`. New events join the queue. The other entries keep their order.
+
+- A log whose window the battle closes keeps its place, its callback does not run, and the window opens again after the battle. A new-turn window is the exception (`EventLog.ReopensAfterBattle`): it says whose turn it is and its callback seats the player, so it counts as closed.
+- An entry that waited opens only while it is due (`EventLog.IsDueAfterBattle`). A hero offer needs a hero who is still independent and willing. A party or a city that offers to join needs its units. An upgrade needs a hero with a pending upgrade. A proposal needs a sender who still plays. An entry that is not due is completed without a window, with its callback. "X is defeated" always opens.
+- In hot seat and by e-mail "your turn continues" opens before the entries that waited, because it seats their player. An entry of a player who is not seated after the battle is completed, and the logbook shows it at the start of that player's next turn.
+- A lost connection, its save question, and the tutorial text about tactical combat open over the battle (`EventLog.ShowsDuringBattle`).
+- A map that closes during the battle opens no window.
+
+A question that closes without an answer counts as Cancel in both exit callbacks. A fast battle has no map of its own and does not hold the queue.
+
+With `GateSwitches.EmulateOriginalBugs` the queue runs on during the battle and a hidden window counts as closed.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests` plays battles in the whole game: three events before and in battles that follow each other, a lost connection and the tutorial text over the battle, a new-turn window, a fast battle, the load question with Load, Quit and the window close after it, a hero offer, an upgrade, a proposal and a defeat with and without their reason, hot seat and e-mail, the attack of a computer player in hot seat, a simultaneous game with a player who falls in the battle, a map that closes during the battle, and the emulation |
+| oracle, scenarios, frames | emulated. The queue does not pause the computer players or the tokens, so the order of token events is the same with and without the emulation |
+| persistence | unaffected. The queue is not stored |

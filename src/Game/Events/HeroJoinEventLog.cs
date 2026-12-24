@@ -6,7 +6,6 @@ using Aow.Game.Commands;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Session;
-using Aow.Game.Units;
 using Aow.Game.World.Map;
 
 namespace Aow.Game.Events;
@@ -19,9 +18,7 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
     // Hero.PAS:116
     public override bool Execute(bool immediate, ExecuteTrigger trigger, ExecuteDoneEvent? done)
     {
-        UnitControl? unitControl = GetEngine().StrategicMap.UnitControl;
-        Hero? hero = unitControl.FindUnit<Hero>(FirstUnitId);
-        if (hero is not null && hero.Player == PlayerId.Independent && hero.OfferToJoin(Player))
+        if (IsOfferOpen())
         {
             bool executeNow = trigger == ExecuteTrigger.User;
             executeNow = executeNow || (GetEngine().StrategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.HeroJoin));
@@ -33,6 +30,11 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
             return false;
         }
     }
+
+    private bool IsOfferOpen()
+        => GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(FirstUnitId) is { } hero && hero.Player == PlayerId.Independent && hero.OfferToJoin(Player);
+
+    public override bool IsDueAfterBattle(PlayerId? seat) => base.IsDueAfterBattle(seat) && IsOfferOpen();
 
     // Hero.PAS:148
     public override bool Accept(ref string errorText)
@@ -77,8 +79,7 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
     // dispatched on it).
     public bool ExecuteAI()
     {
-        Hero? hero = GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(FirstUnitId);
-        if (hero is not null && hero.Player == PlayerId.Independent && hero.OfferToJoin(Player))
+        if (IsOfferOpen())
         {
             StrategicMap strategicMap = GetEngine().StrategicMap;
             Player? ownPlayer = strategicMap.Players.GetPlayers(Player);
