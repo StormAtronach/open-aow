@@ -2483,3 +2483,49 @@ With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
 | product tests | `SoundDialogStartTests.AQualityAfterNoneStartsWithTheSliderVolumesAndTheMusic` has the three qualities, and the highest one with music off |
 | oracle, scenarios, frames | unaffected. No compared run opens the sound dialog, and none plays sound |
 | persistence | unaffected |
+
+## 180. A storm gives the event windows back however it ends (issue 676)
+
+**Original.** `TStorm.InitializeStorm` (`Storms.pas` 219) holds the event windows back and `FinalizeStorm` (231) lets them open again. The event of the spell and the event of the altar call `FinalizeStorm` only after the last frame. The token executer catches a failure inside an event, shows a message and goes on (`Network/NetworkE.pas` 1444). A storm that fails on its way then stays on the map as a still picture, and no event window opens for the rest of the game. A map that closes during a storm also leaves the storm: the image library of an ice, death, divine or lightning storm keeps one link too many.
+
+A storm that kills its caster ends in the original too. A dead hero stays registered (section 141), so the event finds him on its next run.
+
+**Port.** The storm remembers the map that waits for it. `Storm.FinalizeStorm` gives the lock and the images back once, and `Storm.Dispose` calls it for a storm that did not reach its last frame. `StormSpellTokenEvent` and `Altar` dispose of the storm when a run fails, and the failure goes on to the executor as before. A map that closes disposes of the storm on it, and no event window opens on that map any more.
+
+No save stores a storm, in the original and in the port. A save from a game with a storm that stayed loads without it.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests` plays the whole game with a display that shows nothing. `AStormThatFailsGivesTheWindowsBack` and `AMapThatClosesInAStormGivesTheImagesBack` failed before the change. `AFireStormThatKillsItsCasterEnds`, `AStormThatKillsTheLeaderOfItsCasterEnds`, `ALeaderWhoDiesOfHisOwnStormEndsTheGame` and `ASaveWithAStormOnTheMapLoadsWithoutIt` passed before it too |
+| oracle, scenarios, frames | unaffected. No compared run has a storm that fails or a map that closes in a storm, so there is no emulation |
+| persistence | unaffected. A storm is not stored |
+
+## 181. A choice of a target does not touch the storm that runs (issue 676)
+
+**Original.** An altar keeps one storm field (`Altar.pas` 21) for two things: the storm that runs, and the storm whose hexes the choice of a target shows. In a simultaneous game the event of the altar waits while another player moves, and `Target` (164) opens a second choice in that time. The event then puts its storm into the same field. The end of the second choice frees it (`OnTargetSelectionChange`, 128): the mana is spent, the altar starts to charge, no damage happens, and no event window opens for the rest of the game. When the mana is gone before the event runs, the event finds the storm of the choice in the field, runs it without a start and fails with an error message.
+
+A click that the altar or a storm spell refuses, because an event of the player still waits, also removes the handler of the choice. The target cursor stays, and every later click does nothing until a right click ends the choice.
+
+**Port.** `Altar` has `_runningStorm` and `_previewStorm`. The choice shows and ends only the second one, and `Target` opens no choice while either exists. A refused click leaves the choice as it was, for the altar and for the storm spells, as the city spells do in the original. The next click counts.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests` has five tests in a simultaneous game, and each failed before the change: `ACancelledSecondTargetLeavesTheStormOfTheAltar`, `ASecondTargetOfTheAltarLeavesTheStorm`, `AnAltarThatCannotPayLeavesItsNextTarget`, `ARefusedTargetOfTheAltarKeepsTheChoice` and `ARefusedTargetOfASpellKeepsTheChoice` |
+| oracle, scenarios, frames | unaffected. No compared run opens a second choice, so there is no emulation |
+| persistence | unaffected. Neither storm is stored |
+
+## 182. An event that ends early gives back what it holds (issue 676)
+
+**Original.** Five more events hold something from one frame to the next, and only their last step gives it back. The executer drops an event that fails without that step.
+
+- An army that moves has a mark that hides it from the other armies on its hex (`GetNoneMovingArmyHS`). When a frame of the move fails, the army keeps the mark, and the next army on its hex does not join it.
+- Tremors and the insect swarm play a looped sound in battle. A battle that closes before their last step leaves the sound on.
+- The tornado, the vortex and the healing showers keep one picture on the map. When their event fails, the picture stays until the map closes.
+
+**Port.** `MoveArmyTokenEvent.Execute` takes the mark and the movement from the army when a frame fails, and the failure goes on to the executor. `CombatAbilityRangedTokenEvent.Dispose` ends the sound, and `Dispose` of the three spell events ends the picture.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests.AMoveThatFailsFreesItsArmy`, `ABattleSpellThatIsClosedStopsItsLoopedSound` and `ASpellThatIsDroppedTakesItsPicture` failed before the change |
+| oracle, scenarios, frames | unaffected. No compared run has an event that fails, and none closes a battle in an effect |
+| persistence | unaffected. A load already clears the mark of a moving army |

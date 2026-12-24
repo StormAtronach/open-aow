@@ -23,7 +23,11 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
     // Altar.pas:59
     public new const int ClassId = 132_081;
 
-    private Storm? _storm;
+    // The storm that runs in the event of the altar.
+    private Storm? _runningStorm;
+    // The storm whose hexes the target selection shows. The original keeps both in one field
+    // (deviations.md section 181).
+    private Storm? _previewStorm;
 
     public AltarMode Mode { get; set; }
     public int RechargeDays { get; private set; }
@@ -62,7 +66,28 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
     public override bool GetRazed() => Mode == AltarMode.Razed;
 
     // Altar.pas:78
+    // The game catches a failure of the event and goes on, so the storm ends first (deviations.md section 180).
     public override ExecuteResult ExecuteTokenEvent(StructureTokenEvent tokenEvent, TokenExecutor executor)
+    {
+        try
+        {
+            return RunTokenEvent(tokenEvent, executor);
+        }
+        catch
+        {
+            EndStorm(ref _runningStorm);
+            throw;
+        }
+    }
+
+    private static void EndStorm(ref Storm? field)
+    {
+        Storm? storm = field;
+        field = null;
+        storm?.Dispose();
+    }
+
+    private ExecuteResult RunTokenEvent(StructureTokenEvent tokenEvent, TokenExecutor executor)
     {
         ExecuteResult result = base.ExecuteTokenEvent(tokenEvent, executor);
         if (tokenEvent.Action == 0)
@@ -70,22 +95,21 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
             string reason = "";
             if (executor.ExecuteCount == 0 && CanTarget(ref reason))
             {
-                _storm = CreateStorm();
+                _runningStorm = CreateStorm();
                 StrategicMap strategicMap = GetEngine().StrategicMap;
                 Player? player = strategicMap.Players.GetPlayers(Player);
                 int targetMana = TargetMana();
                 strategicMap.Players.GetPlayers(Player).MagicControl.SetMana(player.MagicControl.Mana - targetMana);
                 RechargeDays = 0;
-                _storm.InitializeStorm(Player, (tokenEvent.Param & 0xFF).TruncateToSByte(), ((tokenEvent.Param >>> 8) & 0xFF).TruncateToSByte(), mapLevel: ((tokenEvent.Param >>> 16) & 0xFF).TruncateToSByte());
+                _runningStorm.InitializeStorm(Player, (tokenEvent.Param & 0xFF).TruncateToSByte(), ((tokenEvent.Param >>> 8) & 0xFF).TruncateToSByte(), mapLevel: ((tokenEvent.Param >>> 16) & 0xFF).TruncateToSByte());
             }
 
-            if (_storm is not null)
+            if (_runningStorm is not null)
             {
-                if (!_storm.UpdateStorm())
+                if (!_runningStorm.UpdateStorm())
                 {
-                    _storm.FinalizeStorm();
-                    _storm.Dispose();
-                    _storm = null;
+                    _runningStorm.FinalizeStorm();
+                    EndStorm(ref _runningStorm);
                     result = ExecuteResult.Done;
                     Update();
                 }
@@ -247,16 +271,16 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
         string reason = "";
         StrategicMap strategicMap = GetEngine().StrategicMap;
         TargetSelectionControl selection = strategicMap.TargetSelection;
-        if (!GetRazed() && PlayerIdExtensions.ToOriginal(Player) >= 0 && TargetMana() <= strategicMap.Players.GetPlayers(Player).MagicControl.Mana && CanTarget(ref reason) && _storm is null)
+        if (!GetRazed() && PlayerIdExtensions.ToOriginal(Player) >= 0 && TargetMana() <= strategicMap.Players.GetPlayers(Player).MagicControl.Mana && CanTarget(ref reason) && _previewStorm is null && _runningStorm is null)
         {
             selection.Initialize(this);
             selection.TargetMode |= TargetSelectionModes.ValidateDistance | TargetSelectionModes.ExternalFloater;
             selection.SourceLocation = new MapCoordinate(HexX, HexY, HexLevel);
             selection.Range = 12;
             selection.Changed += TargetSelection_Changed;
-            _storm = CreateStorm();
-            _storm.UpdateTargetSelection(GetEngine().StrategicMap.TargetSelection);
-            string name = _storm.Name();
+            _previewStorm = CreateStorm();
+            _previewStorm.UpdateTargetSelection(GetEngine().StrategicMap.TargetSelection);
+            string name = _previewStorm.Name();
             string format = DelphiFormat.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.SelectTargetLocationForOnMapFormat), args: [name]);
             selection.Text.Text = format;
             selection.Title = EditName();
@@ -300,21 +324,17 @@ public partial class Altar(CustomNode? owner) : PlayerStructure(owner)
         switch (e.Change)
         {
             case TargetSelectionChange.Deactivated:
-                _storm?.Dispose();
-                _storm = null;
+                EndStorm(ref _previewStorm);
                 selection.Changed -= TargetSelection_Changed;
                 Update();
                 break;
             case TargetSelectionChange.Selected:
-                selection.Changed -= TargetSelection_Changed;
+                // A refused target leaves the choice open, and the next click counts (deviations.md section 181).
                 if (StormTargetSelected(selection.Target.X, selection.Target.Y, mapLevel: selection.Target.MapLevel))
                 {
                     selection.Deactivate();
                 }
 
-                _storm?.Dispose();
-                _storm = null;
-                Update();
                 break;
             case TargetSelectionChange.None:
             case TargetSelectionChange.Activated:

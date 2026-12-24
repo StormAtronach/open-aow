@@ -39,6 +39,7 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
     // GlobalTargetSpells.pas:1899
     public override void Dispose()
     {
+        EndPicture(ref _animation);
         ArmyId?.Dispose();
         base.Dispose();
     }
@@ -138,7 +139,7 @@ public class VortexTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(o
                 });
             }
 
-            _animation?.Dispose();
+            EndPicture(ref _animation);
             return false;
         }
         else

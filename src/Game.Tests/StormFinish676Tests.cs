@@ -1,0 +1,819 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text;
+using Aow.Formats;
+using Aow.Game.Audio;
+using Aow.Game.Combat;
+using Aow.Game.Commands;
+using Aow.Game.Draw;
+using Aow.Game.Draw.Animations;
+using Aow.Game.Draw.Images;
+using Aow.Game.Events;
+using Aow.Game.Host;
+using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
+using Aow.Game.Net;
+using Aow.Game.Saves;
+using Aow.Game.Session;
+using Aow.Game.UI.Controls;
+using Aow.Game.UI.Dialogs;
+using Aow.Game.Units;
+using Aow.Game.World.Map;
+using Aow.Game.World.Movement;
+using Aow.Game.World.Structures;
+using Aow.Platform;
+using Xunit.Abstractions;
+
+namespace Aow.Game.Tests;
+
+/// <summary>
+/// Issue 676 in the whole game with a display that shows nothing. A storm takes the lock of the event windows and
+/// gives it back however its event ends. Each test runs in its own process, so the engine stays off the shared
+/// fixture.
+/// </summary>
+public sealed class StormFinish676Tests(ITestOutputHelper output)
+{
+    private const string CaseVariable = "AOW_STORM676_CASE";
+
+    // A dead hero stays registered, so the event still finds him and the storm runs to its end.
+    [InstalledCreateFact]
+    public Task AFireStormThatKillsItsCasterEnds() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        Hero caster = PlaceCaster(map);
+        Cast(map, caster, spellId: SpellId.FireStorm, target: caster.GetLocation());
+        RunStorm(form, report, caster);
+        Assert.True(caster.HasLeftGame, userMessage: report.ToString());
+        AssertWindowsOpen(form, report);
+    });
+
+    // The player of the caster loses the game with the leader, and the caster becomes independent.
+    [InstalledCreateFact]
+    public Task AStormThatKillsTheLeaderOfItsCasterEnds() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId human = map.SeatedPlayer!.Value;
+        Hero caster = PlaceCaster(map);
+        Leader leader = map.Players.GetPlayers(human).Leader!;
+        MapCoordinate place = leader.GetLocation();
+        _ = report.AppendLine($"leader at {place}");
+        leader.SetHitPoints(1);
+        Cast(map, caster, spellId: SpellId.FireStorm, target: place with { MapLevel = 0 });
+        if (place.MapLevel != 0)
+        {
+            Assert.Fail("The leader is underground.");
+        }
+
+        RunStorm(form, report, caster);
+        Assert.True(leader.HasLeftGame, userMessage: report.ToString());
+        Note(form, report, label: $"status {map.Players.GetPlayers(human).GameOverStatus}, game {map.GameStatus}, caster of {caster.Player}");
+        Assert.Equal(0, actual: CountStorms(map));
+    });
+
+    [InstalledCreateFact]
+    public Task ALeaderWhoDiesOfHisOwnStormEndsTheGame() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId human = map.SeatedPlayer!.Value;
+        map.Players.GetPlayers(human).MagicControl.CheatEnabled = true;
+        Leader leader = map.Players.GetPlayers(human).Leader!;
+        leader.SetHitPoints(1);
+        Cast(map, caster: leader, spellId: SpellId.FireStorm, target: leader.GetLocation());
+        RunStorm(form, report, caster: leader);
+        Assert.True(leader.HasLeftGame, userMessage: report.ToString());
+        Run(form, count: 5);
+        Note(form, report, label: $"status {map.Players.GetPlayers(human).GameOverStatus}, game {map.GameStatus}");
+        Assert.Equal(0, actual: CountStorms(map));
+    });
+
+    // The game catches a failure inside an event, shows it and goes on.
+    [InstalledCreateFact]
+    public Task AStormThatFailsGivesTheWindowsBack() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        Hero caster = PlaceCaster(map);
+        MapCoordinate place = caster.GetLocation();
+        FailingTarget failing = new() { Holder = map };
+        Assert.True(map.PlaceHex(failing, place.X, place.Y, L: 0));
+        Cast(map, caster, spellId: SpellId.IceStorm, target: place);
+        RunStorm(form, report, caster);
+        failing.Dispose();
+        Assert.Equal(1, actual: failing.FailureCount);
+        AssertWindowsOpen(form, report);
+    });
+
+    [InstalledCreateFact]
+    public Task ACancelledSecondTargetLeavesTheStormOfTheAltar() => RunAlone(static (form, report) => PlayAltar(form, report, clicks: false));
+
+    [InstalledCreateFact]
+    public Task ASecondTargetOfTheAltarLeavesTheStorm() => RunAlone(static (form, report) => PlayAltar(form, report, clicks: true));
+
+    // Every kind of storm ends before its start, after it, in the middle and after its end, and it can end twice.
+    [InstalledCreateFact]
+    public Task AStormGivesTheLockAndTheImagesBackOnce() => RunAlone(static (form, report) =>
+    {
+        UIContext ui = form.UI;
+        StrategicMap map = ui.Engine.StrategicMap;
+        Hero caster = PlaceCaster(map);
+        MapCoordinate place = caster.GetLocation();
+        foreach (SpellId spellId in new[] { SpellId.FireStorm, SpellId.IceStorm, SpellId.DeathStorm, SpellId.DivineStorm, SpellId.LightningStorm, SpellId.Pestilence })
+        {
+            foreach (int frameCount in new[] { -1, 0, 5, 100 })
+            {
+                int linkCount = CountAllImageLinks(ui);
+                int lockCount = map.AILockCount;
+                Storm storm = ui.Engine.GamePack.SpellControl.GetSpell<StormSpell>(spellId).CreateStorm();
+                if (frameCount >= 0)
+                {
+                    storm.InitializeStorm(caster.Player, place.X, place.Y, mapLevel: 0);
+                    Assert.Equal(lockCount + 1, actual: map.AILockCount);
+                }
+
+                bool isOver = false;
+                for (int i = 0; i < frameCount && !isOver; i++)
+                {
+                    isOver = !storm.UpdateStorm();
+                }
+
+                Assert.Equal(frameCount == 100, actual: isOver);
+                if (isOver)
+                {
+                    storm.FinalizeStorm();
+                }
+
+                storm.Dispose();
+                storm.Dispose();
+                _ = report.AppendLine($"{spellId} after {frameCount} frames: locks={map.AILockCount}, links {linkCount} to {CountAllImageLinks(ui)}");
+                Assert.Equal(lockCount, actual: map.AILockCount);
+                Assert.Equal(linkCount, actual: CountAllImageLinks(ui));
+                Assert.Equal(0, actual: CountStorms(map));
+                CloseAllWindows(form);
+            }
+        }
+
+        MissingStorm missing = new() { Holder = map };
+        _ = Assert.ThrowsAny<Exception>(() => missing.InitializeStorm(caster.Player, place.X, place.Y, mapLevel: 0));
+        missing.Dispose();
+        AssertWindowsOpen(form, report);
+    });
+
+    private sealed class MissingStorm() : IceStorm(null)
+    {
+        public override string StormFileName() => "EFFECTS\\MISSING.ILB";
+    }
+
+    private static int CountAllImageLinks(UIContext ui)
+    {
+        ImageLibraryManagerList libraries = ui.Engine.GamePack.ImageLibraryManager.DiskList;
+        return Enumerable.Range(0, count: libraries.Count).Sum(index => libraries.Objects[index]?.RefCount ?? 0);
+    }
+
+    [InstalledCreateFact]
+    public Task AMapThatClosesInAStormGivesTheImagesBack() => RunAlone(static (form, report) =>
+    {
+        UIContext ui = form.UI;
+        StrategicMap map = ui.Engine.StrategicMap;
+        Hero caster = PlaceCaster(map);
+        int linkCount = CountImageLinks(ui);
+        Cast(map, caster, spellId: SpellId.IceStorm, target: caster.GetLocation());
+        Run(form, count: 5);
+        QueueWindow(map, reported: static () => { });
+        Note(form, report, label: $"in the storm, links {linkCount} to {CountImageLinks(ui)}");
+        Assert.Equal(1, actual: CountStorms(map));
+        Assert.True(map.HasPendingEventLogs);
+        map.ExecutingEventLog += (_, _) => report.AppendLine("a window opened");
+
+        string name = SaveName(ui);
+        ui.Engine.SaveHsm(name, progress: null, profile: GameProfile.WorldMap);
+        Load(ui, name: name);
+        Note(form, report, label: $"loaded, links {CountImageLinks(ui)}");
+        Assert.NotSame(map, ui.Engine.StrategicMap);
+        Assert.DoesNotContain("a window opened", report.ToString(), comparisonType: StringComparison.Ordinal);
+        Assert.Equal(linkCount, actual: CountImageLinks(ui));
+        AssertWindowsOpen(form, report);
+    });
+
+    // A storm that nothing runs any more stood on the map after the fault. No save stores it.
+    [InstalledCreateFact]
+    public Task ASaveWithAStormOnTheMapLoadsWithoutIt() => RunAlone(static (form, report) =>
+    {
+        UIContext ui = form.UI;
+        StrategicMap map = ui.Engine.StrategicMap;
+        Hero caster = PlaceCaster(map);
+        MapCoordinate place = caster.GetLocation();
+        foreach (SpellId spellId in new[] { SpellId.FireStorm, SpellId.IceStorm, SpellId.DeathStorm, SpellId.DivineStorm, SpellId.LightningStorm, SpellId.Pestilence })
+        {
+            Storm storm = ui.Engine.GamePack.SpellControl.GetSpell<StormSpell>(spellId).CreateStorm();
+            storm.InitializeStorm(caster.Player, place.X, place.Y, mapLevel: 0);
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.True(storm.UpdateStorm());
+            }
+        }
+
+        Note(form, report, label: "left on the map");
+        Assert.Equal(6, actual: CountStorms(map));
+        string name = SaveName(ui);
+        ui.Engine.SaveHsm(name, progress: null, profile: GameProfile.WorldMap);
+        Load(ui, name: name);
+        Note(form, report, label: "loaded");
+        Assert.Equal(0, actual: CountStorms(ui.Engine.StrategicMap));
+        AssertWindowsOpen(form, report);
+    });
+
+    // The mana goes while the event of the altar waits. The event refuses without an error, and the next choice of the altar
+    // is no storm.
+    [InstalledCreateFact]
+    public Task AnAltarThatCannotPayLeavesItsNextTarget() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        (AltarOfIce altar, ArmyHexSprite army, WaitingEvent waiting) = WaitWithATarget(form, report);
+        _ = altar.Target();
+        map.Players.GetPlayers(altar.Player).MagicControl.SetMana(0);
+        waiting.IsDone = true;
+        Run(form, count: 60);
+        Note(form, report, label: $"refused, second choice open={altar.Targeting}, hit points {CountHitPoints(army)}");
+        Assert.DoesNotContain("Exception", actualString: report.ToString());
+        Assert.True(altar.Targeting, userMessage: report.ToString());
+        map.TargetSelection.Deactivate();
+        AssertWindowsOpen(form, report);
+    });
+
+    // A click while the event of the player still waits is refused. The choice stays, and a later click counts.
+    [InstalledCreateFact]
+    public Task ARefusedTargetOfTheAltarKeepsTheChoice() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        (AltarOfIce altar, ArmyHexSprite army, WaitingEvent waiting) = WaitWithATarget(form, report);
+        MapCoordinate target = army.Location;
+        _ = altar.Target();
+        Click(map, target);
+        waiting.IsDone = true;
+        AwaitStorm(form);
+        RunStorm(form, report, caster: null);
+        int hitPoints = CountHitPoints(army);
+        CloseAllWindows(form);
+        Click(map, target);
+        AwaitStorm(form);
+        Note(form, report, label: $"clicked again, choice open={map.TargetSelection.Status.Contains(TargetSelectionStatuses.Activated)}");
+        Assert.Equal(1, actual: CountStorms(map));
+        RunStorm(form, report, caster: null);
+        Assert.True(CountHitPoints(army) < hitPoints, userMessage: report.ToString());
+        AssertWindowsOpen(form, report);
+    });
+
+    [InstalledCreateFact]
+    public Task ARefusedTargetOfASpellKeepsTheChoice() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlaySimultaneously(form);
+        Hero caster = PlaceCaster(map);
+        MapCoordinate target = caster.GetLocation();
+        caster.SetHitPoints(100);
+        WaitingEvent waiting = AddWaitingEvent(form);
+        StormSpell spell = map.GetEngine().GamePack.SpellControl.GetSpell<StormSpell>(SpellId.LightningStorm);
+        Assert.True(spell.Activate(caster));
+        Click(map, target);
+        Assert.False(map.TargetSelection.Status.Contains(TargetSelectionStatuses.Activated));
+        Assert.True(spell.Activate(caster));
+        Click(map, target);
+        waiting.IsDone = true;
+        AwaitStorm(form);
+        RunStorm(form, report, caster);
+        CloseAllWindows(form);
+        Click(map, target);
+        AwaitStorm(form);
+        Note(form, report, label: $"clicked again, choice open={map.TargetSelection.Status.Contains(TargetSelectionStatuses.Activated)}");
+        Assert.Equal(1, actual: CountStorms(map));
+        RunStorm(form, report, caster);
+        AssertWindowsOpen(form, report);
+    });
+
+    // A move that fails on its way frees the army, and the next army that comes to its hex joins it.
+    [InstalledCreateFact]
+    public Task AMoveThatFailsFreesItsArmy() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId human = map.SeatedPlayer!.Value;
+        ArmyHexSprite army = PlaceArmy(map, player: human, troop: null);
+        MapCoordinate start = army.Location;
+        MapCoordinate next = start with { X = (sbyte)(start.X + 1) };
+        FailingMove failing = new() { Holder = map };
+        Move(map, army, move: failing, start, target: next);
+        Run(form, count: 60);
+        _ = report.AppendLine($"failed {failing.FailureCount} times, army at {army.Location}, mode {army.Army.Mode}, moving {army.Moving()}");
+        Assert.Equal(1, actual: failing.FailureCount);
+
+        ArmyHexSprite other = new(null) { Holder = map };
+        other.Army.SetPlayer(human);
+        Assert.True(other.Army.AddUnit(NewWalker(map, player: human)));
+        Assert.True(map.PlaceHex(other, next.X, next.Y, L: 0));
+        Move(map, army: other, move: new MoveArmyTokenEvent(null) { Holder = map }, start: next, target: start);
+        Run(form, count: 60);
+        int armyCount = map.MapContainer.GetField(start.X, start.Y, start.MapLevel).HexSpriteList.OfType<ArmyHexSprite>().Distinct().Count();
+        _ = report.AppendLine($"armies on the hex {armyCount}, units {map.MapContainer.GetField(start.X, start.Y, start.MapLevel).GetArmyHexSprite()?.Army.Units.Count}");
+        Assert.Equal(1, actual: armyCount);
+        Assert.False(army.Moving());
+    });
+
+    // Tremors and the insect swarm play a looped sound until their event ends. A battle that closes before that ends
+    // the event too.
+    [InstalledCreateFact]
+    public Task ABattleSpellThatIsClosedStopsItsLoopedSound() => RunAlone(static (form, report) =>
+    {
+        SampleData data = SampleData.Create("Storm676");
+        Sample sound = Sample.Create(data);
+        CombatAbilityRangedTokenEvent tokenEvent = new(null) { Holder = form.UI.Engine.StrategicMap };
+        Sound(tokenEvent) = sound;
+        Assert.Contains(sound, collection: AudioHost.SampleList!);
+        _ = tokenEvent.Release();
+        bool isPlaying = AudioHost.SampleList!.Contains(sound);
+        _ = report.AppendLine($"sound after the event: {isPlaying}");
+        Assert.False(isPlaying);
+    });
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_sound")]
+    private static extern ref object? Sound(CombatAbilityRangedTokenEvent tokenEvent);
+
+    // Three spells keep one picture from the first frame of their event to the last. The game drops an event that fails.
+    [InstalledCreateFact]
+    public Task ASpellThatIsDroppedTakesItsPicture() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        Hero caster = PlaceCaster(map);
+        MapCoordinate location = caster.GetLocation();
+        (GlobalTargetSpellTokenEvent TokenEvent, SpellId SpellId)[] spells =
+        [
+            (new TornadoTokenEvent(null) { Holder = map }, SpellId.Tornado),
+            (new VortexTokenEvent(null) { Holder = map }, SpellId.Vortex),
+            (new HealingShowersTokenEvent(null) { Holder = map }, SpellId.HealingShowers),
+        ];
+        int countBefore = map.DynamicFixedVisibleHexSprite.Count;
+        foreach ((GlobalTargetSpellTokenEvent tokenEvent, SpellId spellId) in spells)
+        {
+            tokenEvent.Initialize(spellId, playerIndex: caster.Player, sourceId: caster.UnitId, mana: 0);
+            tokenEvent.SetLocation(location);
+            Assert.True(tokenEvent.Process(caster, executeCount: 0));
+            Assert.True(map.DynamicFixedVisibleHexSprite.Count > countBefore);
+            _ = tokenEvent.Release();
+            _ = report.AppendLine($"{spellId}: pictures {countBefore} before, {map.DynamicFixedVisibleHexSprite.Count} after");
+        }
+
+        Assert.Equal(countBefore, actual: map.DynamicFixedVisibleHexSprite.Count);
+    });
+
+    private static void Move(StrategicMap map, ArmyHexSprite army, MoveArmyTokenEvent move, MapCoordinate start, MapCoordinate target)
+    {
+        MovePath path = [new PathStep(Location: target, MoveCost: 0), new PathStep(Location: start, MoveCost: 0)];
+        Assert.True(move.Setup(army, selection: 255, path: path, mode: ArmyMoveModes.None));
+        map.TokenManager.GetTokenControl(army.Army.Player).AddEvent(move);
+    }
+
+    // The first target waits while another player of a simultaneous game moves. The altar is free for a second choice
+    // in that time, and the storm of the first one runs before the second one ends.
+    private static void PlayAltar(MainForm form, StringBuilder report, bool clicks)
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        (AltarOfIce altar, ArmyHexSprite army, WaitingEvent waiting) = WaitWithATarget(form, report);
+        int hitPoints = CountHitPoints(army);
+        _ = altar.Target();
+        bool isSecondOpen = altar.Targeting;
+        waiting.IsDone = true;
+        AwaitStorm(form);
+        Run(form, count: 3);
+        Note(form, report, label: $"storm of the altar runs, second choice open={isSecondOpen}");
+        Assert.Equal(1, actual: CountStorms(map));
+        if (clicks)
+        {
+            Click(map, target: army.Location);
+        }
+
+        map.TargetSelection.Deactivate();
+        RunStorm(form, report, caster: null);
+        int hitPointsAfter = CountHitPoints(army);
+        Note(form, report, label: $"hit points {hitPoints} to {hitPointsAfter}, mana {map.Players.GetPlayers(altar.Player).MagicControl.Mana}, recharged {altar.RechargeDays}");
+        Assert.True(hitPointsAfter < hitPoints, userMessage: report.ToString());
+        AssertWindowsOpen(form, report);
+        _ = altar.Target();
+        Assert.True(altar.Targeting);
+        map.TargetSelection.Deactivate();
+    }
+
+    // The altar has a target, and its event waits for the event of another player.
+    private static (AltarOfIce Altar, ArmyHexSprite Army, WaitingEvent Waiting) WaitWithATarget(MainForm form, StringBuilder report)
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlaySimultaneously(form);
+        PlayerId human = map.SeatedPlayer!.Value;
+        map.Players.GetPlayers(human).MagicControl.SetMana(2_000);
+        AltarOfIce altar = PlaceAltar(map);
+        map.SynchronizeBegin();
+        altar.SetPlayer(human);
+        map.SynchronizeEnd();
+        ArmyHexSprite army = PlaceArmy(map, player: PlayerId.Independent, troop: null, near: altar.Location);
+        for (int i = 0; i < 4; i++)
+        {
+            _ = army.Army.AddUnit(NewWalker(map, player: PlayerId.Independent));
+        }
+
+        for (int i = 0; i < army.Army.Units.Count; i++)
+        {
+            army.Army.Units.GetUnit(i).SetHitPoints(100);
+        }
+
+        WaitingEvent waiting = AddWaitingEvent(form);
+        _ = altar.Target();
+        Click(map, target: army.Location);
+        Assert.False(map.TargetSelection.Status.Contains(TargetSelectionStatuses.Activated), userMessage: report.ToString());
+        Run(form, count: 2);
+        Assert.False(map.TokenManager.PlayerReady(human));
+        return (altar, army, waiting);
+    }
+
+    // The save is a game with turns. The game goes on with simultaneous turns, as a load of such a game does.
+    private static void PlaySimultaneously(MainForm form)
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId? human = map.SeatedPlayer;
+        map.SetupPlayerControl(PlayMode.Simultaneous, connection: PlayerConnectionType.Local);
+        ((SimultaneousPlayerControl)map.PlayerControl).ContinueLoadedMap();
+        Run(form, count: 5);
+        CloseWindows(form);
+        Assert.Equal(human, actual: map.SeatedPlayer);
+    }
+
+    private static WaitingEvent AddWaitingEvent(MainForm form)
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId other = Enumerable.Range(1, count: map.Players.Count - 1).Select(static index => PlayerId.FromInt32(index)).First(player => player != map.SeatedPlayer && map.Players.GetPlayers(player).Status == PlayerStatus.Playing);
+        WaitingEvent waiting = new() { Holder = map };
+        map.TokenManager.GetTokenControl(other).AddEvent(waiting);
+        Run(form, count: 2);
+        Assert.Same(waiting, actual: map.TokenManager.TokenExecutor.ExecutingTokenEvent);
+        return waiting;
+    }
+
+    private static void AwaitStorm(MainForm form)
+    {
+        for (int i = 0; i < 50 && CountStorms(form.UI.Engine.StrategicMap) == 0; i++)
+        {
+            Run(form, count: 1);
+        }
+    }
+
+    // The first visible hex that takes the pad of the altar and has free grass in its range.
+    private static AltarOfIce PlaceAltar(StrategicMap map)
+    {
+        AltarOfIce.Resource resource = map.GetEngine().GamePack.MapObjectResourceList.FindChild<AltarOfIce.Resource>(AltarOfIce.Resource.ClassId)!;
+        MapLevel level = map.MapContainer.GetMapLevel(0);
+        (int grassX, int grassY) = FindFreeGrass(map);
+        for (int y = 6; y < level.Height - 6; y++)
+        {
+            for (int x = 6; x < level.Width - 6; x++)
+            {
+                if (HexGeometry.DeltaHexToRadius(grassX, grassY, x, y) is > 4 and <= 10 && resource.PlaceResourceUser<AltarOfIce>(map, x, y, hexLevel: 0) is { } altar)
+                {
+                    return altar;
+                }
+            }
+        }
+
+        throw new InvalidOperationException("The map has no place for an altar.");
+    }
+
+    private static int CountHitPoints(ArmyHexSprite army)
+    {
+        int sum = 0;
+        for (int i = 0; i < (army.ArmyOrNull?.Units.Count ?? 0); i++)
+        {
+            sum += army.Army.Units.GetUnit(i).GetHitPoints();
+        }
+
+        return sum;
+    }
+
+    private static void Click(StrategicMap map, MapCoordinate target)
+    {
+        HexGeometry.HexToPixel(target.X, target.Y, out int x, out int y);
+        map.CenterViewTo(target.X, target.Y, hexLevel: target.MapLevel);
+        int viewX = x + 16 - map.ViewPixelX;
+        int viewY = y + 16 - map.ViewPixelY;
+        map.Mouse.Move(shift: default, viewX, viewY);
+        Assert.Equal((target.X, target.Y), actual: (map.TargetSelection.Target.X, map.TargetSelection.Target.Y));
+        map.Mouse.Down(MouseButton.Left, shift: default, viewX, viewY);
+    }
+
+    // The storm libraries that a storm links to and gives back.
+    private static int CountImageLinks(UIContext ui)
+    {
+        ImageLibraryManagerList libraries = ui.Engine.GamePack.ImageLibraryManager.DiskList;
+        return libraries.Objects[libraries.IndexOf("EFFECTS\\STORM1.ILB")]!.RefCount;
+    }
+
+    private static string SaveName(UIContext ui) => FileBoundary.WriteName($"{ui.Engine.StartupDirectory}Save\\Storm676.asg");
+
+    // The load of the file dialog.
+    private static void Load(UIContext ui, string name)
+    {
+        Assert.True(General.LoadGame(ui.General, name: name), userMessage: FileBoundary.LastFailure?.ToString());
+        General.StartGame(ui.General);
+    }
+
+    private static void RunStorm(MainForm form, StringBuilder report, Hero? caster)
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        int frame = 0;
+        do
+        {
+            Run(form, count: 1);
+            frame++;
+        }
+        while (frame < 300 && map.TokenManager.TokenExecutor.State.Contains(TokenExecutorStates.Executing));
+
+        Note(form, report, label: $"event over after {frame} frames, caster dead={caster?.HasLeftGame} registered={caster is null || map.UnitControl.FindUnit(caster.UnitId) == caster}");
+    }
+
+    private sealed class WaitingEvent() : TokenEvent(null)
+    {
+        public bool IsDone { get; set; }
+
+        public override ExecuteResult Execute(TokenExecutor executor) => IsDone ? ExecuteResult.Done : ExecuteResult.Retry;
+    }
+
+    // A move that fails in its second frame.
+    private sealed class FailingMove() : MoveArmyTokenEvent(null)
+    {
+        public int FailureCount { get; private set; }
+
+        public override MoveStatus ProcessMove()
+        {
+            FailureCount++;
+            throw new InvalidOperationException("no move");
+        }
+    }
+
+    // A sprite whose damage fails.
+    private sealed class FailingTarget() : SingleHexSprite(null), IStormTarget
+    {
+        public int FailureCount { get; private set; }
+
+        public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
+        {
+        }
+
+        public override int Level => 26;
+
+        public override int GetShowPriority() => 0;
+
+        void IStormTarget.TakeStorm(StormType storm, int distance, PlayerId? player, MapFieldVisit visit)
+        {
+            FailureCount++;
+            throw new InvalidOperationException("no damage");
+        }
+    }
+
+    private static Hero PlaceCaster(StrategicMap map)
+    {
+        PlayerId human = map.SeatedPlayer!.Value;
+        map.Players.GetPlayers(human).MagicControl.CheatEnabled = true;
+        Hero hero = new(null) { Holder = map, Player = human, HeroName = "Caster" };
+        hero.SetHeroResourceIndex(Enumerable.Range(1, count: 50).First(index => map.GetEngine().GamePack.HeroResources.GetHeroResource(index) is not null));
+        _ = PlaceArmy(map, player: human, troop: hero);
+        hero.SetHitPoints(1);
+        return hero;
+    }
+
+    private static void Cast(StrategicMap map, Hero caster, SpellId spellId, MapCoordinate target)
+    {
+        StormSpell spell = map.GetEngine().GamePack.SpellControl.GetSpell<StormSpell>(spellId);
+        Assert.True(spell.ExecuteStormSpell(caster, target.X, target.Y, mapLevel: target.MapLevel));
+    }
+
+    private static int CountStorms(StrategicMap map)
+    {
+        HashSet<Storm> storms = [];
+        for (int mapLevel = 0; mapLevel < map.MapContainer.LevelCount; mapLevel++)
+        {
+            MapLevel level = map.MapContainer.GetMapLevel(mapLevel);
+            for (int y = 0; y < level.Height; y++)
+            {
+                for (int x = 0; x < level.Width; x++)
+                {
+                    MapField field = level.GetField(x, y);
+                    storms.UnionWith(field.HexSpriteList.Take(field.StoredCount).OfType<Storm>());
+                }
+            }
+        }
+
+        return storms.Count;
+    }
+
+    private static void Note(MainForm form, StringBuilder report, string label)
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        IEnumerable<string> open = form.UI.General.Manager.Children.OfType<WindowControl>().Where(static window => window.Visible && window.Modal).Select(static window => $"{window.Owner?.GetType().Name}.{window.Name}");
+        _ = report.AppendLine($"{label}: locks={map.AILockCount} storms={CountStorms(map)} queued={map.HasPendingEventLogs} open=[{string.Join(", ", values: open)}]");
+    }
+
+    private static void QueueWindow(StrategicMap map, Action reported)
+    {
+        ArmyHexSprite army = PlaceArmy(map, player: map.SeatedPlayer!.Value, troop: null);
+        ArmyEventLog log = new(null, holder: map) { ArmyText = "After", Player = army.Army.Player, ArmyIcon = 2 };
+        log.ArmyView.Setup(army.Army, selection: 255);
+        log.DamageValues.Add(1);
+        log.DamageTypes.Add(7);
+        _ = log.Execute(immediate: false, trigger: ExecuteTrigger.User, done: _ => reported());
+        _ = log.Release();
+    }
+
+    private static void CloseWindows(MainForm form)
+    {
+        foreach (WindowControl window in form.UI.General.Manager.Children.OfType<WindowControl>().Where(window => window.Visible && window.Modal && window != form.UI.MapWindow.MainWindow).ToList())
+        {
+            window.Visible = false;
+        }
+
+        Run(form, count: 5);
+    }
+
+    private static void CloseAllWindows(MainForm form)
+    {
+        for (int i = 0; i < 20 && form.UI.Engine.StrategicMap.HasPendingEventLogs; i++)
+        {
+            CloseWindows(form);
+        }
+    }
+
+    // Every window of the queue opens and closes, and the queue has no lock at the end.
+    private static void AssertWindowsOpen(MainForm form, StringBuilder report)
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        Run(form, count: 5);
+        CloseAllWindows(form);
+        Note(form, report, label: "after the windows so far");
+        bool isDone = false;
+        QueueWindow(map, reported: () => isDone = true);
+        Run(form, count: 5);
+        bool isOpen = form.UI.ArmyEventDialog.ArmyEventWindow.Visible;
+        CloseWindows(form);
+        int frameCount = 0;
+        for (; frameCount < 50 && map.AILockCount != 0; frameCount++)
+        {
+            Run(form, count: 1);
+        }
+
+        Note(form, report, label: $"a new window opened={isOpen} done={isDone}, {frameCount} more frames");
+        Assert.True(isOpen, userMessage: report.ToString());
+        Assert.True(isDone, userMessage: report.ToString());
+        Assert.Equal(0, actual: map.AILockCount);
+        Assert.Equal(0, actual: CountStorms(map));
+    }
+
+    // A new army on free grass, with the given unit or a new unit that walks.
+    private static ArmyHexSprite PlaceArmy(StrategicMap map, PlayerId player, Troop? troop, MapCoordinate? near = null)
+    {
+        (int x, int y) = FindFreeGrass(map, near);
+        ArmyHexSprite army = new(null) { Holder = map };
+        army.Army.SetPlayer(player);
+        Assert.True(army.Army.AddUnit(troop ?? NewWalker(map, player)));
+        Assert.True(map.PlaceHex(army, x, y, L: 0));
+        return army;
+    }
+
+    private static Unit NewWalker(StrategicMap map, PlayerId player)
+    {
+        UnitResourceList resources = map.GetEngine().GamePack.UnitResources;
+        for (int i = 0; i < resources.Count; i++)
+        {
+            if (resources.GetUnitResourceOrNull(i) is { } resource)
+            {
+                Unit unit = new(null) { Holder = map, Player = player };
+                unit.SetUnitResource(resource);
+                if (unit.GetMoveTypes() == MoveTypes.Walking)
+                {
+                    return unit;
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No unit walks.");
+    }
+
+    // A hex of grass that the human sees, with no army or structure on it or next to it.
+    private static (int X, int Y) FindFreeGrass(StrategicMap map, MapCoordinate? near = null)
+    {
+        MapLevel level = map.MapContainer.GetMapLevel(0);
+        for (int y = 6; y < level.Height - 6; y++)
+        {
+            for (int x = 6; x < level.Width - 6; x++)
+            {
+                bool isFree = !map.FoggedForPlayer(x, y, L: 0, player: map.SeatedPlayer!.Value) && (near is not { } center || HexGeometry.DeltaHexToRadius(center.X, center.Y, x, y) <= 10);
+                for (int hexNumber = 0; isFree && hexNumber < 19; hexNumber++)
+                {
+                    int nextX = 0;
+                    int nextY = 0;
+                    HexGeometry.CenterHexNumberToHex(x, y, hexNumber: hexNumber, ref nextX, ref nextY);
+                    MapField field = level.GetField(nextX, nextY);
+                    isFree = field.TryGetTerrain(out TerrainType terrain) && terrain == TerrainType.Grass && field.GetArmyHexSprite() is null && field.FindNoneTransparentHexSprite<Structure>() is null;
+                }
+
+                if (isFree)
+                {
+                    return (x, y);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("The map has no free grass.");
+    }
+
+    private static void Run(MainForm form, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            form.Run((int)form.Display.PresentedFrames + 1);
+        }
+    }
+
+    private async Task RunAlone(Action<MainForm, StringBuilder> play, [CallerMemberName] string name = "")
+    {
+        if (Environment.GetEnvironmentVariable(CaseVariable) == name)
+        {
+            Play(play);
+            return;
+        }
+
+        ProcessStartInfo start = new("dotnet") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        start.ArgumentList.Add("vstest");
+        start.ArgumentList.Add(typeof(StormFinish676Tests).Assembly.Location);
+        start.ArgumentList.Add($"/TestCaseFilter:FullyQualifiedName~{nameof(StormFinish676Tests)}.{name}");
+        start.ArgumentList.Add("/logger:console;verbosity=detailed");
+        start.Environment[CaseVariable] = name;
+        using Process process = Process.Start(start)!;
+        Task<string> stdout = process.StandardOutput.ReadToEndAsync();
+        Task<string> stderr = process.StandardError.ReadToEndAsync();
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(240));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw;
+        }
+
+        string log = await stdout + await stderr;
+        output.WriteLine(log);
+        Assert.True(process.ExitCode == 0, userMessage: log);
+    }
+
+    private static void Play(Action<MainForm, StringBuilder> play)
+    {
+        DirectoryInfo user = Directory.CreateTempSubdirectory("openaow-o676-");
+        StringBuilder report = new();
+        try
+        {
+            LayeredFileSystem files = new(InstalledSave.Root, userDirectory: user.FullName);
+            RtlHost.InstallHost(new QuietHost(InstalledSave.Root, files));
+            HeadlessDisplayHost display = new(user.FullName, width: 640, height: 480) { CaptureWhen = static () => false };
+            using MainForm form = MainForm.Create(display, argument: InstalledSave.Stage(user.FullName), mute: true, audioOutput: false);
+            LegacyApplication.MessageHandler = text => report.AppendLine($"message: {text}");
+            Run(form, count: 10);
+            HeadlessHooks.SuppressAI = true;
+            form.UI.NewTurnDialog.Window.Visible = false;
+            Run(form, count: 5);
+            play(form, report);
+        }
+        finally
+        {
+            Console.WriteLine(report);
+            user.Delete(recursive: true);
+        }
+    }
+
+    private sealed class QuietHost(string gameRoot, LayeredFileSystem files) : IRtlHost, IDialogService, IClock
+    {
+        public IFileSystem Files => files;
+        public IDialogService Dialogs => this;
+        public IClock Clock => this;
+        public ISettingsStore Settings { get; } = Quiet();
+        public string ExecutableName { get; } = files.ExpandPath(Path.Combine(gameRoot, "AoW.exe"));
+        public string GameRoot { get; } = gameRoot;
+        public DateTime Now => new(year: 2020, month: 1, day: 2, hour: 3, minute: 4, second: 5, kind: DateTimeKind.Utc);
+        public uint TickCount => 0;
+        public double ElapsedMilliseconds => 0;
+
+        public void WaitMilliseconds(int milliseconds) => ArgumentOutOfRangeException.ThrowIfNegative(milliseconds);
+        public int Show(DialogRequest request) => request.DefaultResult;
+
+        private static MemorySettingsStore Quiet()
+        {
+            MemorySettingsStore settings = new();
+            settings.Write(@"\Software\Triumph Studios\Age of Wonders\General\Skip Intro", value: true);
+            settings.Write(@"\Software\Triumph Studios\Age of Wonders\Sound\Music Enabled", value: false);
+            settings.Write(@"\Software\Triumph Studios\Age of Wonders\Sound\Sound Effects Enabled", value: false);
+            return settings;
+        }
+    }
+}

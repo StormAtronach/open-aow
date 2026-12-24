@@ -20,6 +20,12 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
     // Storms.pas:338
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
+        // The images are back between the end of the storm and its removal.
+        if (_stormImages is null)
+        {
+            return;
+        }
+
         int frame = FrameCounter % _stormImages.Count;
         int hexY = HexY;
         HexGeometry.HexToPixel(HexX, hexY, out int x, out int y);
@@ -130,9 +136,15 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
     // Storms.pas:331
     public override void FinalizeStorm()
     {
-        _stormImages.ReleaseDiscardableImageData();
-        string stormFileName = StormFileName();
-        GamePack.Current.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: stormFileName);
+        // A storm that failed at its start has no images yet.
+        if (_stormImages is { } images)
+        {
+            _stormImages = null;
+            images.ReleaseDiscardableImageData();
+            string stormFileName = StormFileName();
+            GamePack.Current.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: stormFileName);
+        }
+
         base.FinalizeStorm();
     }
 

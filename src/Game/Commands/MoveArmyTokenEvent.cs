@@ -8,6 +8,7 @@ using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -48,6 +49,25 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
 
     // MoveT.PAS:2066
     public override void Dispose() => base.Dispose();
+
+    // The game catches a failure of the move and goes on, so the army stops first (deviations.md section 182).
+    public override ExecuteResult Execute(TokenExecutor executor)
+    {
+        try
+        {
+            return base.Execute(executor);
+        }
+        catch
+        {
+            if (ArmyHexSpriteOrNull is { } armyHexSprite)
+            {
+                armyHexSprite.Army.Mode &= ~ArmyModes.Moving;
+                armyHexSprite.CancelMove();
+            }
+
+            throw;
+        }
+    }
 
     // MoveT.PAS:2093
     public override void PersistFields(IPersister persister)
