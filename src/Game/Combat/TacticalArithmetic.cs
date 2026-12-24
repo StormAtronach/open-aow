@@ -166,10 +166,18 @@ internal static class TacticalArithmetic
             return false;
         }
 
+        ReportFailureOnce(exception, dialogText, caption, fallbackText: "Error during Token", reported: ref reported);
+        return true;
+    }
+
+    // The report of a step that ends on its failure: a combat token and the turn of the battle AI. The
+    // first failure logs at error and shows the original dialog. A later one logs at debug.
+    internal static void ReportFailureOnce(Exception exception, Func<string> dialogText, Func<string> caption, string fallbackText, ref bool reported)
+    {
         if (reported)
         {
-            HostLog.CaughtFailureAgain(RtlHost.Logger, error: exception, text: SafeTokenText(dialogText));
-            return true;
+            HostLog.CaughtFailureAgain(RtlHost.Logger, error: exception, text: SafeText(dialogText, fallbackText));
+            return;
         }
 
         reported = true;
@@ -182,9 +190,9 @@ internal static class TacticalArithmetic
         }
         catch (Exception formatError)
         {
-            HostLog.CaughtFailure(RtlHost.Logger, error: exception, text: "Error during Token");
-            HostLog.CaughtFailureAgain(RtlHost.Logger, error: formatError, text: "Error during Token");
-            return true;
+            HostLog.CaughtFailure(RtlHost.Logger, error: exception, text: fallbackText);
+            HostLog.CaughtFailureAgain(RtlHost.Logger, error: formatError, text: fallbackText);
+            return;
         }
 
         HostLog.CaughtFailure(RtlHost.Logger, error: exception, text: text);
@@ -196,11 +204,9 @@ internal static class TacticalArithmetic
         {
             HostLog.CaughtFailureAgain(RtlHost.Logger, error: dialogError, text: text);
         }
-
-        return true;
     }
 
-    private static string SafeTokenText(Func<string> dialogText)
+    private static string SafeText(Func<string> dialogText, string fallbackText)
     {
         try
         {
@@ -208,8 +214,8 @@ internal static class TacticalArithmetic
         }
         catch (Exception formatError)
         {
-            HostLog.CaughtFailureAgain(RtlHost.Logger, error: formatError, text: "Error during Token");
-            return "Error during Token";
+            HostLog.CaughtFailureAgain(RtlHost.Logger, error: formatError, text: fallbackText);
+            return fallbackText;
         }
     }
 

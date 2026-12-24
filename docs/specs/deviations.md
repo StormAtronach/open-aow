@@ -2128,3 +2128,55 @@ A picture draw can advance a presentation counter and the presentation random st
 | product tests | `DrawFaultTests`, including a missing fog picture and a missing highlight picture as two records. `BattleAIOverflowShapeTests` pins the overflow warning, including the unit sprite Show, and the effect that keeps running. `RecoveryReview576Tests.NewFrameReportsTheErrorTextBeforeTheCaption` pins the world-effect dialog (deviations.md section 130) |
 | oracle, scenarios, frames | unaffected. Fail-fast hosts rethrow, and a draw that is left out writes the pixels of the items that finished |
 | persistence | unaffected. A draw failure is not saved state |
+
+## 150. A failure of the battle AI ends its turn and not the battle (issue 657)
+
+**Original.** `TTCAI.EvalBattle` (`AoWTC.pas` 1628 to 2145) plans a turn in six states, one state per frame. Each state is one `try`, and its `except` shows a message. The step to the next state is the last statement of the `try`, so a throw skips it. The next frame runs the same state with the same units again, and a throw that repeats shows its message for ever. The other player never gets a turn.
+
+**Port.** The states have one failure end, `BattleAI.EndTurnOnFailure`. A throw in the states 0 to 4 sets the status to done, drops the planned moves and starts the next turn at state 0. `CombatMap.NewFrame` then ends the turn through its normal path. The battle goes on, and the next turn of that player plans anew. In state 5 the move that failed leaves the list, the selected ability and spell of its unit are cleared, and the next move is tried. A move that failed after it sent its event counts as sent, so no second move starts beside that event. When no move is left, the turn ends as it does without a failure.
+
+The report is the one of section 29 (`TacticalArithmetic.ReportFailureOnce`): the first failure of a turn logs at error and shows the original dialog, and a later failure of the same turn logs at debug and shows none. The next turn reports again. The status is set before the report, so a fault in the report still ends the turn. A checked overflow takes the same end, because the same operands overflow again. The combat tokens keep their overflow rule (section 29), because only the ranged token has checked counters and neither one repeats. The delay stores the wrapped value before it throws, so the next call goes on from another value. The other counter counts the random tries for a landing hex, and each call starts it anew.
+
+The eight catches inside the work on one unit or one target stay as they are. The state goes on to the next unit after them. A throw outside the states, such as in `TokenManager.PlayerReady`, leaves the method as before.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleAIFailureTests.AFailedPlanEndsTheTurnOnceAndTheBattleGoesOnToItsEnd` fails the first turn of a whole battle in each of the states 1 to 4, and `AFailedUnitListEndsTheTurnOnceAndTheBattleGoesOnToItsEnd` in state 0, with a checked overflow as a second case. Each reads one dialog, one error entry, a turn of the other player and the end of the battle. `AFailedMoveIsDroppedAndTheNextOneRuns` puts two failing moves before the good ones. `AFailureAfterTheMoveWasSentLeavesTheRestOfTheTurnAlone` fails the camera after the move sent its event |
+| oracle, scenarios, frames | unaffected. A battle without a failure runs the same statements and the same random draws |
+| persistence | unaffected. The plan of a turn is not stored |
+
+## 151. A computer hero looks for cover from its own hex (issue 657)
+
+**Original.** In state 4 a hero that has nothing to do compares the safety of its own hex with the hex of every other own unit. When another hex is safer, it takes the path to that unit and moves to the last hex before it. `Settings.SetSourcePos(U.FUnitHS.GetXhx, U.FUnitHS.GetXhx, 0)` (`AoWTC.pas` 1981) starts that path at (X, X) in place of (X, Y). The hero goes to the wrong side of the unit, or it stays when (X, X) has no way to the unit.
+
+**Port.** With the switch off, the path starts at the hex of the hero. With the switch on, it starts at (X, X).
+
+| layer | handling |
+|---|---|
+| product tests | `BattleAIFailureTests.AHeroLooksForCoverFromItsOwnHex` moves a friend to a hex where the two starts give different answers and compares the chosen hex with the path from each start under both switch states |
+| oracle, scenarios, frames | emulated. The hosts set the switch |
+| persistence | unaffected. No stored field changes |
+
+## 152. A target whose ship is gone is dropped (issue 636)
+
+**Original.** The target finder stores the id of the transporter that a target needs. `TAIGroupTargetSelector.Process` in state 20 (`AIGroup.pas` 3718), `TAIGroup.SetupTarget` and `TAIGroup.SetupTargetEx` (`AIGroup.pas` 314 and 283) look the unit up and pass the result to `AddTransporter` without a test. In a simultaneous game another player moves between two frames of the search and sinks the ship. The read of nil raises an access violation, and the group loses the rest of its day.
+
+**Port.** `AIGroupTargetSelector.Validate` runs before the states of each frame. It drops a target whose transporter is gone together with the targets that are gone themselves, and the search goes back to state 0 or 10 as it does for those. State 21 keeps its target, because the group moved already. `AIGroup.SetupTarget` leaves the group without a target and answers false. A transporter is gone when no unit has its id, when the unit was killed, or when it belongs to another player than the group.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.ASunkShipDropsTheTargetAndTheNextOneIsTaken` and `ASunkShipOfTheLastTargetEndsTheSearch` run the states 20, 22 and 32 with an unregistered ship. `SetupTargetTakesOnlyAShipOfTheGroup` covers both `SetupTarget` methods with a ship that is there, one that is gone and one of another player |
+| oracle, scenarios, frames | unaffected. A compared run with a missing ship raises the access violation in the original |
+| persistence | unaffected. The targets of a search are not stored |
+
+## 153. A group whose move fails twice without progress ends its day (issue 657)
+
+**Original.** `TAIMoveExecuter.Process` (`AIGroup.pas` 6257) catches every exception and sets `mesInvalidated`. `TAIGroupControl.MoveExecuterDone` (`AIGroup.pas` 1084) then sets the state of the group back to 0, and the group plans its day anew. The world is the same, so the same plan fails again. The turn of the computer player never ends, and no message is shown.
+
+**Port.** `AIMoveExecutor.HasFailed` tells a move that threw from one that another change invalidated. The two reads of an empty army list that raise an access violation in the original count as a throw. After the first failure the group plans anew, as in the original. After a second failure with the same sum of move points the group did not move in between, and its day ends as `AIGroupControl.Process` ends it after a throw of its own.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalAIBugTests.AMoveThatFailsAgainWithoutProgressEndsTheDayOfTheGroup` reads two plans and the end of the day. `AMoveThatFailsAfterProgressIsPlannedAgain` changes the move points between two failures and reads a new plan |
+| oracle, scenarios, frames | unaffected. A run in which a move failed twice without progress does not finish in the original |
+| persistence | unaffected. No stored field changes |

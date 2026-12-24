@@ -4071,6 +4071,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -4759,6 +4760,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -5336,6 +5338,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -5958,6 +5961,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -6646,6 +6650,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -7223,6 +7228,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -7845,6 +7851,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -8533,6 +8540,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -9110,6 +9118,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -9732,6 +9741,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -10420,6 +10430,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -10997,6 +11008,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -11619,6 +11631,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -12315,6 +12328,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -12900,6 +12914,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -13530,6 +13545,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -13975,6 +13991,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -14309,6 +14326,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -14948,6 +14966,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -15393,6 +15412,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -15727,6 +15747,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -16348,6 +16369,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -17036,6 +17058,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -17613,6 +17636,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -18235,6 +18259,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -18680,6 +18705,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -19014,6 +19040,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -19677,6 +19704,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -20122,6 +20150,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -20456,6 +20485,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -21077,6 +21107,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -21522,6 +21553,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -21856,6 +21888,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -22477,6 +22510,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -22922,6 +22956,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -23256,6 +23291,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -23877,6 +23913,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -24565,6 +24602,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -25142,6 +25180,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -25764,6 +25803,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -26209,6 +26249,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -26543,6 +26584,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -27164,6 +27206,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -27852,6 +27895,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -28429,6 +28473,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -29051,6 +29096,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -29496,6 +29542,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -29830,6 +29877,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -30451,6 +30499,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -30896,6 +30945,7 @@
             },
             "AIGroupControl._aiGroupTask": null,
             "AIGroupControl._immunityTypes": 0,
+            "AIGroupControl._movePointsAtFailedMove": null,
             "AIGroupControl._processCycles": 0,
             "AIGroupControl._status": 0,
             "AIGroupControl._strength": [
@@ -31230,6 +31280,7 @@
               "AIGroupControl.Targets": null,
               "AIGroupControl._aiGroupTask": null,
               "AIGroupControl._immunityTypes": 0,
+              "AIGroupControl._movePointsAtFailedMove": null,
               "AIGroupControl._processCycles": 0,
               "AIGroupControl._status": 0,
               "AIGroupControl._strength": [
@@ -31275,6 +31326,7 @@
             "BattleAI._flee": false,
             "BattleAI._heroMoves": 0,
             "BattleAI._ignoreWalls": false,
+            "BattleAI._isFailureReported": false,
             "BattleAI._minMoves": 0,
             "BattleAI._moves": [],
             "BattleAI._normalUnits": 0,

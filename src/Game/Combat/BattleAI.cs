@@ -40,6 +40,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     private bool _ignoreWalls;
     private bool _flee;
 
+    // The first failure of a turn shows its message. The later failures of the turn are in the log only.
+    private bool _isFailureReported;
+
     public AIStatus Status { get; set; }
 
     // AoWTC.pas:762
@@ -70,7 +73,11 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     }
 
     // AoWTC.pas:780
-    public void BeginTurn() => EvalBattle();
+    public void BeginTurn()
+    {
+        _isFailureReported = false;
+        EvalBattle();
+    }
 
     // AoWTC.pas:785
     public void ContinueTurn() => EvalBattle();
@@ -2109,6 +2116,22 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
     // units when the computer moves them.
     internal static bool CameraFollowsAIUnit(TacticalBattleUnit unit) => unit.CombatPlayer == unit.GetEngine().CombatMap.SeatedCombatPlayer;
 
+    // The one end of a turn whose plan failed (docs/specs/deviations.md section 150). The original keeps the
+    // state and runs it again on the next frame, so a failure that repeats never ends the turn. The state is
+    // set before the report, so a fault in the report still ends the turn. The battle goes on: CombatMap
+    // passes the turn on, and the next turn of this side plans anew.
+    private void EndTurnOnFailure(Exception exception, string dialogText)
+    {
+        Status = AIStatus.Done;
+        _currentMove = 0;
+        _moves.Clear();
+        ReportFailure(exception, dialogText);
+    }
+
+    // A checked overflow takes the same report, because the same operands overflow again.
+    private void ReportFailure(Exception exception, string dialogText)
+        => TacticalArithmetic.ReportFailureOnce(exception, dialogText: () => dialogText, caption: () => "Error - TCAI", fallbackText: "Error - TCAI", reported: ref _isFailureReported);
+
     // AoWTC.pas:1628
     public void EvalBattle()
     {
@@ -2341,7 +2364,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Create Unit List", caption: () => "Error - TCAI");
+                        EndTurnOnFailure(exception, dialogText: "Error during Create Unit List");
                     }
 
                     break;
@@ -2612,7 +2635,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Create Move List", caption: () => "Error - TCAI");
+                        EndTurnOnFailure(exception, dialogText: "Error during Create Move List");
                     }
 
                     break;
@@ -2781,7 +2804,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Create WallCrush List", caption: () => "Error - TCAI");
+                        EndTurnOnFailure(exception, dialogText: "Error during Create WallCrush List");
                     }
 
                     break;
@@ -2853,7 +2876,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Build Group Bonuses", caption: () => "Error - TCAI");
+                        EndTurnOnFailure(exception, dialogText: "Error during Build Group Bonuses");
                     }
 
                     break;
@@ -2895,9 +2918,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                         initialize: built => built.Holder = Creator.CreationHolder());
                                     RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
                                     {
-                                        // { Original uses X for both coordinates. }
-                                        int hexX = unit.UnitHexSprite.HexX;
-                                        settings.SetSourcePosition(unit.UnitHexSprite.HexX, hexX, 0);
+                                        // AoWTC.pas:1981 starts the path at (X, X) (docs/specs/deviations.md section 151).
+                                        int sourceY = GateSwitches.EmulateOriginalBugs ? unit.UnitHexSprite.HexX : unit.UnitHexSprite.HexY;
+                                        settings.SetSourcePosition(unit.UnitHexSprite.HexX, sourceY, 0);
                                         int destinationHexY = _units[n].UnitHexSprite.HexY;
                                         settings.SetDestinationPosition(_units[n].UnitHexSprite.HexX, destinationHexY, 0);
                                         settings.ArmyHexSprite = unit.UnitHexSprite;
@@ -3013,7 +3036,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Add Group Bonuses", caption: () => "Error - TCAI");
+                        EndTurnOnFailure(exception, dialogText: "Error during Add Group Bonuses");
                     }
 
                     break;
@@ -3027,211 +3050,224 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                             move = _moves[0];
                             int pathCost;
                             MovePath movePath;
-                            switch (move.MoveType)
+                            try
                             {
-                                case BattleAIMoveType.Move:
-                                case BattleAIMoveType.MoveRanged:
-                                    {
-                                        TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = move.UnitHexSprite;
-                                        if ((move.UnitHexSprite.Unit.Troop is Hero || (_side == CombatSideIndex.Attacker && Creator.GetEngine().CombatMap.Round == 1)) && move.UnitHexSprite.Unit.MovePoints > _minMoves)
+                                switch (move.MoveType)
+                                {
+                                    case BattleAIMoveType.Move:
+                                    case BattleAIMoveType.MoveRanged:
                                         {
-                                            move.UnitHexSprite.Unit.MovePoints = _minMoves;
+                                            TacticalBattleUnitHexSprite tacticalBattleUnitHexSprite = move.UnitHexSprite;
+                                            if ((move.UnitHexSprite.Unit.Troop is Hero || (_side == CombatSideIndex.Attacker && Creator.GetEngine().CombatMap.Round == 1)) && move.UnitHexSprite.Unit.MovePoints > _minMoves)
+                                            {
+                                                move.UnitHexSprite.Unit.MovePoints = _minMoves;
+                                            }
+
+                                            settings = RefCountedInitialization.Run(
+                                                () => new CombatMoveControlSettings(null),
+                                                initialize: built => built.Holder = Creator.CreationHolder());
+                                            RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
+                                            {
+                                                int hexLevel = tacticalBattleUnitHexSprite.HexLevel;
+                                                int hexY = tacticalBattleUnitHexSprite.HexY;
+                                                settings.SetSourcePosition(tacticalBattleUnitHexSprite.HexX, hexY, hexLevel);
+                                                settings.SetDestinationPosition(move.X, move.Y, 0);
+                                                settings.ArmyHexSprite = move.UnitHexSprite;
+                                                settings.MoveFlags = move.MoveType == BattleAIMoveType.MoveRanged || CombatObject.MeleeDamageTypes(move.UnitHexSprite.Unit) == DamageTypes.None
+                                                    ? CombatMoveModes.MoveRanged
+                                                    : CombatMoveModes.Melee;
+
+                                                CombatMap findOwnedChildCombatMap = Creator.GetEngine().CombatMap;
+                                                if (findOwnedChildCombatMap.Combat.CombatData.WallType != 0)
+                                                {
+                                                    if (!(findOwnedChildCombatMap.Combat.CombatData.WallBreached && findOwnedChildCombatMap.MapContainer.MapLevels[0].Field[move.X, move.Y].FindOwnedChild(CityWall.ClassId) is null && findOwnedChildCombatMap.MapContainer.MapLevels[0].Field[move.X, move.Y].FindOwnedChild(2_229_510) is null))
+                                                    {
+                                                        if (!_ignoreWalls || !ChargeFromPosition(move.UnitHexSprite.Unit.Position >>> 4) || _side == CombatSideIndex.Attacker)
+                                                        {
+                                                            settings.MoveFlags |= CombatMoveModes.Wall;
+                                                        }
+                                                    }
+                                                }
+
+                                                MovePointTable movePointTable = settings.MovePointTable;
+                                                move.UnitHexSprite.Unit.Troop.CreateMovePointTable(out movePointTable);
+                                                settings.MovePointTable = movePointTable;
+                                                settings.Player = move.UnitHexSprite.Unit.GetPlayer();
+                                                findOwnedChildCombatMap.MoveControl.ProcessMove(settings);
+                                                if (settings.Path.Count < 2 && !settings.MoveFlags.Contains(CombatMoveModes.Wall))
+                                                {
+                                                    settings.MoveFlags |= CombatMoveModes.Wall;
+                                                    Creator.GetEngine().CombatMap.MoveControl.ProcessMove(settings);
+                                                }
+
+                                                CombatMap mapContainerCombatMap = Creator.GetEngine().CombatMap;
+                                                cityWall = mapContainerCombatMap.MapContainer.MapLevels[0].Field[move.X, move.Y].FindOwnedChild<CityWall>(CityWall.ClassId) ?? mapContainerCombatMap.MapContainer.MapLevels[0].Field[move.X, move.Y].FindOwnedChild(2_229_510) as CityWall;
+                                                if (settings.Path.Count == 2 && move.MoveType == BattleAIMoveType.MoveRanged && cityWall is not null)
+                                                {
+                                                    // AoWTC.pas:2057 spends the move points and does not step onto the wall.
+                                                    move.UnitHexSprite.Unit.MovePoints = 0;
+                                                }
+                                                else
+                                                {
+                                                    if (settings.Path.Count > 1)
+                                                    {
+                                                        movePath = settings.Path;
+                                                        pathCost = MakeTerrainPath(settings, path: movePath, terrainValue: ref terrainCost, move.UnitHexSprite.Unit, ignore: null, freeStrikes: false, findWalls: false, cost: 0);
+                                                        if (movePath.Count > 1 && pathCost > -1)
+                                                        {
+                                                            if (movePath[^2].MoveCost > 0 && movePath[^2].MoveCost <= move.UnitHexSprite.Unit.MovePoints)
+                                                            {
+                                                                if (move.MoveType == BattleAIMoveType.MoveRanged)
+                                                                {
+                                                                    value = movePath.PositionToMovePoints(0);
+                                                                    if (value < move.UnitHexSprite.Unit.MovePoints)
+                                                                    {
+                                                                        move.UnitHexSprite.Unit.MovePoints = value;
+                                                                    }
+                                                                }
+
+                                                                value = movePath.MovePointsToPosition(move.UnitHexSprite.Unit.MovePoints);
+                                                                value = movePath.PositionToMovePoints(value);
+                                                                if (value > 0 && value < move.UnitHexSprite.Unit.MovePoints)
+                                                                {
+                                                                    move.UnitHexSprite.Unit.MovePoints = value;
+                                                                }
+
+                                                                // { Original repeats X. }
+                                                                Creator.GetEngine().OutputDebugString($"AI moves to X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
+                                                                moved = TacticalBattleUnit.MoveCombatUnit(move.UnitHexSprite.Unit, path: movePath);
+                                                                if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
+                                                                {
+                                                                    int unitHexSpriteHexY = move.UnitHexSprite.HexY;
+                                                                    int hexX = move.UnitHexSprite.HexX;
+                                                                    Creator.GetEngine().CombatMap.CenterViewTo(hexX, unitHexSpriteHexY, 0);
+                                                                }
+                                                            }
+                                                            else
+                                                            {
+                                                                move.UnitHexSprite.Unit.MovePoints = 0;
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            });
                                         }
 
+                                        break;
+                                    case BattleAIMoveType.Melee:
                                         settings = RefCountedInitialization.Run(
                                             () => new CombatMoveControlSettings(null),
                                             initialize: built => built.Holder = Creator.CreationHolder());
                                         RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
                                         {
-                                            int hexLevel = tacticalBattleUnitHexSprite.HexLevel;
-                                            int hexY = tacticalBattleUnitHexSprite.HexY;
-                                            settings.SetSourcePosition(tacticalBattleUnitHexSprite.HexX, hexY, hexLevel);
+                                            int sourceHexY = move.UnitHexSprite.HexY;
+                                            settings.SetSourcePosition(move.UnitHexSprite.HexX, sourceHexY, 0);
                                             settings.SetDestinationPosition(move.X, move.Y, 0);
                                             settings.ArmyHexSprite = move.UnitHexSprite;
-                                            settings.MoveFlags = move.MoveType == BattleAIMoveType.MoveRanged || CombatObject.MeleeDamageTypes(move.UnitHexSprite.Unit) == DamageTypes.None
-                                                ? CombatMoveModes.MoveRanged
-                                                : CombatMoveModes.Melee;
-
-                                            CombatMap findOwnedChildCombatMap = Creator.GetEngine().CombatMap;
-                                            if (findOwnedChildCombatMap.Combat.CombatData.WallType != 0)
+                                            settings.MoveFlags = CombatMoveModes.Melee;
+                                            MovePointTable movePointTable = settings.MovePointTable;
+                                            move.UnitHexSprite.Unit.Troop.CreateMovePointTable(out movePointTable);
+                                            settings.MovePointTable = movePointTable;
+                                            settings.Player = move.UnitHexSprite.Unit.GetPlayer();
+                                            Creator.GetEngine().CombatMap.MoveControl.ProcessMove(settings);
+                                            if (settings.Path.Count > 1)
                                             {
-                                                if (!(findOwnedChildCombatMap.Combat.CombatData.WallBreached && findOwnedChildCombatMap.MapContainer.MapLevels[0].Field[move.X, move.Y].FindOwnedChild(CityWall.ClassId) is null && findOwnedChildCombatMap.MapContainer.MapLevels[0].Field[move.X, move.Y].FindOwnedChild(2_229_510) is null))
+                                                movePath = settings.Path;
+                                                pathCost = MakeTerrainPath(settings, path: movePath, terrainValue: ref terrainCost, move.UnitHexSprite.Unit, ignore: null, freeStrikes: false, findWalls: false, cost: 1);
+                                                if (movePath.Count > 1 && pathCost > -1)
                                                 {
-                                                    if (!_ignoreWalls || !ChargeFromPosition(move.UnitHexSprite.Unit.Position >>> 4) || _side == CombatSideIndex.Attacker)
+                                                    if (movePath[^2].MoveCost <= move.UnitHexSprite.Unit.MovePoints)
                                                     {
-                                                        settings.MoveFlags |= CombatMoveModes.Wall;
+                                                        // { Original repeats X in the debug text. }
+                                                        Creator.GetEngine().OutputDebugString($"AI melees at X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
+                                                        moved = move.UnitHexSprite.MeleeMoveTacticalBattle(movePath);
+                                                        if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
+                                                        {
+                                                            int hexY = move.UnitHexSprite.HexY;
+                                                            int hexX = move.UnitHexSprite.HexX;
+                                                            Creator.GetEngine().CombatMap.CenterViewTo(hexX, hexY, 0);
+                                                        }
                                                     }
                                                 }
+                                            }
+                                        });
+                                        break;
+                                    case BattleAIMoveType.Touch:
+                                        Creator.GetEngine().GamePack.AbilityControl[move.Ability].GetCombatInfo(move.UnitHexSprite.Unit.Troop, info: ref aiInfo);
+                                        settings = RefCountedInitialization.Run(
+                                            () => new CombatMoveControlSettings(null),
+                                            initialize: built => built.Holder = Creator.CreationHolder());
+                                        RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
+                                        {
+                                            int sourceHexY = move.UnitHexSprite.HexY;
+                                            settings.SetSourcePosition(move.UnitHexSprite.HexX, sourceHexY, 0);
+                                            settings.SetDestinationPosition(move.X, move.Y, 0);
+                                            settings.ArmyHexSprite = move.UnitHexSprite;
+                                            settings.MoveFlags = CombatMoveModes.Melee;
+                                            if (aiInfo.DamageTypes.Contains(DamageTypes.Wall))
+                                            {
+                                                settings.MoveFlags |= CombatMoveModes.WallCrushing;
                                             }
 
                                             MovePointTable movePointTable = settings.MovePointTable;
                                             move.UnitHexSprite.Unit.Troop.CreateMovePointTable(out movePointTable);
                                             settings.MovePointTable = movePointTable;
                                             settings.Player = move.UnitHexSprite.Unit.GetPlayer();
-                                            findOwnedChildCombatMap.MoveControl.ProcessMove(settings);
-                                            if (settings.Path.Count < 2 && !settings.MoveFlags.Contains(CombatMoveModes.Wall))
+                                            move.UnitHexSprite.SelectedAbility = move.Ability.Value;
+                                            Creator.GetEngine().CombatMap.MoveControl.ProcessMove(settings);
+                                            if (settings.Path.Count > 1)
                                             {
-                                                settings.MoveFlags |= CombatMoveModes.Wall;
-                                                Creator.GetEngine().CombatMap.MoveControl.ProcessMove(settings);
-                                            }
-
-                                            CombatMap mapContainerCombatMap = Creator.GetEngine().CombatMap;
-                                            cityWall = mapContainerCombatMap.MapContainer.MapLevels[0].Field[move.X, move.Y].FindOwnedChild<CityWall>(CityWall.ClassId) ?? mapContainerCombatMap.MapContainer.MapLevels[0].Field[move.X, move.Y].FindOwnedChild(2_229_510) as CityWall;
-                                            if (settings.Path.Count == 2 && move.MoveType == BattleAIMoveType.MoveRanged && cityWall is not null)
-                                            {
-                                                // AoWTC.pas:2057 spends the move points and does not step onto the wall.
-                                                move.UnitHexSprite.Unit.MovePoints = 0;
-                                            }
-                                            else
-                                            {
-                                                if (settings.Path.Count > 1)
+                                                movePath = settings.Path;
+                                                pathCost = MakeTerrainPath(settings, path: movePath, terrainValue: ref terrainCost, move.UnitHexSprite.Unit, ignore: null, freeStrikes: false, findWalls: false, cost: 1);
+                                                if (movePath.Count > 1 && pathCost > -1)
                                                 {
-                                                    movePath = settings.Path;
-                                                    pathCost = MakeTerrainPath(settings, path: movePath, terrainValue: ref terrainCost, move.UnitHexSprite.Unit, ignore: null, freeStrikes: false, findWalls: false, cost: 0);
-                                                    if (movePath.Count > 1 && pathCost > -1)
+                                                    if (movePath[^2].MoveCost <= move.UnitHexSprite.Unit.MovePoints)
                                                     {
-                                                        if (movePath[^2].MoveCost > 0 && movePath[^2].MoveCost <= move.UnitHexSprite.Unit.MovePoints)
+                                                        move.UnitHexSprite.SelectedAbility = move.Ability.Value;
+                                                        // { Original repeats X in the debug text. }
+                                                        Creator.GetEngine().OutputDebugString($"AI touches at X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
+                                                        moved = move.UnitHexSprite.AbilityTouchMoveTacticalBattle(movePath);
+                                                        if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
                                                         {
-                                                            if (move.MoveType == BattleAIMoveType.MoveRanged)
-                                                            {
-                                                                value = movePath.PositionToMovePoints(0);
-                                                                if (value < move.UnitHexSprite.Unit.MovePoints)
-                                                                {
-                                                                    move.UnitHexSprite.Unit.MovePoints = value;
-                                                                }
-                                                            }
-
-                                                            value = movePath.MovePointsToPosition(move.UnitHexSprite.Unit.MovePoints);
-                                                            value = movePath.PositionToMovePoints(value);
-                                                            if (value > 0 && value < move.UnitHexSprite.Unit.MovePoints)
-                                                            {
-                                                                move.UnitHexSprite.Unit.MovePoints = value;
-                                                            }
-
-                                                            // { Original repeats X. }
-                                                            Creator.GetEngine().OutputDebugString($"AI moves to X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
-                                                            moved = TacticalBattleUnit.MoveCombatUnit(move.UnitHexSprite.Unit, path: movePath);
-                                                            if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
-                                                            {
-                                                                int unitHexSpriteHexY = move.UnitHexSprite.HexY;
-                                                                int hexX = move.UnitHexSprite.HexX;
-                                                                Creator.GetEngine().CombatMap.CenterViewTo(hexX, unitHexSpriteHexY, 0);
-                                                            }
-                                                        }
-                                                        else
-                                                        {
-                                                            move.UnitHexSprite.Unit.MovePoints = 0;
+                                                            int hexY = move.UnitHexSprite.HexY;
+                                                            int hexX = move.UnitHexSprite.HexX;
+                                                            Creator.GetEngine().CombatMap.CenterViewTo(hexX, hexY, 0);
                                                         }
                                                     }
                                                 }
                                             }
                                         });
-                                    }
-
-                                    break;
-                                case BattleAIMoveType.Melee:
-                                    settings = RefCountedInitialization.Run(
-                                        () => new CombatMoveControlSettings(null),
-                                        initialize: built => built.Holder = Creator.CreationHolder());
-                                    RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
-                                    {
-                                        int sourceHexY = move.UnitHexSprite.HexY;
-                                        settings.SetSourcePosition(move.UnitHexSprite.HexX, sourceHexY, 0);
-                                        settings.SetDestinationPosition(move.X, move.Y, 0);
-                                        settings.ArmyHexSprite = move.UnitHexSprite;
-                                        settings.MoveFlags = CombatMoveModes.Melee;
-                                        MovePointTable movePointTable = settings.MovePointTable;
-                                        move.UnitHexSprite.Unit.Troop.CreateMovePointTable(out movePointTable);
-                                        settings.MovePointTable = movePointTable;
-                                        settings.Player = move.UnitHexSprite.Unit.GetPlayer();
-                                        Creator.GetEngine().CombatMap.MoveControl.ProcessMove(settings);
-                                        if (settings.Path.Count > 1)
-                                        {
-                                            movePath = settings.Path;
-                                            pathCost = MakeTerrainPath(settings, path: movePath, terrainValue: ref terrainCost, move.UnitHexSprite.Unit, ignore: null, freeStrikes: false, findWalls: false, cost: 1);
-                                            if (movePath.Count > 1 && pathCost > -1)
-                                            {
-                                                if (movePath[^2].MoveCost <= move.UnitHexSprite.Unit.MovePoints)
-                                                {
-                                                    // { Original repeats X in the debug text. }
-                                                    Creator.GetEngine().OutputDebugString($"AI melees at X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
-                                                    moved = move.UnitHexSprite.MeleeMoveTacticalBattle(movePath);
-                                                    if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
-                                                    {
-                                                        int hexY = move.UnitHexSprite.HexY;
-                                                        int hexX = move.UnitHexSprite.HexX;
-                                                        Creator.GetEngine().CombatMap.CenterViewTo(hexX, hexY, 0);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    });
-                                    break;
-                                case BattleAIMoveType.Touch:
-                                    Creator.GetEngine().GamePack.AbilityControl[move.Ability].GetCombatInfo(move.UnitHexSprite.Unit.Troop, info: ref aiInfo);
-                                    settings = RefCountedInitialization.Run(
-                                        () => new CombatMoveControlSettings(null),
-                                        initialize: built => built.Holder = Creator.CreationHolder());
-                                    RefCountedInitialization.HandOffAndRelease(settings, handOff: () =>
-                                    {
-                                        int sourceHexY = move.UnitHexSprite.HexY;
-                                        settings.SetSourcePosition(move.UnitHexSprite.HexX, sourceHexY, 0);
-                                        settings.SetDestinationPosition(move.X, move.Y, 0);
-                                        settings.ArmyHexSprite = move.UnitHexSprite;
-                                        settings.MoveFlags = CombatMoveModes.Melee;
-                                        if (aiInfo.DamageTypes.Contains(DamageTypes.Wall))
-                                        {
-                                            settings.MoveFlags |= CombatMoveModes.WallCrushing;
-                                        }
-
-                                        MovePointTable movePointTable = settings.MovePointTable;
-                                        move.UnitHexSprite.Unit.Troop.CreateMovePointTable(out movePointTable);
-                                        settings.MovePointTable = movePointTable;
-                                        settings.Player = move.UnitHexSprite.Unit.GetPlayer();
+                                        break;
+                                    case BattleAIMoveType.Ranged:
                                         move.UnitHexSprite.SelectedAbility = move.Ability.Value;
-                                        Creator.GetEngine().CombatMap.MoveControl.ProcessMove(settings);
-                                        if (settings.Path.Count > 1)
+                                        move.UnitHexSprite.SelectedSpell = SpellIdExtensions.ToOriginal(move.Spell);
+                                        // { Original repeats X in the debug text. }
+                                        Creator.GetEngine().OutputDebugString($"AI range-attacks X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
+                                        moved = move.UnitHexSprite.AbilityRangedTacticalBattle(move.X, move.Y);
+                                        if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
                                         {
-                                            movePath = settings.Path;
-                                            pathCost = MakeTerrainPath(settings, path: movePath, terrainValue: ref terrainCost, move.UnitHexSprite.Unit, ignore: null, freeStrikes: false, findWalls: false, cost: 1);
-                                            if (movePath.Count > 1 && pathCost > -1)
-                                            {
-                                                if (movePath[^2].MoveCost <= move.UnitHexSprite.Unit.MovePoints)
-                                                {
-                                                    move.UnitHexSprite.SelectedAbility = move.Ability.Value;
-                                                    // { Original repeats X in the debug text. }
-                                                    Creator.GetEngine().OutputDebugString($"AI touches at X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
-                                                    moved = move.UnitHexSprite.AbilityTouchMoveTacticalBattle(movePath);
-                                                    if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
-                                                    {
-                                                        int hexY = move.UnitHexSprite.HexY;
-                                                        int hexX = move.UnitHexSprite.HexX;
-                                                        Creator.GetEngine().CombatMap.CenterViewTo(hexX, hexY, 0);
-                                                    }
-                                                }
-                                            }
+                                            int hexY = move.UnitHexSprite.HexY;
+                                            int hexX = move.UnitHexSprite.HexX;
+                                            Creator.GetEngine().CombatMap.CenterViewTo(hexX, hexY, 0);
                                         }
-                                    });
-                                    break;
-                                case BattleAIMoveType.Ranged:
-                                    move.UnitHexSprite.SelectedAbility = move.Ability.Value;
-                                    move.UnitHexSprite.SelectedSpell = SpellIdExtensions.ToOriginal(move.Spell);
-                                    // { Original repeats X in the debug text. }
-                                    Creator.GetEngine().OutputDebugString($"AI range-attacks X: {move.X.ToString(CultureInfo.InvariantCulture)} Y: {move.X.ToString(CultureInfo.InvariantCulture)}");
-                                    moved = move.UnitHexSprite.AbilityRangedTacticalBattle(move.X, move.Y);
-                                    if (CameraFollowsAIUnit(move.UnitHexSprite.Unit))
-                                    {
-                                        int hexY = move.UnitHexSprite.HexY;
-                                        int hexX = move.UnitHexSprite.HexX;
-                                        Creator.GetEngine().CombatMap.CenterViewTo(hexX, hexY, 0);
-                                    }
 
-                                    break;
-                                case BattleAIMoveType.Fake:
-                                case BattleAIMoveType.WallTouch:
-                                case BattleAIMoveType.WallRanged:
-                                default:
-                                    break;
+                                        break;
+                                    case BattleAIMoveType.Fake:
+                                    case BattleAIMoveType.WallTouch:
+                                    case BattleAIMoveType.WallRanged:
+                                    default:
+                                        break;
+                                }
+                            }
+                            catch (Exception exception)
+                            {
+                                // The move that failed is dropped and the next one is tried. A failure after the
+                                // move sent its event leaves that event, and the turn waits for it.
+                                ReportFailure(exception, dialogText: "Error during Pick Move");
+                                move.UnitHexSprite.SelectedAbility = -1;
+                                move.UnitHexSprite.SelectedSpell = -1;
+                                CombatMap combatMap = Creator.GetEngine().CombatMap;
+                                moved = moved || !Creator.GetEngine().StrategicMap.TokenManager.PlayerReady(combatMap.CurrentPlayer);
                             }
 
                             (
@@ -3256,7 +3292,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                     }
                     catch (Exception exception)
                     {
-                        TacticalArithmetic.HandleMessageOnlyCatch(exception, dialogText: () => "Error during Pick Move", caption: () => "Error - TCAI");
+                        EndTurnOnFailure(exception, dialogText: "Error during Pick Move");
                     }
 
                     break;

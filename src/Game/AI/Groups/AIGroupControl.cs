@@ -72,6 +72,9 @@ public class AIGroupControl : EngineObject
 
     private AIGroupTask? _aiGroupTask;
 
+    // The move points of the group when its last move failed.
+    private int? _movePointsAtFailedMove;
+
     public int State { get; set; }
 
     // AIGroup.pas:983
@@ -96,7 +99,14 @@ public class AIGroupControl : EngineObject
 
         if (MoveExecutor.Status == AIMoveExecutorStatus.Invalidated)
         {
-            State = 0;
+            if (MoveExecutor.HasFailed && IsFailureRepeated())
+            {
+                Done();
+            }
+            else
+            {
+                State = 0;
+            }
         }
         else
         {
@@ -115,6 +125,17 @@ public class AIGroupControl : EngineObject
                 }
             }
         }
+    }
+
+    // A group whose move failed plans once more, as in the original. A second failure with the same move points
+    // means that the group did not move, so the same plan fails for ever and its day ends here
+    // (docs/specs/deviations.md section 153).
+    private bool IsFailureRepeated()
+    {
+        int movePoints = Group.Units.Sum(static troop => troop.GetMovePoints());
+        bool isRepeated = _movePointsAtFailedMove == movePoints;
+        _movePointsAtFailedMove = movePoints;
+        return isRepeated;
     }
 
     // AIGroup.pas:1165

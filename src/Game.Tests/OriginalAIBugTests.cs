@@ -569,6 +569,170 @@ public sealed class OriginalAIBugTests
         Assert.Equal(expectedState, actual: wander.State);
     }
 
+    // Issue 657, deviations.md section 152. A sunk ship is no longer registered. The states 20, 22 and 32 read
+    // the ship of the target, and the unchanged port failed there and ended the group's day.
+    [Theory]
+    [InlineData(20)]
+    [InlineData(22)]
+    [InlineData(32)]
+    public void ASunkShipDropsTheTargetAndTheNextOneIsTaken(int state)
+    {
+        using MapScope map = new();
+        (AIGroupControl groupControl, AIGroupTargetSelector selector, AIGroupControlTarget shipTarget, AIGroupControlTarget landTarget) = SelectShipTarget(map, state);
+        using AIGroupControl controlScope = groupControl;
+        using AIGroupTargetSelector selectorScope = selector;
+
+        selector.Validate();
+
+        Assert.Equal(-1, actual: groupControl.Targets.IndexOfChild(shipTarget));
+        Assert.Equal(10, actual: selector.State);
+        _ = selector.Process();
+        Assert.Same(landTarget, GetField<AIGroupControlTarget>(selector, name: "_target"));
+        Assert.Equal(20, actual: selector.State);
+    }
+
+    // The last target needs the sunk ship, so the group ends its search as it does without any target.
+    [Theory]
+    [InlineData(20)]
+    [InlineData(22)]
+    [InlineData(32)]
+    public void ASunkShipOfTheLastTargetEndsTheSearch(int state)
+    {
+        using MapScope map = new();
+        (AIGroupControl groupControl, AIGroupTargetSelector selector, _, AIGroupControlTarget landTarget) = SelectShipTarget(map, state);
+        using AIGroupControl controlScope = groupControl;
+        using AIGroupTargetSelector selectorScope = selector;
+        _ = groupControl.Targets.RemoveChild(landTarget);
+
+        Assert.False(selector.MainProcess());
+
+        Assert.Equal(AIGroupTargetingStatus.NoTargetsFound, actual: selector.TargetStatus);
+        Assert.Null(groupControl.Group.TargetLocation);
+        Assert.Null(groupControl.Group.Transporter);
+    }
+
+    // A ship that is there keeps the target. A ship that was sunk or changed its player is gone.
+    [Theory]
+    [InlineData(true, 1, true)]
+    [InlineData(true, 2, false)]
+    [InlineData(false, 1, false)]
+    public void SetupTargetTakesOnlyAShipOfTheGroup(bool isRegistered, int shipPlayer, bool expectedResult)
+    {
+        using MapScope map = new();
+        using AIGroupControl groupControl = CreateGroupControl();
+        AIGroup group = groupControl.Group;
+        TestUnit ship = CreateUnit(unitId: ShipId);
+        ship.Player = PlayerId.FromInt32(shipPlayer);
+        if (isRegistered)
+        {
+            map.Map.UnitControl.RegisterUnit(ship);
+        }
+
+        using AIGroupControlTarget target = new(null)
+        {
+            Holder = EngineFixture.Engine,
+            Location = new MapCoordinate(0, 0, 0),
+            TransporterId = ShipId,
+        };
+
+        bool fromTarget = group.SetupTarget(target, targetType: AIGroupTargetStatus.Execute, mode: 0);
+        MapCoordinate? locationFromTarget = group.TargetLocation;
+        Troop? shipFromTarget = group.Transporter;
+        bool fromLocation = group.SetupTarget(target.Location, movePoints: 0, targetType: AIGroupTargetStatus.Execute, mode: 0, transporterId: ShipId, gold: 0, mana: 0);
+
+        Assert.Equal(expectedResult, actual: fromTarget);
+        Assert.Equal(expectedResult, actual: fromLocation);
+        Assert.Equal(expectedResult ? target.Location : MapCoordinate.None, actual: locationFromTarget);
+        Assert.Equal(locationFromTarget, actual: group.TargetLocation);
+        Assert.Same(expectedResult ? ship : null, shipFromTarget);
+        Assert.Same(shipFromTarget, group.Transporter);
+        _ = group.SetupTarget(null, targetType: AIGroupTargetStatus.None, mode: 0);
+    }
+
+    // Issue 657, deviations.md section 153. A move that throws ends as an invalidated move, and the group plans
+    // anew. The same plan throws again, and the unchanged port went on like this for ever.
+    [Fact]
+    public void AMoveThatFailsAgainWithoutProgressEndsTheDayOfTheGroup()
+    {
+        using MapScope map = new();
+        using AIGroupControl groupControl = CreateGroupControl();
+        using AIMoveExecutor executor = new(null) { Holder = EngineFixture.Engine };
+        SetField(groupControl, name: "MoveExecutor", value: executor);
+
+        int plans = 0;
+        while (!groupControl.Group.Status.Contains(AIGroupStatuses.Done) && plans < 10)
+        {
+            plans++;
+            FailMove(groupControl, executor);
+        }
+
+        Assert.Equal(2, actual: plans);
+        Assert.Equal(-1, actual: groupControl.State);
+    }
+
+    // A group that moved between two failures is not stuck, so it plans again as in the original.
+    [Fact]
+    public void AMoveThatFailsAfterProgressIsPlannedAgain()
+    {
+        using MapScope map = new();
+        using AIGroupControl groupControl = CreateGroupControl();
+        using AIMoveExecutor executor = new(null) { Holder = EngineFixture.Engine };
+        SetField(groupControl, name: "MoveExecutor", value: executor);
+        Troop troop = groupControl.Group.Units.GetUnit(0);
+
+        for (int movePoints = 8; movePoints > 0; movePoints -= 4)
+        {
+            troop.SetMovePoints(movePoints);
+            FailMove(groupControl, executor);
+            Assert.Equal(0, actual: groupControl.State);
+            Assert.False(groupControl.Group.Status.Contains(AIGroupStatuses.Done));
+        }
+    }
+
+    private const int ShipId = 77;
+
+    // The source is off the map, so the move throws inside the executor.
+    private static void FailMove(AIGroupControl groupControl, AIMoveExecutor executor)
+    {
+        groupControl.State = 5;
+        groupControl.ResetME();
+        AIMoveExecutorMove move = new(null) { Holder = EngineFixture.Engine, Source = new MapCoordinate(-2, 0, 0) };
+        move.SetOwner(executor.Moves);
+        SetField(executor, name: "State", value: 1);
+        executor.Status = AIMoveExecutorStatus.Busy;
+        Assert.False(executor.Process());
+        Assert.Equal(AIMoveExecutorStatus.Invalidated, actual: executor.Status);
+    }
+
+    // A selector in the given state whose target needs a ship that is not registered, and a second target that
+    // needs none.
+    private static (AIGroupControl GroupControl, AIGroupTargetSelector Selector, AIGroupControlTarget ShipTarget, AIGroupControlTarget LandTarget) SelectShipTarget(MapScope map, int state)
+    {
+        _ = map.Map.MapContainer.GetField(0, 0, level: 0).AddHexSprite(new AITargetSprite { Holder = EngineFixture.Engine }, hexNumber: 0);
+        AIGroupControl groupControl = CreateGroupControl();
+        AIGroupControlTarget NewTarget(int transporterId)
+        {
+            AIGroupControlTarget target = new(null)
+            {
+                Holder = EngineFixture.Engine,
+                Location = new MapCoordinate(0, 0, 0),
+                TransporterId = transporterId,
+                Status = AIGroupTargetFlags.Valid | AIGroupTargetFlags.Ready,
+            };
+            groupControl.Targets.Add(target);
+            return target;
+        }
+
+        AIGroupControlTarget shipTarget = NewTarget(ShipId);
+        AIGroupControlTarget landTarget = NewTarget(-1);
+        AIGroupTargetSelector selector = new(null) { Holder = EngineFixture.Engine };
+        selector.Reset();
+        SetField(selector, name: "GroupControl", value: groupControl);
+        SetField(selector, name: "_target", value: shipTarget);
+        SetField(selector, name: "State", value: state);
+        return (groupControl, selector, shipTarget, landTarget);
+    }
+
     private static void QueueMoveWithoutArmy(AIMoveExecutor executor, AIMoveExecutorUnit entry)
     {
         AIMoveExecutorMove move = new(null)
