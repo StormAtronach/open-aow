@@ -2131,13 +2131,13 @@ A picture draw can advance a presentation counter and the presentation random st
 
 ## 145. A bridge over underground ice is a way (issue 655)
 
-**Original.** The movement table (`AoWEPACK.dpl`, file offset 0x1E72FC) holds -1, impassable, for underground ice with a road and with a bridge, for all eight kinds of movement. The same ice alone costs 4, and a bridge over surface ice, water, underground water, lava or coast costs 3 on foot and 4 in the air. The game ships a bridge resource for underground ice, so such a bridge stands on a map as a wall. Nobody enters it, no path crosses it, and an army on a bridge keeps the water under it from freezing.
+**Original.** The movement table (`AoWEPACK.dpl`, file offset 0x1E72FC) holds -1, impassable, for underground ice with a road and with a bridge, for all eight kinds of movement. The same ice alone costs 4, and a bridge over surface ice, water, underground water, lava or coast costs 3 on foot and 4 in the air. The game ships a bridge resource for underground ice, so such a bridge stands on a map as a wall. Nobody enters it, no path crosses it, and an army on a bridge over underground water keeps Path of Frost from freezing that water. Freeze Water skips every hex with an army by its own rule.
 
-**Port.** With the switch off, `GameEngine.InitializeMovePoints` takes the two entries of each kind of movement from surface ice: 3 for walking, forestry, cave crawling and mountaineering, 4 for flying, and impassable for swimming, lava crossing and tunneling alone. Every shipped unit that crosses lava or tunnels also walks or flies. Every reader of the movement points starts from these tables, so path finding, transports, the computer players and battles agree. With the switch on, the entries stay -1. The tables are built once per engine start. No road resource exists for underground ice, so the road entry changes no map.
+**Port.** With the switch off, `GameEngine.InitializeMovePoints` takes the two entries of each kind of movement from surface ice: 3 for walking, forestry, cave crawling and mountaineering, 4 for flying, and impassable for swimming, lava crossing and tunneling alone. Every shipped unit that crosses lava or tunnels also walks or flies. Underground ice without a bridge is open to lava crossing at 4, as in the original, so a unit of a mod with lava crossing alone walks on the ice beside the bridge and not over the bridge. Every reader of the movement points starts from these tables, so path finding, transports, the computer players and battles agree. A battle on such a bridge opens `TCMaps/BrUIA000.HSM`, `BrUIB000.HSM` or `BrUIC000.HSM`. Their way over the bridge is a road on wasteland, so the two entries change nothing on them. With the switch on, the entries stay -1. The tables are built once per engine start. No road resource exists for underground ice, so the road entry changes no map.
 
 | layer | handling |
 |---|---|
-| product tests | `FrozenBridge655Tests.UndergroundIceCostsWhatSurfaceIceCostsUnderARoadAndABridge` compares all 256 sets of movement, and `AnArmyCrossesAnUndergroundBridgeOverIce` finds the path of a walker, a flyer and a tunneler, each under both switch states. `EngineStartupSnapshot.json` holds the tables of the port |
+| product tests | `FrozenBridge655Tests.UndergroundIceCostsWhatSurfaceIceCostsUnderARoadAndABridge` compares all 256 sets of movement, and `AnArmyCrossesAnUndergroundBridgeOverIce` finds the path of a walker, a flyer and a tunneler, each under both switch states. `ATacticalBattleOnAnUndergroundBridgeOverIceIsPlayedToItsEnd` and `AFastBattleOnAnUndergroundBridgeOverIceEnds` cover the three battle maps. `EngineStartupSnapshot.json` holds the tables of the port |
 | oracle, scenarios, frames | emulated. The hosts set the switch before the engine starts |
 | persistence | unaffected. The tables are not saved |
 
@@ -2149,6 +2149,6 @@ A picture draw can advance a presentation counter and the presentation random st
 
 | layer | handling |
 |---|---|
-| product tests | `FrozenBridge655Tests.ABridgeThatFreezesThawsLikeEveryOtherHex` covers the three ways to freeze, with and without a save and a load, and `AFireStormMeltsTheIceUnderASurfaceBridge` the other direction, each under both switch states. `AnArmyOnTheBridgeStaysWhenItFreezesAndThaws` keeps the army |
+| product tests | `FrozenBridge655Tests.ABridgeThatFreezesThawsLikeEveryOtherHex` covers the three ways to freeze, with and without a save and a load, and `AFireStormMeltsTheIceUnderASurfaceBridge` the other direction, each under both switch states. `AnArmyOnTheBridgeStaysWhenItFreezesAndThaws` keeps the army under both switch states |
 | oracle, scenarios, frames | emulated. The hosts set the switch |
 | persistence | the format is unchanged. A save holds the resource of the bridge, and now also the timer of the ice under it |

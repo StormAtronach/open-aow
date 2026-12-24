@@ -1,6 +1,8 @@
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
+using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -8,6 +10,7 @@ using Aow.Game.World;
 using Aow.Game.World.Hexes;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
+using Xunit.Abstractions;
 
 namespace Aow.Game.Tests;
 
@@ -20,6 +23,9 @@ namespace Aow.Game.Tests;
 [EngineState]
 public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuard>
 {
+    // A battle that ends takes a few thousand frames. The cap stops a stalled battle.
+    private const int FrameLimit = 200_000;
+
     private const string MapName = "Land of Merhal v1.2.hsm";
 
     private const int Underground = 1;
@@ -29,7 +35,16 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
 
     private static readonly MapCoordinate s_secondBridge = new(70, 29, Underground);
 
-    public FrozenBridge655Tests(PublishedMapInstallGuard guard) => _ = guard;
+    // A bridge of the third direction, whose battle map is the third one.
+    private static readonly MapCoordinate s_thirdBridge = new(19, 37, Underground);
+
+    private readonly ITestOutputHelper _output;
+
+    public FrozenBridge655Tests(PublishedMapInstallGuard guard, ITestOutputHelper output)
+    {
+        _ = guard;
+        _output = output;
+    }
 
     public enum Frost
     {
@@ -43,7 +58,7 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
     [InlineData(true)]
     public void UndergroundIceCostsWhatSurfaceIceCostsUnderARoadAndABridge(bool emulatesOriginalBugs)
     {
-        using MovementTableState tables = new(emulatesOriginalBugs);
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
 
         for (int mask = 0; mask < MovementTables.MovePointTables.Length; mask++)
         {
@@ -65,7 +80,7 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
     [InlineData(true)]
     public void AnArmyCrossesAnUndergroundBridgeOverIce(bool emulatesOriginalBugs)
     {
-        using MovementTableState tables = new(emulatesOriginalBugs);
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         using PublishedMapSession session = new(MapName);
         session.Map.Activate();
         // The save of the owner: the ice stands under the bridge and has no timer.
@@ -100,7 +115,7 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
     [InlineData(true)]
     public void ABridgeThatFreezesThawsLikeEveryOtherHex(bool emulatesOriginalBugs)
     {
-        using MovementTableState tables = new(emulatesOriginalBugs);
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         using PublishedMapSession session = new(MapName);
         session.Map.Activate();
         Dictionary<Frost, MapCoordinate> firstBridges = Bridges(session, skip: 0);
@@ -145,10 +160,13 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
         }
     }
 
-    [InstalledManifestFact]
-    public void AnArmyOnTheBridgeStaysWhenItFreezesAndThaws()
+    // In the original no army can stand on the ice of an underground bridge, so the hex keeps its water.
+    [InstalledManifestTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnArmyOnTheBridgeStaysWhenItFreezesAndThaws(bool emulatesOriginalBugs)
     {
-        using MovementTableState tables = new(emulatesOriginalBugs: false);
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         using PublishedMapSession session = new(MapName);
         session.Map.Activate();
         Assert.NotEqual(0, session.Map.Day);
@@ -156,7 +174,8 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
         Troop unit = army.Army.Units[0];
 
         Freeze(session, frost: Frost.PathOfFrost, location: s_secondBridge);
-        RequireBridge(session, location: s_secondBridge, isIce: true, hasTimer: true);
+        RequireBridge(session, location: s_secondBridge, isIce: !emulatesOriginalBugs, hasTimer: !emulatesOriginalBugs);
+        Assert.Equal(!emulatesOriginalBugs, actual: IsIce(PictureTerrain(session, location: s_secondBridge)));
         RequireArmy();
 
         PassTurns(session);
@@ -177,7 +196,7 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
     [InlineData(true)]
     public void AFireStormMeltsTheIceUnderASurfaceBridge(bool emulatesOriginalBugs)
     {
-        using MovementTableState tables = new(emulatesOriginalBugs);
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         using PublishedMapSession session = new(MapName);
         session.Map.Activate();
         MapCoordinate location = Bridges(session, skip: 0)[Frost.IceStorm];
@@ -191,6 +210,127 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
 
         RequireBridge(session, location: location, isIce: emulatesOriginalBugs, hasTimer: false);
     }
+
+    // No army of the original stood on an underground bridge over ice, so no battle opened its three maps,
+    // TCMaps/BrUIA000.HSM, BrUIB000.HSM and BrUIC000.HSM. The direction of the bridge names the map.
+    [InstalledManifestTheory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(0)]
+    public void ATacticalBattleOnAnUndergroundBridgeOverIceIsPlayedToItsEnd(int direction)
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        using PublishedMapSession session = new(MapName);
+        using BattleHost host = new(session, isTactical: true);
+        (Unit[] attackers, Unit[] defenders) = StartBattle(session, direction: direction);
+
+        TacticalBattle battle = Assert.IsType<TacticalBattle>(session.Map.Combat);
+        CombatMap combatMap = Assert.IsType<CombatMap>(session.Map.CombatMap);
+        TacticalBattleUnit[] units = [.. Enumerable.Range(0, count: battle.CombatData.GetCount()).Select(battle.CombatData.GetObjects).OfType<TacticalBattleUnit>()];
+        Assert.Equal(attackers.Concat(defenders).Cast<Troop>().OrderBy(static unit => unit.UnitId), units.Select(static unit => unit.Troop).OrderBy(static unit => unit.UnitId));
+        MapLevel level = combatMap.MapContainer.MapLevels[0];
+        foreach (TacticalBattleUnit unit in units)
+        {
+            TacticalBattleUnitHexSprite sprite = unit.UnitHexSprite;
+            MapField field = level.GetField(sprite.HexX, sprite.HexY);
+            Assert.Same(sprite, field.FindOwnedHexSprite(typeof(TacticalBattleUnitHexSprite)));
+            _output.WriteLine($"{unit.Side} at ({sprite.HexX}, {sprite.HexY}) on {field.Terrain}/{field.OverlayType}");
+        }
+
+        foreach (TacticalBattleUnit unit in units)
+        {
+            Assert.Contains(units, other => other.Side != unit.Side && Reaches(session, combatMap, unit: unit, target: other));
+        }
+
+        int frames = 0;
+        for (; session.Map.CombatMap is not null && frames < FrameLimit; frames++)
+        {
+            session.Map.NewFrame();
+        }
+
+        session.Map.SynchronizeEnd();
+        _output.WriteLine($"{battle.CombatResult} after {frames} frames");
+        Assert.Null(session.Map.CombatMap);
+        RequireOneSideLeft(attackers, defenders: defenders);
+    }
+
+    [InstalledManifestTheory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(0)]
+    public void AFastBattleOnAnUndergroundBridgeOverIceEnds(int direction)
+    {
+        using EmulatedOriginalBugs emulation = new(isOn: false);
+        using PublishedMapSession session = new(MapName);
+        using BattleHost host = new(session, isTactical: false);
+        (Unit[] attackers, Unit[] defenders) = StartBattle(session, direction: direction);
+        session.Map.SynchronizeEnd();
+
+        Assert.Null(session.Map.CombatMap);
+        RequireOneSideLeft(attackers, defenders: defenders);
+    }
+
+    // Path of Frost freezes the bridge under the defenders, and the attackers come from a head of the bridge.
+    private static (Unit[] Attackers, Unit[] Defenders) StartBattle(PublishedMapSession session, int direction)
+    {
+        StrategicMap map = session.Map;
+        MapCoordinate location = direction switch
+        {
+            1 => s_ownersBridge,
+            2 => s_secondBridge,
+            _ => s_thirdBridge,
+        };
+        Assert.Equal(direction, BridgeAt(session, location: location).Direction);
+        map.Players.GetPlayers(PlayerId.Player1)!.Status = PlayerStatus.Playing;
+        map.Players.GetPlayers(PlayerId.Player2)!.Status = PlayerStatus.Playing;
+        map.Players.SetDiplomaticRelation(PlayerId.Player1, otherPlayer: PlayerId.Player2, relation: DiplomaticRelation.War);
+        ArmyHexSprite defending = PlaceArmy(session, ability: AbilityId.Walking, at: location, player: PlayerId.Player2, count: 2);
+        Freeze(session, frost: Frost.PathOfFrost, location: location);
+        RequireBridge(session, location: location, isIce: true, hasTimer: true);
+        MapCoordinate head = Heads(session, location: location).Start;
+        ArmyHexSprite attacking = PlaceArmy(session, ability: AbilityId.Walking, at: head, player: PlayerId.Player1, count: 4);
+        Unit[] attackers = [.. attacking.Army.Units.Cast<Unit>()];
+        Unit[] defenders = [.. defending.Army.Units.Cast<Unit>()];
+
+        MovePath path = [];
+        _ = path.AddMapCoordinate(location.X, location.Y, mapLevel: location.MapLevel);
+        _ = path.AddMapCoordinate(head.X, head.Y, mapLevel: head.MapLevel);
+        ArmyCombatMoveTokenEvent tokenEvent = new(null) { Holder = session.Engine };
+        Assert.True(tokenEvent.Setup(attacking, selection: (1 << attackers.Length) - 1, path: path, mode: ArmyMoveModes.None));
+        MemberNames.Field(typeof(ArmyCombatMoveTokenEvent), name: "_combatType")!.SetValue(tokenEvent, value: CombatType.Fast);
+        // A played turn is synchronized. The combat log refuses an event on a map that is not.
+        map.SynchronizeBegin();
+        tokenEvent.ExecuteCombat();
+        return (attackers, defenders);
+    }
+
+    // The path that the battle AI looks for, up to a hex beside the target.
+    private static bool Reaches(PublishedMapSession session, CombatMap combatMap, TacticalBattleUnit unit, TacticalBattleUnit target)
+    {
+        for (int hexNumber = 1; hexNumber <= 6; hexNumber++)
+        {
+            int x = 0;
+            int y = 0;
+            HexGeometry.CenterHexNumberToHex(target.UnitHexSprite.HexX, target.UnitHexSprite.HexY, hexNumber: hexNumber, ref x, ref y);
+            CombatMoveControlSettings settings = new(null!) { Holder = session.Engine, ArmyHexSprite = unit.UnitHexSprite, MoveFlags = CombatMoveModes.Move, Player = unit.GetPlayer(), MovePointsMax = 200 };
+            settings.SetSourcePosition(unit.UnitHexSprite.HexX, unit.UnitHexSprite.HexY, 0);
+            settings.SetDestinationPosition(x, y, 0);
+            unit.Troop.CreateMovePointTable(out MovePointTable table);
+            settings.MovePointTable = table;
+            combatMap.MoveControl.ProcessMove(settings);
+            if (settings.Path.Count > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void RequireOneSideLeft(Unit[] attackers, Unit[] defenders)
+        => Assert.NotEqual(attackers.Any(IsInPlay), actual: defenders.Any(IsInPlay));
+
+    private static bool IsInPlay(Unit unit) => !unit.IsDisposed && !unit.IsRetired && unit.GetHitPoints() > 0;
 
     private static int Cost(int mask, TerrainType terrain, OverlayType? overlay)
         => MovementTables.Cost(mask, terrain: terrain.ToOriginal(), overlay: overlay.ToOriginal());
@@ -338,6 +478,9 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
     }
 
     private static ArmyHexSprite PlaceArmy(PublishedMapSession session, AbilityId ability, MapCoordinate at)
+        => PlaceArmy(session, ability: ability, at: at, player: PlayerId.Player1, count: 1);
+
+    private static ArmyHexSprite PlaceArmy(PublishedMapSession session, AbilityId ability, MapCoordinate at, PlayerId player, int count)
     {
         UnitResourceList resources = session.Engine.GamePack.UnitResources;
         for (int i = 0; i < resources.Count; i++)
@@ -347,17 +490,29 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
                 continue;
             }
 
-            Unit unit = new(null) { Holder = session.Engine, Player = PlayerId.Player1 };
-            unit.SetUnitResource(resource);
-            MoveTypes moves = unit.GetMoveTypes();
-            if (unit.GetAbilityEnabled(ability) && (ability != AbilityId.Walking || moves == MoveTypes.Walking))
+            Unit candidate = NewUnit();
+            if (!candidate.GetAbilityEnabled(ability) || (ability == AbilityId.Walking && candidate.GetMoveTypes() != MoveTypes.Walking))
             {
-                ArmyHexSprite army = new(null) { Holder = session.Engine };
-                army.Army.Player = PlayerId.Player1;
+                continue;
+            }
+
+            ArmyHexSprite army = new(null) { Holder = session.Engine };
+            army.Army.SetPlayer(player);
+            for (int unitIndex = 0; unitIndex < count; unitIndex++)
+            {
+                Unit unit = NewUnit();
                 Assert.True(army.Army.AddUnit(unit));
-                Assert.True(session.Map.PlaceHex(army, at.X, at.Y, L: at.MapLevel));
                 unit.SetMovePoints(unit.Moves);
-                return army;
+            }
+
+            Assert.True(session.Map.PlaceHex(army, at.X, at.Y, L: at.MapLevel));
+            return army;
+
+            Unit NewUnit()
+            {
+                Unit unit = new(null) { Holder = session.Engine, Player = player };
+                unit.SetUnitResource(resource);
+                return unit;
             }
         }
 
@@ -377,22 +532,44 @@ public sealed class FrozenBridge655Tests : IClassFixture<PublishedMapInstallGuar
         return settings.Path;
     }
 
-    // An engine builds the movement tables under the switch of its start. The tables of the port come back
-    // after the test.
-    private sealed class MovementTableState : IDisposable
+    // The hooks of the headless host. The viewer shows the battle, the turn banner ends at once and the battle
+    // AI plays both sides.
+    private sealed class BattleHost : IDisposable
     {
-        private readonly EmulatedOriginalBugs _emulation;
+        private readonly HexSpriteMapViewer _viewer;
+        private readonly bool _wasTactical = HeadlessHooks.Tactical;
+        private readonly int _tacticalBattles = HeadlessHooks.TacticalBattles;
+        private readonly int _tacticalSelections = HeadlessHooks.TacticalSelections;
+        private readonly int _tacticalExecutions = HeadlessHooks.TacticalExecutions;
+        private readonly bool _wasDrivingHumanSeats = HeadlessHooks.DriveHumanSeats;
 
-        public MovementTableState(bool emulatesOriginalBugs)
+        public BattleHost(PublishedMapSession session, bool isTactical)
         {
-            _emulation = new EmulatedOriginalBugs(emulatesOriginalBugs);
-            GameEngine.InitializeMovePoints();
+            StrategicMap map = session.Map;
+            _viewer = new HexSpriteMapViewer(null) { HexSpriteMap = map, SceneWidth = 1_024, SceneHeight = 768 };
+            HeadlessHooks.Tactical = isTactical;
+            HeadlessHooks.TacticalBattles = 0;
+            HeadlessHooks.TacticalSelections = 0;
+            HeadlessHooks.TacticalExecutions = 0;
+            HeadlessHooks.DriveHumanSeats = true;
+            map.CombatMapCreated += (_, _) =>
+            {
+                CombatMap combatMap = map.CombatMap!;
+                _viewer.HexSpriteMap = combatMap;
+                combatMap.TurnChanged += (_, _) => combatMap.EndTurnPending = true;
+            };
+            map.CombatMapDestroyed += (_, _) => _viewer.HexSpriteMap = map;
+            map.Activate();
         }
 
         public void Dispose()
         {
-            _emulation.Dispose();
-            GameEngine.InitializeMovePoints();
+            _viewer.Dispose();
+            HeadlessHooks.Tactical = _wasTactical;
+            HeadlessHooks.TacticalBattles = _tacticalBattles;
+            HeadlessHooks.TacticalSelections = _tacticalSelections;
+            HeadlessHooks.TacticalExecutions = _tacticalExecutions;
+            HeadlessHooks.DriveHumanSeats = _wasDrivingHumanSeats;
         }
     }
 }
