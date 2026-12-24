@@ -203,6 +203,15 @@ internal sealed class PublishedMapSession : IDisposable
         }
     }
 
+    // The game that plays on after a save and a load.
+    internal void SaveAndReload()
+    {
+        const string leaf = "resumed.hsm";
+        _ = SaveRound(leaf);
+        Reload(leaf);
+        Map.Activate();
+    }
+
     internal void RequireDrawn()
     {
         MapContainer container = Map.MapContainer ?? throw new InvalidOperationException($"{MapName} has no map container.");
