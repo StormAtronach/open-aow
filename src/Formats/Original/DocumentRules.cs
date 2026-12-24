@@ -18,12 +18,16 @@ internal static class HexText
 
 internal sealed partial class IntegerCodec
 {
+    private long ModelMin => width == 4 && !signed ? 0 : int.MinValue;
+
+    private long ModelMax => width == 4 && !signed ? uint.MaxValue : int.MaxValue;
+
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         long number;
         if (value is IntegerNode integer)
         {
-            if (integer.Width != width || integer.Signed != signed)
+            if (integer.Width != width || integer.Signed != (signed || Mapping == IntegerMapping.TwosComplement) || integer.Mapping != Mapping)
             {
                 throw site.Mismatch($"{Name(site)} is an integer.");
             }
@@ -44,8 +48,8 @@ internal sealed partial class IntegerCodec
             throw site.Mismatch($"{Name(site)} is an integer.");
         }
 
-        return number < Min || number > Max
-            ? throw site.Fail(Codes.Range, message: $"{Name(site)} is outside its storage range.", value: Text(number), constraint: $"{Min} to {Max}")
+        return number < ModelMin || number > ModelMax
+            ? throw site.Fail(Codes.Range, message: $"{Name(site)} is outside its model range.", value: Text(number), constraint: $"{ModelMin} to {ModelMax}")
             : (JsonValue)new JsonInteger(number);
     }
 
@@ -53,9 +57,9 @@ internal sealed partial class IntegerCodec
     {
         return value is not JsonInteger number
             ? throw site.Mismatch($"{Name(site)} is an integer.", at: value)
-            : number.Value < Min || number.Value > Max
-            ? throw site.Fail(Codes.Range, message: $"{Name(site)} is outside its storage range.", at: value, value: Text(number.Value), constraint: $"{Min} to {Max}")
-            : domain is not null ? new ReferenceNode(domain, key: (int)number.Value) : new IntegerNode(width, signed, number.Value);
+            : number.Value < ModelMin || number.Value > ModelMax
+            ? throw site.Fail(Codes.Range, message: $"{Name(site)} is outside its model range.", at: value, value: Text(number.Value), constraint: $"{ModelMin} to {ModelMax}")
+            : domain is not null ? new ReferenceNode(domain, key: (int)number.Value) : new IntegerNode(width, signed: signed || Mapping == IntegerMapping.TwosComplement, value: number.Value, Mapping);
     }
 
     private static string Name(DocumentSite site) => site.Property?.Name ?? "The value";

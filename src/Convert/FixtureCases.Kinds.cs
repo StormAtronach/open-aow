@@ -97,7 +97,7 @@ public static partial class Fixtures
     private static JsonObject Action(int slot, string kind, (string, JsonValue)[] fields, JsonObject? residue = null)
     {
         JsonObject action = Mapped("DiplomaticAction", slot, kind, fields, residue);
-        _ = action.Add("Source", new JsonInteger(1)).Add("Target", new JsonInteger(2)).Add("OtherPlayer", new JsonInteger(255));
+        _ = action.Add("Source", new JsonInteger(1)).Add("Target", new JsonInteger(2)).Add("OtherPlayer", new JsonInteger(-1));
         return action;
     }
 

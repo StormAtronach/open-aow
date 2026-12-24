@@ -160,16 +160,16 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
 
         HeroName = persister.String("HeroName", value: HeroName);
         Nickname = persister.String("Nickname", value: Nickname);
-        Race = persister.UnsignedByte(name: "Race", value: Race.TruncateToSByte());
-        CastingPoints = persister.UnsignedByte(name: "CastingPoints", value: CastingPoints.TruncateToSByte());
+        Race = persister.UnsignedByte(name: "Race", value: Race);
+        CastingPoints = persister.UnsignedByte(name: "CastingPoints", value: CastingPoints);
         CastingSpellId = persister.OptionalId("CastingSpellId", value: CastingSpellId, width: IdWidth.Int32, fallback: 0);
         _gender = persister.Enum("Gender", value: _gender);
-        UnitAttack = persister.UnsignedByte(name: "UnitAttack", value: UnitAttack.TruncateToSByte());
-        UnitDefense = persister.UnsignedByte(name: "UnitDefense", value: UnitDefense.TruncateToSByte());
-        UnitDamage = persister.UnsignedByte(name: "UnitDamage", value: UnitDamage.TruncateToSByte());
+        UnitAttack = persister.UnsignedByte(name: "UnitAttack", value: UnitAttack);
+        UnitDefense = persister.UnsignedByte(name: "UnitDefense", value: UnitDefense);
+        UnitDamage = persister.UnsignedByte(name: "UnitDamage", value: UnitDamage);
         UnitHits = persister.UnsignedByte(name: "UnitHits", value: UnitHits);
-        UnitMoves = persister.UnsignedByte(name: "UnitMoves", value: UnitMoves.TruncateToSByte());
-        UnitResistance = persister.UnsignedByte(name: "UnitResistance", value: UnitResistance.TruncateToSByte());
+        UnitMoves = persister.UnsignedByte(name: "UnitMoves", value: UnitMoves);
+        UnitResistance = persister.UnsignedByte(name: "UnitResistance", value: UnitResistance);
         // Hero.PAS:624 sets the level to 1. An absent member reads as 0, which is outside 1 to 30,
         // so a live hero the file does not store keeps the level it already holds.
         int storedLevel = persister.Byte("Level", value: Level.TruncateToByte());
@@ -190,8 +190,8 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
             Experience = LevelToExperience((oldExperience >>> 5) + 1);
         }
 
-        _movePoints = persister.UnsignedByte(name: "MovePoints", value: _movePoints.TruncateToSByte());
-        HitPoints = persister.UnsignedByte(name: "HitPoints", value: HitPoints.TruncateToSByte());
+        _movePoints = persister.UnsignedByte(name: "MovePoints", value: _movePoints);
+        HitPoints = persister.UnsignedByte(name: "HitPoints", value: HitPoints);
         CastingManaValue = persister.Int32("CastingManaValue", value: CastingManaValue);
         _castSpellInstantly = persister.Boolean("CastSpellInstantly", value: _castSpellInstantly);
         CastingProgress = persister.Int32("CastingProgress", value: CastingProgress);

@@ -1,4 +1,5 @@
 using Aow.Formats.Json;
+using Aow.Formats.Original;
 using Aow.Formats.Schema;
 using Aow.Formats.Tree;
 
@@ -6,7 +7,7 @@ namespace Aow.Formats.Tests;
 
 /// <summary>
 /// A map position is one document member and up to three original image entries.
-/// Width 1 keeps the unsigned byte, so 255 round-trips. Width 4 refuses a value
+/// Width 1 maps logical -1 to stored 255. Width 4 refuses a value
 /// outside -128 to 127 and names the component.
 /// </summary>
 public sealed class CoordinateTests : FormatsTest
@@ -41,8 +42,8 @@ public sealed class CoordinateTests : FormatsTest
     public void APresentZeroIsKeptAndAnAbsentComponentStaysAbsent()
     {
         RecordNode location = new();
-        location.Add("X", new IntegerNode(1, signed: false, value: 0));
-        location.Add("MapLevel", new IntegerNode(1, signed: false, value: 2));
+        location.Add("X", new IntegerNode(1, signed: true, value: 0, mapping: IntegerMapping.TwosComplement));
+        location.Add("MapLevel", new IntegerNode(1, signed: true, value: 2, mapping: IntegerMapping.TwosComplement));
         ObjectNode node = new(null, slot: null);
         node.Add("Location", location);
 
@@ -59,22 +60,22 @@ public sealed class CoordinateTests : FormatsTest
     }
 
     [Fact]
-    public void AnUnsignedByteOf255RoundTrips()
+    public void ALogicalMinusOneRoundTripsThroughStored255()
     {
         RecordNode location = new();
-        location.Add("X", new IntegerNode(1, signed: false, value: 255));
-        location.Add("Y", new IntegerNode(1, signed: false, value: 255));
+        location.Add("X", new IntegerNode(1, signed: true, value: -1, mapping: IntegerMapping.TwosComplement));
+        location.Add("Y", new IntegerNode(1, signed: true, value: -1, mapping: IntegerMapping.TwosComplement));
         ObjectNode node = new(null, slot: null);
         node.Add("Location", location);
 
         JsonObject stored = (JsonObject)WriteDocument("Marker", node)["Location"]!;
-        Assert.Equal(255L, ((JsonInteger)stored["X"]!).Value);
-        Assert.Equal(255L, ((JsonInteger)stored["Y"]!).Value);
+        Assert.Equal(-1L, ((JsonInteger)stored["X"]!).Value);
+        Assert.Equal(-1L, ((JsonInteger)stored["Y"]!).Value);
         Assert.Null(stored.Find("MapLevel"));
 
         RecordNode read = (RecordNode)ReadImage("Marker", image: WriteImage("Marker", node)).Find("Location")!;
-        Assert.Equal(255L, ((IntegerNode)read.Find("X")!).Value);
-        Assert.Equal(255L, ((IntegerNode)read.Find("Y")!).Value);
+        Assert.Equal(-1L, ((IntegerNode)read.Find("X")!).Value);
+        Assert.Equal(-1L, ((IntegerNode)read.Find("Y")!).Value);
     }
 
     [Fact]

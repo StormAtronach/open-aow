@@ -53,7 +53,7 @@ public sealed class Race(CustomNode? owner) : EngineObject(owner), IOwned<RaceLi
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        RaceIndex = persister.UnsignedByte(name: "RaceIndex", value: RaceIndex.TruncateToSByte());
+        RaceIndex = persister.UnsignedByte(name: "RaceIndex", value: RaceIndex);
         _playerRelationsDefault = persister.Int32List(name: "PlayerRelations", list: _playerRelations, defaultValue: _playerRelationsDefault);
         if (persister.Loading)
         {

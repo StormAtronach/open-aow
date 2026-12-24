@@ -36,9 +36,9 @@ public sealed class CombatParty : EngineObject
     {
         base.PersistFields(persister);
         Location = persister.Coordinate(name: "Location", value: Location, width: CoordinateWidth.Int32);
-        PlayerIndex = persister.Byte("PlayerIndex", value: PlayerIndex);
+        PlayerIndex = checked((byte)persister.Byte("PlayerIndex", value: PlayerIndex));
         Wall = persister.RawByte("Wall", value: Wall.TruncateToByte());
-        Position = persister.Byte("Position", value: Position);
+        Position = checked((byte)persister.Byte("Position", value: Position));
     }
 
     // Combat2.pas:61

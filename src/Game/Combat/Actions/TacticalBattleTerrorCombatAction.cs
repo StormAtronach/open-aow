@@ -24,8 +24,8 @@ public class TacticalBattleTerrorCombatAction(CustomNode? owner) : CombatAction(
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        _sourceId = persister.Byte("SourceId", value: _sourceId);
-        _targetId = persister.Byte("TargetId", value: _targetId);
+        _sourceId = checked((byte)persister.Byte("SourceId", value: _sourceId));
+        _targetId = checked((byte)persister.Byte("TargetId", value: _targetId));
         ManaCost = persister.Int32("ManaCost", value: ManaCost);
         Succeeded = persister.Boolean("Succeeded", value: Succeeded);
     }

@@ -232,10 +232,10 @@ public sealed class RecordShapeTests : FormatsTest
     public void AnOutOfRangePrimitiveIsRefused()
     {
         ConversionException raw = Refuse(new JsonObject().Add("Raw", new JsonInteger(256)));
-        Assert.Equal(Codes.Range, raw.Diagnostic.Code);
+        Assert.Equal(Codes.Unrepresentable, raw.Diagnostic.Code);
         Assert.Equal("root.Raw", raw.Diagnostic.Path);
         ConversionException signed = Refuse(new JsonObject().Add("Signed", new JsonInteger(-129)));
-        Assert.Equal(Codes.Range, signed.Diagnostic.Code);
+        Assert.Equal(Codes.Unrepresentable, signed.Diagnostic.Code);
         Assert.Equal("root.Signed", signed.Diagnostic.Path);
         ConversionException wide = Refuse(new JsonObject().Add("Wide", new JsonInteger((long)int.MaxValue + 1)));
         Assert.Equal(Codes.Range, wide.Diagnostic.Code);
@@ -265,7 +265,7 @@ public sealed class RecordShapeTests : FormatsTest
         ConversionException beyond = Converter(Bits(4, 9));
         Assert.Equal(Codes.Range, beyond.Diagnostic.Code);
         ConversionException raw = Converter(new JsonObject().Add("Raw", new JsonInteger(256)));
-        Assert.Equal(Codes.Range, raw.Diagnostic.Code);
+        Assert.Equal(Codes.Unrepresentable, raw.Diagnostic.Code);
         Assert.Equal("root.Raw", raw.Diagnostic.Path);
 
         FormatSchema schema = Sample;
@@ -529,7 +529,7 @@ public sealed class RecordShapeTests : FormatsTest
                 Bits = bits;
             }
             persister.BitArray("Bits", count: AbilityCount, bits: Bits.AsSpan(0, length: Math.Max(length, 0)));
-            Raw = persister.RawByte("Raw", Raw);
+            Raw = checked((byte)persister.RawByte("Raw", Raw));
             Signed = (sbyte)persister.RawSByte("Signed", Signed);
             Wide = persister.RawInt32("Wide", Wide);
             Flag = persister.RawBool("Flag", value: Flag);

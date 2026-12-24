@@ -290,12 +290,12 @@ public partial class GameEngine : OwningNode
     // Engine.pas:8947
     // rwCreateEObject at id 0. The original backend writes the object in its engine table, inside
     // the outer table, with the class id in front. A failure of the root stores an empty table.
-    public void StoreEngineObject(Stream stream, EngineObject? objectValue, ProgressEvent? progress)
+    public bool StoreEngineObject(Stream stream, EngineObject? objectValue, ProgressEvent? progress)
     {
         if (objectValue is null || objectValue.EngineClass.ClassId == 0)
         {
             stream.Write(GameBoundary.WritePacket(root: null, classId: 0, className: null));
-            return;
+            return true;
         }
         EnginePersistableFactory factory = new(this, progress: progress);
         ObjectNode root;
@@ -306,9 +306,18 @@ public partial class GameEngine : OwningNode
         catch (Exception)
         {
             stream.WriteByte(0);
-            return;
+            return true;
         }
-        stream.Write(GameBoundary.WritePacket(root, classId: objectValue.EngineClass.ClassId, className: factory.ClassName(objectValue)));
+        try
+        {
+            stream.Write(GameBoundary.WritePacket(root, classId: objectValue.EngineClass.ClassId, className: factory.ClassName(objectValue)));
+            return true;
+        }
+        catch (ConversionException error) when (error.Diagnostic.Code == Codes.Unrepresentable)
+        {
+            FileBoundary.RecordOriginalWriteFailure("packet", profile: GameProfile.WorldMap, operation: "packet", error);
+            return false;
+        }
     }
 
     // Engine.pas:8960
@@ -410,9 +419,18 @@ public partial class GameEngine : OwningNode
     // The original image of the object goes to the file: the tree through the original backend,
     // as WriteEObject wrote it (persistence-tree.md 13). The system hero and item libraries and
     // the e-mail game index stay original files.
-    public void WriteToFile(string fileName, EngineObject objectValue, ProgressEvent? progress)
+    public bool WriteToFile(string fileName, EngineObject objectValue, ProgressEvent? progress)
     {
-        byte[] image = WriteObjectImage(objectValue, progress: progress, classTable: "game");
+        byte[] image;
+        try
+        {
+            image = WriteObjectImage(objectValue, progress: progress, classTable: "game");
+        }
+        catch (ConversionException error) when (error.Diagnostic.Code == Codes.Unrepresentable)
+        {
+            FileBoundary.RecordOriginalWriteFailure(fileName, profile: GameProfile.WorldMap, operation: "write", error);
+            return false;
+        }
         Stream f = OpenFile(fileName, mode: FileOpenMode.Create);
         try
         {
@@ -422,6 +440,8 @@ public partial class GameEngine : OwningNode
         {
             f.Dispose();
         }
+
+        return true;
     }
 
     // Engine.pas:9017
@@ -451,12 +471,20 @@ public partial class GameEngine : OwningNode
     // Engine.pas:9037
     // A game set file: the object image between two CRC words. classTable names the engine table
     // of the classes the file holds ("tactical" for the combat resources).
-    public void WriteToFileCrc(string fileName, EngineObject objectValue, ProgressEvent? progress, string classTable = "game")
+    public bool WriteToFileCrc(string fileName, EngineObject? objectValue, ProgressEvent? progress, string classTable = "game")
     {
         MemoryStream m = new();
         try
         {
-            m.Write(WriteObjectImage(objectValue, progress: progress, classTable: classTable));
+            try
+            {
+                m.Write(WriteObjectImage(objectValue, progress: progress, classTable: classTable));
+            }
+            catch (ConversionException error) when (error.Diagnostic.Code == Codes.Unrepresentable)
+            {
+                FileBoundary.RecordOriginalWriteFailure(fileName, profile: GameProfile.WorldMap, operation: "write", error);
+                return false;
+            }
             int crc1 = EngineServices.GetCrc32(size: (int)m.Length, buffer: m.GetBuffer());
             m.Write(Bytes.Of(ref crc1));
             int crc2 = EngineServices.GetCrc32(size: (int)m.Length, buffer: m.GetBuffer());
@@ -475,6 +503,8 @@ public partial class GameEngine : OwningNode
         {
             m.Dispose();
         }
+
+        return true;
     }
 
     // Engine.pas:9061

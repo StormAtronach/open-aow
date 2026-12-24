@@ -1,5 +1,4 @@
 // Translated from AoWE.pas.
-using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Rtl;
@@ -19,7 +18,7 @@ public class CombatPlayer(CustomNode? owner) : EngineObject(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        Player = (sbyte)persister.UnsignedByte(name: "Player", value: Player);
+        Player = checked((sbyte)persister.UnsignedByte(name: "Player", value: Player));
         IndependentRelation = persister.Byte("IndependentRelation", value: IndependentRelation.TruncateToByte());
         SideIndex = persister.RawByte("SideIndex", value: SideIndex.TruncateToByte());
     }

@@ -86,7 +86,7 @@ public sealed class EncodeContext
 {
     private int _depth;
 
-    internal EncodeContext(FormatSchema schema, string engine, string profile, string? file, FormatLimits limits, bool allowLossy = false, List<string>? losses = null)
+    internal EncodeContext(FormatSchema schema, string engine, string profile, string? file, FormatLimits limits, bool allowLossy = false, List<string>? losses = null, bool probe = false)
     {
         Schema = schema;
         Engine = engine;
@@ -95,6 +95,7 @@ public sealed class EncodeContext
         Limits = limits;
         AllowLossy = allowLossy;
         Losses = losses ?? [];
+        Probe = probe;
     }
 
     public FormatSchema Schema { get; }
@@ -102,6 +103,18 @@ public sealed class EncodeContext
     public string Profile { get; }
     public string? File { get; }
     public FormatLimits Limits { get; }
+    public bool Probe { get; }
+    public ConversionException? FirstRefusal { get; private set; }
+
+    public void Refuse(ConversionException error)
+    {
+        if (!Probe)
+        {
+            throw error;
+        }
+
+        FirstRefusal ??= error;
+    }
 
     /// <summary>True when a schema drop projection is omitted instead of refused.</summary>
     public bool AllowLossy { get; }

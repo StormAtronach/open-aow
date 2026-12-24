@@ -24,7 +24,7 @@ public sealed class DetachedArmyPersistenceTests
         Assert.Null(army.GetEngine());
 
         using MemoryStream memory = new();
-        engine.StoreEngineObject(memory, objectValue: army, progress: null);
+        _ = engine.StoreEngineObject(memory, objectValue: army, progress: null);
         memory.Position = 0;
         Army loaded = Assert.IsType<Army>(engine.RetrieveEngineObject(memory, progress: null));
 

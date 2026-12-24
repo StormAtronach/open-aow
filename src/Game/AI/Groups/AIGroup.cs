@@ -144,7 +144,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         GoldBudget = persister.Int32("GoldBudget", value: GoldBudget);
         ManaBudget = persister.Int32("ManaBudget", value: ManaBudget);
         TargetMovePoints = persister.Int32("TargetMovePoints", value: TargetMovePoints);
-        TargetMode = persister.RawByte("TargetMode", value: TargetMode);
+        TargetMode = checked((byte)persister.RawByte("TargetMode", value: TargetMode));
         _hasPendingStatus = persister.PortSet("Status", live: Status, loaded: out _pendingStatus);
         int[] unitIds = new int[Units.Count];
         for (int index = 0; index < unitIds.Length; index++)

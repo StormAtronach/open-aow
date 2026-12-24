@@ -2152,3 +2152,17 @@ A picture draw can advance a presentation counter and the presentation random st
 | product tests | `FrozenBridge655Tests.ABridgeThatFreezesThawsLikeEveryOtherHex` covers the three ways to freeze, with and without a save and a load, and `AFireStormMeltsTheIceUnderASurfaceBridge` the other direction, each under both switch states. `AnArmyOnTheBridgeStaysWhenItFreezesAndThaws` keeps the army |
 | oracle, scenarios, frames | emulated. The hosts set the switch |
 | persistence | the format is unchanged. A save holds the resource of the bridge, and now also the timer of the ice under it |
+
+## 132. Original writes refuse values outside their declared fields (issue 593)
+
+**Original.** A narrow store keeps the low bits when range and overflow checks are off. A `Byte` field therefore accepts every integer and stores its low eight bits. A `Shortint` stored by `rwByte` keeps the same byte and reads back signed. Values outside the declared field are truncated in original saves, maps, packets and game set files.
+
+**Port.** The game model holds natural-width integers. Original-image writers take those integers and refuse a value outside the declared Delphi field with `E_UNREPRESENTABLE`, naming class, member, value and bounds. Own JSON documents keep the whole value. A signed value stored unsigned has a named two's-complement mapping in the schema, so logical -1 round-trips through stored 255. Plain unsigned ids do not use that mapping. With `GateSwitches.EmulateOriginalBugs` on, the original low-bit write remains for comparison. The converter never enters that switch and stays strict.
+
+An original write running beside an own save is best effort. Its refusal leaves the old original file intact, and the resource is stored inline in the new own document. The inline member is authoritative on reload. `RetrieveHssCrc` covers the whole own document whenever any resource came from it. Packet sends skip the refused packet and follow the existing connection-loss path. Campaign maps probe the real encoder and nest their own JSON form on refusal without a first-chance exception.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalWidthTests` pins refusal, probe recording and the single switch. Natural-width loads keep values above 65,535. Mapping, packet, game-set and campaign tests pin the handled paths |
+| oracle, scenarios, frames | emulated. Original writes keep the low bits as the original does |
+| persistence | own format version 12 holds natural-width integers and logical signed values. Strict original export refuses values outside the declared field. Original-representable files keep their bytes |

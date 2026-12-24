@@ -1,5 +1,4 @@
 // Translated from Terrain.pas.
-using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Rtl;
@@ -18,7 +17,7 @@ public class TerrainMapObjectResource(CustomNode? owner) : MultiHexMapObjectReso
     {
         base.PersistFields(persister);
         TerrainType = persister.Byte("TerrainType", value: TerrainType.TruncateToByte());
-        DecorationType = persister.UnsignedByte(name: "DecorationType", value: DecorationType.TruncateToSByte());
+        DecorationType = persister.UnsignedByte(name: "DecorationType", value: DecorationType);
     }
 
     // Terrain.pas:322

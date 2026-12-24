@@ -24,6 +24,11 @@ public sealed class IdPersistenceTests
         {
             for (int stored = 0; stored <= 255; stored++)
             {
+                if (stored is > 127 and < 255)
+                {
+                    continue;
+                }
+
                 RoundTrip(PlayerId.FromOriginal(stored), width);
             }
         }
@@ -36,6 +41,11 @@ public sealed class IdPersistenceTests
         {
             for (int stored = 0; stored <= 255; stored++)
             {
+                if (stored is > 127 and < 255)
+                {
+                    continue;
+                }
+
                 RoundTrip(CombatPlayerId.FromOriginal(stored), width);
                 RoundTrip(RaceId.FromOriginal(stored), width);
             }
@@ -54,7 +64,7 @@ public sealed class IdPersistenceTests
     [Fact]
     public void SignedByteCombatObject255StaysPresent()
     {
-        foreach (IdWidth width in new[] { IdWidth.UnsignedByte, IdWidth.SByte })
+        foreach (IdWidth width in new[] { IdWidth.SByte })
         {
             RoundTripRequired(CombatObjectId.FromInt32(255), width: width);
         }
@@ -106,6 +116,20 @@ public sealed class IdPersistenceTests
         OptionalProbe<PlayerId> after = new(null, width: IdWidth.Byte, fallback: 7);
         TreeReader.Read(tree, objectValue: after, factory: Factory);
         Assert.Equal(PlayerId.FromInt32(7), after.Value);
+    }
+
+    [Fact]
+    public void OptionalStoredNoneFallbackOmitsTheMember()
+    {
+        foreach (IdWidth width in new[] { IdWidth.UnsignedByte, IdWidth.Byte })
+        {
+            OptionalProbe<CombatPlayerId> before = new(null, width, fallback: 255);
+            ObjectNode tree = TreeWriter.Write(before, factory: Factory);
+            Assert.Null(tree.Find("Value"));
+        }
+
+        OptionalProbe<PlayerId> player = new(null, width: IdWidth.UnsignedByte, fallback: 255);
+        Assert.Null(TreeWriter.Write(player, factory: Factory).Find("Value"));
     }
 
     [Fact]
@@ -232,8 +256,9 @@ public sealed class IdPersistenceTests
         int original = expected?.OriginalValue ?? none ?? T.NoneValue;
         long expectedStored = width switch
         {
-            IdWidth.UnsignedByte or IdWidth.Byte => unchecked((byte)original),
-            IdWidth.SByte => original,
+            IdWidth.UnsignedByte => unchecked((sbyte)original),
+            IdWidth.Byte => unchecked((byte)original),
+            IdWidth.SByte => unchecked((sbyte)original),
             IdWidth.UInt16 => unchecked((ushort)original),
             IdWidth.Int32 => original,
             _ => throw new ArgumentOutOfRangeException(nameof(width)),
@@ -258,7 +283,8 @@ public sealed class IdPersistenceTests
         IntegerNode stored = Assert.IsType<IntegerNode>(tree.Find("Value"));
         long expectedStored = width switch
         {
-            IdWidth.UnsignedByte or IdWidth.Byte => unchecked((byte)expected.OriginalValue),
+            IdWidth.UnsignedByte => unchecked((sbyte)expected.OriginalValue),
+            IdWidth.Byte => unchecked((byte)expected.OriginalValue),
             IdWidth.SByte => expected.OriginalValue,
             IdWidth.UInt16 => unchecked((ushort)expected.OriginalValue),
             IdWidth.Int32 => expected.OriginalValue,

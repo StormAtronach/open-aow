@@ -43,6 +43,8 @@ internal static class PersistenceInventory
             Reason: "Export writes the original image of a map the image can carry. A map the image cannot carry is stored as the own document instead."),
         new("Aow.Formats.GameBoundary", MethodName: "WritePacket",
             Reason: "The packet adapter writes the legacy packet image. A value that image cannot carry is refused and the packet is not written."),
+        new("Aow.Formats.GameBoundary", MethodName: "ProbeImage",
+            Reason: "The campaign path probes the real original encoder and uses its bytes only when no refusal was recorded."),
         new("Aow.Formats.GameBoundary", MethodName: "ReadPacket",
             Reason: "The packet adapter reads the legacy packet image."),
         new("Aow.Formats.GameBoundary", MethodName: "WriteWrittenObject",

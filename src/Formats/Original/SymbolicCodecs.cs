@@ -270,7 +270,8 @@ internal sealed partial class FixedArrayCodec(int width, bool signed, int count)
         List<long> numbers = Values(context, value, site.Path, site.Property.Name, refuseLong: true);
         for (int i = 0; i < Count; i++)
         {
-            IntegerBytes.Write(data, value: i < numbers.Count ? numbers[i] : 0, Width);
+            long stored = i < numbers.Count ? OriginalWidth.Require(context, site.Property, path: site.Path.Item(i), value: numbers[i], Width, Signed) : 0;
+            IntegerBytes.Write(data, value: stored, Width);
         }
     }
 
@@ -295,7 +296,6 @@ internal sealed partial class FixedArrayCodec(int width, bool signed, int count)
                 throw item.Mismatch($"{site.Property?.Name ?? "The value"} is an integer.");
             }
 
-            Check(site.Context, number: integer.Value, item.Path, name: site.Property?.Name ?? "The value");
             _ = array.Add(new JsonInteger(integer.Value));
         }
         return array;
@@ -341,18 +341,8 @@ internal sealed partial class FixedArrayCodec(int width, bool signed, int count)
                 throw context.Fail(Codes.Type, message: $"{name} is an integer.", at: array.Items[i], path: path.Item(i), value: array.Items[i].KindName);
             }
 
-            Check(context, number: integer.Value, path: path.Item(i), name);
             numbers.Add(integer.Value);
         }
         return numbers;
-    }
-
-    private void Check(EncodeContext context, long number, DocumentNodePath path, string name)
-    {
-        if (number < IntegerBytes.Min(Width, Signed) || number > IntegerBytes.Max(Width, Signed))
-        {
-            throw context.Fail(Codes.Range, message: $"{name} is outside its storage range.", at: null, path, value: number.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                constraint: $"{IntegerBytes.Min(Width, Signed)} to {IntegerBytes.Max(Width, Signed)}");
-        }
     }
 }

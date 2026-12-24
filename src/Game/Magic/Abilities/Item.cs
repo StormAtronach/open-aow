@@ -178,10 +178,10 @@ public sealed class Item : AbilityOwner, IOwned<ItemOwner>, IOwnedSink<ItemOwner
 
         Name = persister.String("Name", value: Name);
         Availability = persister.Enum("Availability", value: Availability);
-        Attack = persister.UnsignedByte(name: "Attack", value: Attack.TruncateToSByte());
-        Defense = persister.UnsignedByte(name: "Defense", value: Defense.TruncateToSByte());
-        Damage = persister.UnsignedByte(name: "Damage", value: Damage.TruncateToSByte());
-        Resistance = persister.UnsignedByte(name: "Resistance", value: Resistance.TruncateToSByte());
+        Attack = persister.UnsignedByte(name: "Attack", value: Attack);
+        Defense = persister.UnsignedByte(name: "Defense", value: Defense);
+        Damage = persister.UnsignedByte(name: "Damage", value: Damage);
+        Resistance = persister.UnsignedByte(name: "Resistance", value: Resistance);
         ItemType = persister.Enum("ItemType", value: ItemType);
         _hidden = persister.Boolean("Hidden", value: _hidden);
         ItemId = persister.Int32("ItemId", value: ItemId);

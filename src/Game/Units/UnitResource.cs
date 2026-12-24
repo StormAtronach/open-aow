@@ -93,14 +93,14 @@ public class UnitResource : TroopResource
         _name = persister.String("Name", value: _name);
         _nickname = persister.String("Nickname", value: _nickname);
         Alignment = persister.Enum("Alignment", value: Alignment);
-        Race = persister.UnsignedByte(name: "Race", value: Race.TruncateToSByte());
-        Attack = persister.UnsignedByte(name: "Attack", value: Attack.TruncateToSByte());
-        Defense = persister.UnsignedByte(name: "Defense", value: Defense.TruncateToSByte());
-        Damage = persister.UnsignedByte(name: "Damage", value: Damage.TruncateToSByte());
-        Hits = persister.UnsignedByte(name: "Hits", value: Hits.TruncateToSByte());
-        Moves = persister.UnsignedByte(name: "Moves", value: Moves.TruncateToSByte());
-        Resistance = persister.UnsignedByte(name: "Resistance", value: Resistance.TruncateToSByte());
-        Level = persister.UnsignedByte(name: "Level", value: Level.TruncateToSByte());
+        Race = persister.UnsignedByte(name: "Race", value: Race);
+        Attack = persister.UnsignedByte(name: "Attack", value: Attack);
+        Defense = persister.UnsignedByte(name: "Defense", value: Defense);
+        Damage = persister.UnsignedByte(name: "Damage", value: Damage);
+        Hits = persister.UnsignedByte(name: "Hits", value: Hits);
+        Moves = persister.UnsignedByte(name: "Moves", value: Moves);
+        Resistance = persister.UnsignedByte(name: "Resistance", value: Resistance);
+        Level = persister.UnsignedByte(name: "Level", value: Level);
         // UnitRes.PAS:171 stores the byte with no range check. A value outside 1 to 4 is refused here.
         if (persister.Loading)
         {

@@ -1,8 +1,6 @@
 // Translated from CombatILTer.pas.
-using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-using Aow.Rtl;
 
 namespace Aow.Game.World.Terrain;
 
@@ -19,7 +17,7 @@ public class CombatImageLibraryTerrainResource(CustomNode? owner) : ImageLibrary
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        Defense = persister.UnsignedByte(name: "Defense", value: Defense.TruncateToSByte());
+        Defense = persister.UnsignedByte(name: "Defense", value: Defense);
         BurnValue = persister.UnsignedByte(name: "BurnValue", value: BurnValue);
     }
 

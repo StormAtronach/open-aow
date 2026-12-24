@@ -10648,6 +10648,22 @@
                 "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
               }
             },
+            "GamePack._loadedFromDocument": {
+              "$type": "System.Collections.Generic.HashSet\u00601[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+              "HashSet\u00601._buckets": null,
+              "HashSet\u00601._comparer": {
+                "$type": "System.Collections.Generic.NonRandomizedStringEqualityComparer\u002BOrdinalComparer",
+                "NonRandomizedStringEqualityComparer._underlyingComparer": {
+                  "$type": "System.Collections.Generic.StringEqualityComparer"
+                }
+              },
+              "HashSet\u00601._count": 0,
+              "HashSet\u00601._entries": null,
+              "HashSet\u00601._fastModMultiplier": 0,
+              "HashSet\u00601._freeCount": 0,
+              "HashSet\u00601._freeList": 0,
+              "HashSet\u00601._version": 0
+            },
             "OwningNode._children": {
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 15,
@@ -11383,6 +11399,22 @@
                 "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
               }
             },
+            "GamePack._loadedFromDocument": {
+              "$type": "System.Collections.Generic.HashSet\u00601[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+              "HashSet\u00601._buckets": null,
+              "HashSet\u00601._comparer": {
+                "$type": "System.Collections.Generic.NonRandomizedStringEqualityComparer\u002BOrdinalComparer",
+                "NonRandomizedStringEqualityComparer._underlyingComparer": {
+                  "$type": "System.Collections.Generic.StringEqualityComparer"
+                }
+              },
+              "HashSet\u00601._count": 0,
+              "HashSet\u00601._entries": null,
+              "HashSet\u00601._fastModMultiplier": 0,
+              "HashSet\u00601._freeCount": 0,
+              "HashSet\u00601._freeList": 0,
+              "HashSet\u00601._version": 0
+            },
             "OwningNode._children": {
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 15,
@@ -11465,6 +11497,22 @@
               "GamePack.TextControl": null,
               "GamePack.UnitGraphicsResources": null,
               "GamePack.UnitResources": null,
+              "GamePack._loadedFromDocument": {
+                "$type": "System.Collections.Generic.HashSet\u00601[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+                "HashSet\u00601._buckets": null,
+                "HashSet\u00601._comparer": {
+                  "$type": "System.Collections.Generic.NonRandomizedStringEqualityComparer\u002BOrdinalComparer",
+                  "NonRandomizedStringEqualityComparer._underlyingComparer": {
+                    "$type": "System.Collections.Generic.StringEqualityComparer"
+                  }
+                },
+                "HashSet\u00601._count": 0,
+                "HashSet\u00601._entries": null,
+                "HashSet\u00601._fastModMultiplier": 0,
+                "HashSet\u00601._freeCount": 0,
+                "HashSet\u00601._freeList": 0,
+                "HashSet\u00601._version": 0
+              },
               "OwningNode._children": null
             }
           }

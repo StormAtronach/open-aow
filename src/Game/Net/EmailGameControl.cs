@@ -60,7 +60,11 @@ public sealed class EmailGameControl : EngineObject
         try
         {
             string fileName = $"{GetEngine().StartupDirectory}EmailIn\\egames.pfs";
-            GetEngine().WriteToFile($"{GetEngine().StartupDirectory}EmailIn\\egames.pfs", _games, progress: null);
+            if (!GetEngine().WriteToFile($"{GetEngine().StartupDirectory}EmailIn\\egames.pfs", _games, progress: null))
+            {
+                return;
+            }
+
             int fileCrc = GetFileCrc32(fileName);
             GetEngine().Registry.SetEmailGamesCrc(fileCrc);
         }

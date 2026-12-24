@@ -1,6 +1,5 @@
 // Translated from City.pas.
 using System.Globalization;
-using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.AI;
@@ -107,7 +106,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     {
         base.PersistFields(persister);
         Name = persister.String("Name", value: Name);
-        Race = persister.UnsignedByte(name: "Race", value: Race.TruncateToSByte());
+        Race = persister.UnsignedByte(name: "Race", value: Race);
         WallType = persister.RawByte("WallType", value: WallType.TruncateToByte());
         // City.pas:783 sets the upgrade level to 1. An absent member reads as 0, which is outside
         // 1 to 4, so a live city the file does not store keeps the level it already holds.

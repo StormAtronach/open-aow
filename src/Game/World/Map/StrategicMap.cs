@@ -474,7 +474,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
         MapName = persister.String("MapName", value: MapName);
         FogEnabled = persister.Boolean("FogEnabled", value: FogEnabled);
-        HeroCountMax = persister.UnsignedByte(name: "HeroCountMax", value: HeroCountMax.TruncateToSByte());
+        HeroCountMax = persister.UnsignedByte(name: "HeroCountMax", value: HeroCountMax);
         DefendersSeed = persister.Int32("DefendersSeed", value: DefendersSeed);
         // The original leaves the songs out under text only, which the translate stream's mode holds.
         if (!persister.Preview && !translating)

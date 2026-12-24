@@ -88,7 +88,11 @@ public sealed class SetupControl : Component
         MemoryStream stream = new();
         try
         {
-            _engine.StoreEngineObject(stream, objectValue: package, progress: null);
+            if (!_engine.StoreEngineObject(stream, objectValue: package, progress: null))
+            {
+                _host.SendFailed();
+                return;
+            }
             _ = _transport.SendData(new ReadOnlyMemory<byte>(stream.GetBuffer(), start: 0, length: (int)stream.Length), recipient: PlayerId.FromInt32(recipient));
             int byteCount = (int)stream.Length;
             _engine.OutputDebugMessage(DebugChannel.NetworkEngine, S: $"SetupPackage Send (ID:{package.MessageId.ToString(CultureInfo.InvariantCulture)}/Size:{byteCount.ToString(CultureInfo.InvariantCulture)}) to {recipient.ToString(CultureInfo.InvariantCulture)}");
@@ -474,7 +478,16 @@ public sealed class SetupControl : Component
             // The host sends the map's engine image, the bytes FMapCRC covers and LoadHSMfromStream
             // reads (own-formats.md 4.1). A document the original image cannot carry has no image.
             // LoadOrRaise refuses it through the packet profile, and this sends nothing.
-            MemoryStream stream = GameEngine.ImageStream(FileBoundary.LoadOrRaise(_engine.StartupDirectory + Settings.MapName, profile: GameProfile.WorldMap));
+            MemoryStream stream;
+            try
+            {
+                stream = GameEngine.ImageStream(FileBoundary.LoadOrRaise(_engine.StartupDirectory + Settings.MapName, profile: GameProfile.WorldMap));
+            }
+            catch (GameFileErrorException)
+            {
+                _host.SendFailed();
+                return false;
+            }
             try
             {
                 int byteCount = (int)stream.Length;

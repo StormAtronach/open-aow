@@ -15,7 +15,7 @@ public class DurationAbilityData(CustomNode? owner) : AbilityData(owner)
 
     public int Duration { get; set; }
     public PlayerId PlayerIndex { get; set; }
-    public ushort AbilityId { get; set; }
+    public int AbilityId { get; set; }
     public int Source { get; set; }
 
     // AoWAb.PAS:16
@@ -29,7 +29,7 @@ public class DurationAbilityData(CustomNode? owner) : AbilityData(owner)
             minimum: CountDomain.ByteMinimum,
             maximum: CountDomain.ByteMaximum,
             objectName: "DurationAbilityData");
-        AbilityId = (ushort)persister.UInt16("AbilityId", value: AbilityId);
+        AbilityId = persister.UInt16("AbilityId", value: AbilityId);
         PlayerIndex = persister.Player("PlayerIndex", value: PlayerIndex, width: IdWidth.Byte, fallback: 0);
         Source = persister.Int32("Source", value: Source);
     }

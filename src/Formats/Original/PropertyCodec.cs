@@ -103,10 +103,10 @@ public abstract class PropertyCodec
         string? family = (source["family"] as JsonString)?.Value;
         return codec switch
         {
-            "i32" => new IntegerCodec(4, signed: true, domain: (source["domain"] as JsonString)?.Value, raw: Raw(source)),
-            "u8" => new IntegerCodec(1, signed: false, raw: Raw(source)),
-            "u16" => new IntegerCodec(2, signed: false, raw: Raw(source)),
-            "i8" => new IntegerCodec(1, signed: true, raw: Raw(source)),
+            "i32" => new IntegerCodec(4, signed: true, domain: (source["domain"] as JsonString)?.Value, raw: Raw(source), mapping: Mapping(source)),
+            "u8" => new IntegerCodec(1, signed: false, raw: Raw(source), mapping: Mapping(source)),
+            "u16" => new IntegerCodec(2, signed: false, raw: Raw(source), mapping: Mapping(source)),
+            "i8" => new IntegerCodec(1, signed: true, raw: Raw(source), mapping: Mapping(source)),
             "bool" => new BooleanCodec(),
             "raw-bool" => new RawBooleanCodec(),
             "string" => new StringCodec(),
@@ -174,6 +174,11 @@ public abstract class PropertyCodec
 
     private static bool Raw(JsonObject source) => source["raw"] is JsonBoolean { Value: true };
 
+    private static IntegerMapping Mapping(JsonObject source)
+        => source["mapping"] is null ? IntegerMapping.None
+            : source["mapping"] is JsonString { Value: "twos-complement" } ? IntegerMapping.TwosComplement
+            : throw new InvalidOperationException("An integer mapping is twos-complement.");
+
     private static string? Domain(JsonObject source) => (source["domain"] as JsonString)?.Value;
 
     // A list names an enum or a record for its values from version 4. A record value fills the 4 bytes of an integer list.
@@ -230,10 +235,11 @@ public abstract class PropertyCodec
 /// <summary>One stored entry of a dynamic member: its id and the bytes it occupies.</summary>
 internal readonly record struct SlotImage(int Id, int Start, int End);
 
-internal sealed partial class IntegerCodec(int width, bool signed, string? domain = null, bool raw = false) : PropertyCodec
+internal sealed partial class IntegerCodec(int width, bool signed, string? domain = null, bool raw = false, IntegerMapping mapping = IntegerMapping.None) : PropertyCodec
 {
     /// <summary>True when rwData stores the integer, so a zero is present.</summary>
     internal bool Raw { get; } = raw;
+    internal IntegerMapping Mapping { get; } = mapping;
 
     private long Min => signed ? -(1L << ((width * 8) - 1)) : 0;
     private long Max => signed ? (1L << ((width * 8) - 1)) - 1 : (1L << (width * 8)) - 1;
@@ -252,6 +258,10 @@ internal sealed partial class IntegerCodec(int width, bool signed, string? domai
             2 => signed ? BinaryPrimitives.ReadInt16LittleEndian(bytes) : BinaryPrimitives.ReadUInt16LittleEndian(bytes),
             _ => signed ? BinaryPrimitives.ReadInt32LittleEndian(bytes) : BinaryPrimitives.ReadUInt32LittleEndian(bytes),
         };
+        if (Mapping == IntegerMapping.TwosComplement)
+        {
+            value = width == 1 ? (sbyte)value : (short)value;
+        }
         return new JsonInteger(value);
     }
 
@@ -263,16 +273,12 @@ internal sealed partial class IntegerCodec(int width, bool signed, string? domai
             throw context.Fail(Codes.Type, message: $"{name} is an integer.", at: value, site.Path, value: value.KindName);
         }
 
-        if (n.Value < Min || n.Value > Max)
-        {
-            throw context.Fail(Codes.Range, message: $"{name} is outside its storage range.", at: value, site.Path, value: Text(n.Value), constraint: $"{Min} to {Max}");
-        }
-
+        long stored = OriginalWidth.Require(context, site.Property, path: site.Path, value: n.Value, width, signed, Mapping);
         switch (width)
         {
-            case 1: data.Byte((byte)n.Value); break;
-            case 2: data.Int16((ushort)n.Value); break;
-            default: data.Int32((int)n.Value); break;
+            case 1: data.Byte(checked((byte)stored)); break;
+            case 2: data.Int16(checked((ushort)stored)); break;
+            default: data.Int32(unchecked((int)stored)); break;
         }
     }
 }

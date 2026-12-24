@@ -53,11 +53,22 @@ public sealed class HeroLibraryManager : EngineObject
         if (persister.Loading)
         {
             ReadUserLibraries();
-            GetEngine().ReadFromFile($"{directory}Heroes.PFS", SystemLibrary, progress: null);
+            if (persister.Has("SystemLibrary"))
+            {
+                persister.Object("SystemLibrary", objectValue: SystemLibrary);
+            }
+            else
+            {
+                GetEngine().ReadFromFile($"{directory}Heroes.PFS", SystemLibrary, progress: null);
+            }
         }
         else
         {
-            GetEngine().WriteToFile($"{directory}Heroes.PFS", SystemLibrary, progress: null);
+            if (!GetEngine().WriteToFile($"{directory}Heroes.PFS", SystemLibrary, progress: null))
+            {
+                persister.Object("SystemLibrary", objectValue: SystemLibrary);
+            }
+
             WriteUserLibraries();
         }
     }

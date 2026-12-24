@@ -1,5 +1,4 @@
 // Translated from CombatTerrain.pas.
-using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Combat;
@@ -231,7 +230,7 @@ public class CombatTerrain(CustomNode? owner) : TerrainMapObject(owner), ICombat
         public override void PersistFields(IPersister persister)
         {
             base.PersistFields(persister);
-            Defense = persister.UnsignedByte(name: "Defense", value: Defense.TruncateToSByte());
+            Defense = persister.UnsignedByte(name: "Defense", value: Defense);
             _burnValue = persister.UnsignedByte(name: "BurnValue", value: _burnValue);
             _hitPoints = persister.Byte("HitPoints", value: _hitPoints.TruncateToByte());
             _meleeTarget = persister.Boolean("MeleeTarget", value: _meleeTarget);

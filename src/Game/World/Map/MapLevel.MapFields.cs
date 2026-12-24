@@ -81,9 +81,9 @@ public partial class MapLevel
             MapContainer = Owner;
             Map = MapContainer.Map;
         }
-        Width = persister.Byte("Width", (byte)Width);
-        Height = persister.Byte("Height", (byte)Height);
-        HexLevel = persister.Byte("HexLevel", (byte)HexLevel);
+        Width = persister.Byte("Width", Width);
+        Height = persister.Byte("Height", Height);
+        HexLevel = persister.Byte("HexLevel", HexLevel);
         MapProgress progress = new()
         {
             Level = HexLevel,

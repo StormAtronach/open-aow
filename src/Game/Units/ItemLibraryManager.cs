@@ -52,11 +52,22 @@ public sealed class ItemLibraryManager : EngineObject
         if (persister.Loading)
         {
             ReadUserLibraries();
-            GetEngine().ReadFromFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null);
+            if (persister.Has("SystemLibrary"))
+            {
+                persister.Object("SystemLibrary", objectValue: SystemLibrary);
+            }
+            else
+            {
+                GetEngine().ReadFromFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null);
+            }
         }
         else
         {
-            GetEngine().WriteToFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null);
+            if (!GetEngine().WriteToFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null))
+            {
+                persister.Object("SystemLibrary", objectValue: SystemLibrary);
+            }
+
             WriteUserLibraries();
         }
     }

@@ -39,7 +39,7 @@ public sealed partial class PersistEquivalenceTests
         ObjectNode tree = TreeWriter.Write(unit, Factory);
         EqualBytes(image, OriginalBackend.Write(tree, classValue, s_schema, engine: "game"), label: "Unit original");
         JsonObject document = DocumentBackend.Write(tree, classValue, s_schema, engine: "game");
-        Assert.Equal(ushort.MaxValue, ((JsonInteger)document["UnitResourceIndex"]!).Value);
+        Assert.Equal(-1, ((JsonInteger)document["UnitResourceIndex"]!).Value);
         EqualJson(PilotImage.Decode(image, className: "Unit"), document, label: "Unit write");
         using Unit viaReadWrite = new(null!) { Holder = EngineFixture.Engine };
         using Unit viaPersist = new(null!) { Holder = EngineFixture.Engine };
