@@ -35,7 +35,7 @@ public sealed class HeadlessLoadTests
     }
 
     [Fact]
-    public void ADroppedChildIsAPartialLoadAndATransferThenFails()
+    public void ADroppedChildIsAPartialLoadAndFailsTheRun()
     {
         Assert.Null(RunOutcome.Name(complete: false, droppedChildren: false, betweenMaps: false));
         Assert.Equal(RunOutcome.Played, RunOutcome.Name(complete: true, droppedChildren: false, betweenMaps: false));
@@ -45,9 +45,8 @@ public sealed class HeadlessLoadTests
         Assert.Equal(RunOutcome.PartialLoad, RunOutcome.Name(complete: true, droppedChildren: true, betweenMaps: true));
         Assert.Equal(RunOutcome.PartialLoad, RunOutcome.Name(complete: false, droppedChildren: true, betweenMaps: false));
         Assert.Equal(RunOutcome.PartialLoad, RunOutcome.Name(complete: false, droppedChildren: true, betweenMaps: true));
-        Assert.True(RunOutcome.Succeeds(complete: true, failed: false, transfer: false, droppedChildren: true));
-        Assert.False(RunOutcome.Succeeds(complete: true, failed: false, transfer: true, droppedChildren: true));
-        Assert.True(RunOutcome.Succeeds(complete: true, failed: false, transfer: true, droppedChildren: false));
+        Assert.False(RunOutcome.Succeeds(complete: true, failed: false, droppedChildren: true));
+        Assert.True(RunOutcome.Succeeds(complete: true, failed: false, droppedChildren: false));
     }
 
     [Fact]

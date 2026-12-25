@@ -15,7 +15,7 @@ public class CombatObjectTurnDoneCombatAction(CustomNode? owner) : CombatAction(
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        CombatObjectId = persister.RawByte("CombatObjectId", value: CombatObjectId);
+        CombatObjectId = persister.Narrow<byte>("CombatObjectId", persister.RawByte("CombatObjectId", value: CombatObjectId));
     }
 
     // Combat2.pas:1047

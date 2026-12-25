@@ -54,7 +54,11 @@ public sealed partial class CastUnitSpellDialog(UIContext ui) : UIModule(ui)
         {
             Rect oldClip = surface.ClipRectangle;
             Rect rectangle = new(X + 5, Y + 4, X + 46, Y + 56);
-            surface.ClipRectangle = rectangle;
+            if (!surface.TryNarrowClip(rectangle))
+            {
+                return;
+            }
+
             Units.Alignment alignment = Caster.TargetUnits.GetUnit(index).GetAlignment();
             if ((int)alignment < UI.Graphics.UnitBackgrounds.Count)
             {

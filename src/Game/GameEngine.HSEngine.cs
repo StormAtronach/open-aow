@@ -36,6 +36,33 @@ public partial class GameEngine : OwningNode
 
     internal event EventHandler? HexSpriteSetClosing;
 
+    private readonly Queue<string> _deferredUserMessages = [];
+    private int _userMessageHoldCount;
+
+    public void DeferUserMessage(string message)
+    {
+        if (_userMessageHoldCount == 0)
+        {
+            LegacyApplication.ShowMessage(message);
+        }
+        else
+        {
+            _deferredUserMessages.Enqueue(message);
+        }
+    }
+
+    public void HoldUserMessages() => _userMessageHoldCount++;
+
+    public void ReleaseUserMessages() => _userMessageHoldCount--;
+
+    public IEnumerable<string> TakeDeferredUserMessages()
+    {
+        while (_deferredUserMessages.Count != 0)
+        {
+            yield return _deferredUserMessages.Dequeue();
+        }
+    }
+
     // HSEngine.pas:5210
     // The preflight of the file boundary finishes before the current map is closed. A refused
     // file leaves the current game and the file as they were (own-formats.md 2.7 and 4.1). The
@@ -263,7 +290,13 @@ public partial class GameEngine : OwningNode
                 HssHeader header = default;
                 // An own scenario set lists the 52-byte header of its validated image, or the header
                 // taken from the document when that image cannot carry the set (own-formats.md 4.1).
+                FileLogRecord? previousFailure = FileBoundary.LastFailure;
                 byte[] head = FileBoundary.ListingHeader(directory + entry.Name, profile: GameProfile.ScenarioSet, count: 52);
+                if (head.Length != 52 && FileBoundary.LastFailure is { } failure && !ReferenceEquals(previousFailure, failure))
+                {
+                    DeferUserMessage($"The scenario set {entry.Name} was not loaded: {failure.Report.Error?.Message}");
+                }
+
                 if (head.Length == 52)
                 {
                     header = MemoryMarshal.Read<HssHeader>(head);
@@ -310,7 +343,15 @@ public partial class GameEngine : OwningNode
         try
         {
             List<DroppedObject> owned = [];
-            ReadTree(tree, objectValue: GamePack, progress: progress, dropped: owned);
+            try
+            {
+                ReadTree(tree, objectValue: GamePack, progress: progress, dropped: owned);
+            }
+            catch (ConversionException error)
+            {
+                HssFileName = "noname.hss";
+                throw FileBoundary.TreeFailure(ExpandFileName(fileName), profile, error);
+            }
             RecordOwnedDrop(ExpandFileName(fileName), profile, operation: "open", owned: owned);
             ActivateEngineObject(GamePack);
             IEngineAttachment.WalkRegisterWithControls(GamePack);
@@ -646,11 +687,9 @@ public partial class GameEngine : OwningNode
     }
 
     // HSEngine.pas:5316
-    // A map the original image can carry is written and compressed as before. A map that holds
-    // a dropped port member is stored as that map's own document, uncompressed, so the campaign
-    // document nests the map and keeps the port-only members. The check runs before the image
-    // write. A thrown refusal is a first-chance exception, and the headless host records one
-    // after the load as a gameplay failure even when a catch stores the document.
+    // A map the original image can carry is written and compressed as before. The real encoder
+    // probes once. A dropped port member or an unrepresentable integer records a refusal without
+    // throwing, discards the probe bytes, and stores the map's own document uncompressed.
     public void SaveHsmToStream(Stream stream, ProgressEvent? progress)
     {
         if (_hexSpriteMap is null)
@@ -674,23 +713,14 @@ public partial class GameEngine : OwningNode
                 stream.Write(prepared.Bytes);
             }
 
-            if (GameBoundary.HoldsDroppedMember(tree, className: className, use: GameProfile.WorldMap))
+            ImageProbe probe = GameBoundary.ProbeImage(tree, className: className, use: GameProfile.WorldMap);
+            if (probe.Refusal is { } refusal)
             {
-                WriteOwn(new FormatDiagnostic(Codes.Format, Message: "The campaign map document was refused."));
+                WriteOwn(refusal);
                 return;
             }
 
-            byte[] image;
-            try
-            {
-                image = GameBoundary.WriteImage(tree, className: className, use: GameProfile.WorldMap);
-            }
-            catch (ConversionException error) when (GameBoundary.LacksImage(error))
-            {
-                WriteOwn(error.Diagnostic);
-                return;
-            }
-
+            byte[] image = probe.Bytes;
             using CompressStream cStream = new();
             cStream.Write(image);
             cStream.SaveToStream(stream);

@@ -1,8 +1,8 @@
 {
   "format": "OpenAoW-schema",
-  "version": 11,
+  "version": 12,
   "reservedPortIds": [],
-  "reservedPortNote": "Version 11 writes Player.HeroesOrder (1073741829), PlayerMagicControl.EnchantmentOrder (1073741830), UnitControl.UnitOrder (1073741831), Player.GroupOrder (1073741832), Player.ArmyOrder (1073741833) and Army.IndependentRelation (1073741834). No port id is reserved.",
+  "reservedPortNote": "Version 11 writes Player.HeroesOrder (1073741829), PlayerMagicControl.EnchantmentOrder (1073741830), UnitControl.UnitOrder (1073741831), Player.GroupOrder (1073741832), Player.ArmyOrder (1073741833) and Army.IndependentRelation (1073741834). Version 12 also writes ArmyInfoEventLog.Triggers (1073741835), and a document without it is valid. No port id is reserved.",
   "note": "Hand-owned from 9.7-1. Generated once from the 9.7-0 census, the class baseline, registration reachability and corpus order evidence.",
   "legacyShapes": [
     {
@@ -109,7 +109,7 @@
         {"name": "LeaderId", "id": 22, "codec": "i32"},
         {"name": "TargetLocation", "id": 23, "codec": "i32"},
         {"name": "TargetType", "id": 24, "codec": "enum", "enum": "AIGroupTargetStatus", "width": 1, "signed": false},
-        {"name": "Player", "id": 25, "codec": "u8"},
+        {"name": "Player", "id": 25, "codec": "u8", "mapping": "twos-complement"},
         {"name": "IndependentRelation", "id": 26, "codec": "i8", "raw": true},
         {"name": "ProcessPriority", "id": 27, "codec": "u8"},
         {"name": "RecruitmentPriority", "id": 28, "codec": "u8"},
@@ -421,7 +421,7 @@
       "engines": ["game", "tactical", "campaign"],
       "properties": [
         {"name": "HssFileName", "id": 2, "codec": "string"},
-        {"name": "Version", "id": 3, "codec": "u8"},
+        {"name": "Version", "id": 3, "codec": "u8", "mapping": "twos-complement"},
         {"name": "ViewPixelX", "id": 4, "codec": "i32"},
         {"name": "ViewPixelY", "id": 5, "codec": "i32"},
         {"name": "ViewMapLevel", "id": 6, "codec": "i32"}
@@ -485,8 +485,8 @@
       "properties": [
         {"name": "GroupId", "id": 4, "codec": "i32"},
         {"name": "UnitId", "id": 5, "codec": "i32"},
-        {"name": "MoraleValue", "id": 6, "codec": "u8"},
-        {"name": "Player", "id": 47, "codec": "u8"},
+        {"name": "MoraleValue", "id": 6, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Player", "id": 47, "codec": "u8", "mapping": "twos-complement"},
         {"name": "LegacyGroup", "id": 48, "codec": "created"}
       ]
     },
@@ -822,7 +822,7 @@
         {"name": "Description", "id": 11, "codec": "strings"},
         {"name": "Objectives", "id": 12, "codec": "strings"},
         {"name": "IndependentAIMode", "id": 13, "codec": "enum", "enum": "StrategicMapIndependentAIMode", "width": 1, "signed": false},
-        {"name": "CurrentPlayer", "id": 16, "codec": "u8"},
+        {"name": "CurrentPlayer", "id": 16, "codec": "u8", "mapping": "twos-complement"},
         {"name": "TurnOrderMode", "id": 17, "codec": "enum", "enum": "StrategicMapTurnOrderMode", "width": 1, "signed": false},
         {"name": "TurnOrder", "id": 18, "codec": "byte-list", "domain": "player-slot"},
         {"name": "Day", "id": 19, "codec": "i32"},
@@ -833,7 +833,7 @@
         {"name": "HeroControl", "id": 24, "codec": "object", "class": "HeroControl"},
         {"name": "MapName", "id": 25, "codec": "string"},
         {"name": "FogEnabled", "id": 26, "codec": "bool"},
-        {"name": "HeroCountMax", "id": 27, "codec": "u8"},
+        {"name": "HeroCountMax", "id": 27, "codec": "u8", "mapping": "twos-complement"},
         {"name": "DefendersSeed", "id": 28, "codec": "i32"},
         {"name": "StartupSongs", "id": 29, "codec": "object", "class": "StartupSongList"},
         {"name": "ItemControl", "id": 30, "codec": "object", "class": "ItemControl"},
@@ -893,6 +893,7 @@
         {"name": "HeroResources", "id": 113, "codec": "object", "class": "HeroResourceList"},
         {"name": "ItemGraphicsResources", "id": 114, "codec": "object", "class": "ItemGFXList"},
         {"name": "FaceResources", "id": 115, "codec": "object", "class": "FaceResourceList"},
+        {"name": "CombatResources", "id": 116, "codec": "object", "class": "MapObjectResourceList"},
         {"name": "SpellControl", "id": 117, "codec": "object", "class": "SpellControl"},
         {"name": "AbilityControl", "id": 118, "codec": "object", "class": "AbilityControl"},
         {"name": "TextControl", "id": 119, "codec": "object", "class": "TextControl"},
@@ -1022,7 +1023,7 @@
       "id": 131606,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 4, "codec": "u8"},
+        {"name": "Player", "id": 4, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Location", "id": 5, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 5}, {"name": "Y", "id": 6}, {"name": "MapLevel", "id": 7}] },
         {"name": "Destination", "id": 8, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 8}, {"name": "Y", "id": 9}, {"name": "MapLevel", "id": 10}] },
         {"name": "UserMode", "id": 13, "codec": "set", "set": "ArmyUserModeElement", "width": 1},
@@ -1090,7 +1091,7 @@
       "id": 131616,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 10, "codec": "u8"},
+        {"name": "Player", "id": 10, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Location", "id": 11, "codec": "i32"},
         {"name": "UnitIds", "id": 12, "codec": "int-list", "domain": "unit-id"}
       ]
@@ -1106,7 +1107,8 @@
         {"name": "Selection", "id": 17, "codec": "u8", "raw": true},
         {"name": "Title", "id": 18, "codec": "string"},
         {"name": "Text", "id": 19, "codec": "string"},
-        {"name": "Description", "id": 20, "codec": "string"}
+        {"name": "Description", "id": 20, "codec": "string"},
+        {"name": "Triggers", "id": 1073741835, "codec": "set", "set": "ExecuteTrigger", "width": 1, "projection": "drop"}
       ]
     },
     {
@@ -1412,7 +1414,7 @@
       "id": 135974,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 30, "codec": "u8"},
+        {"name": "Player", "id": 30, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Settings", "id": 31, "codec": "string"}
       ]
     },
@@ -1434,7 +1436,7 @@
       "id": 131829,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 20, "codec": "u8"},
+        {"name": "Player", "id": 20, "codec": "u8", "mapping": "twos-complement"},
         {"name": "CheatId", "id": 21, "codec": "i32"}
       ]
     },
@@ -1445,7 +1447,7 @@
       "engines": ["game", "tactical", "campaign"],
       "properties": [
         {"name": "Name", "id": 12, "codec": "string"},
-        {"name": "Race", "id": 13, "codec": "u8"},
+        {"name": "Race", "id": 13, "codec": "u8", "mapping": "twos-complement"},
         {"name": "WallType", "id": 15, "codec": "u8", "raw": true},
         {"name": "UpgradeLevel", "id": 16, "codec": "u8"},
         {"name": "Production", "id": 18, "codec": "object", "class": "CityProductionControl"},
@@ -1532,7 +1534,7 @@
       "engines": ["game", "tactical", "campaign"],
       "properties": [
         {"name": "TargetLocation", "id": 20, "codec": "i32"},
-        {"name": "TargetPlayer", "id": 21, "codec": "u8"}
+        {"name": "TargetPlayer", "id": 21, "codec": "u8", "mapping": "twos-complement"}
       ]
     },
     {
@@ -1602,8 +1604,8 @@
       "properties": [
         {"name": "Location", "id": 10, "codec": "coordinate", "width": 4, "parts": [{"name": "X", "id": 10}, {"name": "Y", "id": 11}, {"name": "MapLevel", "id": 12}] },
         {"name": "ImmunityTypes", "id": 13, "codec": "set", "set": "DamageType", "width": 2},
-        {"name": "AttackerPlayer", "id": 14, "codec": "u8"},
-        {"name": "DefenderPlayer", "id": 15, "codec": "u8"},
+        {"name": "AttackerPlayer", "id": 14, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "DefenderPlayer", "id": 15, "codec": "u8", "mapping": "twos-complement"},
         {"name": "CombatResult", "id": 16, "codec": "u8", "raw": true},
         {"name": "Round", "id": 17, "codec": "i32"},
         {"name": "Players", "id": 18, "codec": "object", "class": "CombatPlayerList"},
@@ -1685,8 +1687,8 @@
       "id": 2228535,
       "engines": ["tactical"],
       "properties": [
-        {"name": "Defense", "id": 20, "codec": "u8"},
-        {"name": "BurnValue", "id": 21, "codec": "u8"}
+        {"name": "Defense", "id": 20, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "BurnValue", "id": 21, "codec": "u8", "mapping": "twos-complement"}
       ]
     },
     {
@@ -1726,7 +1728,7 @@
       "id": 80,
       "properties": [
         {"name": "Position", "id": 10, "codec": "u8"},
-        {"name": "CombatPlayer", "id": 12, "codec": "u8"},
+        {"name": "CombatPlayer", "id": 12, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Status", "id": 13, "codec": "set", "set": "CombatObjectStatusElement", "width": 1},
         {"name": "Id", "id": 14, "codec": "u8", "raw": true}
       ]
@@ -1790,7 +1792,7 @@
       "id": 131744,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 20, "codec": "u8"},
+        {"name": "Player", "id": 20, "codec": "u8", "mapping": "twos-complement"},
         {"name": "IndependentRelation", "id": 21, "codec": "u8"},
         {"name": "SideIndex", "id": 22, "codec": "u8", "raw": true}
       ]
@@ -1874,8 +1876,8 @@
       "id": 2228583,
       "engines": ["tactical"],
       "properties": [
-        {"name": "Defense", "id": 20, "codec": "u8"},
-        {"name": "BurnValue", "id": 21, "codec": "u8"},
+        {"name": "Defense", "id": 20, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "BurnValue", "id": 21, "codec": "u8", "mapping": "twos-complement"},
         {"name": "HitPoints", "id": 22, "codec": "u8"},
         {"name": "MeleeTarget", "id": 23, "codec": "bool"}
       ]
@@ -1994,7 +1996,7 @@
       "properties": [
         {"name": "ControlId", "id": 20, "codec": "i32"},
         {"name": "UnitId", "id": 21, "codec": "i32"},
-        {"name": "Player", "id": 22, "codec": "u8"}
+        {"name": "Player", "id": 22, "codec": "u8", "mapping": "twos-complement"}
       ]
     },
     {
@@ -2226,9 +2228,9 @@
       "id": 131666,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Source", "id": 20, "codec": "u8"},
-        {"name": "Target", "id": 21, "codec": "u8"},
-        {"name": "OtherPlayer", "id": 22, "codec": "u8"},
+        {"name": "Source", "id": 20, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Target", "id": 21, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "OtherPlayer", "id": 22, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Gold", "id": 23, "codec": "i32"},
         {"name": "Mana", "id": 24, "codec": "i32"},
         {"name": "Kind", "id": 25, "codec": "data", "size": 1},
@@ -2305,7 +2307,7 @@
       "id": 135447,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 20, "codec": "u8"},
+        {"name": "Player", "id": 20, "codec": "u8", "mapping": "twos-complement"},
         {"name": "UnitId", "id": 21, "codec": "i32"}
       ]
     },
@@ -2661,8 +2663,8 @@
       "parent": "EngineObject",
       "id": 80,
       "properties": [
-        {"name": "DispelResistance", "id": 10, "codec": "u8"},
-        {"name": "Source", "id": 11, "codec": "u8"},
+        {"name": "DispelResistance", "id": 10, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Source", "id": 11, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Upkeep", "id": 12, "codec": "i32"},
         {"name": "EnchantmentId", "id": 13, "codec": "i32"}
       ]
@@ -2693,7 +2695,7 @@
       "engines": ["game", "tactical", "campaign"],
       "properties": [
         {"name": "Day", "id": 20, "codec": "i32"},
-        {"name": "Player", "id": 21, "codec": "u8"},
+        {"name": "Player", "id": 21, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Mode", "id": 22, "codec": "enum", "enum": "EndTurnTokenEventMode", "width": 1, "signed": false}
       ]
     },
@@ -2761,7 +2763,7 @@
       "id": 80,
       "properties": [
         {"name": "Day", "id": 10, "codec": "i32"},
-        {"name": "Player", "id": 11, "codec": "u8"},
+        {"name": "Player", "id": 11, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Id", "id": 12, "codec": "i32"}
       ]
     },
@@ -2905,9 +2907,9 @@
       "id": 132990,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "TurnsLeft", "id": 5, "codec": "u8"},
+        {"name": "TurnsLeft", "id": 5, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Mode", "id": 6, "codec": "set", "set": "Fire.ModeElement", "width": 1},
-        {"name": "Player", "id": 7, "codec": "u8"},
+        {"name": "Player", "id": 7, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Age", "id": 8, "codec": "u8"}
       ]
     },
@@ -3127,7 +3129,7 @@
         {"name": "TurnsActive", "id": 20, "codec": "i32"},
         {"name": "FloodControl", "id": 21, "codec": "object", "class": "FloodControl"},
         {"name": "Removed", "id": 22, "codec": "bool"},
-        {"name": "DispelPlayer", "id": 23, "codec": "u8"},
+        {"name": "DispelPlayer", "id": 23, "codec": "u8", "mapping": "twos-complement"},
         {"name": "RestoreDays", "id": 24, "codec": "i8"}
       ]
     },
@@ -3224,7 +3226,7 @@
       "id": 135441,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 20, "codec": "u8"},
+        {"name": "Player", "id": 20, "codec": "u8", "mapping": "twos-complement"},
         {"name": "GameOverStatus", "id": 21, "codec": "enum", "enum": "GameOverStatus", "width": 1, "signed": false}
       ]
     },
@@ -3258,7 +3260,7 @@
       "properties": [
         {"name": "EnchantmentId", "id": 10, "codec": "i32"},
         {"name": "EnchantmentType", "id": 11, "codec": "enum", "enum": "GlobalEnchantmentType", "width": 1, "signed": false},
-        {"name": "PlayerIndex", "id": 12, "codec": "u8"},
+        {"name": "PlayerIndex", "id": 12, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Name", "id": 13, "codec": "string"},
         {"name": "EnchantmentManaUpkeep", "id": 14, "codec": "i32"},
         {"name": "DispelMana", "id": 15, "codec": "i32"}
@@ -3270,7 +3272,7 @@
       "id": 131819,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "EnchantmentPlayer", "id": 30, "codec": "u8"}
+        {"name": "EnchantmentPlayer", "id": 30, "codec": "u8", "mapping": "twos-complement"}
       ]
     },
     {
@@ -3489,24 +3491,24 @@
         {"name": "OldExperience", "id": 9, "codec": "i32"},
         {"name": "HeroName", "id": 10, "codec": "string"},
         {"name": "Nickname", "id": 11, "codec": "string"},
-        {"name": "Race", "id": 12, "codec": "u8"},
-        {"name": "CastingPoints", "id": 13, "codec": "u8"},
+        {"name": "Race", "id": 12, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "CastingPoints", "id": 13, "codec": "u8", "mapping": "twos-complement"},
         {"name": "CastingSpellId", "id": 14, "codec": "i32"},
         {"name": "Gender", "id": 15, "codec": "enum", "enum": "UnitGender", "width": 1, "signed": false},
-        {"name": "UnitAttack", "id": 16, "codec": "u8"},
-        {"name": "UnitDefense", "id": 17, "codec": "u8"},
-        {"name": "UnitDamage", "id": 18, "codec": "u8"},
-        {"name": "UnitHits", "id": 19, "codec": "u8"},
-        {"name": "UnitMoves", "id": 20, "codec": "u8"},
-        {"name": "UnitResistance", "id": 21, "codec": "u8"},
+        {"name": "UnitAttack", "id": 16, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "UnitDefense", "id": 17, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "UnitDamage", "id": 18, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "UnitHits", "id": 19, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "UnitMoves", "id": 20, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "UnitResistance", "id": 21, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Level", "id": 22, "codec": "u8"},
         {"name": "UpgradePending", "id": 23, "codec": "bool"},
         {"name": "Experience", "id": 24, "codec": "i32"},
         {"name": "HeroStatus", "id": 25, "codec": "set", "set": "HeroStatusElement", "width": 1},
         {"name": "DeathDay", "id": 26, "codec": "i32"},
-        {"name": "DeathPlayer", "id": 27, "codec": "u8"},
-        {"name": "MovePoints", "id": 29, "codec": "u8"},
-        {"name": "HitPoints", "id": 30, "codec": "u8"},
+        {"name": "DeathPlayer", "id": 27, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "MovePoints", "id": 29, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "HitPoints", "id": 30, "codec": "u8", "mapping": "twos-complement"},
         {"name": "CastingManaValue", "id": 31, "codec": "i32"},
         {"name": "CastSpellInstantly", "id": 33, "codec": "bool"},
         {"name": "CastingProgress", "id": 34, "codec": "i32"},
@@ -3595,16 +3597,16 @@
       "engines": ["game", "tactical", "campaign"],
       "properties": [
         {"name": "Name", "id": 10, "codec": "string"},
-        {"name": "Race", "id": 11, "codec": "u8"},
+        {"name": "Race", "id": 11, "codec": "u8", "mapping": "twos-complement"},
         {"name": "HeroType", "id": 12, "codec": "enum", "enum": "HeroType", "width": 1, "signed": false},
         {"name": "Alignment", "id": 13, "codec": "enum", "enum": "Units.Alignment", "width": 1, "signed": false},
         {"name": "Hidden", "id": 14, "codec": "bool"},
-        {"name": "Attack", "id": 15, "codec": "u8"},
-        {"name": "Defense", "id": 16, "codec": "u8"},
-        {"name": "Damage", "id": 17, "codec": "u8"},
-        {"name": "Hits", "id": 18, "codec": "u8"},
-        {"name": "Moves", "id": 19, "codec": "u8"},
-        {"name": "Resistance", "id": 20, "codec": "u8"},
+        {"name": "Attack", "id": 15, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Defense", "id": 16, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Damage", "id": 17, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Hits", "id": 18, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Moves", "id": 19, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Resistance", "id": 20, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Abilities", "id": 29, "codec": "object", "class": "AbilityOwner"},
         {"name": "FaceIndex", "id": 30, "codec": "i32"}
       ]
@@ -3651,15 +3653,15 @@
       "id": 135965,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Attack", "id": 30, "codec": "u8"},
-        {"name": "Defense", "id": 31, "codec": "u8"},
-        {"name": "Resistance", "id": 32, "codec": "u8"},
-        {"name": "Damage", "id": 33, "codec": "u8"},
-        {"name": "Moves", "id": 34, "codec": "u8"},
-        {"name": "Hits", "id": 35, "codec": "u8"},
+        {"name": "Attack", "id": 30, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Defense", "id": 31, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Resistance", "id": 32, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Damage", "id": 33, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Moves", "id": 34, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Hits", "id": 35, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Abilities", "id": 36, "codec": "object", "class": "AbilityOwner"},
         {"name": "UnitId", "id": 37, "codec": "i32"},
-        {"name": "Player", "id": 38, "codec": "u8"}
+        {"name": "Player", "id": 38, "codec": "u8", "mapping": "twos-complement"}
       ]
     },
     {
@@ -3910,10 +3912,10 @@
         {"name": "OwnerName", "id": 8, "codec": "string"},
         {"name": "Name", "id": 9, "codec": "string"},
         {"name": "Availability", "id": 10, "codec": "enum", "enum": "ItemAvailability", "width": 1, "signed": false},
-        {"name": "Attack", "id": 11, "codec": "u8"},
-        {"name": "Defense", "id": 12, "codec": "u8"},
-        {"name": "Damage", "id": 13, "codec": "u8"},
-        {"name": "Resistance", "id": 14, "codec": "u8"},
+        {"name": "Attack", "id": 11, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Defense", "id": 12, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Damage", "id": 13, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Resistance", "id": 14, "codec": "u8", "mapping": "twos-complement"},
         {"name": "ItemType", "id": 15, "codec": "enum", "enum": "ItemType", "width": 1, "signed": false},
         {"name": "Hidden", "id": 16, "codec": "bool"},
         {"name": "ItemId", "id": 17, "codec": "i32"},
@@ -4352,9 +4354,9 @@
       "id": 135424,
       "properties": [
         {"name": "UnitIds", "id": 30, "codec": "int-list", "domain": "unit-id"},
-        {"name": "Player", "id": 31, "codec": "u8"},
+        {"name": "Player", "id": 31, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Target", "id": 32, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 32}, {"name": "Y", "id": 33}, {"name": "MapLevel", "id": 34}] },
-        {"name": "TargetPlayer", "id": 35, "codec": "u8"},
+        {"name": "TargetPlayer", "id": 35, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Mode", "id": 36, "codec": "set", "set": "ArmyMoveModeElement", "width": 1},
         {"name": "Destination", "id": 37, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 37}, {"name": "Y", "id": 38}, {"name": "MapLevel", "id": 39}] }
       ]
@@ -4425,8 +4427,8 @@
       "parent": "MapObject",
       "id": 65878,
       "properties": [
-        {"name": "HexX", "id": 3, "codec": "u8"},
-        {"name": "HexY", "id": 4, "codec": "u8"}
+        {"name": "HexX", "id": 3, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "HexY", "id": 4, "codec": "u8", "mapping": "twos-complement"}
       ]
     },
     {
@@ -4506,7 +4508,7 @@
         {"name": "Gold", "id": 30, "codec": "i32"},
         {"name": "Offer", "id": 31, "codec": "enum", "enum": "NegotiateTokenEvent.NegotiateOffer", "width": 1, "signed": false},
         {"name": "Location", "id": 32, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 32}, {"name": "Y", "id": 33}, {"name": "MapLevel", "id": 34}] },
-        {"name": "Player", "id": 35, "codec": "u8"},
+        {"name": "Player", "id": 35, "codec": "u8", "mapping": "twos-complement"},
         {"name": "OwnerPlayer", "id": 36, "codec": "u8"},
         {"name": "Object", "id": 37, "codec": "enum", "enum": "NegotiateObject", "width": 1, "signed": false},
         {"name": "MovePoints", "id": 38, "codec": "i32"},
@@ -4669,7 +4671,7 @@
       "properties": [
         {"name": "PatrolFrom", "id": 40, "codec": "i32"},
         {"name": "PatrolTo", "id": 41, "codec": "i32"},
-        {"name": "PreviousHeading", "id": 42, "codec": "u8"},
+        {"name": "PreviousHeading", "id": 42, "codec": "u8", "mapping": "twos-complement"},
         {"name": "PatrolStrength", "id": 43, "codec": "i32"}
       ]
     },
@@ -4698,7 +4700,7 @@
       "id": 131104,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "PlayerRace", "id": 2, "codec": "u8"},
+        {"name": "PlayerRace", "id": 2, "codec": "u8", "mapping": "twos-complement"},
         {"name": "PlayerType", "id": 3, "codec": "enum", "enum": "PlayerType", "width": 1, "signed": false},
         {"name": "Participating", "id": 4, "codec": "bool"},
         {"name": "InitialGold", "id": 5, "codec": "i32"},
@@ -4707,14 +4709,14 @@
         {"name": "Settings", "id": 11, "codec": "string"},
         {"name": "Description", "id": 12, "codec": "string"},
         {"name": "Gems", "id": 16, "codec": "i32"},
-        {"name": "PlayerIndex", "id": 18, "codec": "u8"},
+        {"name": "PlayerIndex", "id": 18, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Leader", "id": 19, "codec": "created", "family": "Leader"},
-        {"name": "View", "id": 20, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 20}, {"name": "Y", "id": 21}, {"name": "MapLevel", "id": 22}] },
+        {"name": "View", "id": 20, "codec": "coordinate", "width": 1, "modelWidth": 4, "parts": [{"name": "X", "id": 20}, {"name": "Y", "id": 21}, {"name": "MapLevel", "id": 22}] },
         {"name": "EventLogbook", "id": 23, "codec": "object", "class": "EventLogbook"},
         {"name": "Password", "id": 24, "codec": "string"},
         {"name": "GameOverStatus", "id": 25, "codec": "enum", "enum": "GameOverStatus", "width": 1, "signed": false},
         {"name": "LegacyNewRelations", "id": 26, "codec": "byte-list", "enum": "DiplomaticRelation"},
-        {"name": "MoraleValue", "id": 27, "codec": "u8"},
+        {"name": "MoraleValue", "id": 27, "codec": "u8", "mapping": "twos-complement"},
         {"name": "AIControl", "id": 28, "codec": "object", "class": "AIPlayerControl"},
         {"name": "Behavior", "id": 29, "codec": "enum", "enum": "PlayerBehavior", "width": 1, "signed": false},
         {"name": "LeaderSetup", "id": 30, "codec": "object", "class": "Leader"},
@@ -4845,7 +4847,7 @@
       "properties": [
         {"name": "PlayerId", "id": 10, "codec": "u8"},
         {"name": "Behavior", "id": 11, "codec": "record", "record": "SetupPlayerBehavior", "size": 8},
-        {"name": "Race", "id": 12, "codec": "u8"},
+        {"name": "Race", "id": 12, "codec": "u8", "mapping": "twos-complement"},
         {"name": "BehaviorMode", "id": 13, "codec": "u8", "raw": true},
         {"name": "Leader", "id": 14, "codec": "object", "class": "Leader"},
         {"name": "Status", "id": 15, "codec": "set", "set": "PlayerSetupStatusElement", "width": 1},
@@ -4868,7 +4870,7 @@
       "id": 131916,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 5, "codec": "u8"},
+        {"name": "Player", "id": 5, "codec": "u8", "mapping": "twos-complement"},
         {"name": "VictoryLocations", "id": 6, "codec": "bit-list", "indices": true},
         {"name": "ProductionPriority", "id": 7, "codec": "u8"}
       ]
@@ -4912,7 +4914,7 @@
       "id": 135743,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 15, "codec": "u8"},
+        {"name": "Player", "id": 15, "codec": "u8", "mapping": "twos-complement"},
         {"name": "TurnsRemaining", "id": 16, "codec": "i32"},
         {"name": "Drifting", "id": 17, "codec": "bool"},
         {"name": "Direction", "id": 18, "codec": "u8"}
@@ -5143,9 +5145,9 @@
       "properties": [
         {"name": "Gold", "id": 10, "codec": "i32"},
         {"name": "Mana", "id": 11, "codec": "i32"},
-        {"name": "TurnsLeft", "id": 12, "codec": "u8"},
-        {"name": "TurnsTotal", "id": 13, "codec": "u8"},
-        {"name": "Player", "id": 14, "codec": "u8"},
+        {"name": "TurnsLeft", "id": 12, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "TurnsTotal", "id": 13, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Player", "id": 14, "codec": "u8", "mapping": "twos-complement"},
         {"name": "GroupId", "id": 15, "codec": "i32"},
         {"name": "UnitProductionIndex", "id": 16, "codec": "i32"},
         {"name": "Unit", "id": 17, "codec": "created", "family": "Unit"},
@@ -5161,7 +5163,7 @@
       "properties": [
         {"name": "Command", "id": 20, "codec": "i32"},
         {"name": "Location", "id": 21, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 21}, {"name": "Y", "id": 22}, {"name": "MapLevel", "id": 23}] },
-        {"name": "Player", "id": 24, "codec": "u8"},
+        {"name": "Player", "id": 24, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Item", "id": 25, "codec": "created", "family": "ProductionItem"},
         {"name": "Index", "id": 26, "codec": "i32"},
         {"name": "UnknownValue", "id": 27, "codec": "i32"},
@@ -5194,7 +5196,7 @@
       "id": 131586,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "RaceIndex", "id": 2, "codec": "u8"},
+        {"name": "RaceIndex", "id": 2, "codec": "u8", "mapping": "twos-complement"},
         {"name": "PlayerRelations", "id": 3, "codec": "int-list"},
         {"name": "Enabled", "id": 4, "codec": "bool"},
         {"name": "DefaultRelations", "id": 5, "codec": "byte-list", "enum": "Status"}
@@ -5723,7 +5725,7 @@
       "id": 135746,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 15, "codec": "u8"},
+        {"name": "Player", "id": 15, "codec": "u8", "mapping": "twos-complement"},
         {"name": "TurnsRemaining", "id": 16, "codec": "i32"},
         {"name": "Drifting", "id": 17, "codec": "bool"},
         {"name": "Direction", "id": 18, "codec": "u8"},
@@ -5928,7 +5930,7 @@
       "properties": [
         {"name": "BuildingDays", "id": 0, "codec": "u8"},
         {"name": "StructureId", "id": 98, "codec": "i32"},
-        {"name": "BuildingPlayer", "id": 99, "codec": "u8"}
+        {"name": "BuildingPlayer", "id": 99, "codec": "u8", "mapping": "twos-complement"}
       ]
     },
     {
@@ -5991,7 +5993,7 @@
       "properties": [
         {"name": "Action", "id": 15, "codec": "i32"},
         {"name": "Location", "id": 16, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 16}, {"name": "Y", "id": 17}, {"name": "MapLevel", "id": 18}] },
-        {"name": "Player", "id": 19, "codec": "u8"},
+        {"name": "Player", "id": 19, "codec": "u8", "mapping": "twos-complement"},
         {"name": "StructureClassId", "id": 20, "codec": "i32"},
         {"name": "Razed", "id": 21, "codec": "bool"},
         {"name": "Param", "id": 22, "codec": "i32"},
@@ -6217,7 +6219,7 @@
       "id": 131836,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Player", "id": 20, "codec": "u8"}
+        {"name": "Player", "id": 20, "codec": "u8", "mapping": "twos-complement"}
       ]
     },
     {
@@ -6232,7 +6234,7 @@
       "id": 131431,
       "properties": [
         {"name": "TerrainType", "id": 17, "codec": "u8"},
-        {"name": "DecorationType", "id": 18, "codec": "u8"}
+        {"name": "DecorationType", "id": 18, "codec": "u8", "mapping": "twos-complement"}
       ]
     },
     {
@@ -6537,9 +6539,9 @@
       "engines": ["game", "tactical", "campaign"],
       "properties": [
         {"name": "Experience", "id": 7, "codec": "u8"},
-        {"name": "MovePoints", "id": 8, "codec": "u8"},
-        {"name": "HitPoints", "id": 9, "codec": "u8"},
-        {"name": "UnitResourceIndex", "id": 10, "codec": "u16"}
+        {"name": "MovePoints", "id": 8, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "HitPoints", "id": 9, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "UnitResourceIndex", "id": 10, "codec": "u16", "mapping": "twos-complement"}
       ]
     },
     {
@@ -6630,8 +6632,8 @@
       "id": 2228483,
       "engines": ["tactical"],
       "properties": [
-        {"name": "Position", "id": 25, "codec": "u8"},
-        {"name": "Index", "id": 26, "codec": "u8"},
+        {"name": "Position", "id": 25, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Index", "id": 26, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Direction", "id": 27, "codec": "u8"}
       ]
     },
@@ -6660,14 +6662,14 @@
         {"name": "Name", "id": 10, "codec": "string"},
         {"name": "Nickname", "id": 11, "codec": "string"},
         {"name": "Alignment", "id": 12, "codec": "enum", "enum": "Units.Alignment", "width": 1, "signed": false},
-        {"name": "Race", "id": 13, "codec": "u8"},
-        {"name": "Attack", "id": 14, "codec": "u8"},
-        {"name": "Defense", "id": 15, "codec": "u8"},
-        {"name": "Damage", "id": 16, "codec": "u8"},
-        {"name": "Hits", "id": 17, "codec": "u8"},
-        {"name": "Moves", "id": 18, "codec": "u8"},
-        {"name": "Resistance", "id": 19, "codec": "u8"},
-        {"name": "Level", "id": 20, "codec": "u8"},
+        {"name": "Race", "id": 13, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Attack", "id": 14, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Defense", "id": 15, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Damage", "id": 16, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Hits", "id": 17, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Moves", "id": 18, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Resistance", "id": 19, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Level", "id": 20, "codec": "u8", "mapping": "twos-complement"},
         {"name": "UnitType", "id": 21, "codec": "enum", "enum": "UnitType", "width": 1, "signed": false},
         {"name": "Champion", "id": 22, "codec": "raw-bool"},
         {"name": "Gender", "id": 23, "codec": "enum", "enum": "UnitGender", "width": 1, "signed": false},

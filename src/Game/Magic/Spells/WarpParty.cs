@@ -46,7 +46,7 @@ public class WarpParty : Spell
                 initialize: built => built.Holder = CreationHolder());
             RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () =>
             {
-                tokenEvent.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: BaseManaCost);
+                tokenEvent.Initialize(SpellId, playerIndex: PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(source.Player)), sourceId: source.UnitId, mana: GetCastingManaWithOriginalSlip());
                 tokenEvent.ArmyId = armyOwner.CreateId(255);
                 // The army of a unit that casts on the map has its sprite there.
                 MapCoordinate warpLocation = CalculateWarpLocation(armyOwner.GetArmyHexSprite()!);

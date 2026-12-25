@@ -15,7 +15,7 @@ public class FleeCombatAction(CustomNode? owner) : CombatAction(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        ObjectId = persister.RawByte("ObjectId", value: ObjectId);
+        ObjectId = persister.Narrow<byte>("ObjectId", persister.RawByte("ObjectId", value: ObjectId));
     }
 
     // Combat2.pas:1108

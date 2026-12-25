@@ -194,7 +194,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
             engine.InitializeHexSpriteSet(engine.StartupDirectory + _hssFileName, progress: persister.Progress());
         }
 
-        Version = persister.UnsignedByte(name: "Version", value: Version.TruncateToSByte());
+        Version = persister.UnsignedByte(name: "Version", value: Version);
         ViewPixelX = persister.Int32("ViewPixelX", value: ViewPixelX);
         ViewPixelY = persister.Int32("ViewPixelY", value: ViewPixelY);
         ViewMapLevel = persister.Int32("ViewMapLevel", value: ViewMapLevel);

@@ -21,7 +21,7 @@ Passing `--fullscreen` and `--windowed` together is refused.
 
 `--min-size WIDTHxHEIGHT` sets the smallest game image of the window, in game pixels. The
 window starts at that size, and no resize makes it smaller. Without the switch it is 640x480,
-the original's. It has no effect in full screen, so pass `--windowed` with it when the saved
+the original's. The smallest value is 320x200 and the largest is 16384x16384. It has no effect in full screen, so pass `--windowed` with it when the saved
 mode is full screen. Below 640x480 parts of some screens are cut off, because the original
 laid them out for that size.
 

@@ -1,3 +1,5 @@
+using Aow.Rtl;
+
 namespace Aow.Game.Session;
 
 // The hosts a SetupControl runs against. SetupEvents implements the live one.
@@ -22,4 +24,6 @@ public sealed class SetupHost : ISetupHost
     public void Synchronize() => throw new InvalidOperationException("No setup host is installed to synchronize.");
 
     public void EjectPlayer(int remoteId) => throw new InvalidOperationException("No setup host is installed to eject a player.");
+
+    public void SendFailed() => HostLog.Warning(RtlHost.Logger, text: "The original packet writer refused the value. The send was skipped.");
 }

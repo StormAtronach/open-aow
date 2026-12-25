@@ -17,7 +17,7 @@ public class NewCombatTurnCombatAction(CustomNode? owner) : CombatAction(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        CombatPlayer = persister.Byte("CombatPlayer", value: CombatPlayer);
+        CombatPlayer = persister.Narrow<byte>("CombatPlayer", persister.Byte("CombatPlayer", value: CombatPlayer));
     }
 
     // Combat2.pas:991

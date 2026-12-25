@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using Aow.Formats.Json;
 using Aow.Formats.Original;
 
@@ -86,27 +87,27 @@ internal sealed class IntegerRecordField : RecordFieldInfo
     {
         if (ElementWidth == 4 && ElementSigned)
         {
-            Move(persister, image, static (IPersister body, string name, int value) => body.Int32(name, value));
+            Move<int>(persister, image, move: Int32);
         }
         else if (ElementWidth == 4 && !ElementSigned)
         {
-            Move(persister, image, static (IPersister body, string name, uint value) => body.UInt32(name, value));
+            Move<uint>(persister, image, move: UInt32);
         }
         else if (ElementWidth == 2 && ElementSigned)
         {
-            Move(persister, image, static (IPersister body, string name, short value) => (short)body.Int16(name, value));
+            Move<short>(persister, image, move: Int16);
         }
         else if (ElementWidth == 2 && !ElementSigned)
         {
-            Move(persister, image, static (IPersister body, string name, ushort value) => (ushort)body.UInt16(name, value));
+            Move<ushort>(persister, image, move: UInt16);
         }
         else if (ElementWidth == 1 && ElementSigned)
         {
-            Move(persister, image, static (IPersister body, string name, sbyte value) => (sbyte)body.SByte(name, value));
+            Move<sbyte>(persister, image, move: SByte);
         }
         else if (ElementWidth == 1 && !ElementSigned)
         {
-            Move(persister, image, static (IPersister body, string name, byte value) => body.Byte(name, value));
+            Move<byte>(persister, image, move: Byte);
         }
         else
         {
@@ -114,12 +115,24 @@ internal sealed class IntegerRecordField : RecordFieldInfo
         }
     }
 
-    private void Move<T>(IPersister persister, Span<byte> image, Func<IPersister, string, T, T> move) where T : unmanaged
+    private static long Int32(IPersister body, string name, long value) => body.Int32(name, checked((int)value));
+
+    private static long UInt32(IPersister body, string name, long value) => body.UInt32(name, checked((uint)value));
+
+    private static long Int16(IPersister body, string name, long value) => body.Int16(name, checked((short)value));
+
+    private static long UInt16(IPersister body, string name, long value) => body.UInt16(name, checked((ushort)value));
+
+    private static long SByte(IPersister body, string name, long value) => body.SByte(name, checked((sbyte)value));
+
+    private static long Byte(IPersister body, string name, long value) => body.Byte(name, checked((byte)value));
+
+    private void Move<T>(IPersister persister, Span<byte> image, Func<IPersister, string, long, long> move) where T : unmanaged
     {
-        T value = move(persister, Name, persister.Loading ? default : ReadNumber<T>(image));
+        long value = move(persister, Name, persister.Loading ? 0 : Convert.ToInt64(ReadNumber<T>(image), provider: System.Globalization.CultureInfo.InvariantCulture));
         if (persister.Loading)
         {
-            WriteNumber(image, value);
+            WriteNumber<T>(image, value: Convert.ToInt64(PersistNarrowing.Narrow<T>(persister, Name, value)));
         }
     }
 
@@ -140,30 +153,30 @@ internal sealed class IntegerRecordField : RecordFieldInfo
             : throw new InvalidOperationException("An integer width is 1, 2 or 4 bytes.");
     }
 
-    private static void WriteNumber<T>(Span<byte> bytes, T value) where T : unmanaged
+    private static void WriteNumber<T>(Span<byte> bytes, long value) where T : unmanaged
     {
         if (typeof(T) == typeof(int))
         {
-            BinaryPrimitives.WriteInt32LittleEndian(bytes, value: (int)(object)value);
+            BinaryPrimitives.WriteInt32LittleEndian(bytes, value: checked((int)value));
         }
         else if (typeof(T) == typeof(uint))
         {
-            BinaryPrimitives.WriteUInt32LittleEndian(bytes, value: (uint)(object)value);
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes, value: checked((uint)value));
         }
         else if (typeof(T) == typeof(short))
         {
-            BinaryPrimitives.WriteInt16LittleEndian(bytes, value: (short)(object)value);
+            BinaryPrimitives.WriteInt16LittleEndian(bytes, value: checked((short)value));
         }
         else if (typeof(T) == typeof(ushort))
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(bytes, value: (ushort)(object)value);
+            BinaryPrimitives.WriteUInt16LittleEndian(bytes, value: checked((ushort)value));
         }
         else
         {
             bytes[0] = typeof(T) == typeof(byte)
-                ? (byte)(object)value
+                ? checked((byte)value)
                 : typeof(T) == typeof(sbyte)
-                ? (byte)(sbyte)(object)value
+                ? (byte)checked((sbyte)value)
                 : throw new InvalidOperationException("An integer width is 1, 2 or 4 bytes.");
         }
     }
@@ -180,11 +193,11 @@ internal sealed class BooleanRecordField : RecordFieldInfo
 
     internal override void Transfer(IPersister persister, Span<byte> image)
     {
-        byte value = persister.Loading ? (byte)0 : image[0];
+        int value = persister.Loading ? 0 : image[0];
         value = persister.Byte(Name, value);
         if (persister.Loading)
         {
-            image[0] = value;
+            image[0] = PersistNarrowing.Narrow<byte>(persister, Name, value);
         }
     }
 }
@@ -206,9 +219,16 @@ internal sealed class EnumRecordField : RecordFieldInfo
     internal override void Transfer(IPersister persister, Span<byte> image)
     {
         object[] box = [ReadBytes(image, width: ElementWidth, signed: ElementSigned)];
-        _ = typeof(EnumRecordField).GetMethod(nameof(Move), bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)!
-            .MakeGenericMethod(ElementClrType!)
-            .Invoke(null, parameters: [persister, Name, box]);
+        try
+        {
+            _ = typeof(EnumRecordField).GetMethod(nameof(Move), bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)!
+                .MakeGenericMethod(ElementClrType!)
+                .Invoke(null, parameters: [persister, Name, box]);
+        }
+        catch (TargetInvocationException error) when (error.InnerException is not null)
+        {
+            ExceptionDispatchInfo.Capture(error.InnerException).Throw();
+        }
         if (persister.Loading)
         {
             WriteBytes(image, value: (long)box[0]!, width: ElementWidth);
@@ -289,27 +309,27 @@ internal sealed class ArrayRecordField : RecordFieldInfo
     {
         if (ElementWidth == 4 && ElementSigned)
         {
-            Move(persister, image, static (IItemSlot slot, int item) => slot.Int32(item));
+            Move<int>(persister, image, transfer: Int32Item);
         }
         else if (ElementWidth == 4 && !ElementSigned)
         {
-            Move(persister, image, static (IItemSlot slot, uint item) => slot.UInt32(item));
+            Move<uint>(persister, image, transfer: UInt32Item);
         }
         else if (ElementWidth == 2 && ElementSigned)
         {
-            Move(persister, image, static (IItemSlot slot, short item) => slot.Int16(item));
+            Move<short>(persister, image, transfer: Int16Item);
         }
         else if (ElementWidth == 2 && !ElementSigned)
         {
-            Move(persister, image, static (IItemSlot slot, ushort item) => slot.UInt16(item));
+            Move<ushort>(persister, image, transfer: UInt16Item);
         }
         else if (ElementWidth == 1 && ElementSigned)
         {
-            Move(persister, image, static (IItemSlot slot, sbyte item) => slot.SByte(item));
+            Move<sbyte>(persister, image, transfer: SByteItem);
         }
         else if (ElementWidth == 1 && !ElementSigned)
         {
-            Move(persister, image, static (IItemSlot slot, byte item) => slot.Byte(item));
+            Move<byte>(persister, image, transfer: ByteItem);
         }
         else
         {
@@ -317,12 +337,24 @@ internal sealed class ArrayRecordField : RecordFieldInfo
         }
     }
 
-    private void Move<T>(IPersister persister, Span<byte> image, Func<IItemSlot, T, T> transfer)
+    private static long Int32Item(IItemSlot slot, long value) => slot.Int32(checked((int)value));
+
+    private static long UInt32Item(IItemSlot slot, long value) => slot.UInt32(checked((uint)value));
+
+    private static long Int16Item(IItemSlot slot, long value) => slot.Int16(checked((short)value));
+
+    private static long UInt16Item(IItemSlot slot, long value) => slot.UInt16(checked((ushort)value));
+
+    private static long SByteItem(IItemSlot slot, long value) => slot.SByte(checked((sbyte)value));
+
+    private static long ByteItem(IItemSlot slot, long value) => slot.Byte(checked((byte)value));
+
+    private void Move<T>(IPersister persister, Span<byte> image, Func<IItemSlot, long, long> transfer) where T : unmanaged
     {
-        List<T> items = [with(ElementCount)];
+        List<long> items = [with(ElementCount)];
         for (int i = 0; i < ElementCount; i++)
         {
-            items.Add(ReadItem<T>(image.Slice(i * ElementWidth, length: ElementWidth)));
+            items.Add(Convert.ToInt64(ReadItem<T>(image.Slice(i * ElementWidth, length: ElementWidth)), provider: System.Globalization.CultureInfo.InvariantCulture));
         }
 
         persister.List(Name, items, transfer);
@@ -341,7 +373,7 @@ internal sealed class ArrayRecordField : RecordFieldInfo
             Span<byte> slot = image.Slice(i * ElementWidth, length: ElementWidth);
             if (i < items.Count)
             {
-                WriteItem(slot, value: items[i]);
+                WriteItem<T>(slot, value: Convert.ToInt64(PersistNarrowing.Narrow<T>(persister, $"{Name}[{i}]", items[i])));
             }
             else
             {
@@ -367,30 +399,30 @@ internal sealed class ArrayRecordField : RecordFieldInfo
             : throw new InvalidOperationException("An integer width is 1, 2 or 4 bytes.");
     }
 
-    private static void WriteItem<T>(Span<byte> bytes, T value)
+    private static void WriteItem<T>(Span<byte> bytes, long value) where T : unmanaged
     {
         if (typeof(T) == typeof(int))
         {
-            BinaryPrimitives.WriteInt32LittleEndian(bytes, value: (int)(object)value!);
+            BinaryPrimitives.WriteInt32LittleEndian(bytes, value: checked((int)value));
         }
         else if (typeof(T) == typeof(uint))
         {
-            BinaryPrimitives.WriteUInt32LittleEndian(bytes, value: (uint)(object)value!);
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes, value: checked((uint)value));
         }
         else if (typeof(T) == typeof(short))
         {
-            BinaryPrimitives.WriteInt16LittleEndian(bytes, value: (short)(object)value!);
+            BinaryPrimitives.WriteInt16LittleEndian(bytes, value: checked((short)value));
         }
         else if (typeof(T) == typeof(ushort))
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(bytes, value: (ushort)(object)value!);
+            BinaryPrimitives.WriteUInt16LittleEndian(bytes, value: checked((ushort)value));
         }
         else
         {
             bytes[0] = typeof(T) == typeof(byte)
-                ? (byte)(object)value!
+                ? checked((byte)value)
                 : typeof(T) == typeof(sbyte)
-                ? (byte)(sbyte)(object)value!
+                ? (byte)checked((sbyte)value)
                 : throw new InvalidOperationException("An integer width is 1, 2 or 4 bytes.");
         }
     }

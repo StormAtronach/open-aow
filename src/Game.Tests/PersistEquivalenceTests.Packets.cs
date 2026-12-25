@@ -101,7 +101,7 @@ public sealed partial class PersistEquivalenceTests
     {
         byte[] packet = GameBoundary.WritePacket(root: null, classId: 0, className: null);
         using MemoryStream stored = new();
-        EngineFixture.Engine.StoreEngineObject(stored, objectValue: null, progress: null);
+        _ = EngineFixture.Engine.StoreEngineObject(stored, objectValue: null, progress: null);
         EqualBytes(packet, actual: stored.ToArray(), label: "nil store");
         Assert.Equal(0, GameBoundary.ReadPacketClassId(packet));
         Assert.Null(EngineFixture.Engine.RetrieveEngineObject(new MemoryStream(packet), progress: null));
@@ -126,14 +126,14 @@ public sealed partial class PersistEquivalenceTests
             using TokenPackage package = new(null) { Holder = EngineFixture.Engine };
             package.TokenEvents.Add(move);
             using MemoryStream memory = new();
-            EngineFixture.Engine.StoreEngineObject(memory, objectValue: package, progress: null);
+            _ = EngineFixture.Engine.StoreEngineObject(memory, objectValue: package, progress: null);
             byte[] sent = memory.ToArray();
             memory.Position = 0;
             using TokenPackage received = Assert.IsType<TokenPackage>(EngineFixture.Engine.RetrieveEngineObject(memory, progress: null));
             CombatMoveTokenEvent child = Assert.IsType<CombatMoveTokenEvent>(received.TokenEvents[0]);
             Assert.Equal(4, child.TokenCounter);
             using MemoryStream again = new();
-            EngineFixture.Engine.StoreEngineObject(again, objectValue: received, progress: null);
+            _ = EngineFixture.Engine.StoreEngineObject(again, objectValue: received, progress: null);
             EqualBytes(sent, actual: again.ToArray(), label: "combat token package resent");
         }
         finally
@@ -162,7 +162,7 @@ public sealed partial class PersistEquivalenceTests
             byte[] packet = GameBoundary.WritePacket(tree, classId: objectValue.EngineClass.ClassId, className: Factory.ClassName(objectValue));
             using (MemoryStream stored = new())
             {
-                EngineFixture.Engine.StoreEngineObject(stored, objectValue: objectValue, progress: null);
+                _ = EngineFixture.Engine.StoreEngineObject(stored, objectValue: objectValue, progress: null);
                 EqualBytes(packet, actual: stored.ToArray(), label: $"{className} store");
             }
             viaPersist = Blank(className);

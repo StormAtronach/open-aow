@@ -17,6 +17,7 @@ using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.UI.Dialogs;
 
@@ -77,9 +78,11 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         GlobalUpkeepList.Selected = index;
         if (index != -1)
         {
-            GlobalEnchantment? enchantment = GlobalEnchantmentList.Items.Objects[index];
+            GlobalEnchantment enchantment = GlobalEnchantmentList.Items.Objects[index];
             string reason = "";
-            bool canRemove = enchantment.CanRemove(UI.Engine.StrategicMap.SeatedPlayer, ref reason);
+            StrategicMap map = UI.Engine.StrategicMapOrNull;
+            // No map or no enchantment means the dispel action is not possible.
+            bool canRemove = enchantment is not null && map is not null && enchantment.CanRemove(map.SeatedPlayer, reason: ref reason);
             GlobalDispelButton.Visible = canRemove;
         }
         else
@@ -176,6 +179,92 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
             default:
                 break;
         }
+    }
+
+    // The row stays with its enchantment across a sort and a rebuild (deviations.md section 160).
+    private Enchantment HeldEnchantment()
+    {
+        int selected = EnchantmentList.Selected;
+        return (uint)selected >= (uint)EnchantmentList.Items.Count ? null : EnchantmentList.Items.Objects[selected];
+    }
+
+    private GlobalEnchantment HeldGlobalEnchantment()
+    {
+        int selected = GlobalEnchantmentList.Selected;
+        return (uint)selected >= (uint)GlobalEnchantmentList.Items.Count ? null : GlobalEnchantmentList.Items.Objects[selected];
+    }
+
+    private PowerSource HeldPowerSource()
+    {
+        int selected = PowerSourceList.Selected;
+        return (uint)selected >= (uint)PowerSourceList.Items.Count ? null : PowerSourceList.Items.Objects[selected];
+    }
+
+    private void FinishEnchantmentSort()
+    {
+        Enchantment held = HeldEnchantment();
+        SortEnchantments();
+        KeepEnchantment(held, rebuilt: false, intoView: true);
+    }
+
+    private void FinishGlobalSort()
+    {
+        GlobalEnchantment held = HeldGlobalEnchantment();
+        SortGlobalEnchantments();
+        KeepGlobalEnchantment(held, rebuilt: false, intoView: true);
+    }
+
+    private void FinishPowerSort()
+    {
+        PowerSource held = HeldPowerSource();
+        SortPowerSources();
+        KeepPowerSource(held, intoView: true);
+    }
+
+    private void KeepEnchantment(Enchantment held, bool rebuilt, bool intoView)
+    {
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            if (rebuilt)
+            {
+                SelectEnchantment(EnchantmentList.Selected);
+            }
+
+            return;
+        }
+
+        int index = held is null ? -1 : HeldRow.IndexOf(EnchantmentList.Items, holds: item => ReferenceEquals(item, held));
+        SelectEnchantment(index);
+        HeldRow.Show(index, bar: EnchantmentScrollBar, list: EnchantmentList, intoView: intoView, linked: [BindingList, UpkeepList]);
+    }
+
+    private void KeepGlobalEnchantment(GlobalEnchantment held, bool rebuilt, bool intoView)
+    {
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            if (rebuilt)
+            {
+                SelectGlobalEnchantment(GlobalEnchantmentList.Selected);
+            }
+
+            return;
+        }
+
+        int index = held is null ? -1 : HeldRow.IndexOf(GlobalEnchantmentList.Items, holds: item => ReferenceEquals(item, held));
+        SelectGlobalEnchantment(index);
+        HeldRow.Show(index, bar: GlobalEnchantmentScrollBar, list: GlobalEnchantmentList, intoView: intoView, linked: [GlobalNameList, GlobalUpkeepList]);
+    }
+
+    private void KeepPowerSource(PowerSource held, bool intoView)
+    {
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            return;
+        }
+
+        int index = held is null ? -1 : HeldRow.IndexOf(PowerSourceList.Items, holds: item => ReferenceEquals(item, held));
+        SelectPowerSource(index);
+        HeldRow.Show(index, bar: PowerScrollBar, list: PowerSourceList, intoView: intoView, linked: [PowerValueList]);
     }
 
     // AoWMagic.pas:203
@@ -375,7 +464,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         UI.General.PlayButtonSound(0);
         _enchantmentSort = _enchantmentSort == 0 ? 1 : 0;
 
-        SortEnchantments();
+        FinishEnchantmentSort();
     }
 
     // AoWMagic.pas:363
@@ -384,7 +473,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         UI.General.PlayButtonSound(0);
         _enchantmentSort = _enchantmentSort == 2 ? 3 : 2;
 
-        SortEnchantments();
+        FinishEnchantmentSort();
     }
 
     // AoWMagic.pas:372
@@ -393,7 +482,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         UI.General.PlayButtonSound(0);
         _enchantmentSort = _enchantmentSort == 4 ? 5 : 4;
 
-        SortEnchantments();
+        FinishEnchantmentSort();
     }
 
     // AoWMagic.pas:381
@@ -402,7 +491,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         UI.General.PlayButtonSound(0);
         _globalEnchantmentSort = _globalEnchantmentSort == 0 ? 1 : 0;
 
-        SortGlobalEnchantments();
+        FinishGlobalSort();
     }
 
     // AoWMagic.pas:390
@@ -411,7 +500,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         UI.General.PlayButtonSound(0);
         _globalEnchantmentSort = _globalEnchantmentSort == 2 ? 3 : 2;
 
-        SortGlobalEnchantments();
+        FinishGlobalSort();
     }
 
     // AoWMagic.pas:400
@@ -420,7 +509,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         UI.General.PlayButtonSound(0);
         _globalEnchantmentSort = _globalEnchantmentSort == 4 ? 5 : 4;
 
-        SortGlobalEnchantments();
+        FinishGlobalSort();
     }
 
     // AoWMagic.pas:410
@@ -429,7 +518,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         UI.General.PlayButtonSound(0);
         _powerSort = _powerSort == 0 ? 1 : 0;
 
-        SortPowerSources();
+        FinishPowerSort();
     }
 
     // AoWMagic.pas:419
@@ -438,7 +527,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         UI.General.PlayButtonSound(0);
         _powerSort = _powerSort == 2 ? 3 : 2;
 
-        SortPowerSources();
+        FinishPowerSort();
     }
 
     // AoWMagic.pas:428
@@ -513,6 +602,10 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         if (strategicMap.SeatedPlayer is not null)
         {
             PlayerMagicControl control = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl;
+            Enchantment heldEnchantment = window.HeldEnchantment();
+            PowerSource heldPower = window.HeldPowerSource();
+            bool enchantmentInView = HeldRow.IsInView(index: window.EnchantmentList.Selected, list: window.EnchantmentList);
+            bool powerInView = HeldRow.IsInView(index: window.PowerSourceList.Selected, list: window.PowerSourceList);
             window.EnchantmentList.Items.Clear();
             window.BindingList.Items.Clear();
             window.UpkeepList.Items.Clear();
@@ -559,7 +652,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
                 window.SpellClassLabel.Text = $"{magicSphere}, {level} {spell.SpellLevel.ToString(CultureInfo.InvariantCulture)}";
                 string castingCost = window.UI.Engine.TranslateResourceString(GameText.CastingCostText);
                 string mana = window.UI.Engine.TranslateResourceString(GameText.ManaText);
-                window.SpellCostLabel.Text = $"{castingCost}: {spell.BaseManaCost.ToString(CultureInfo.InvariantCulture)} {mana}";
+                window.SpellCostLabel.Text = $"{castingCost}: {spell.GetCastingManaWithOriginalSlip().ToString(CultureInfo.InvariantCulture)} {mana}";
                 StrategicMap engineStrategicMap = window.UI.Engine.StrategicMap;
                 int turns = engineStrategicMap.Players.GetPlayers(engineStrategicMap.SeatedPlayer).MagicControl.GetResearchTurnsLeft();
                 if (turns < 999)
@@ -581,7 +674,8 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
             }
 
             window.SortEnchantments();
-            window.SelectEnchantment(window.EnchantmentList.Selected);
+            window.KeepEnchantment(heldEnchantment, rebuilt: true, intoView: enchantmentInView);
+            window.KeepPowerSource(heldPower, intoView: powerInView);
         }
 
         window.Window.IsDrawn = false;
@@ -590,6 +684,8 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
     internal static void RefreshGlobalMagic(MagicWindow window)
     {
         GlobalMagicControl? control = window.UI.Engine.StrategicMap.GlobalMagicControl;
+        GlobalEnchantment held = window.HeldGlobalEnchantment();
+        bool inView = HeldRow.IsInView(index: window.GlobalEnchantmentList.Selected, list: window.GlobalEnchantmentList);
         window.GlobalEnchantmentList.Items.Clear();
         window.GlobalNameList.Items.Clear();
         window.GlobalUpkeepList.Items.Clear();
@@ -609,7 +705,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         }
 
         window.SortGlobalEnchantments();
-        window.SelectGlobalEnchantment(window.GlobalEnchantmentList.Selected);
+        window.KeepGlobalEnchantment(held, rebuilt: true, intoView: inView);
         window.Window.IsDrawn = false;
     }
 

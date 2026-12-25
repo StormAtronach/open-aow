@@ -206,6 +206,32 @@ public sealed class DialogReviewFold3Tests
     }
 
     [Fact]
+    public void ADeferredLibraryMessageWaitsForTheWindowsAfterLoad()
+    {
+        using RunningGame game = RunningGame.Open();
+        string mapFile = game.WriteSave("deferred-message.oasg");
+        ShowMagicAndRelation(game);
+        game.Engine.FailMapActivation = _ => game.Engine.DeferUserMessage("An old user library was not loaded.");
+        Action<string> previousMessage = LegacyApplication.MessageHandler;
+        List<(string Text, bool MagicVisible, bool RelationVisible, bool Installed)> messages = [];
+        try
+        {
+            LegacyApplication.MessageHandler = text => messages.Add((text, game.Magic.Visible, game.Relation.Visible, !ReferenceEquals(game.OldMap, game.Engine.HexSpriteMap)));
+            Assert.True(General.LoadGame(game.General, name: mapFile), userMessage: FileBoundary.LastFailure?.ToString());
+        }
+        finally
+        {
+            LegacyApplication.MessageHandler = previousMessage;
+        }
+
+        (string text, bool magicVisible, bool relationVisible, bool installed) = Assert.Single(messages);
+        Assert.Equal("An old user library was not loaded.", text);
+        Assert.False(magicVisible);
+        Assert.False(relationVisible);
+        Assert.True(installed);
+    }
+
+    [Fact]
     public void DebugKeysLoadOverTheRunningGame()
     {
         using RunningGame game = RunningGame.Open();
@@ -344,6 +370,34 @@ public sealed class DialogReviewFold3Tests
         Assert.Equal(0, game.Probe.FadeCount);
         StrategicMap kept = game.Engine.StrategicMap ?? throw new InvalidOperationException("The running map is missing.");
         Assert.False(kept.ExitPending);
+    }
+
+    [Fact]
+    public void ANarrowLoadRefusalKeepsTheRunningGameAndShowsTheErrorAfterWindowsReturn()
+    {
+        using RunningGame game = RunningGame.Open();
+        JsonObject document = GameFiles.Import(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(InstalledSave.Save)!, "After the Fall 1.asg")), GameProfile.WorldMap.Profile, kind: "save", fileName: "After the Fall 1.asg").Document;
+        Assert.True(NarrowFirstArmyLocation(document["root"]!));
+        string mapFile = Path.Combine(game.SaveDirectory, "narrow.oasg");
+        File.WriteAllBytes(mapFile, bytes: GameFiles.Write(document));
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
+
+        bool loaded = General.LoadGame(game.General, name: mapFile);
+        Assert.False(loaded, userMessage: $"failure={FileBoundary.LastFailure}");
+        Assert.Contains("Location", FileBoundary.LastFailure?.ToString(), comparisonType: StringComparison.Ordinal);
+        Assert.Contains("X", FileBoundary.LastFailure?.ToString(), comparisonType: StringComparison.Ordinal);
+        Assert.Contains("300", FileBoundary.LastFailure?.ToString(), comparisonType: StringComparison.Ordinal);
+        game.FileDialog.PresentLoadFailure(mapFile, previousFailure: previousFailure!);
+
+        Assert.Same(game.OldMap, game.Engine.HexSpriteMap);
+        Assert.True(game.Magic.Visible);
+        Assert.True(game.Relation.Visible);
+        Assert.True(game.Message.Window.Visible);
+        Assert.Contains("Location", game.Message.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("X", game.Message.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("300", game.Message.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
+        Assert.Equal(0, game.Closing);
+        Assert.Equal(0, game.Probe.FadeCount);
     }
 
     [Fact]
@@ -611,6 +665,39 @@ public sealed class DialogReviewFold3Tests
         }
     }
 
+    private static bool NarrowFirstArmyLocation(JsonValue value, bool inArmy = false)
+    {
+        if (value is JsonObject objectValue)
+        {
+            bool armyMember = inArmy || objectValue["$class"] is JsonString { Value: "Army" };
+            if (armyMember && objectValue["Location"] is JsonObject location)
+            {
+                location.Find("X")!.Value = new JsonInteger(300);
+                return true;
+            }
+
+            foreach (JsonMember member in objectValue.Members)
+            {
+                if (NarrowFirstArmyLocation(member.Value, inArmy: armyMember || member.Name == "Army"))
+                {
+                    return true;
+                }
+            }
+        }
+        else if (value is JsonArray array)
+        {
+            foreach (JsonValue item in array.Items)
+            {
+                if (NarrowFirstArmyLocation(item, inArmy))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private static JsonObject MapDocument(bool dropDungeon = false)
     {
         JsonArray sprites = new();
@@ -673,6 +760,10 @@ public sealed class DialogReviewFold3Tests
         }
 
         public void Synchronize()
+        {
+        }
+
+        public void SendFailed()
         {
         }
 

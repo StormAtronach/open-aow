@@ -32,7 +32,7 @@ public class MultiTargetCombatSpellCombatAction(CustomNode? owner) : CombatActio
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        SourceId = persister.Byte("SourceId", value: SourceId);
+        SourceId = persister.Narrow<byte>("SourceId", persister.Byte("SourceId", value: SourceId));
         TargetIdsDefault = persister.ByteList(name: "TargetIds", list: TargetIds, defaultValue: TargetIdsDefault);
         ManaCost = persister.Int32("ManaCost", value: ManaCost);
         _succeeded = persister.Boolean("Succeeded", value: _succeeded);

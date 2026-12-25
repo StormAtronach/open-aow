@@ -27,8 +27,8 @@ public class UnitSpellCombatAction(CustomNode? owner) : CombatAction(owner)
     {
         base.PersistFields(persister);
         SpellId = persister.OptionalId("SpellId", SpellId, width: IdWidth.Int32, fallback: 0);
-        SourceId = persister.Byte("SourceId", SourceId);
-        TargetId = persister.Byte("TargetId", TargetId);
+        SourceId = persister.Narrow<byte>("SourceId", persister.Byte("SourceId", SourceId));
+        TargetId = persister.Narrow<byte>("TargetId", persister.Byte("TargetId", TargetId));
         persister.Int32Array(name: "SpellData", values: SpellData);
         Mana = persister.Int32("Mana", Mana);
     }

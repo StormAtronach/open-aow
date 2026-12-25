@@ -5,8 +5,8 @@ namespace Aow.Headless;
 /// between maps and ahead of a finished turn loop. A stop between maps with a clean load
 /// keeps that name, including a run that did not finish a turn loop. A finished turn loop
 /// with a clean load is played. A run that stops before any of those records no outcome.
-/// A transfer fails when the load dropped a child. A finished turn loop after a partial
-/// load still counts as a completed run.
+/// A transfer and every other run fail when the load dropped a child. A finished turn loop
+/// after a partial load still has the partial-load outcome.
 /// </summary>
 internal static class RunOutcome
 {
@@ -21,6 +21,6 @@ internal static class RunOutcome
         : betweenMaps ? BetweenMaps
         : complete ? Played : null;
 
-    public static bool Succeeds(bool complete, bool failed, bool transfer, bool droppedChildren)
-        => complete && !failed && !(transfer && droppedChildren);
+    public static bool Succeeds(bool complete, bool failed, bool droppedChildren)
+        => complete && !failed && !droppedChildren;
 }

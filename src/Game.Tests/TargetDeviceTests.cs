@@ -34,7 +34,7 @@ public sealed class TargetDeviceTests
     public void TheDeviceTableHasUniqueUsableRows()
     {
         Assert.Equal(["iphone-15-pro", "pixel-3"], TargetDevice.All.Select(static device => device.Name));
-        Assert.All(TargetDevice.All, action: static device => Assert.True(device is { MinimumWidth: > 0, MinimumHeight: > 0, Scale: > 0 }));
+        Assert.All(TargetDevice.All, action: static device => Assert.True(device is { MinimumWidth: >= 320, MinimumHeight: >= 200, Scale: > 0 }));
     }
 
     [Theory]
@@ -82,6 +82,27 @@ public sealed class TargetDeviceTests
         string[] arguments = size is null ? ["--min-size"] : ["--min-size", size];
         Assert.Contains("--min-size", DisplaySizeRequest.Read(arguments).Error, comparisonType: StringComparison.Ordinal);
         Assert.NotNull(DisplaySizeRequest.Read(["--target-device", "iphone-15-pro", .. arguments]).Error);
+    }
+
+    [Theory]
+    [InlineData("319x200", false)]
+    [InlineData("320x199", false)]
+    [InlineData("320x200", true)]
+    [InlineData("16384x16384", true)]
+    [InlineData("16385x480", false)]
+    [InlineData("640x16385", false)]
+    [InlineData("100000x100000", false)]
+    public void AMinimumSizeHasBounds(string size, bool isTaken)
+    {
+        string? error = DisplaySizeRequest.Read(["--min-size", size]).Error;
+        if (isTaken)
+        {
+            Assert.Null(error);
+        }
+        else
+        {
+            Assert.Contains("It takes 320x200 to 16384x16384.", error, comparisonType: StringComparison.Ordinal);
+        }
     }
 
     [Theory]

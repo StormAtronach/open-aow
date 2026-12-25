@@ -476,9 +476,9 @@ public sealed class MapShapeTests : FormatsTest
 
         public void Persist(IPersister persister)
         {
-            Width = persister.Byte("Width", Width);
-            Height = persister.Byte("Height", Height);
-            HexLevel = persister.Byte("HexLevel", HexLevel);
+            Width = checked((byte)persister.Byte("Width", Width));
+            Height = checked((byte)persister.Byte("Height", Height));
+            HexLevel = checked((byte)persister.Byte("HexLevel", HexLevel));
             if (persister.Loading)
             {
                 if (!persister.Has("Fields"))

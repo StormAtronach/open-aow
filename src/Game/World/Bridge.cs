@@ -26,8 +26,6 @@ public class Bridge(CustomNode? owner) : AbstractRoad(owner)
     }
 
     // Bridge.pas:63
-    // { Original oddity: the overlay of the owner of the previous owner (a map level, not a map field)
-    //   is updated. }
     public override bool PlaceHex(MapContainer mapContainer, int hexX, int hexY, int hexLevel)
     {
         MapField mapField = mapContainer.GetField(hexX, hexY, hexLevel);
@@ -37,8 +35,9 @@ public class Bridge(CustomNode? owner) : AbstractRoad(owner)
         _ = Owner;
         Owner = mapField;
         Status |= MapObjectStatuses.PlacedOnMap;
-        // { The original refreshes the overlay of the previous field's owner, a map level read as a map field, which is undefined, so skipped.
-        //   The owner of a field is always a map level, so the port has no call here. }
+        // The original updates the overlay of the previous field's owner here. That owner is always a map level,
+        // and the routine reads it as a map field, so the result is undefined. The port has no call
+        // (docs/specs/deviations.md section 157).
         mapField.UpdateOverlayType();
         UpdateTransitions();
         mapContainer.Map.InvalidateStaticScene(hexX, hexY, hexLevel);

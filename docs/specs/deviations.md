@@ -1957,7 +1957,7 @@ Restoring a saved song seeks its order but does not restore a tempo change made 
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalDialogBugTests.WizardTowerPriceEndsWithAFullStopUnlessOriginalBugsAreEmulated` pins both switch states (deviations.md section 117) |
+| product tests | `OriginalDialogBugTests.WizardTowerPricesFollowTheOriginalOnlyUnderEmulation` pins both switch states (deviations.md section 117) |
 | oracle, scenarios, frames | unaffected. No expectation records this label |
 | persistence | unaffected. The price is a label and is not stored |
 
@@ -2133,6 +2133,20 @@ A picture draw can advance a presentation counter and the presentation random st
 | oracle, scenarios, frames | unaffected. The page is not part of a compared trace, the tooltip is not drawn into a capture, and neither the file list nor the empty seat is a compared picture |
 | persistence | unaffected. None of these values is a stored field |
 
+## 132. Original writes refuse values outside their declared fields (issue 593)
+
+**Original.** A narrow store keeps the low bits when range and overflow checks are off. A `Byte` field therefore accepts every integer and stores its low eight bits. A `Shortint` stored by `rwByte` keeps the same byte and reads back signed. Values outside the declared field are truncated in original saves, maps, packets and game set files.
+
+**Port.** The game model holds natural-width integers. Original-image writers take those integers and refuse a value outside the declared Delphi field with `E_UNREPRESENTABLE`, naming class, member, value and bounds. Own JSON documents keep the whole value. A signed value stored unsigned has a named two's-complement mapping in the schema, so logical -1 round-trips through stored 255. Plain unsigned ids do not use that mapping. With `GateSwitches.EmulateOriginalBugs` on, the original low-bit write remains for comparison. The converter never enters that switch and stays strict.
+
+An original write running beside an own save is best effort. Its refusal leaves the old original file intact, and the resource is stored inline in the new own document. The inline member is authoritative on reload. `RetrieveHssCrc` covers the whole own document whenever any resource came from it. Packet sends skip the refused packet and follow the existing connection-loss path. No packet reaches the peer, the transport stays open, and the sender retains a token the peer never receives. Campaign maps probe the real encoder and nest their own JSON form on refusal without a first-chance exception.
+
+| layer | handling |
+|---|---|
+| product tests | `OriginalWidthTests` pins refusal, probe recording and the single switch. Natural-width loads keep values above 65,535. Mapping, packet, game-set and campaign tests pin the handled paths |
+| oracle, scenarios, frames | emulated. Original writes keep the low bits as the original does |
+| persistence | own format version 12 holds natural-width integers and logical signed values. Strict original export refuses values outside the declared field. Original-representable files keep their bytes |
+
 ## 133. A message finish shows the event a notice held (issues 645, 646 and 647)
 
 **Original.** `TMessageDlg.FinishDialog` (`AoWMessageDlg.pas` 68 to 80) hides the window, runs the completion and releases the event. The original keeps no second event. A message replaces the one on screen.
@@ -2301,18 +2315,18 @@ A tactical battle has no round limit. When the computer plays both sides and bot
 | oracle, scenarios, frames | unaffected. A compared run with a missing ship raises the access violation in the original |
 | persistence | unaffected. The targets of a search are not stored |
 
-## 153. A group whose move fails eight times in a row ends its day (issue 657)
+## 153. A group whose move fails eight times without progress ends its day (issue 657)
 
-**Original.** `TAIMoveExecuter.Process` (`AIGroup.pas` 6257) catches every exception and sets `mesInvalidated`. `TAIGroupControl.MoveExecuterDone` (`AIGroup.pas` 1084) then sets the state of the group back to 0, and the group plans its day anew. Most groups make the same plan again, and it fails again. The turn of the computer player never ends, and no message is shown. A group that draws its target at random, such as a wandering, patrolling or scouting one, gets another target on each plan and goes on until one works.
+**Original.** `TAIMoveExecuter.Process` (`AIGroup.pas` 6257) catches every exception and sets `mesInvalidated`. `TAIGroupControl.MoveExecuterDone` (`AIGroup.pas` 1084) then sets the state of the group back to 0, and the group plans its day anew. Most groups make the same plan again, and it fails again. The turn of the computer player never ends, and no message is shown. A wandering group draws its target at random, so it gets another target on each plan and goes on until one works.
 
-**Port.** `AIMoveExecutor.HasFailed` tells a move that threw from one that another change invalidated. The two reads of an empty army list that raise an access violation in the original count as a throw. After a failure the group plans anew, as in the original. `AIGroupControl` counts the failures in a row that leave the group with the same sum of move points. After the eighth one its day ends as `AIGroupControl.Process` ends it after a throw of its own, so a group that draws its target has seven more tries. The count starts again when the move points changed, because the group moved, and at every end of a move that is no failure.
+**Port.** `AIMoveExecutor.HasFailed` tells a move that threw from one that another change invalidated. The two reads of an empty army list that raise an access violation in the original count as a throw. After a failure the group plans anew, as in the original. `AIGroupControl` counts the failures that leave the group with the same sum of move points. After the eighth one its day ends as `AIGroupControl.Process` ends it after a throw of its own, so a group that draws its target has seven more tries. The count starts again when the move points changed, because the group moved. A move that ends without a failure and without progress leaves the count as it is.
 
 In the main phase the group stands for the rest of the day. In the loop phase `GroupControlLoopAIPlayerAction.Activate` clears the done flag of every group for each cycle, so there the group ends its cycle and is tried again in the next one.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalAIBugTests.AMoveThatFailsAgainWithoutProgressEndsTheDayOfTheGroup` reads eight plans and the end of the day. `AMoveThatFailsAfterProgressIsPlannedAgain` changes the move points between the failures, and `AMoveThatEndsWithoutAFailureStartsTheCountAgain` puts an invalidated move between them. `FailedMoveTests.AGroupWhoseThirdTargetIsGoodMovesThere` fails two moves of a real army and reads the arrival of the third |
-| oracle, scenarios, frames | unaffected. No compared run has a move that fails eight times in a row |
+| product tests | `OriginalAIBugTests.AMoveThatFailsAgainWithoutProgressEndsTheDayOfTheGroup` reads eight plans and the end of the day. `AMoveThatFailsAfterProgressIsPlannedAgain` changes the move points between the failures, and `AMoveThatEndsWithoutAFailureDoesNotHideTheFailedOnes` puts an invalidated move between them, which does not start the count again. `FailedMoveTests.AGroupWhoseThirdTargetIsGoodMovesThere` fails two moves of a real army and reads the arrival of the third |
+| oracle, scenarios, frames | unaffected. No compared run has a move that fails eight times |
 | persistence | unaffected. No stored field changes |
 
 ## 154. A path search that throws leaves the path finder free (issue 657)
@@ -2340,3 +2354,132 @@ In the main phase the group stands for the rest of the day. In the loop phase `G
 | product tests | `OriginalAIBugTests.OnlyAPlaceOfTheGroupStaysInTheListOfProductionPlaces` reads a place of the group, one of another player and one without an owner. `AProducedUnitLeavesTheProductionListOfAGroupWithoutALeader` reads the list after the unit is done |
 | oracle, scenarios, frames | unaffected. The finder lists only places of the player, and in a classic game none of them changes its owner before the order |
 | persistence | unaffected. Neither list is stored |
+
+## 156. The doubled price of a Mastery counts everywhere (issue 661)
+
+**Original.** While a Mastery is active, a spell of the opposite sphere costs the double mana, for every player. `THero.CastingMana` (`Hero.PAS` 2098) gives that price, and only a part of the game asks for it.
+
+- In a battle the spell book tests the normal price and shows a spell as ready that a click then refuses. The computer player and the automatic battle test the normal price and charge the doubled one, so the channeling points and the mana go below what the caster has.
+- Slow, Entangle, Turn Undead, Mind Decay, Recall Spirits and Animate Dead charge the normal price in an automatic battle.
+- On the world map the book shows and tests the doubled price, and then every spell that does not act on chosen units charges the normal one. The computer player tests and charges the normal one.
+- The page of the research, the window of the magic and the window of the wizard's tower show the normal price.
+
+**Port.** `Spell.GetCastingMana` gives the price, and `Troop.CastingMana` asks it. Every test, charge and display reads it through these two or through the mana that the token of the cast carries. A hero of the computer player on the world map that lacks the points for the doubled price prepares the spell over several turns, as the hero of a player does.
+
+A spell that the hero cannot cast in a battle is grey in the book. Its line shows the reason after the price, in the words of a refused cast, in place of the number of turns and the upkeep. A battle has no later turn for a cast in preparation. The line does so for every reason, also without a Mastery.
+
+With `GateSwitches.EmulateOriginalBugs` each place has the price of the original (`Spell.GetCastingManaWithOriginalSlip`), and the book has the text of the original.
+
+| layer | handling |
+|---|---|
+| product tests | `DoubledManaTests` has the three kinds of caster in a battle, each with the exact points and with one less: `TheBookOfABattleShowsASpellAsAClickOnItAnswers`, `AComputerHeroCastsOnlyWithTheDoubledPoints` and `AHeroInAnAutomaticBattleCastsOnlyWithTheDoubledPoints`. `EverySpellOfAnAutomaticBattleTakesTheDoubledPrice` and `EverySpellOfTheWorldMapTakesTheDoubledPrice` go through all spells. `AComputerHeroOnTheWorldMapPreparesASpellThatItCannotPayAtOnce` reads the preparation. `OriginalDialogBugTests.WizardTowerPricesFollowTheOriginalOnlyUnderEmulation` reads the window of the tower |
+| oracle, scenarios, frames | emulated. The compared runs keep the prices and the texts of the original |
+| persistence | unaffected. The price is not stored, and a spell in preparation is stored as before |
+
+## 157. A placed bridge leaves the map level alone (no issue)
+
+**Original.** `TBridge.PlaceHX` (`HSEPack/Bridge.pas` 63) runs `TMapField(OldOwner.Owner).UpdateOverlayType` when the bridge already has a place. The owner of a map field is a map level, so a routine for a map field runs on the memory of a map level. Its result is undefined. No input from play was found that places a bridge a second time.
+
+**Port.** `Bridge.PlaceHex` has no such call. It updates the overlay of the new field, as the original does.
+
+| layer | handling |
+|---|---|
+| product tests | none. The original has no defined result to compare with |
+| oracle, scenarios, frames | unaffected. No compared run places a bridge a second time |
+| persistence | unaffected |
+
+## 158. A save is read before the running game closes (issue 645)
+
+**Original.** `LoadGame` (`AoWWinMan.pas` 289) calls `CloseHSM` before it loads the file, and it stops the music before that load. `LoadCampaign` (`AoWWinMan.pas` 256) closes the running map first as well. `THSEngine.LoadHSM` (`HSEngine.pas` 5179) frees the current map before it reads the file. A file that cannot be read then has no running game.
+
+**Port.** `General.LoadGame` reads the save beside the installed map. The music stops and the new map is installed only after that read returns a map. A save that cannot be read reports the drops, recalls a pending exit and leaves the installed map and the music as they are. The file dialog reads a map or a campaign to the end before it closes the running game. `InstallPreparedCampaign` closes the running map only after the campaign and its started map have been read. There is no emulation switch. Section 88 records a throwing dispose of the old map. This section records the order of the read and the close.
+
+| layer | handling |
+|---|---|
+| product tests | `DialogReview645Tests.ARefusedGameLoadLeavesTheInstalledMap` reads a missing game and keeps the installed map. `DialogReviewFold3Tests.LoadGameClosesTheRunningGame` reads a game that loads and closes the running one. `DialogReviewFold3Tests.ANarrowLoadRefusalKeepsTheRunningGameAndShowsTheErrorAfterWindowsReturn` keeps the running game when activation refuses the file. `DialogReviewFold3Tests.ARefusedMapLoadClearsExitPending` and `ARefusedCampaignLoadClearsExitPending` keep the running map when the named file is missing. `FileDialogPreviewErrorTests.ARefusedCampaignOpenKeepsTheMapAndTheCampaign` keeps the map and the campaign when the campaign file is refused |
+| oracle, scenarios, frames | unaffected. A compared run cannot show the kept game, because the original has already closed it |
+| persistence | The save is read beside the installed map. A refused file does not replace the installed map |
+
+## 159. Loading the same name from another folder asks, and a save on exit remembers a usable name (issue 666)
+
+**Original.** A load compares the running file with `FDirectory` plus the typed name (`AoWFileDialog.pas` 361 and 367). `FDirectory` is the folder of the last finished open or save (272, 377, 403), not the folder on screen. A file of the same name in another folder therefore counts as the running game, and a modified game reloads with no "save game?" question.
+
+A save on exit or by e-mail stores the extension on the event and stores `FLastFileName` as the name with that extension cut off (`AoWFileDialog.pas` 393 and 402). The next Open fills the box from `FLastFileName` (494). That name has no file, so Open does nothing.
+
+**Port.** A load compares the running file with the folder on screen plus the typed name (`FileDialogWindow.OpenbutClick`). A different folder is a different file, and a modified game asks before it loads.
+
+A save on exit or by e-mail stores the name `FileBoundary.WriteName` returns, extension included, on the event and in `LastFileName`. The next Open fills the box with that name, and Open loads the file.
+
+| layer | handling |
+|---|---|
+| product tests | `FileDialogRegressionTests.LoadingTheSameNameFromAnotherFolderAsksToSave` reads the question. `ASaveOnExitRemembersANameTheNextOpenCanLoad` reads the name the next Open fills in, and that name is a file |
+| oracle, scenarios, frames | unaffected. No compared run loads a same-named file from another folder or opens again after a save on exit |
+| persistence | unaffected. The remembered name is not a stored field of the save |
+
+## 160. A list action follows the row, and the place walks end (issue 666)
+
+**Original.** A sort moves the rows and leaves the highlight on the old index. The text, the numbers and the button beside the list stay with that index, so they describe another row, and the action uses the row now at the index.
+
+Disjunction stores the enchantment id when a row is chosen (`AoWDisjunctionDlg.pas` `SelectEnchantment` 137, the id at 146). A sort does not choose again (`SortEnchantments` 116, the clicks at 220 and 228). Cast uses the stored id, so the highlight and the cast can name two enchantments. Nothing rebuilds the list when an enchantment ends. `UpdateEnchantments` calls `UpdateChance` (113) and nothing calls that when an enchantment ends, so the mana line stays as it was. The next `UpdateChance` (126) shows the spell cost plus the mana from `GetMana`, and a missing enchantment makes that mana -1 (`GlobalSpells.pas` 851). `CanCast` (883) ends at 912 with the result false and leaves the reason untouched.
+
+City migration sorts and does not choose again (`AoWCityScreen.pas` `SortMigration` 537, `UpdateInfo` calls it at 421, the clicks at 972, 979 and 986). `SelectMigration` (549) writes the turns, the relation text and the Migrate button. A rebuild calls `SelectAction`, and Migrate then chooses index 0 (687).
+
+The magic window sorts and does not choose again (`AoWMagic.pas` `SortEnchantments` 159, `SortGlobalEnchantments` 171, `SortPowerSources` 182, the clicks from 476). A rebuild of the own list and of the global list chooses the old index (`RefreshMagicWindow` 229, `RefreshGlobalMagic` 248). The power list is filled and not chosen again (205). Dispel reads the row at the index.
+
+Previous and Next walk the seated player's structures (`AoWProdScreen.pas` 896 and 918, `AoWCityScreen.pas` 1168 and 1190). Previous with a start of -1 wraps before the loop, so a non-empty list never returns to -1. Next with a start of -1 ends when it finds a match, because the match sets the index back to the start before the loop test. An empty list makes Previous leave and makes Next read past the end. The production window and the city window close when that place changes to another player (`PlaceChanged` 313, `CityChanged` 376). Those closes do not read Debug Mode. Debug Mode lets the info window open another player's structure (`AoWInfoWin.pas` 607).
+
+**Port.** The selection follows its object across a sort and across a rebuild. The text, the numbers and the buttons beside the list are set again for that object. A sort scrolls the row into view. A rebuild scrolls that row into view only when it was visible before the rebuild. Otherwise the offset stays, clamped to the new length. When the object is gone, nothing is selected and the action is not possible. Disjunction, city migration, and the magic window's own enchantments, global enchantments and power sources share this. Migration follows the race, because a rebuild makes new items. The others follow the object.
+
+A city change runs `UpdateInfo`, which tells `SelectAction` that the call is a rebuild. `SelectAction` hides the Migrate button with the other actions, then chooses the held race again, so the button, the turns and the relation text are set for that race. When the race is gone, nothing is selected and the button stays hidden. Every other call of `SelectAction` chooses the first race.
+
+Disjunction refuses with "The enchantment can no longer be chosen". The mana line shows the spell cost alone while nothing is selected. The line changes when `UpdateChance` runs, on a chosen row or a move of the chance slider, not at the moment the enchantment ends.
+
+With `GateSwitches.EmulateOriginalBugs` the disjunction highlight stays on the index, the list is not rebuilt, the mana line keeps the formula, and the refusal stays empty. A migration sort and a magic sort also leave the index, and a migration rebuild chooses index 0. A compared cast names an enchantment, so those runs keep the original numbers. The place walks are not emulated. The hang is not kept.
+
+With Debug Mode on, the production window and the city window of another player stay open across an update. A capture still closes them, because the structure event has no Debug Mode check. Previous and Next still end when the shown place is missing from the seated list or the list is empty. With three places, Next walks first, second, third, first, and Previous walks the other way.
+
+Leader abilities and hero abilities stay on the index. The change there can be undone. The realm lists clear the highlight. The unit ability lists clear the highlight and hide the ability button.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue666WindowTests` reads the disjunction highlight after each sort, after another enchantment ends, and after the selected one ends, with and without the switch. It reads the migration race and its text, the magic rows and the Dispel buttons after a sort and after a rebuild, the scroll that keeps the held row in view after a sort, and the offset a rebuild leaves when that row was not in view. It reads the Migrate button after a city change and after a queue order followed by the Migrate box. It reads both walks for an empty list, a missing place, a listed place, a capture and a click, Debug Mode for both windows, and Previous and Next across three places |
+| oracle, scenarios, frames | emulated for the disjunction highlight, the mana line, the empty refusal, and the index a migration sort or a magic sort leaves behind. The place walks are not emulated. No compared run sorts those lists or opens those walks on a missing place |
+| persistence | unaffected. The highlight and the walk index are not stored |
+
+## 161. The pop-up option for a rebellion counts for a desertion (issue 670)
+
+**Original.** `TArmy.Desert` (`Army.PAS` 2104) chooses the occasions that open the window of a desertion: always a click in the logbook, and with the pop-up option "rebellion" also the event itself and, in hot seat, by e-mail and in simultaneous turns, the next start of a turn. `TArmyInfoEventLog.ReadWrite` (`Army.PAS` 273) does not store them. Every player receives a copy of the log, a copy is a write and a read, and a new log opens on all three occasions. So the window opens with the option off too. The log of a party that joins (`Army.PAS` 2389) opens only on a click, and it loses that choice in the same way.
+
+**Port.** `ArmyInfoEventLog.Triggers` is a member of the own format with the port id `1073741835`. A copy, a save and a load keep it. The member is absent when the log opens on all three occasions, so a version 12 document from before the member loads as it did. The option is read when the party deserts, as the original reads it, and not when the window opens.
+
+With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests.TheRebellionOptionDecidesTheDesertionWindow` lets a party desert in the whole game with the option on and off, for one player and in hot seat, and reads the window, the start of the next turn and the click in the logbook. `StoredMemberLoadTests.ArmyInfoLogTriggersRoundTripTheStoredValue` reads the copy, the load, the absent member and the emulation. `PortProjectionTests.TheTriggersOfAnArmyInfoLogDrop` reads the export |
+| oracle, scenarios, frames | emulated. The compared runs open the window as the original does |
+| persistence | one optional member of the own format. The export to an original file refuses it, as it refuses the other port members |
+
+## 162. A new map starts without the items and the battle unit of the last one (issue 669)
+
+**Original.** The close of a map raises no deselect event, so the start of the next game (`StartGame`, `AoWWinMan.pas` 307) deselects the army and the structure by hand. It leaves out the items on the ground. The info window tests its item bag before the structure (`AoWInfoWin.pas` 167), so after a load with items selected the center button of a structure moves the view to the place of a freed item bag. The port threw there. The selected unit of a battle also outlives a battle that ends without a deselect event.
+
+**Port.** `General.StartGame` also calls `MapEvents.TheMapItemsDeselected` and clears `General.CombatUnit`. `CombatMapEvents.CombatMapDeactivateMap` clears `General.CombatUnit` at the end of every battle.
+
+| layer | handling |
+|---|---|
+| product tests | `GameStartTests.StartGameForgetsTheItemsAndTheBattleUnitOfTheLastMap` reads both after a start. `EventWindowBattle670Tests.AWindowThatABattleHidesReportsDoneAndTheNextOneOpens` reads the unit after a battle |
+| oracle, scenarios, frames | unaffected. No compared run loads a map while items are selected |
+| persistence | unaffected. Neither is stored |
+
+## 163. Sound switched on in the dialog has the chosen volumes and music (issue 669)
+
+**Original.** A new sound system starts at full volume and plays no song. The start of the program sets the two volumes after it (`AoWUnit.pas` 287). The three sound qualities of the sound dialog (`AoWSoundDlg.pas` 264 to 328) start the system after "none" and set nothing. The effects then play at full volume until a slider moves, and the music stays silent until the next scene.
+
+**Port.** `SoundDialog.StartSoundSystem` sets both volumes from the sliders and plays the first song when music is on. A change from one quality to another keeps the running system and does not start the song again.
+
+| layer | handling |
+|---|---|
+| product tests | `SoundDialogStartTests.AQualityAfterNoneStartsWithTheSliderVolumesAndTheMusic` has the three qualities, and the highest one with music off |
+| oracle, scenarios, frames | unaffected. No compared run opens the sound dialog, and none plays sound |
+| persistence | unaffected |

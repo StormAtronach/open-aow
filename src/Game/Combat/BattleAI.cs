@@ -2277,7 +2277,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                     if (canCast)
                                                     {
                                                         Spell? spell = Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(n)];
-                                                        canCast = target.Troop.CanCastSpellInstantly(SpellId.FromInt32(n), mana: spell.BaseManaCost, ref reason);
+                                                        canCast = target.Troop.CanCastSpellInstantly(SpellId.FromInt32(n), mana: spell.GetCastingManaWithOriginalSlip(), ref reason);
                                                     }
 
                                                     if (canCast)
@@ -2404,7 +2404,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                     if (canCast)
                                                     {
                                                         Spell? spell = Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(k)];
-                                                        canCast = unit.Troop.CanCastSpellInstantly(SpellId.FromInt32(k), mana: spell.BaseManaCost, ref reason);
+                                                        canCast = unit.Troop.CanCastSpellInstantly(SpellId.FromInt32(k), mana: spell.GetCastingManaWithOriginalSlip(), ref reason);
                                                     }
 
                                                     if (canCast)
@@ -2501,7 +2501,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                         if (canCast)
                                                         {
                                                             Spell? spell = Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(k)];
-                                                            canCast = unit.Troop.CanCastSpellInstantly(SpellId.FromInt32(k), mana: spell.BaseManaCost, ref reason);
+                                                            canCast = unit.Troop.CanCastSpellInstantly(SpellId.FromInt32(k), mana: spell.GetCastingManaWithOriginalSlip(), ref reason);
                                                         }
 
                                                         if (canCast)
@@ -2675,7 +2675,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                                                     if (canCast)
                                                     {
                                                         Spell? spell = Creator.GetEngine().GamePack.SpellControl[SpellId.FromInt32(k)];
-                                                        canCast = unit.Troop.CanCastSpellInstantly(SpellId.FromInt32(k), mana: spell.BaseManaCost, ref reason);
+                                                        canCast = unit.Troop.CanCastSpellInstantly(SpellId.FromInt32(k), mana: spell.GetCastingManaWithOriginalSlip(), ref reason);
                                                     }
 
                                                     if (canCast)

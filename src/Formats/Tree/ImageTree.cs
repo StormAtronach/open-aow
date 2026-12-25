@@ -16,9 +16,9 @@ internal static class ImageTree
     // The value a diagnostic of an object image points at. The tree has no document position.
     private static readonly JsonObject s_marker = new();
 
-    internal static byte[] Write(ObjectNode node, SchemaClass classValue, FormatSchema schema, string engine, string? profile = null)
+    internal static byte[] Write(ObjectNode node, SchemaClass classValue, FormatSchema schema, string engine, string? profile = null, EncodeContext? context = null)
     {
-        EncodeContext context = new(schema, engine: engine, profile: profile ?? engine, file: null, limits: FormatLimits.Default);
+        context ??= new EncodeContext(schema, engine: engine, profile: profile ?? engine, file: null, limits: FormatLimits.Default);
         ByteBuffer output = new();
         WriteBody(node, classValue, context, data: output, path: DocumentNodePath.Root, allowIdentity: false);
         return output.ToArray();

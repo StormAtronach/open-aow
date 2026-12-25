@@ -21,7 +21,8 @@ public sealed class PlatformAudioTests
         }
     }
 
-    [InstalledFact]
+    [TrackerLibraryFact]
+    [TrackerLibraryGuard]
     public void BackupKeepsModuleSpeedAndRestoreSeeksOrder()
     {
         using AudioState state = new(useInstall: true);
@@ -37,7 +38,8 @@ public sealed class PlatformAudioTests
         Assert.Equal(1, backend.Mixer.Song!.Order);
     }
 
-    [InstalledFact]
+    [TrackerLibraryFact]
+    [TrackerLibraryGuard]
     public void ARejectedOrderDoesNotFailLaterInTheMixerCallback()
     {
         using TrackerSong song = TrackerSong.Load(File.ReadAllBytes(Path.Combine(InstalledSave.Root, "Songs", "TITLE.IT")))
@@ -53,7 +55,8 @@ public sealed class PlatformAudioTests
         Assert.Null(callbackError);
     }
 
-    [InstalledFact]
+    [TrackerLibraryFact]
+    [TrackerLibraryGuard]
     public void ARejectedRepeatCountDoesNotLeaveAStickyCallbackError()
     {
         using TrackerSong song = TrackerSong.Load(File.ReadAllBytes(Path.Combine(InstalledSave.Root, "Songs", "TITLE.IT")))

@@ -115,7 +115,7 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
             dialog.SpellClassLabel.Text = $"{magicSphere}, {level} {spell.SpellLevel.ToString(CultureInfo.InvariantCulture)}";
             string castingCost = dialog.UI.Engine.TranslateResourceString(GameText.CastingCostText);
             string mana = dialog.UI.Engine.TranslateResourceString(GameText.ManaText);
-            dialog.SpellCostLabel.Text = $"{castingCost}: {spell.BaseManaCost.ToString(CultureInfo.InvariantCulture)} {mana}";
+            dialog.SpellCostLabel.Text = $"{castingCost}: {spell.GetCastingManaWithOriginalSlip().ToString(CultureInfo.InvariantCulture)} {mana}";
             string text = spell.SpellText.Text;
             dialog.ResearchMemo.Items.Text = text;
         }

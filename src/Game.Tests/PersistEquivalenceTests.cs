@@ -508,7 +508,7 @@ public sealed partial class PersistEquivalenceTests
         Each<DiplomaticRelation>(value => Check("DiplomaticRelationHistoryItem", new DiplomaticRelationHistoryItem(null) { Holder = EngineFixture.Engine, Day = 3, Relation = value }));
         Check("DiplomaticRelationHistoryItem", new DiplomaticRelationHistoryItem(null) { Holder = EngineFixture.Engine, Relation = (DiplomaticRelation)255, Day = int.MinValue });
         Each<ChangeGlobalMagicTokenEventMode>(value => Check("ChangeGlobalMagicTokenEvent", new ChangeGlobalMagicTokenEvent(null) { Holder = EngineFixture.Engine, Mode = value, PlayerIndex = PlayerId.Player1, EnchantmentId = 2, Value = 3 }));
-        Check("ChangeGlobalMagicTokenEvent", new ChangeGlobalMagicTokenEvent(null) { Holder = EngineFixture.Engine, Mode = (ChangeGlobalMagicTokenEventMode)255, PlayerIndex = null, EnchantmentId = int.MaxValue, Value = int.MinValue });
+        WithOriginalBugs(() => Check("ChangeGlobalMagicTokenEvent", new ChangeGlobalMagicTokenEvent(null) { Holder = EngineFixture.Engine, Mode = (ChangeGlobalMagicTokenEventMode)255, PlayerIndex = null, EnchantmentId = int.MaxValue, Value = int.MinValue }));
         Each<GlobalEnchantmentType>(value => Check("GlobalEnchantment", new GlobalEnchantment(null) { Holder = EngineFixture.Engine, EnchantmentType = value }));
         Each<ItemType>(value => Check("ItemGraphics", new ItemGraphics(null) { Holder = EngineFixture.Engine, ItemType = value }));
         Each<MessageEventLogLayout>(value => Check("MessageEventLog", new MessageEventLog(null, holder: EngineFixture.Engine) { Layout = value }));
@@ -1481,6 +1481,22 @@ public sealed partial class PersistEquivalenceTests
         Assert.Equal("SaveLoad", info.ByValue[0]);
         Assert.False(info.ByName.ContainsKey("csStored"));
         Assert.Equal(0, info.ByName["SaveLoad"]);
+    }
+
+    private static void WithOriginalBugs(Action body)
+    {
+        string? previous = Environment.GetEnvironmentVariable(GateSwitches.EmulateOriginalBugsVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(GateSwitches.EmulateOriginalBugsVariable, value: "1");
+            GateSwitches.Enter("PersistEquivalenceTests", arguments: []);
+            body();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(GateSwitches.EmulateOriginalBugsVariable, value: previous);
+            GateSwitches.Enter("PersistEquivalenceTests", arguments: []);
+        }
     }
 
     private static void WithDestroyingMap(Action<StrategicMap> body)

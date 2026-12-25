@@ -336,10 +336,11 @@ public sealed class OriginalDialogBugTests
         Assert.Equal(0, second.Release());
     }
 
+    // Issue 661, deviations.md section 156: the window of the tower shows the doubled price too.
     [Theory]
-    [InlineData(false, ".")]
-    [InlineData(true, ",")]
-    public void WizardTowerPriceEndsWithAFullStopUnlessOriginalBugsAreEmulated(bool emulate, string mark)
+    [InlineData(false, ".", 2)]
+    [InlineData(true, ",", 1)]
+    public void WizardTowerPricesFollowTheOriginalOnlyUnderEmulation(bool emulate, string mark, int manaFactor)
     {
         using EmulatedOriginalBugs emulation = new(emulate);
         using UnitMapScope scope = new();
@@ -362,9 +363,12 @@ public sealed class OriginalDialogBugTests
         {
             MemberNames.Field(typeof(WizardsTower), name: "SpellId")!.SetValue(tower, value: spellId);
             CountingEnterWizardsTowerEventLog visit = new(null) { Tower = tower };
+            Spell spell = spellControl[spellId]!;
+            EngineFixture.Engine.StrategicMap.GlobalMagicControl.IncrementDoubleSphereManaCount(spell.MagicSphere);
 
             WizardsTowerDialog.ShowTower(dialog, eventValue: visit, done: static _ => { });
 
+            Assert.Contains($": {manaFactor * spell.BaseManaCost} ", actualString: dialog.SpellCostLabel.Text, comparisonType: StringComparison.Ordinal);
             Assert.EndsWith("gold" + mark, actualString: dialog.PriceLabel.Text, comparisonType: StringComparison.Ordinal);
             Assert.StartsWith("For ", actualString: dialog.PriceLabel.Text, comparisonType: StringComparison.Ordinal);
             dialog.Window.Visible = false;
@@ -456,8 +460,8 @@ public sealed class OriginalDialogBugTests
         Assert.True(army.AddUnit(sorted));
         general.UnitList = army;
         general.SelectedUnits[0] = 1;
-        LockedSurface surface = default;
         Rect rectangle = new(0, 0, 10, 10);
+        LockedSurface surface = new() { Width = 10, Height = 10, ClipRectangle = rectangle };
 
         dialog.DrawUnit(0, R: rectangle, lockedSurface: ref surface);
 

@@ -590,7 +590,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         base.PersistFields(persister);
         GroupId = persister.Int32("GroupId", value: GroupId);
         UnitId = persister.Int32("UnitId", value: UnitId, fallback: -1);
-        MoraleValue = persister.UnsignedByte(name: "MoraleValue", value: MoraleValue.TruncateToSByte());
+        MoraleValue = persister.UnsignedByte(name: "MoraleValue", value: MoraleValue);
         Player = persister.OptionalPlayer(name: "Player", value: Player, width: IdWidth.UnsignedByte, fallback: 0);
         if (persister.Loading)
         {
@@ -936,16 +936,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
 
     // The sphere doubling is a property of the spell and the global
     // enchantments, not of the caster, so every troop shares it.
-    public virtual int CastingMana(Spell spell)
-    {
-        int result = spell.BaseManaCost;
-        if (GetEngine().StrategicMap.GlobalMagicControl.GetSphereManaDoubled(spell.MagicSphere))
-        {
-            result *= 2;
-        }
-
-        return result;
-    }
+    public virtual int CastingMana(Spell spell) => spell.GetCastingMana();
 
     // Unit.PAS:906
     public virtual int GetPowerGeneration() => 0;

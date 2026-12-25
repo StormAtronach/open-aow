@@ -10169,7 +10169,8 @@
                   "DelphiList\u00601.count": 0,
                   "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
                 }
-              }
+              },
+              "HeroLibraryManager._writeRefusals": []
             },
             "GamePack.HeroResources": {
               "$type": "Aow.Game.Units.HeroResourceList",
@@ -10300,7 +10301,8 @@
                   "DelphiList\u00601.count": 0,
                   "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
                 }
-              }
+              },
+              "ItemLibraryManager._writeRefusals": []
             },
             "GamePack.MapObjectResourceList": {
               "$type": "Aow.Game.World.MapObjectResourceList",
@@ -10667,6 +10669,7 @@
                 "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
               }
             },
+            "GamePack._loadedFromDocument": false,
             "OwningNode._children": {
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 15,
@@ -10905,7 +10908,8 @@
                   "DelphiList\u00601.count": 0,
                   "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
                 }
-              }
+              },
+              "HeroLibraryManager._writeRefusals": []
             },
             "GamePack.HeroResources": {
               "$type": "Aow.Game.Units.HeroResourceList",
@@ -11036,7 +11040,8 @@
                   "DelphiList\u00601.count": 0,
                   "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
                 }
-              }
+              },
+              "ItemLibraryManager._writeRefusals": []
             },
             "GamePack.MapObjectResourceList": {
               "$type": "Aow.Game.World.MapObjectResourceList",
@@ -11403,6 +11408,7 @@
                 "DelphiList\u00601.items": "$ref:$.GamePack.CombatResources.OwningNode._children.DelphiList\u00601.items"
               }
             },
+            "GamePack._loadedFromDocument": false,
             "OwningNode._children": {
               "$type": "Aow.Engine.Nodes.EngineObjectList",
               "DelphiList\u00601.count": 15,
@@ -11485,6 +11491,7 @@
               "GamePack.TextControl": null,
               "GamePack.UnitGraphicsResources": null,
               "GamePack.UnitResources": null,
+              "GamePack._loadedFromDocument": false,
               "OwningNode._children": null
             }
           }

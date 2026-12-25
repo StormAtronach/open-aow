@@ -16,6 +16,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Graphics;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.UI.Dialogs;
 
@@ -450,7 +451,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
                         ResearchClassLabel.Text = $"{magicSphere}, {level} {spell.SpellLevel.ToString(CultureInfo.InvariantCulture)}";
                         string castingCost = UI.Engine.TranslateResourceString(GameText.CastingCostText);
                         string mana = UI.Engine.TranslateResourceString(GameText.ManaText);
-                        ResearchCostLabel.Text = $"{castingCost}: {spell.BaseManaCost.ToString(CultureInfo.InvariantCulture)} {mana}";
+                        ResearchCostLabel.Text = $"{castingCost}: {spell.GetCastingManaWithOriginalSlip().ToString(CultureInfo.InvariantCulture)} {mana}";
                         ResearchStatusLabel.Visible = false;
                         string research = UI.Engine.TranslateResourceString(s_researchText);
                         CancelResearchButton.Text = research;
@@ -559,7 +560,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
             memo.Items = spell.SpellText;
             if (_hero is null)
             {
-                cost.Text = AbilityRules.Format(UI.Engine.TranslateResourceString(s_costFormat), arguments: [spell.BaseManaCost]);
+                cost.Text = AbilityRules.Format(UI.Engine.TranslateResourceString(s_costFormat), arguments: [spell.GetCastingManaWithOriginalSlip()]);
             }
             else
             {
@@ -568,7 +569,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
             }
 
             string reason = "";
-            if ((Mode == 0 && (!spell.SpellControlTypes.Contains(SpellControlTypes.Global) || _hero.Casting())) || (Mode == 1 && (!spell.SpellControlTypes.Contains(SpellControlTypes.Combat) || _hero.Casting() || !_hero.CanCastSpellInstantly(spell.SpellId, mana: spell.BaseManaCost, ref reason))) || (Mode == 2 && UI.Engine.StrategicMap.Players.GetPlayers(UI.Engine.StrategicMap.SeatedPlayer).MagicControl.ResearchSpellId is not null))
+            if ((Mode == 0 && (!spell.SpellControlTypes.Contains(SpellControlTypes.Global) || _hero.Casting())) || (Mode == 1 && (!spell.SpellControlTypes.Contains(SpellControlTypes.Combat) || _hero.Casting() || !_hero.CanCastSpellInstantly(spell.SpellId, mana: spell.GetCastingManaWithOriginalSlip(), ref reason))) || (Mode == 2 && UI.Engine.StrategicMap.Players.GetPlayers(UI.Engine.StrategicMap.SeatedPlayer).MagicControl.ResearchSpellId is not null))
             {
                 memo.TextColor = new Color(76, 76, 76);
                 name.TextColor = new Color(76, 76, 76);
@@ -585,6 +586,15 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
                 cost.TextColor = new Color(52, 39, 90);
                 button.Visible = true;
                 icon.Tag &= 0xF;
+            }
+
+            if (Mode == 1 && !button.Visible && reason.Length != 0 && !GateSwitches.EmulateOriginalBugs)
+            {
+                // A battle has no later turn for a cast in preparation. After the price, the line of the grey entry
+                // says why the hero cannot cast the spell, in the words of a refused cast. The line has no room for
+                // the upkeep too (deviations.md section 156).
+                cost.Text = $"{cost.Text} {reason}";
+                return;
             }
 
             if (spell.ManaUpkeep > 0)
@@ -654,7 +664,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
 
                     break;
                 case 0:
-                    if (_hero.GetCastingPoints() >= spell.BaseManaCost || UI.Engine.StrategicMap.Players.GetPlayers(_hero.Player).MagicControl.GetCheatEnabled())
+                    if (_hero.GetCastingPoints() >= spell.GetCastingManaWithOriginalSlip() || UI.Engine.StrategicMap.Players.GetPlayers(_hero.Player).MagicControl.GetCheatEnabled())
                     {
                         if (_hero.CastSpell(spell.SpellId, ref reason))
                         {

@@ -150,7 +150,7 @@ public sealed class ItemLibrary(CustomNode? owner) : ObservableNode(owner), IChi
     }
 
     // Army.PAS:4957
-    public void LoadFromFile(string fileName) => GetEngine().ReadFromFile(fileName, this, progress: null, profile: GameProfile.ItemList);
+    public void LoadFromFile(string fileName, ICollection<DroppedObject>? dropped = null) => GetEngine().ReadFromFile(fileName, this, progress: null, profile: GameProfile.ItemList, dropped: dropped);
 
     // Army.PAS:4962
     public void SaveToFile(string fileName) => GetEngine().WriteToFile(fileName, this, progress: null, profile: GameProfile.ItemList);

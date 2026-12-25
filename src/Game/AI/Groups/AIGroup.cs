@@ -134,7 +134,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         target = persister.Int32("TargetLocation", value: target);
         if (persister.Loading)
         {
-            TargetLocation = ReadTargetLocation(target);
+            TargetLocation = ReadTargetLocation(persister, stored: target);
         }
         TargetType = persister.Enum("TargetType", value: TargetType);
         Player = persister.OptionalPlayer(name: "Player", value: Player, width: IdWidth.UnsignedByte, fallback: 0);
@@ -144,7 +144,7 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         GoldBudget = persister.Int32("GoldBudget", value: GoldBudget);
         ManaBudget = persister.Int32("ManaBudget", value: ManaBudget);
         TargetMovePoints = persister.Int32("TargetMovePoints", value: TargetMovePoints);
-        TargetMode = persister.RawByte("TargetMode", value: TargetMode);
+        TargetMode = persister.Narrow<byte>("TargetMode", persister.RawByte("TargetMode", value: TargetMode));
         _hasPendingStatus = persister.PortSet("Status", live: Status, loaded: out _pendingStatus);
         int[] unitIds = new int[Units.Count];
         for (int index = 0; index < unitIds.Length; index++)
@@ -188,9 +188,9 @@ public partial class AIGroup : ObservableNode, IChildList<Troop>, IUnitHolder, I
         _pendingStatus = status;
     }
 
-    private static MapCoordinate? ReadTargetLocation(int stored) => stored == -1
+    private static MapCoordinate? ReadTargetLocation(IPersister persister, int stored) => stored == -1
         ? null
-        : StoredCoordinateImage.FromInt32(stored).ReadCheckedLocation("TargetLocation");
+        : StoredCoordinateImage.FromInt32(stored).ReadCheckedLocation("TargetLocation", ownDocument: persister.OwnDocument());
 
     // Unit.PAS:2294. The load releases the reference each loaded child took when it was created.
     public override void MainPersist(IPersister persister)

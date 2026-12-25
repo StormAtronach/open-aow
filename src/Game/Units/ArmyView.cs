@@ -8,7 +8,6 @@ using Aow.Formats.Tree;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
-using Aow.Rtl;
 
 namespace Aow.Game.Units;
 
@@ -19,7 +18,7 @@ public sealed class ArmyView(CustomNode? owner) : Army(owner)
 
     public ushort[] UnitConcealment { get; } = new ushort[8];
 
-    public ushort ConcealedForPlayers { get; set; }
+    public int ConcealedForPlayers { get; set; }
 
     public int[] MoraleValues { get; } = new int[8];
 
@@ -28,7 +27,7 @@ public sealed class ArmyView(CustomNode? owner) : Army(owner)
     {
         base.PersistFields(persister);
         persister.UInt16Array(name: "UnitConcealment", values: UnitConcealment);
-        ConcealedForPlayers = (ushort)persister.UInt16("ConcealedForPlayers", ConcealedForPlayers);
+        ConcealedForPlayers = persister.UInt16("ConcealedForPlayers", ConcealedForPlayers);
         persister.Int32Array(name: "MoraleValues", values: MoraleValues);
     }
 
@@ -44,7 +43,7 @@ public sealed class ArmyView(CustomNode? owner) : Army(owner)
 
         for (int i = 0; i < Units.Count; i++)
         {
-            Units.GetUnit(i).MoraleValue = MoraleValues[i].TruncateToSByte();
+            Units.GetUnit(i).MoraleValue = persister.Narrow<sbyte>($"MoraleValues[{i}]", MoraleValues[i]);
         }
     }
 

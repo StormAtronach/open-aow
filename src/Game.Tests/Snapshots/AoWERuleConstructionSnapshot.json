@@ -14490,7 +14490,8 @@
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": "$ref:$.HeroLibraryManager.SystemLibrary.OwningNode._children.DelphiList\u00601.items"
           }
-        }
+        },
+        "HeroLibraryManager._writeRefusals": []
       }
     }
   },
@@ -15472,7 +15473,8 @@
             "DelphiList\u00601.count": 0,
             "DelphiList\u00601.items": "$ref:$.ItemLibraryManager.Libraries.OwningNode._children.DelphiList\u00601.items"
           }
-        }
+        },
+        "ItemLibraryManager._writeRefusals": []
       }
     }
   },

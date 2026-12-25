@@ -252,7 +252,7 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
                 SoundSettings settings4 = Settings;
                 settings4.SampleRate = 22_050;
                 Settings = settings4;
-                _ = AudioPlayback.InitializeSoundSystem("Galaxy", Settings);
+                StartSoundSystem();
             }
         }
 
@@ -290,7 +290,7 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
                 SoundSettings settings4 = Settings;
                 settings4.SampleRate = 44_100;
                 Settings = settings4;
-                _ = AudioPlayback.InitializeSoundSystem("Galaxy", Settings);
+                StartSoundSystem();
             }
         }
 
@@ -328,7 +328,7 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
                 SoundSettings settings4 = Settings;
                 settings4.SampleRate = 44_100;
                 Settings = settings4;
-                _ = AudioPlayback.InitializeSoundSystem("Galaxy", Settings);
+                StartSoundSystem();
             }
         }
 
@@ -424,6 +424,23 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
     }
 
     private DelphiStringList _songFiles;
+
+    // A new sound system starts at full volume and without a song. The original left both so
+    // (deviations.md section 163).
+    private void StartSoundSystem()
+    {
+        if (!AudioPlayback.InitializeSoundSystem("Galaxy", Settings))
+        {
+            return;
+        }
+
+        MusicVolumeChange();
+        SFXVolumeChange();
+        if (Settings.MusicEnabled)
+        {
+            _ = AudioHost.SongPlayer.Play(0);
+        }
+    }
 
     private static SoundSystemStatuses SoundSystemStatus()
     {

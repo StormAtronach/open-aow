@@ -177,7 +177,7 @@ internal static class Program
     {
         writer.WriteLine("OpenAoW [--game-root PATH] [--user-data PATH | --single-directory PATH] [--scale N] [--fullscreen] [--windowed] [--min-size WIDTHxHEIGHT] [--target-device NAME] [--no-vsync] [--mute] [--smoke-test --fixtures PATH] [--frames N] [--file-log PATH]");
         writer.WriteLine("Passing --fullscreen and --windowed together is refused.");
-        writer.WriteLine("--min-size is the smallest game image of the window in game pixels, 640x480 by default. The window starts at that size.");
+        writer.WriteLine("--min-size is the smallest game image of the window in game pixels, 640x480 by default, from 320x200 to 16384x16384. The window starts at that size.");
         writer.WriteLine("--target-device sets the defaults of --min-size, --scale and --windowed for a device. The switches themselves win over it. Devices:");
         foreach (TargetDevice device in TargetDevice.All)
         {

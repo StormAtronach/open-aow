@@ -528,8 +528,8 @@ public sealed class TreeTests : FormatsTest
             WordFallback = (ushort)persister.UInt16("WordFallback", WordFallback, fallback: 9);
             Word = (ushort)persister.UInt16("Word", Word);
             SignedByte = (sbyte)persister.SByte("SignedByte", SignedByte);
-            SmallFallback = persister.Byte("SmallFallback", SmallFallback, fallback: 3);
-            Small = persister.Byte("Small", Small);
+            SmallFallback = checked((byte)persister.Byte("SmallFallback", SmallFallback, fallback: 3));
+            Small = checked((byte)persister.Byte("Small", Small));
             NumberFallback = persister.Int32("NumberFallback", NumberFallback, fallback: 7);
             Number = persister.Int32("Number", Number);
             if (SkipNote)

@@ -1,5 +1,4 @@
 // Translated from HSEngine.pas.
-using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Draw;
@@ -20,8 +19,8 @@ public class MultiHexMapObject(CustomNode? owner) : MapObject(owner)
     public override void PersistFields(IPersister persister)
     {
         base.PersistFields(persister);
-        StoredHexX = persister.UnsignedByte(name: "HexX", value: StoredHexX.TruncateToSByte());
-        StoredHexY = persister.UnsignedByte(name: "HexY", value: StoredHexY.TruncateToSByte());
+        StoredHexX = persister.UnsignedByte(name: "HexX", value: StoredHexX);
+        StoredHexY = persister.UnsignedByte(name: "HexY", value: StoredHexY);
     }
 
     // MAPOBJ.PAS:900

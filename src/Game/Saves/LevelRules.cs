@@ -120,27 +120,15 @@ public sealed class SpellSlotLevelRule : ContentRule
 
 /// <summary>
 /// A stored count stays inside a stated domain. An absent member reads as 0.
-/// A signed byte stored as an unsigned one is read after the raw byte is accepted.
+/// The document codec has already mapped a signed value stored unsigned to its logical value.
 /// </summary>
-public sealed class StoredCountRule(string member, string field, int minimum, int maximum, string fallback, bool signExtendedByte) : ContentRule
+public sealed class StoredCountRule(string member, string field, int minimum, int maximum, string fallback) : ContentRule
 {
     public override IEnumerable<string> Members => [member];
 
     public override IEnumerable<FormatDiagnostic> Check(ContentScope scope, JsonObject value, DocumentNodePath path)
     {
-        long stored = LevelRuleText.IntegerOrZero(value, member: member);
-        long interpreted = stored;
-        if (signExtendedByte)
-        {
-            if (stored is < 0 or > 255)
-            {
-                yield return Diagnostic(scope, value: value, path: path, rejected: stored, constraint: "0 to 255");
-                yield break;
-            }
-
-            interpreted = CountDomain.SignExtendedByte(stored);
-        }
-
+        long interpreted = LevelRuleText.IntegerOrZero(value, member: member);
         if (interpreted >= minimum && interpreted <= maximum)
         {
             yield break;

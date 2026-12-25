@@ -92,6 +92,40 @@ public sealed class TitleSceneSizeTests(ITestOutputHelper output)
                 Assert.Equal(0, form.UI.MultiWindow.GamePanel.WinTop);
             });
 
+    // The minimum image is the window's. Full screen takes its image from the video settings, and a
+    // layout wider or higher than that image would put the task bar and the scanner off the screen.
+    [InstalledFact]
+    public void FullScreenIgnoresTheMinimumImageOfTheWindow()
+    {
+        RoundTrip(minimumWidth: 734, minimumHeight: 372);
+        RoundTrip(minimumWidth: 800, minimumHeight: 600);
+
+        void RoundTrip(int minimumWidth, int minimumHeight)
+            => Boot(fullscreen: false, allowSwitches: false, displayWidth: 640, displayHeight: 480, desktopWidth: 1_920, desktopHeight: 1_080, windowWidth: minimumWidth, windowHeight: minimumHeight,
+                minimumImage: (minimumWidth, minimumHeight),
+                loadSave: true,
+                body: (form, displayHost) =>
+                {
+                    Step(form);
+                    AssertManager(form, expectedWidth: minimumWidth, expectedHeight: minimumHeight);
+                    ToggleFullScreen(form, displayHost, label: "to full screen");
+                    Assert.True(displayHost.Fullscreen);
+                    AssertManager(form, expectedWidth: 640, expectedHeight: 480);
+                    ToggleFullScreen(form, displayHost, label: "back to the window");
+                    Assert.False(displayHost.Fullscreen);
+                    // The headless host keeps one size, so the window's comes back by hand, as in AltEnterRoundTrip.
+                    form.Display.ResizeBackSurfaces(minimumWidth, minimumHeight);
+                    Step(form);
+                    AssertManager(form, expectedWidth: minimumWidth, expectedHeight: minimumHeight);
+                });
+    }
+
+    private static void AssertManager(MainForm form, int expectedWidth, int expectedHeight)
+    {
+        Assert.Equal((expectedWidth, expectedHeight), (form.Display.BackSurfaceWidth, form.Display.BackSurfaceHeight));
+        Assert.Equal((expectedWidth, expectedHeight), (form.UI.General.Manager.WinWidth, form.UI.General.Manager.WinHeight));
+    }
+
     private void AssertLayout((int Width, int Height)? minimumImage, int windowWidth, int windowHeight, int expectedWidth, int expectedHeight)
         => Boot(fullscreen: false, allowSwitches: false, displayWidth: 640, displayHeight: 480, desktopWidth: 1_920, desktopHeight: 1_080, windowWidth: windowWidth, windowHeight: windowHeight,
             minimumImage: minimumImage,
@@ -912,9 +946,9 @@ public sealed class TitleSceneSizeTests(ITestOutputHelper output)
         Assert.True(form.UI.MagicWindow.Window.Visible, userMessage: "magic window did not open in the loaded game");
     }
 
-    private static void Step(MainForm form) => form.Run((int)form.Display.PresentedFrames + 1);
+    internal static void Step(MainForm form) => form.Run((int)form.Display.PresentedFrames + 1);
 
-    private void Boot(bool fullscreen, bool allowSwitches, int displayWidth, int displayHeight, int desktopWidth, int desktopHeight, int windowWidth, int windowHeight, Action<MainForm, HeadlessDisplayHost> body, bool loadSave = false, (int Width, int Height)? minimumImage = null)
+    internal static void Boot(bool fullscreen, bool allowSwitches, int displayWidth, int displayHeight, int desktopWidth, int desktopHeight, int windowWidth, int windowHeight, Action<MainForm, HeadlessDisplayHost> body, bool loadSave = false, (int Width, int Height)? minimumImage = null)
     {
         // The Engine collection fixture writes the ImageLib and Sound marks back with the statics
         // it restores, so a later boot in this process initializes those units again. The host

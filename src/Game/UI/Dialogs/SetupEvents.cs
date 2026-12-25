@@ -204,6 +204,7 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
             UI.ProgressDialog.Window.Visible = false;
         }
 
+        General.ShowDeferredUserMessages(UI.General);
         General.ReportDroppedObjects(UI.General, name: fileName, dropped: dropped);
 
         if (loaded)
@@ -275,6 +276,8 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
 
     // aowSetupEvents.pas:291
     public void DPlayMessageError() => UI.Engine.StrategicMap?.PlayerConnectionLost();
+
+    public void SendFailed() => DPlayMessageError();
 
     // aowSetupEvents.pas:299
     public void DPlayDestroyPlayer(int id, int numberPlayers)

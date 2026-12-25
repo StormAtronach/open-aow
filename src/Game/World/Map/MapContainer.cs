@@ -3,7 +3,6 @@ using Aow.Engine;
 
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-using Aow.Rtl;
 
 namespace Aow.Game.World.Map;
 
@@ -50,15 +49,9 @@ public partial class MapContainer(CustomNode? owner) : OwningNode(owner), IChild
             Map.MapContainer = this;
         }
 
-        int w = Width.TruncateToByte();
-        w = persister.Byte("Width", value: w.TruncateToByte());
-        Width = w;
-        int h = Height.TruncateToByte();
-        h = persister.Byte("Height", value: h.TruncateToByte());
-        Height = h;
-        int l = LevelCount.TruncateToByte();
-        l = persister.Byte("LevelCount", value: l.TruncateToByte());
-        LevelCount = l;
+        Width = persister.Byte("Width", value: Width);
+        Height = persister.Byte("Height", value: Height);
+        LevelCount = persister.Byte("LevelCount", value: LevelCount);
     }
 
     // HSEngine.pas:3197

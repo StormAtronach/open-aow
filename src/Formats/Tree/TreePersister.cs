@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Aow.Formats.Original;
 using Aow.Rtl;
 
 namespace Aow.Formats.Tree;
@@ -30,6 +31,20 @@ internal sealed class LoadErrorPolicy(LoadErrorHandler? handler, ICollection<Dro
         if (_stopped)
         {
             return false;
+        }
+
+        if (error is ConversionException { Diagnostic.Code: Codes.Range } range && range.Data[TreeErrors.NarrowModelDataKey] is true)
+        {
+            _stopped = true;
+            if (range.Data[nameof(LoadErrorPolicy)] is true)
+            {
+                return false;
+            }
+
+            string objectName = className ?? StoredName(objectValue, factory);
+            ConversionException fatal = new(range.Diagnostic with { Message = $"{objectName}: {range.Diagnostic.Message}" });
+            fatal.Data[nameof(LoadErrorPolicy)] = true;
+            throw fatal;
         }
 
         string message = error.Message.Length == 0 ? "Error Reading EObject" : error.Message;
@@ -264,6 +279,8 @@ internal sealed class MemberPersister : IPersister
 
     public bool Has(string name) => Loading && Find(name) is not null;
 
+    internal DocumentNodePath MemberPath(string name) => _path.Member(name);
+
     public void Finish()
     {
         if (!Loading)
@@ -283,17 +300,17 @@ internal sealed class MemberPersister : IPersister
     public int Int32(string name, int value, int fallback = 0)
         => (int)Integer(name, current: value, fallback, width: 4, signed: true);
 
-    public byte Byte(string name, byte value, byte fallback = 0)
-        => (byte)Integer(name, current: value, fallback, width: 1, signed: false);
+    public int Byte(string name, int value, int fallback = 0)
+        => checked((int)Integer(name, current: value, fallback, width: 1, signed: false));
 
     public int SByte(string name, int value, int fallback = 0)
-        => (sbyte)Integer(name, current: value, fallback, width: 1, signed: true);
+        => checked((int)Integer(name, current: value, fallback, width: 1, signed: true));
 
     public int UInt16(string name, int value, int fallback = 0)
-        => (ushort)Integer(name, current: value, fallback, width: 2, signed: false);
+        => checked((int)Integer(name, current: value, fallback, width: 2, signed: false));
 
     public int Int16(string name, int value, int fallback = 0)
-        => (short)Integer(name, current: value, fallback, width: 2, signed: true);
+        => checked((int)Integer(name, current: value, fallback, width: 2, signed: true));
 
     public uint UInt32(string name, uint value, uint fallback = 0)
         => (uint)Integer(name, current: value, fallback, width: 4, signed: false);
@@ -309,7 +326,7 @@ internal sealed class MemberPersister : IPersister
                 ? fallback
                 : found is not EnumNode node || !NameTable.Names(typeof(TEnum), name: node.TypeName) || node.Width != width || node.Signed != signed
                 ? throw Type(name, expected: $"a {typeName}")
-                : (TEnum)System.Enum.ToObject(typeof(TEnum), node.Value);
+                : TreeErrors.Narrow<TEnum>(name, path: _path.Member(name), node.Value);
         }
         Store(name, new EnumNode(typeName, width, signed, value: Convert.ToInt64(value)));
         return value;
@@ -490,11 +507,17 @@ internal sealed class MemberPersister : IPersister
         Store(name, new BytesNode(data.ToArray()));
     }
 
-    public int RawInt32(string name, int value) => (int)RawInteger(name, current: value, width: 4, signed: true);
+    public int RawInt32(string name, int value) => checked((int)RawInteger(name, current: value, width: 4, signed: true));
 
-    public byte RawByte(string name, byte value) => (byte)RawInteger(name, current: value, width: 1, signed: false);
+    public int RawByte(string name, int value) => checked((int)RawInteger(name, current: value, width: 1, signed: false));
 
-    public int RawSByte(string name, int value) => (sbyte)RawInteger(name, current: value, width: 1, signed: true);
+    public int RawSByte(string name, int value) => checked((int)RawInteger(name, current: value, width: 1, signed: true));
+
+    public int UnsignedByte(string name, int value, int fallback = 0)
+        => checked((int)Integer(name, current: value, fallback, width: 1, signed: true, mapping: IntegerMapping.TwosComplement));
+
+    public int Int16AsUInt16(string name, int value, int fallback = 0)
+        => checked((int)Integer(name, current: value, fallback, width: 2, signed: true, mapping: IntegerMapping.TwosComplement));
 
     // The bool keeps its stored byte, so a byte other than 0 or 1 loads as that byte and saves back.
     public bool RawBool(string name, bool value)
@@ -617,7 +640,7 @@ internal sealed class MemberPersister : IPersister
 
             if ((node.Count & 7) != 0 && bits.Length != 0)
             {
-                bits[^1] |= Original.BitListCodec.ExpectedTail(node.Default, node.Count);
+                bits[^1] |= BitListCodec.ExpectedTail(node.Default, node.Count);
             }
 
             return new BitListImage(node.Default, node.Count, bits, ReadPast: node.ReadPast);
@@ -975,10 +998,10 @@ internal sealed class MemberPersister : IPersister
             items.Clear();
             foreach (long item in node.Items)
             {
-                items.Add(checked((byte)item));
+                items.Add(TreeErrors.Narrow<byte>(name, path: _path.Member(name).Item(items.Count), value: item));
             }
 
-            return checked((byte)node.Default);
+            return TreeErrors.Narrow<byte>(name, path: _path.Member(name), value: node.Default);
         }
         long[] values = new long[items.Count];
         for (int i = 0; i < values.Length; i++)
@@ -1276,20 +1299,20 @@ internal sealed class MemberPersister : IPersister
         Store(name, written);
     }
 
-    private long Integer(string name, long current, long fallback, int width, bool signed)
+    private long Integer(string name, long current, long fallback, int width, bool signed, IntegerMapping mapping = IntegerMapping.None)
     {
         if (Loading)
         {
             TreeValue? found = Take(name);
             return found is null
                 ? fallback
-                : found is IntegerNode node && node.Width == width && node.Signed == signed
+                : found is IntegerNode node && node.Width == width && node.Signed == signed && node.Mapping == mapping
                 ? node.Value
                 : found is ReferenceNode reference && width == 4 && signed ? reference.Key : throw Type(name, expected: "an integer");
         }
         if (current != fallback)
         {
-            Store(name, new IntegerNode(width, signed, value: current));
+            Store(name, new IntegerNode(width, signed, value: current, mapping));
         }
 
         return current;
@@ -1336,7 +1359,7 @@ internal sealed class MemberPersister : IPersister
             TreeValue? found = Take(name);
             return found is null
                 ? current
-                : found is IntegerNode node && node.Width == width && node.Signed == signed ? node.Value : throw Type(name, expected: "an integer");
+                : found is IntegerNode node && node.Width == width && node.Signed == signed && node.Mapping == IntegerMapping.None ? node.Value : throw Type(name, expected: "an integer");
         }
         Store(name, new IntegerNode(width, signed, value: current));
         return current;
@@ -1421,13 +1444,13 @@ internal sealed class ItemSlot(TreeValue? loaded, bool loading, IPersistableFact
 
     public int Int32(int value) => (int)Integer(value, width: 4, signed: true);
 
-    public byte Byte(byte value) => (byte)Integer(value, width: 1, signed: false);
+    public int Byte(int value) => checked((int)Integer(value, width: 1, signed: false));
 
-    public sbyte SByte(sbyte value) => (sbyte)Integer(value, width: 1, signed: true);
+    public int SByte(int value) => checked((int)Integer(value, width: 1, signed: true));
 
-    public ushort UInt16(ushort value) => (ushort)Integer(value, width: 2, signed: false);
+    public int UInt16(int value) => checked((int)Integer(value, width: 2, signed: false));
 
-    public short Int16(short value) => (short)Integer(value, width: 2, signed: true);
+    public int Int16(int value) => checked((int)Integer(value, width: 2, signed: true));
 
     public uint UInt32(uint value) => (uint)Integer(value, width: 4, signed: false);
 

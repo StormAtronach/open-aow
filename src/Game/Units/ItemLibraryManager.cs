@@ -28,6 +28,8 @@ public sealed class ItemLibraryManager : EngineObject
     public ItemLibrary SystemLibrary { get; }
     public OwningNode Libraries { get; }
 
+    private readonly List<ItemLibrary> _writeRefusals = [];
+
     // Army.PAS:4974
     public override void Dispose()
     {
@@ -52,11 +54,22 @@ public sealed class ItemLibraryManager : EngineObject
         if (persister.Loading)
         {
             ReadUserLibraries();
-            GetEngine().ReadFromFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null);
+            if (persister.Has("SystemLibrary"))
+            {
+                persister.Object("SystemLibrary", objectValue: SystemLibrary);
+            }
+            else
+            {
+                GetEngine().ReadFromFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null);
+            }
         }
         else
         {
-            GetEngine().WriteToFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null);
+            if (!GetEngine().WriteToFile($"{directory}ITEMS.PFS", SystemLibrary, progress: null))
+            {
+                persister.Object("SystemLibrary", objectValue: SystemLibrary);
+            }
+
             WriteUserLibraries();
         }
     }
@@ -71,16 +84,30 @@ public sealed class ItemLibraryManager : EngineObject
     public void ReadUserLibraries()
     {
         Libraries.Clear();
+        _writeRefusals.Clear();
         _ = Libraries.AddChild(SystemLibrary);
         // Both extensions list, and a list present in both forms loads its own document once
         // (own-formats.md 4.2).
         foreach (string listed in FileBoundary.FindDocuments($"{GetEngine().StartupDirectory}User\\", kind: DocumentKind.ItemList))
         {
             ItemLibrary itemLibrary = new(null) { Holder = CreationHolder() };
+            string fileName = $"{GetEngine().StartupDirectory}User\\{listed}";
             try
             {
-                itemLibrary.LoadFromFile($"{GetEngine().StartupDirectory}User\\{listed}");
+                List<DroppedObject> dropped = [];
+                itemLibrary.LoadFromFile(fileName, dropped);
+                if (dropped.Count != 0)
+                {
+                    _writeRefusals.Add(itemLibrary);
+                    GetEngine().DeferUserMessage($"The item list {listed} loaded without {dropped.Count} objects. Its file will not be written again.");
+                }
+
                 itemLibrary.SetOwner(Libraries);
+            }
+            catch (GameFileErrorException error)
+            {
+                GetEngine().DeferUserMessage($"The item list {listed} was not loaded: {error.Message}");
+                itemLibrary.Dispose();
             }
             catch
             {
@@ -96,7 +123,17 @@ public sealed class ItemLibraryManager : EngineObject
         {
             ItemLibrary itemLibrary = this[i];
             string name = itemLibrary.GetName();
-            itemLibrary.SaveToFile($"{GetEngine().StartupDirectory}User\\{name}{FileBoundary.WriteExtension(DocumentKind.ItemList)}");
+            string extension = FileBoundary.WriteExtension(DocumentKind.ItemList);
+            string fileName = $"{name}{extension}";
+            if (_writeRefusals.Contains(itemLibrary))
+            {
+                InvalidDataException error = new($"The item list {fileName} has dropped objects and was not written over its old file.");
+                FileBoundary.RecordRefusedWrite(fileName, profile: GameProfile.ItemList, error);
+                LegacyApplication.ShowMessage(error.Message);
+                continue;
+            }
+
+            itemLibrary.SaveToFile($"{GetEngine().StartupDirectory}User\\{fileName}");
         }
     }
 

@@ -15,7 +15,7 @@ internal sealed partial class IntegerCodec
         long number;
         if (value is IntegerNode integer)
         {
-            if (integer.Width != width || integer.Signed != signed)
+            if (integer.Width != width || integer.Signed != LogicalSigned || integer.Mapping != Mapping)
             {
                 throw context.Fail(Codes.Type, message: $"{ImageName(frame)} is an integer.", at: null, frame.Path);
             }
@@ -36,16 +36,12 @@ internal sealed partial class IntegerCodec
             throw context.Fail(Codes.Type, message: $"{ImageName(frame)} is an integer.", at: null, frame.Path);
         }
 
-        if (number < Min || number > Max)
-        {
-            throw context.Fail(Codes.Range, message: $"{ImageName(frame)} is outside its storage range.", at: null, frame.Path, value: Text(number), constraint: $"{Min} to {Max}");
-        }
-
+        number = OriginalWidth.Require(context, frame.Property, path: frame.Path, value: number, width, signed, Mapping);
         switch (width)
         {
-            case 1: data.Byte((byte)number); break;
-            case 2: data.Int16((ushort)number); break;
-            default: data.Int32((int)number); break;
+            case 1: data.Byte(checked((byte)number)); break;
+            case 2: data.Int16(checked((ushort)number)); break;
+            default: data.Int32(unchecked((int)number)); break;
         }
     }
 
@@ -63,9 +59,17 @@ internal sealed partial class IntegerCodec
             2 => signed ? BinaryPrimitives.ReadInt16LittleEndian(bytes) : BinaryPrimitives.ReadUInt16LittleEndian(bytes),
             _ => signed ? BinaryPrimitives.ReadInt32LittleEndian(bytes) : BinaryPrimitives.ReadUInt32LittleEndian(bytes),
         };
-        return number < Min || number > Max
-            ? throw context.Fail(Codes.Range, message: $"{ImageName(frame)} is outside its storage range.", offset: start, frame.Path, value: Text(number), constraint: $"{Min} to {Max}")
-            : domain is not null ? new ReferenceNode(domain, key: (int)number) : new IntegerNode(width, signed, value: number);
+        if (number < Min || number > Max)
+        {
+            throw context.Fail(Codes.Range, message: $"{ImageName(frame)} is outside its storage range.", offset: start, frame.Path, value: Text(number), constraint: $"{Min} to {Max}");
+        }
+        if (Mapping == IntegerMapping.TwosComplement)
+        {
+            number = width == 1 ? (sbyte)number : (short)number;
+        }
+        return domain is not null
+            ? new ReferenceNode(domain, key: (int)number)
+            : new IntegerNode(width, signed: LogicalSigned, value: number, Mapping);
     }
 
     private static string ImageName(ImageFrame frame) => frame.Property?.Name ?? "The value";
@@ -250,12 +254,8 @@ internal sealed partial class EnumCodec
             throw context.Fail(Codes.Type, message: $"{frame.Property?.Name ?? "The value"} is a {TypeName}.", at: null, frame.Path);
         }
 
-        if (node.Value < IntegerBytes.Min(Width, Signed) || node.Value > IntegerBytes.Max(Width, Signed))
-        {
-            throw context.Fail(Codes.Range, message: $"{frame.Property?.Name ?? "The value"} is outside its storage range.", at: null, frame.Path, value: Text(node.Value), constraint: Range());
-        }
-
-        IntegerBytes.Write(data, node.Value, Width);
+        long stored = OriginalWidth.Require(context, frame.Property, path: frame.Path, value: node.Value, Width, Signed);
+        IntegerBytes.Write(data, value: stored, Width);
     }
 
     internal override TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
@@ -313,8 +313,8 @@ internal sealed partial class FixedArrayCodec
                 throw context.Fail(Codes.Type, message: $"{name} is an integer.", at: null, path: frame.Path.Item(i));
             }
 
-            Check(context, number: integer.Value, path: frame.Path.Item(i), name);
-            IntegerBytes.Write(data, integer.Value, Width);
+            long stored = OriginalWidth.Require(context, frame.Property, path: frame.Path.Item(i), value: integer.Value, Width, Signed);
+            IntegerBytes.Write(data, value: stored, Width);
         }
     }
 
@@ -354,22 +354,12 @@ internal sealed partial class RawBooleanCodec
     private static byte ImageByte(EncodeContext context, TreeValue value, ImageFrame frame)
     {
         string name = frame.Property?.Name ?? "The value";
-        if (value is BooleanNode bit)
+        return value switch
         {
-            return bit.Value ? (byte)1 : (byte)0;
-        }
-
-        if (value is IntegerNode { Width: 1, Signed: false, Value: >= 0 and <= 255 } number)
-        {
-            return (byte)number.Value;
-        }
-
-        if (value is IntegerNode integer)
-        {
-            throw context.Fail(Codes.Range, message: $"{name} is outside its storage range.", at: null, frame.Path, value: Text(integer.Value), constraint: "0 to 255");
-        }
-
-        throw context.Fail(Codes.Type, message: $"{name} is a boolean.", at: null, frame.Path);
+            BooleanNode bit => bit.Value ? (byte)1 : (byte)0,
+            IntegerNode integer => checked((byte)OriginalWidth.Require(context, frame.Property, path: frame.Path, value: integer.Value, width: 1, signed: false)),
+            _ => throw context.Fail(Codes.Type, message: $"{name} is a boolean.", at: null, frame.Path),
+        };
     }
 }
 
@@ -429,42 +419,22 @@ internal sealed class RecordBooleanCodec(string name) : PropertyCodec
 
     private byte Stored(EncodeContext context, JsonValue value, DocumentNodePath path)
     {
-        if (value is JsonBoolean bit)
+        return value switch
         {
-            return bit.Value ? (byte)1 : (byte)0;
-        }
-
-        if (value is JsonInteger { Value: >= 0 and <= 255 } number)
-        {
-            return (byte)number.Value;
-        }
-
-        if (value is JsonInteger integer)
-        {
-            throw context.Fail(Codes.Range, message: $"{name} is outside its storage range.", at: integer, path, value: Text(integer.Value), constraint: "0 to 255");
-        }
-
-        throw context.Fail(Codes.Type, message: $"{name} is a boolean.", at: value, path, value: value.KindName);
+            JsonBoolean bit => bit.Value ? (byte)1 : (byte)0,
+            JsonInteger integer => checked((byte)OriginalWidth.Require(context, property: null, path, value: integer.Value, width: 1, signed: false)),
+            _ => throw context.Fail(Codes.Type, message: $"{name} is a boolean.", at: value, path, value: value.KindName),
+        };
     }
 
     private static byte ImageByte(EncodeContext context, TreeValue value, ImageFrame frame)
     {
-        if (value is BooleanNode bit)
+        return value switch
         {
-            return bit.Value ? (byte)1 : (byte)0;
-        }
-
-        if (value is IntegerNode { Width: 1, Signed: false, Value: >= 0 and <= 255 } number)
-        {
-            return (byte)number.Value;
-        }
-
-        if (value is IntegerNode integer)
-        {
-            throw context.Fail(Codes.Range, message: $"{frame.Property?.Name ?? "The value"} is outside its storage range.", at: null, frame.Path, value: Text(integer.Value), constraint: "0 to 255");
-        }
-
-        throw context.Fail(Codes.Type, message: $"{frame.Property?.Name ?? "The value"} is a boolean.", at: null, frame.Path);
+            BooleanNode bit => bit.Value ? (byte)1 : (byte)0,
+            IntegerNode integer => checked((byte)OriginalWidth.Require(context, frame.Property, path: frame.Path, value: integer.Value, width: 1, signed: false)),
+            _ => throw context.Fail(Codes.Type, message: $"{frame.Property?.Name ?? "The value"} is a boolean.", at: null, frame.Path),
+        };
     }
 }
 

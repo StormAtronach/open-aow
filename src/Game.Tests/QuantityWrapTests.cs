@@ -275,7 +275,7 @@ public sealed class QuantityWrapTests
         Fire fire = new(null) { Holder = EngineFixture.Engine };
         try
         {
-            JsonObject json = new JsonObject().Add("ResourceId", new JsonInteger(linked.Id)).Add("TurnsLeft", new JsonInteger(255));
+            JsonObject json = new JsonObject().Add("ResourceId", new JsonInteger(linked.Id)).Add("TurnsLeft", new JsonInteger(-1));
             ConversionException error = Assert.Throws<ConversionException>(() => Read(json, className: "Fire", target: fire));
             Assert.Equal(Codes.Range, error.Diagnostic.Code);
             Assert.Equal("-1", error.Diagnostic.Value);
@@ -459,7 +459,7 @@ public sealed class QuantityWrapTests
     public void TurnTotal200IsRefused()
     {
         using ProductionSettings settings = new(null) { Holder = EngineFixture.Engine };
-        ConversionException error = Assert.Throws<ConversionException>(() => Read(new JsonObject().Add("TurnsTotal", new JsonInteger(200)), className: "ProductionSettings", target: settings));
+        ConversionException error = Assert.Throws<ConversionException>(() => Read(new JsonObject().Add("TurnsTotal", new JsonInteger(-56)), className: "ProductionSettings", target: settings));
         Assert.Equal(Codes.Range, error.Diagnostic.Code);
         Assert.Equal("-56", error.Diagnostic.Value);
         Assert.Equal("-1 to 127", error.Diagnostic.Constraint);
@@ -469,7 +469,7 @@ public sealed class QuantityWrapTests
     public void TradeSentinelMinusOneLoads()
     {
         using ProductionSettings settings = new(null) { Holder = EngineFixture.Engine };
-        Read(new JsonObject().Add("TurnsLeft", new JsonInteger(1)).Add("TurnsTotal", new JsonInteger(255)), className: "ProductionSettings", target: settings);
+        Read(new JsonObject().Add("TurnsLeft", new JsonInteger(1)).Add("TurnsTotal", new JsonInteger(-1)), className: "ProductionSettings", target: settings);
         Assert.Equal(1, settings.TurnsLeft);
         Assert.Equal(-1, settings.TurnsTotal);
     }

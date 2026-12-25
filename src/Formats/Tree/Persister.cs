@@ -77,13 +77,13 @@ public interface IItemSlot
 {
     int Int32(int value);
 
-    byte Byte(byte value);
+    int Byte(int value);
 
-    sbyte SByte(sbyte value);
+    int SByte(int value);
 
-    ushort UInt16(ushort value);
+    int UInt16(int value);
 
-    short Int16(short value);
+    int Int16(int value);
 
     uint UInt32(uint value);
 
@@ -130,7 +130,7 @@ public interface IPersister
 
     int Int32(string name, int value, int fallback = 0);
 
-    byte Byte(string name, byte value, byte fallback = 0);
+    int Byte(string name, int value, int fallback = 0);
 
     int SByte(string name, int value, int fallback = 0);
 
@@ -158,10 +158,16 @@ public interface IPersister
     int RawInt32(string name, int value);
 
     /// <summary>An rwData byte. The value is stored even when it is zero. An absent member on load returns the caller's value.</summary>
-    byte RawByte(string name, byte value);
+    int RawByte(string name, int value);
 
     /// <summary>An rwData signed byte. The value is stored even when it is zero. An absent member on load returns the caller's value.</summary>
     int RawSByte(string name, int value);
+
+    /// <summary>A logical signed byte stored as an unsigned original byte.</summary>
+    int UnsignedByte(string name, int value, int fallback = 0);
+
+    /// <summary>A logical signed 16-bit integer stored as an unsigned original word.</summary>
+    int Int16AsUInt16(string name, int value, int fallback = 0);
 
     /// <summary>
     /// An rwData bool. The byte is stored even when false. 0 and 1 load as false and true.

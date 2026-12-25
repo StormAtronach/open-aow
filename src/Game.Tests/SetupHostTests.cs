@@ -27,6 +27,8 @@ public sealed class SetupHostTests
         public void Synchronize() => log.Add("Synchronize");
 
         public void EjectPlayer(int remoteId) => log.Add($"EjectPlayer:{remoteId}");
+
+        public void SendFailed() => log.Add("SendFailed");
     }
 
     private sealed class RecordingTransport(List<string> log) : ISetupTransport
@@ -291,6 +293,28 @@ public sealed class SetupHostTests
         finally
         {
             File.Delete(staged);
+        }
+    }
+
+    [Fact]
+    public void ARefusedPacketCallsSendFailedWithoutUsingTheTransport()
+    {
+        EngineClass[] enlisted = EnlistSessionClasses();
+        try
+        {
+            List<string> log = [];
+            using SetupControl control = HostControl(log);
+            using SetupPackage package = new(null) { Holder = EngineFixture.Engine, MessageId = 99 };
+            using PlayerSetupSettings data = new(null) { Holder = EngineFixture.Engine, BehaviorMode = 300 };
+            package.Data = data;
+
+            control.SendPackage(package, recipient: 7);
+
+            Assert.Equal(["SendFailed"], log);
+        }
+        finally
+        {
+            EngineFixture.Engine.UnregisterEngineClasses(enlisted);
         }
     }
 
