@@ -339,7 +339,7 @@ public sealed class ResourceShapeTests : FormatsTest
         return bytes;
     }
 
-    // The tree value the direct path reads from the bytes of one property.
+    // The tree value the original backend reads from the bytes of one property.
     private static TreeValue Node(string className, string property, byte[] value)
     {
         SchemaProperty prop = Property(className, property);
@@ -347,7 +347,7 @@ public sealed class ResourceShapeTests : FormatsTest
         return prop.Codec.ReadImage(context, start: 0, end: value.Length, frame: new ImageFrame { Property = prop, Id = prop.Id ?? 0, Path = DocumentNodePath.Root.Member(property) });
     }
 
-    // The tree written through both backends: the document is the converter's decode of the image,
+    // The tree written through both backends: the document is the one an import writes from the image,
     // and the image comes back from the image read and from the document read.
     private static JsonObject BothBackends(string className, ObjectNode node)
     {
@@ -357,7 +357,6 @@ public sealed class ResourceShapeTests : FormatsTest
         Assert.Equal(JsonWriter.ToUtf8(PilotImage.Decode(image, className)), JsonWriter.ToUtf8(document));
         Assert.Equal(image, PilotImage.Encode(document, className));
         Assert.Equal(image, OriginalBackend.Write(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), classValue, s_schema, engine: "game"));
-        Assert.Equal(image, OriginalBackend.Write(DocumentBackend.Read(document, classValue, s_schema, engine: "game"), classValue, s_schema, engine: "game"));
         return document;
     }
 
@@ -371,17 +370,14 @@ public sealed class ResourceShapeTests : FormatsTest
     {
         SchemaProperty prop = Property(className, property);
         DecodeContext context = new(bytes, s_schema, engine: "game", profile: "world-hsm", file: "resources.json", limits: FormatLimits.Default);
-        ValueSite site = new() { Property = prop, Id = prop.Id ?? 0, Path = DocumentNodePath.Root.Member(property), Owner = owner ?? new JsonObject() };
-        return prop.Codec.Decode(context, start: 0, end: bytes.Length, site);
+        return OneValue.Decode(context, property: prop, owner);
     }
 
     private static byte[] Encode(string className, string property, JsonValue value, JsonObject? owner = null)
     {
         SchemaProperty prop = Property(className, property);
         EncodeContext context = new(s_schema, engine: "game", profile: "world-hsm", file: "resources.json", limits: FormatLimits.Default);
-        ByteBuffer data = new();
-        prop.Codec.Encode(context, value, data, site: new ValueSite { Property = prop, Id = prop.Id ?? 0, Path = DocumentNodePath.Root.Member(property), Owner = owner ?? new JsonObject() });
-        return data.ToArray();
+        return OneValue.Encode(context, property: prop, value, owner);
     }
 
     private static void Refused(string className, string property, string json, string code, string path)

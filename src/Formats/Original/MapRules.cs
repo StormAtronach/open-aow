@@ -220,7 +220,9 @@ internal sealed partial class CampaignMapCodec
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         byte[] image = Image(value, (code, message) => site.Fail(code, message));
-        if (IsOwnDocument(image))
+        DecodeContext? import = site.Context.Import;
+        // An original file holds an HSM image and nothing else.
+        if (import is null && IsOwnDocument(image))
         {
             return NestedOwnDocument(image, site);
         }
@@ -229,9 +231,10 @@ internal sealed partial class CampaignMapCodec
         {
             Schema = site.Schema,
             Limits = site.Context.Limits,
-            LegacyRules = [with(StringComparer.Ordinal)],
+            LegacyRules = import?.LegacyRules ?? [with(StringComparer.Ordinal)],
             File = site.Context.File,
             Nested = site.Path.ToString(),
+            Budget = import?.Budget ?? new DecodeBudget(),
         };
         (JsonObject? container, JsonObject? root) = Nested.Import(image, session);
         return new JsonObject().Add("$container", container).Add("root", root);
@@ -260,16 +263,11 @@ internal sealed partial class CampaignMapCodec
         }
 
         EncodeContext nested = new(site.Schema, Nested.Engine, profile: Nested.Name, site.Context.File, site.Context.Limits, probe: true);
-        byte[] payload = Nested.ExportPayload(container, root, context: nested, out string compression, out int level);
+        byte[] payload = Nested.ExportPayload(container, root, context: nested, path: site.Path.Member("root"), tree: null, out string compression, out int level);
         if (nested.FirstRefusal is not null)
         {
-            if (root is not JsonObject rootObject)
-            {
-                throw nested.FirstRefusal;
-            }
-
-            AcceptNestedMap(rootObject, site);
-            return new NestedDocumentNode(Nested.Name, image: OwnDocument(container, root: rootObject));
+            // The export read the whole root as an object, so only its image is refused.
+            return new NestedDocumentNode(Nested.Name, image: OwnDocument(container, root: (JsonObject)root));
         }
 
         return new NestedDocumentNode(Nested.Name, image: compression == "cfs" ? Cfs.Wrap(payload, level) : payload);
@@ -355,15 +353,6 @@ internal sealed partial class CampaignMapCodec
         return false;
     }
 
-    private static void AcceptNestedMap(JsonObject root, DocumentSite site)
-    {
-        EncodeContext nested = new(site.Schema, Nested.Engine, profile: Nested.Name, site.Context.File, site.Context.Limits);
-        SchemaClass classValue = Nested.RootClass(nested, root);
-        JsonObject body = new() { Span = root.Span };
-        body.Members.AddRange(root.Members.Where(item => item.Name != "$class"));
-        _ = DocumentBackend.Read(body, classValue: classValue, schema: site.Schema, engine: Nested.Engine, path: site.Path.Member("root"), file: site.Context.File);
-    }
-
     private static byte[] OwnDocument(JsonObject container, JsonObject root)
         => GameFiles.Write(GameFiles.NewDocument(GameProfile.WorldMap.WriteKind, container: container, root: root));
 
@@ -383,7 +372,7 @@ internal sealed partial class CampaignMapCodec
 
         // The nested map uses the caller's lossy flag. A strict caller still refuses the first port member.
         EncodeContext nested = new(context.Schema, engine: Nested.Engine, profile: Nested.Name, file: context.File, limits: context.Limits, allowLossy: context.AllowLossy, losses: context.Losses, probe: context.Probe);
-        byte[] payload = Nested.ExportPayload(container, root: rootObject, context: nested, out string compression, out int level);
+        byte[] payload = Nested.ExportPayload(container, root: rootObject, context: nested, path: path.Member("root"), tree: null, out string compression, out int level);
         if (nested.FirstRefusal is { } refusal)
         {
             context.Refuse(refusal);

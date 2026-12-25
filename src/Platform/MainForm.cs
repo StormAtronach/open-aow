@@ -422,6 +422,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
                 }
             }
 
+            UI.PyreScreen.EndFailedScreen();
             if (_host.TextInputShown && UI.General.Manager.FocusedTextField() is null)
             {
                 _host.HideTextInput();

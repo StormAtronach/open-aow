@@ -105,15 +105,12 @@ public sealed class RecordShapeTests : FormatsTest
         SchemaProperty property = classValue.PropertyByName("Behavior")!;
         byte[] raw = [2, 0x11, 0x22, 0x33, 9, 0, 0, 0];
         DecodeContext decode = new(raw, schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
-        ValueSite site = new() { Property = property, Id = property.Id ?? 0, Path = DocumentNodePath.Root.Member("Behavior"), Owner = new JsonObject() };
-        JsonObject decoded = (JsonObject)property.Codec.Decode(decode, start: 0, end: raw.Length, site);
+        JsonObject decoded = (JsonObject)OneValue.Decode(decode, property);
         Assert.Equal(["PlayerType", "Flags"], decoded.Members.Select(m => m.Name).ToList());
         EncodeContext encode = new(schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
-        ByteBuffer written = new();
-        property.Codec.Encode(encode, value: decoded, data: written, site);
-        Assert.Equal([2, 0, 0, 0, 9, 0, 0, 0], written.ToArray());
+        Assert.Equal([2, 0, 0, 0, 9, 0, 0, 0], OneValue.Encode(encode, property, value: decoded));
 
-        ImageFrame frame = new() { Property = property, Id = property.Id ?? 0, Path = site.Path };
+        ImageFrame frame = new() { Property = property, Id = property.Id ?? 0, Path = DocumentNodePath.Root.Member("Behavior") };
         RecordNode tree = (RecordNode)property.Codec.ReadImage(decode, start: 0, end: raw.Length, frame);
         Assert.Equal(["PlayerType", "Flags"], tree.Members.Select(m => m.Name).ToList());
         ByteBuffer treeBytes = new();
@@ -186,17 +183,11 @@ public sealed class RecordShapeTests : FormatsTest
         ConversionException doc = Refuse(new JsonObject().Add("Behavior", new JsonObject().Add("$reserved", new JsonString("010002"))));
         Assert.Equal(Codes.ReservedMember, doc.Diagnostic.Code);
         Assert.Equal("root.Behavior.$reserved", doc.Diagnostic.Path);
-        ConversionException conv = Converter(new JsonObject().Add("Behavior", new JsonObject().Add("$reserved", new JsonString("010002"))));
-        Assert.Equal(Codes.ReservedMember, conv.Diagnostic.Code);
-        Assert.Equal("root.Behavior.$reserved", conv.Diagnostic.Path);
 
         JsonObject bitObject = new JsonObject().Add("AbCount", new JsonInteger(4)).Add("Bits", new JsonObject().Add("values", new JsonArray()).Add("$reserved", new JsonString("80")));
         ConversionException bitDoc = Refuse(bitObject);
         Assert.Equal(Codes.Type, bitDoc.Diagnostic.Code);
         Assert.Equal("root.Bits", bitDoc.Diagnostic.Path);
-        ConversionException bitConv = Converter(bitObject);
-        Assert.Equal(Codes.Type, bitConv.Diagnostic.Code);
-        Assert.Equal("root.Bits", bitConv.Diagnostic.Path);
 
         FormatSchema schema = Sample;
         ObjectNode node = new(null, slot: null);
@@ -246,40 +237,25 @@ public sealed class RecordShapeTests : FormatsTest
     }
 
     [Fact]
-    public void TheConverterRefusesTheSameShapes()
+    public void AnUnknownNameOrMemberOfARecordAndAShortRecordAreRefused()
     {
-        ConversionException wrong = Converter(new JsonObject().Add("Behavior", new JsonObject().Add("PlayerType", new JsonString("no"))));
+        ConversionException wrong = Refuse(new JsonObject().Add("Behavior", new JsonObject().Add("PlayerType", new JsonString("no"))));
         Assert.Equal(Codes.Type, wrong.Diagnostic.Code);
         Assert.Equal("root.Behavior.PlayerType", wrong.Diagnostic.Path);
-        ConversionException extra = Converter(new JsonObject().Add("Behavior", new JsonObject().Add("Extra", new JsonInteger(1))));
+        ConversionException extra = Refuse(new JsonObject().Add("Behavior", new JsonObject().Add("Extra", new JsonInteger(1))));
         Assert.Equal(Codes.UnknownMember, extra.Diagnostic.Code);
         Assert.Equal("root.Behavior.Extra", extra.Diagnostic.Path);
-        ConversionException unsorted = Converter(Bits(4, 1, 0));
-        Assert.Equal(Codes.Range, unsorted.Diagnostic.Code);
-        Assert.Equal("root.Bits[1]", unsorted.Diagnostic.Path);
-        ConversionException duplicate = Converter(Bits(4, 1, 1));
-        Assert.Equal(Codes.Duplicate, duplicate.Diagnostic.Code);
-        Assert.Equal("root.Bits[1]", duplicate.Diagnostic.Path);
-        ConversionException atByteEnd = Converter(Bits(4, 8));
-        Assert.Equal(Codes.Range, atByteEnd.Diagnostic.Code);
-        ConversionException beyond = Converter(Bits(4, 9));
-        Assert.Equal(Codes.Range, beyond.Diagnostic.Code);
-        ConversionException raw = Converter(new JsonObject().Add("Raw", new JsonInteger(256)));
-        Assert.Equal(Codes.Unrepresentable, raw.Diagnostic.Code);
-        Assert.Equal("root.Raw", raw.Diagnostic.Path);
 
         FormatSchema schema = Sample;
         SchemaClass classValue = schema.Get("THolder");
         SchemaProperty behavior = classValue.PropertyByName("Behavior")!;
         DecodeContext shortRecord = new(new byte[7], schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
-        ValueSite recordSite = new() { Property = behavior, Id = behavior.Id ?? 0, Path = DocumentNodePath.Root.Member("Behavior"), Owner = new JsonObject() };
-        ConversionException size = Assert.Throws<ConversionException>(() => behavior.Codec.Decode(shortRecord, start: 0, end: 7, site: recordSite));
+        ConversionException size = Assert.Throws<ConversionException>(() => OneValue.Decode(shortRecord, property: behavior));
         Assert.Equal(Codes.Corrupt, size.Diagnostic.Code);
         SchemaProperty bits = classValue.PropertyByName("Bits")!;
         JsonObject owner = new JsonObject().Add("AbCount", new JsonInteger(8));
         DecodeContext shortBits = new(new byte[2], schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
-        ValueSite bitSite = new() { Property = bits, Id = bits.Id ?? 0, Path = DocumentNodePath.Root.Member("Bits"), Owner = owner };
-        ConversionException length = Assert.Throws<ConversionException>(() => bits.Codec.Decode(shortBits, start: 0, end: 2, site: bitSite));
+        ConversionException length = Assert.Throws<ConversionException>(() => OneValue.Decode(shortBits, property: bits, owner));
         Assert.Equal(Codes.Range, length.Diagnostic.Code);
     }
 
@@ -325,18 +301,13 @@ public sealed class RecordShapeTests : FormatsTest
         {
             byte[] bytes = new byte[4];
             BinaryPrimitives.WriteUInt32LittleEndian(bytes, value: number);
-            ValueSite site = new() { Property = property, Id = property.Id ?? 0, Path = DocumentNodePath.Root.Member("Value").Member("U32"), Owner = new JsonObject() };
-            JsonValue decoded = codec.Decode(new DecodeContext(bytes, schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default), start: 0, end: 4, site);
-            Assert.Equal(number, ((JsonInteger)decoded).Value);
             EncodeContext encode = new(schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
-            ByteBuffer buffer = new();
-            codec.Encode(encode, value: decoded, data: buffer, site);
-            Assert.Equal(bytes, buffer.ToArray());
-            ImageFrame frame = new() { Property = property, Id = property.Id ?? 0, Path = site.Path };
+            ImageFrame frame = new() { Property = property, Id = property.Id ?? 0, Path = DocumentNodePath.Root.Member("Value").Member("U32") };
             IntegerNode read = (IntegerNode)codec.ReadImage(new DecodeContext(bytes, schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default), start: 0, end: 4, frame);
             Assert.Equal(4, read.Width);
             Assert.False(read.Signed);
             Assert.Equal(number, read.Value);
+            Assert.Equal(number, ((JsonInteger)codec.WriteTree(read, site: frame.Document(encode))!).Value);
             ByteBuffer written = new();
             codec.WriteImage(read, context: encode, data: written, frame);
             Assert.Equal(bytes, written.ToArray());
@@ -440,13 +411,6 @@ public sealed class RecordShapeTests : FormatsTest
         JsonObject back = DocumentBackend.Write(OriginalBackend.Read(OriginalBackend.Write(node, classValue, schema, engine: "game"), classValue: classValue, schema: schema, engine: "game"), classValue, schema, engine: "game");
         Assert.Equal(JsonWriter.ToUtf8(document), JsonWriter.ToUtf8(back));
         return document;
-    }
-
-    private static ConversionException Converter(JsonObject document)
-    {
-        FormatSchema schema = Sample;
-        EncodeContext context = new(schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
-        return Assert.Throws<ConversionException>(() => ObjectImage.Encode(context, objectValue: document, classValue: schema.Get("THolder"), output: new ByteBuffer(), path: DocumentNodePath.Root));
     }
 
     private static ConversionException Refuse(JsonObject document)

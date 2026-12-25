@@ -7,7 +7,8 @@ namespace Aow.Formats.Tree;
 
 /// <summary>
 /// Writes a tree value as an original property-table image and reads that image back.
-/// The codecs write the bytes. This class walks the schema property table.
+/// The codecs write the bytes. This class walks the schema property table. An import, an export and
+/// the engine share it.
 /// A mapped class stores its flat members, as its ReadWrite does. A dynamic member without a slot
 /// base stays refused. Layout residue is not kept.
 /// </summary>
@@ -218,7 +219,7 @@ internal static class ImageTree
             DocumentNodePath memberPath = path.Member(prop.Name);
             if (prop.IsDynamic)
             {
-                // The entries in data order, the order the converter lists them in the document.
+                // The entries in data order, the order the document lists them.
                 SlotImage[] images = new SlotImage[last - first];
                 for (int k = first; k < last; k++)
                 {

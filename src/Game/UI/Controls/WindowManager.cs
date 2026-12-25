@@ -776,6 +776,13 @@ public sealed partial class WindowManager : UIComponent
 
     internal void SetOverlayPriorityImmediately(int value) => _overlayPriority = value;
 
+    // Puts both values back. The next draw applies the pending one, and input reads the applied one.
+    internal void RestoreOverlay(int applied, int pending)
+    {
+        OverlayPriority = pending;
+        SetOverlayPriorityImmediately(applied);
+    }
+
     [Published]
     public int BorderLeft { get; set; }
 

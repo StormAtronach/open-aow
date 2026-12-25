@@ -39,27 +39,6 @@ internal sealed partial class CatalogRecordCodec : PropertyCodec
 
     internal override bool AcceptsDocumentArray(int version) => version >= 3 && Info(null, path: "").BareSet;
 
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        RecordTypeInfo info = Info(context.File, path: site.Path.ToString());
-        return end - start != info.Size
-            ? throw Mismatch(context, start, site, message: $"A record of {info.Size} bytes is stored in {end - start} bytes.")
-            : info.BareSet
-            ? FieldCodec(info.Fields[0]).Decode(context, start, end, site)
-            : Document(info, bytes: context.Data.AsSpan(start, length: info.Size), context, site);
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-    {
-        RecordTypeInfo info = Info(context.File, path: site.Path.ToString());
-        if (info.BareSet)
-        {
-            FieldCodec(info.Fields[0]).Encode(context, value, data, site);
-            return;
-        }
-        data.Bytes(Pack(info, value, context, parent: site));
-    }
-
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         RefuseOld(site, value: null);
@@ -139,67 +118,6 @@ internal sealed partial class CatalogRecordCodec : PropertyCodec
         return node;
     }
 
-    private JsonObject Document(RecordTypeInfo info, ReadOnlySpan<byte> bytes, DecodeContext context, ValueSite site)
-    {
-        JsonObject json = new();
-        foreach (RecordFieldInfo field in info.Fields)
-        {
-            ValueSite fieldSite = new() { Property = site.Property, Id = site.Id, Path = site.Path.Member(field.Name), Owner = site.Owner };
-            JsonValue? value = FieldValue(field, bytes: bytes.Slice(field.Offset, length: field.Size), context, site: fieldSite);
-            if (value is not null)
-            {
-                _ = json.Add(field.Name, value);
-            }
-        }
-
-        return json;
-    }
-
-    private JsonValue? FieldValue(RecordFieldInfo field, ReadOnlySpan<byte> bytes, DecodeContext context, ValueSite site)
-    {
-        PropertyCodec codec = FieldCodec(field);
-        byte[] copy = bytes.ToArray();
-        JsonValue value = codec.Decode(new DecodeContext(copy, context.Schema, context.Engine, context.Profile, context.File, context.Limits, context.LegacyRules) { Nested = site.Path.ToString() }, start: 0, end: copy.Length, site: site);
-        return field.OmitsDocument(value) ? null : value;
-    }
-
-    private byte[] Pack(RecordTypeInfo info, JsonValue value, EncodeContext context, ValueSite parent)
-    {
-        string name = parent.Property?.Name ?? TypeName;
-        if (value is not JsonObject objectValue)
-        {
-            throw context.Fail(Codes.Type, message: $"{name} is a record.", at: value, parent.Path, value: value.KindName);
-        }
-
-        CheckNames(objectValue, info, context, parent.Path);
-        byte[] bytes = new byte[info.Size];
-        foreach (RecordFieldInfo field in info.Fields)
-        {
-            JsonMember? member = objectValue.Find(field.Name);
-            if (member is null)
-            {
-                continue;
-            }
-
-            DocumentNodePath fieldPath = parent.Path.Member(field.Name);
-            ValueSite site = new() { Property = parent.Property!, Id = 0, Path = fieldPath, Owner = objectValue };
-            WriteField(field, member.Value, context, site, target: bytes.AsSpan(field.Offset, length: field.Size));
-        }
-        return bytes;
-    }
-
-    private void WriteField(RecordFieldInfo field, JsonValue value, EncodeContext context, ValueSite site, Span<byte> target)
-    {
-        ByteBuffer buffer = new(field.Size);
-        FieldCodec(field).Encode(context, value, data: buffer, site);
-        if (buffer.Length != field.Size)
-        {
-            throw context.Fail(Codes.Range, message: $"{field.Name} holds exactly {field.Size} bytes.", at: value, site.Path, value: Text(buffer.Length), constraint: $"{field.Size} bytes");
-        }
-
-        buffer.Span.CopyTo(target);
-    }
-
     private PropertyCodec FieldCodec(RecordFieldInfo field) => Table(file: null, path: "").Codecs[field.Name];
 
     private RecordTypeInfo Info(string? file, string path) => Table(file, path).Info;
@@ -268,25 +186,6 @@ internal sealed partial class CatalogRecordCodec : PropertyCodec
             }
         }
     }
-
-    private static void CheckNames(JsonObject objectValue, RecordTypeInfo info, EncodeContext context, DocumentNodePath path)
-    {
-        HashSet<string> known = [.. info.Fields.Select(field => field.Name)];
-        foreach (JsonMember member in objectValue.Members)
-        {
-            if (member.Name.StartsWith('$'))
-            {
-                throw context.Fail(Codes.ReservedMember,
-                    message: Reserved.IsKnown(member.Name) ? $"Reserved member \"{member.Name}\" is not allowed here." : $"Unknown reserved member \"{member.Name}\".",
-                    at: member.Value, path: path.Member(member.Name), value: member.Name);
-            }
-
-            if (!known.Contains(member.Name))
-            {
-                throw context.Fail(Codes.UnknownMember, message: $"The record has no member \"{member.Name}\".", at: member.Value, path: path.Member(member.Name), value: member.Name);
-            }
-        }
-    }
 }
 
 /// <summary>
@@ -303,14 +202,6 @@ internal sealed class BitArrayCodec(string countName) : PropertyCodec
 
     internal override bool StoresImage(TreeValue value) => value is not BitArrayNode node || ((node.Count + 7) >> 3) != 0;
 
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        int[] indices = Unpack(CountOf(site.Owner, parent: null, name: CountName, context, site.Path), bytes: context.Data.AsSpan(start, length: end - start), context: context, path: site.Path);
-        return Document(indices);
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site) => data.Bytes(Pack(CountOf(site.Owner, parent: null, name: CountName, context, site.Path), value: value, context: context, path: site.Path, name: site.Property?.Name ?? "The value"));
-
     internal override void WriteImage(TreeValue value, EncodeContext context, ByteBuffer data, ImageFrame frame)
     {
         if (value is not BitArrayNode node)
@@ -323,7 +214,7 @@ internal sealed class BitArrayCodec(string countName) : PropertyCodec
 
     internal override TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
     {
-        int count = CountOf(frame.Owner, frame.Parent, name: CountName, context, frame.Path);
+        int count = CountOf(frame.Parent, name: CountName, context, frame.Path);
         int[] indices = Unpack(count, bytes: context.Data.AsSpan(start, length: end - start), context, frame.Path);
         return new BitArrayNode(count, indices);
     }
@@ -352,7 +243,7 @@ internal sealed class BitArrayCodec(string countName) : PropertyCodec
             throw site.Fail(Codes.Type, message: $"Version {site.Schema.Version} does not store a bit array.", at: value);
         }
 
-        int count = CountOf(site.Owner, parent: null, name: CountName, site.Context, site.Path);
+        int count = CountOf(site.Owner, name: CountName, site.Context, site.Path);
         byte[] bytes = Pack(count, value, site.Context, site.Path, name: site.Property?.Name ?? "The value");
         int[] indices = Unpack(count, bytes, site);
         return new BitArrayNode(count, indices);
@@ -463,29 +354,21 @@ internal sealed class BitArrayCodec(string countName) : PropertyCodec
         return indices;
     }
 
-    private static int CountOf(JsonObject? owner, ObjectNode? parent, string name, DecodeContext context, DocumentNodePath path)
+    private static int CountOf(ObjectNode? parent, string name, DecodeContext context, DocumentNodePath path)
     {
-        return owner?[name] is JsonInteger json
-            ? json.Value is < 0 or > int.MaxValue
-                ? throw context.Fail(Codes.Range, message: $"{name} is a non-negative 32-bit integer.", offset: 0, path, value: Text(json.Value))
-                : (int)json.Value
-            : parent?.Find(name) is IntegerNode node
+        return parent?.Find(name) is IntegerNode node
             ? node.Value is < 0 or > int.MaxValue
                 ? throw context.Fail(Codes.Range, message: $"{name} is a non-negative 32-bit integer.", offset: 0, path, value: Text(node.Value))
                 : (int)node.Value
             : 0;
     }
 
-    private static int CountOf(JsonObject? owner, ObjectNode? parent, string name, EncodeContext context, DocumentNodePath path)
+    private static int CountOf(JsonObject? owner, string name, EncodeContext context, DocumentNodePath path)
     {
         return owner?[name] is JsonInteger json
             ? json.Value is < 0 or > int.MaxValue
                 ? throw context.Fail(Codes.Range, message: $"{name} is a non-negative 32-bit integer.", at: json, path, value: Text(json.Value))
                 : (int)json.Value
-            : parent?.Find(name) is IntegerNode node
-            ? node.Value is < 0 or > int.MaxValue
-                ? throw context.Fail(Codes.Range, message: $"{name} is a non-negative 32-bit integer.", at: null, path, value: Text(node.Value))
-                : (int)node.Value
             : 0;
     }
 
@@ -499,15 +382,6 @@ internal sealed class BitArrayCodec(string countName) : PropertyCodec
 /// </summary>
 internal sealed partial class RawBooleanCodec : PropertyCodec
 {
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        return end - start != 1
-            ? throw Mismatch(context, start, site, message: $"A raw boolean is stored in {end - start} bytes.")
-            : Value(context.Data[start]);
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site) => data.Byte(ByteOf(context, value, site.Path, name: site.Property?.Name ?? "The value"));
-
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         return value is BooleanNode bit

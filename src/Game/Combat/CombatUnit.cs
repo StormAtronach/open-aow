@@ -151,7 +151,9 @@ public class CombatUnit : CombatObject
     // Combat.pas:1450
     public override int GetTargetWallCombatValue(CombatObject target)
     {
-        return target is CombatUnit targetUnit && !target.Status.Contains(CombatObjectStatuses.Destroyed)
+        // A possessed unit leaves an entry without a unit. The original fails on it (deviations.md section 234).
+        bool hasNoUnit = TroopOrNull is null && !GateSwitches.EmulateOriginalBugs;
+        return !hasNoUnit && target is CombatUnit targetUnit && !target.Status.Contains(CombatObjectStatuses.Destroyed)
             ? Combat.CombatData.Players.GetPlayers(CombatPlayer).SideIndex == 1
                 ? Troop.GetCombatValue(targetUnit.Troop, mode: 1)
                 : Troop.GetCombatValue(targetUnit.Troop, mode: 2)
@@ -301,8 +303,14 @@ public class CombatUnit : CombatObject
     public override void Deactivate()
     {
         base.Deactivate();
-        UpdateParty();
-        ReleaseUnitGraphicsResource();
+        try
+        {
+            UpdateParty();
+        }
+        finally
+        {
+            ReleaseUnitGraphicsResource();
+        }
     }
 
     // Combat.pas:1396
@@ -368,17 +376,22 @@ public class CombatUnit : CombatObject
                 if (party is null || party.Location.X != -1)
                 {
                     sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
+                    ArmyHexSprite? placed;
                     if (GetEngine().StrategicMap.Players.GetPlayers(playerNumber).GameOverStatus == GameOverStatus.Lost)
                     {
-                        _ = Troop.Place(Combat.CombatData.Location.X, Combat.CombatData.Location.Y, L: Combat.CombatData.Location.MapLevel, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea);
+                        placed = Troop.Place(Combat.CombatData.Location.X, Combat.CombatData.Location.Y, L: Combat.CombatData.Location.MapLevel, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea);
                     }
                     else
                     {
                         sbyte placedPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
-                        _ = Troop.Place(Combat.CombatData.Location.X, Combat.CombatData.Location.Y, L: Combat.CombatData.Location.MapLevel, player: PlayerId.FromOriginal(placedPlayerNumber), mode: UnitPlaceModes.ScanArea);
+                        placed = Troop.Place(Combat.CombatData.Location.X, Combat.CombatData.Location.Y, L: Combat.CombatData.Location.MapLevel, player: PlayerId.FromOriginal(placedPlayerNumber), mode: UnitPlaceModes.ScanArea);
                     }
 
-                    Dispose();
+                    // The original ends a unit that finds no place. The battle returns it then (deviations.md section 260).
+                    if (placed is not null || GateSwitches.EmulateOriginalBugs)
+                    {
+                        Dispose();
+                    }
                 }
                 else
                 {
@@ -581,7 +594,13 @@ public class CombatUnit : CombatObject
 
         Status |= CombatObjectStatuses.Destroyed;
         Troop? troop = TroopOrNull;
-        if (troop is not null)
+        if (troop is not null && !GateSwitches.EmulateOriginalBugs && troop.GetAbilityEnabled(AbilityId.Possessed))
+        {
+            // Only the body dies. The original asks the abilities from the last to the first, and which of them it
+            // still asks after the spirit is back depends on their numbers (deviations.md section 233).
+            GetEngine().GamePack.AbilityControl[AbilityId.Possessed].CombatObjectDestroyed(this);
+        }
+        else if (troop is not null)
         {
             for (int abilityIndex = troop.GetAbilityCount() - 1; abilityIndex >= 0; abilityIndex--)
             {

@@ -1256,6 +1256,14 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                                 if (Frame % 5 == 0 && Frame < 85)
                                 {
+                                    if (!GateSwitches.EmulateOriginalBugs)
+                                    {
+                                        // The comets strike their units in the order of their path lengths, and each strike rolls. The
+                                        // lengths follow the seed of the map, which this event alone moves (deviations.md section 230).
+                                        // The frame gives each comet a path of its own.
+                                        DelphiRandom.RandSeed = StrategicMap.Current.DefendersSeed ^ Frame;
+                                    }
+
                                     effect = CombatMap.Current.AddEffect(BattleEffectType.DecayComet);
                                     effect.AbilityIndex = AbilityIndex;
                                     effect.SpellIndex = SpellIndex;
@@ -1283,7 +1291,8 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     i = 0;
                                     for (; i <= 10; i += 1)
                                     {
-                                        int sum81 = TacticalArithmetic.Add(PresentationRandom.Draw(50), right: 50, procedure: "TfxHS.NewFrame");
+                                        // The speed and the angle place the start of the next arc, and with it its length.
+                                        int sum81 = TacticalArithmetic.Add(DelphiRandom.Random(50), right: 50, procedure: "TfxHS.NewFrame");
                                         speed = (float)((double)sum81 / 10);
                                         gravity = (float)1.5;
                                         int sum82 = TacticalArithmetic.Add(DelphiRandom.Random(25), right: 25, procedure: "TfxHS.NewFrame");
@@ -1300,7 +1309,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         Point3D? path4 = effect.Path[difference84];
                                         Point3DList path40 = effect.Path;
                                         int difference85 = TacticalArithmetic.Subtract(path3.Y, right: pathZ.Z, procedure: "TfxHS.NewFrame");
-                                        EffectPaths.MakeArcPath(angle: PresentationRandom.Draw(360), x: path4.X, y: difference85, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path40);
+                                        EffectPaths.MakeArcPath(angle: DelphiRandom.Random(360), x: path4.X, y: difference85, z: ref z, speed: speed, vz: ref vz, gravity: gravity, list: path40);
                                         effect.Path = path40;
                                     }
 

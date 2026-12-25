@@ -12,6 +12,7 @@ using Aow.Game.Magic.Spells;
 using Aow.Game.Net;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
@@ -882,8 +883,11 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                             {
                                 NextStrike(createdEffects);
                             }
-                            else
+                            else if (GateSwitches.EmulateOriginalBugs || _strikeIndex < _strikeCount)
                             {
+                                // The original draws and counts on until the last effect of the battle is gone, and the
+                                // effects that an earlier event left end at another frame on each machine (deviations.md
+                                // section 230).
                                 if (_unit!.UnitHexSprite.ActionDone || (AbilityId == Magic.Abilities.AbilityId.SpellCasting && _delay <= 0))
                                 {
                                     _delay = GetEngine().StrategicMap.Random(3) + 4;

@@ -1,11 +1,13 @@
 using Aow.Formats.Json;
 using Aow.Formats.Schema;
+using Aow.Formats.Tree;
 
 namespace Aow.Formats.Original;
 
 /// <summary>
-/// Decodes and encodes one object image under a named class. Tests compare this with the direct
-/// document backend. It is not part of the public format API.
+/// The document of one object image under a named class, and the image of one such document, over
+/// the same two backends the file profiles use. Tests call it. It is not part of the public
+/// format API.
 /// </summary>
 internal static class PilotImage
 {
@@ -13,19 +15,16 @@ internal static class PilotImage
     {
         FormatSchema schema = FormatSchema.Current;
         SchemaClass classValue = schema.Get(className);
-        DecodeContext context = new(image, schema, engine, profile: engine, file: null, limits: FormatLimits.Default);
-        JsonObject objectValue = new();
-        ObjectImage.Decode(context, start: 0, end: image.Length, classValue, path: DocumentNodePath.Root, target: objectValue);
-        return objectValue;
+        return DocumentBackend.Write(ImageTree.Read(image, classValue, schema, engine), classValue, schema, engine);
     }
 
     public static byte[] Encode(JsonObject objectValue, string className, string engine = "game")
     {
         FormatSchema schema = FormatSchema.Current;
         SchemaClass classValue = schema.Get(className);
-        EncodeContext context = new(schema, engine, profile: engine, file: null, limits: FormatLimits.Default);
-        ByteBuffer output = new();
-        ObjectImage.Encode(context, objectValue, classValue, output, path: DocumentNodePath.Root, "$class", "$slot");
-        return output.ToArray();
+        // The class and the slot of an object belong to its holder, and the caller names the class.
+        JsonObject body = new() { Span = objectValue.Span };
+        body.Members.AddRange(objectValue.Members.Where(static member => member.Name is not ("$class" or "$slot")));
+        return ImageTree.Write(DocumentBackend.Read(body, classValue, schema, engine), classValue, schema, engine);
     }
 }

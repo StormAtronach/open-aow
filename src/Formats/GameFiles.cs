@@ -3,6 +3,7 @@ using System.IO.Compression;
 using Aow.Formats.Json;
 using Aow.Formats.Original;
 using Aow.Formats.Schema;
+using Aow.Formats.Tree;
 
 namespace Aow.Formats;
 
@@ -114,7 +115,7 @@ public static class GameFiles
     {
         (FileProfile? profile, string _, JsonObject? container, JsonValue? root) = Envelope(document, fileName);
         EncodeContext context = new(Schema, profile.Engine, profile: profile.Name, file: fileName, limits: limits ?? FormatLimits.Default);
-        byte[] bytes = profile.Export(container, root, context);
+        byte[] bytes = DocumentPlace.Locate(document, () => profile.Export(container, root, context));
         return new ExportResult { Bytes = bytes, Profile = profile };
     }
 
@@ -127,7 +128,7 @@ public static class GameFiles
         (FileProfile? profile, string _, JsonObject? container, JsonValue? root) = Envelope(document, fileName);
         List<string> losses = [];
         EncodeContext context = new(Schema, profile.Engine, profile: profile.Name, file: fileName, limits: limits ?? FormatLimits.Default, allowLossy: true, losses: losses);
-        byte[] bytes = profile.Export(container, root, context);
+        byte[] bytes = DocumentPlace.Locate(document, () => profile.Export(container, root, context));
         return new ExportResult { Bytes = bytes, Profile = profile, Losses = losses };
     }
 
@@ -137,9 +138,14 @@ public static class GameFiles
     /// the image is what the engine's stream code reads.
     /// </summary>
     public static byte[] ExportImage(JsonObject document, string? fileName = null, FormatLimits? limits = null)
+        => ExportImage(document, tree: null, fileName, limits);
+
+    /// <summary>The same image from the tree that the validation of the document read.</summary>
+    internal static byte[] ExportImage(JsonObject document, ObjectNode? tree, string? fileName, FormatLimits? limits = null)
     {
         (FileProfile? profile, string _, JsonObject? container, JsonValue? root) = Envelope(document, fileName);
-        return profile.ExportImage(context: new EncodeContext(Schema, profile.Engine, profile: profile.Name, file: fileName, limits: limits ?? FormatLimits.Default), container: container, root: root);
+        EncodeContext context = new(Schema, profile.Engine, profile: profile.Name, file: fileName, limits: limits ?? FormatLimits.Default);
+        return DocumentPlace.Locate(document, () => profile.ExportImage(container, root, context, tree));
     }
 
     /// <summary>Imports an image the engine wrote, in the profile's game container.</summary>

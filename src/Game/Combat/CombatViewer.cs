@@ -2,6 +2,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Combat;
 
@@ -65,17 +66,46 @@ public sealed class CombatViewer : IDisposable
         }
 
         _replayStarted = false;
-        PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, () =>
+        bool held = false;
+        bool active = false;
+        try
         {
-            Status = CombatViewerStatuses.Initialized;
-            _ = logbook.AddRef();
-            Logbook = logbook;
-            Position = 0;
-            Time = -1;
-            Combat.CombatData.Assign(logbook.InitialData, engine: Creator.GetEngine());
-            Combat.Activate();
-            Delay = _speed;
-        });
+            PresentationSeedGuard.ProtectCombatReplay(ref _replaySeed, replayStarted: ref _replayStarted, () =>
+            {
+                Status = CombatViewerStatuses.Initialized;
+                _ = logbook.AddRef();
+                held = true;
+                Logbook = logbook;
+                Position = 0;
+                Time = -1;
+                Combat.CombatData.Assign(logbook.InitialData, engine: Creator.GetEngine());
+                Combat.Activate();
+                active = true;
+                Delay = _speed;
+            });
+        }
+        catch when (!GateSwitches.EmulateOriginalBugs)
+        {
+            // A logbook that is missing leaves the viewer marked open. The next battle then ends that open while the logbook is still missing.
+            TeardownSequence.RunRelease(name: "combat viewer battle", release: () =>
+            {
+                if (active)
+                {
+                    Combat.Deactivate();
+                    Combat.Clear();
+                }
+            });
+            TeardownSequence.RunRelease(name: "combat viewer log", release: () =>
+            {
+                if (held)
+                {
+                    _ = Logbook.Release();
+                    Logbook = null;
+                }
+            });
+            TeardownSequence.RunRelease(name: "combat viewer status", release: () => Status &= ~CombatViewerStatuses.Initialized);
+            throw;
+        }
     }
 
     // Combat2.pas:575

@@ -365,7 +365,16 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         int hexY = HexY;
         int hexX = HexX;
         Army.SetMapCoordinate(hexX, hexY, hexLevel);
-        Army.Activate();
+        // An army whose unit fails is on the map all the same, and its later changes reach the sprite
+        // (deviations.md section 260).
+        TeardownSequence activation = new();
+        activation.Step("activate the army", step: Army.Activate);
+        activation.Step("show the army", step: ShowActivatedArmy);
+        activation.Finish();
+    }
+
+    private void ShowActivatedArmy()
+    {
         Army.SetUpdateHandler(ArmyUpdated);
         if (this == Owner.GetArmyHexSprite())
         {
@@ -627,6 +636,61 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         _unitYOffset = Army.Units.GetUnit(unitIndex).GetMoveTypes().Contains(MoveTypes.Flying) ? -8 : 0;
 
         Assert(UnitGraphicsResource is not null, message: "", file: "Army.PAS", line: 3027);
+    }
+
+    // The base takes a sprite whose activation fails out of play, and the units of an army are lost with it. The
+    // army stays, and the log has the failure (deviations.md section 260).
+    public override bool MainPlace(MapContainer map, int pixelX, int pixelY, int hexLevel)
+    {
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            return base.MainPlace(map, pixelX, pixelY, hexLevel);
+        }
+
+        bool result = Place(map, pixelX, pixelY, hexLevel);
+        if (result)
+        {
+            try
+            {
+                Activate();
+            }
+            catch (Exception error)
+            {
+                HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+                result = ArmyOrNull is not null && OwnerOrNull is not null;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Ends an army that got a part of the units of <paramref name="army"/> and failed before it was ready. The units
+    /// go back (deviations.md section 260). It runs while the failure is on its way, so its own failures are only logged.
+    /// </summary>
+    internal void GiveUnitsBack(Army army)
+    {
+        TeardownSequence giveBack = new();
+        foreach (Troop troop in Army.Units.ToList())
+        {
+            giveBack.Step("give a unit back", step: () => army.TakeBack(troop));
+        }
+
+        giveBack.Step("drop the empty army", step: () =>
+        {
+            if (ArmyOrNull is { Units.Count: 0 })
+            {
+                Dispose();
+            }
+        });
+        try
+        {
+            giveBack.Finish();
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+        }
     }
 
     // Army.PAS:3200
