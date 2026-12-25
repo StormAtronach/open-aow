@@ -29,6 +29,14 @@ internal static unsafe class Program
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int RunGame(int argumentCount, byte** argumentValues)
     {
+        // SDL keeps the application alive after this returns, with an empty screen. The game keeps its
+        // state in statics, so a second start needs a new process anyway.
+        Environment.Exit(Run());
+        return 0;
+    }
+
+    private static int Run()
+    {
         string library = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library");
         string gameRoot = Path.Combine(library, "Application Support", "GameData");
         string userDirectory = Path.Combine(library, "Application Support", "OpenAoW");
@@ -57,6 +65,7 @@ internal static unsafe class Program
         catch (Exception error)
         {
             HostLog.HostError(logger, error: error, location: "Ios.RunGame");
+            _ = SDL_ShowSimpleMessageBox(SDL.SDL_MessageBoxFlags.SDL_MESSAGEBOX_ERROR, title: "OpenAoW", message: $"OpenAoW stopped.\n\n{error.Message}", window: null);
             return 1;
         }
     }
