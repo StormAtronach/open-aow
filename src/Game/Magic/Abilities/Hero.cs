@@ -951,8 +951,13 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
                 }
             }
 
-            _deathDay = GetEngine().StrategicMap.Players.GetPlayers(Player).Day;
-            _deathPlayer = Player;
+            // A death that failed runs again (deviations.md section 260), and the hero can have lost its player by then.
+            if (Player is not null || GateSwitches.EmulateOriginalBugs)
+            {
+                _deathDay = GetEngine().StrategicMap.Players.GetPlayers(Player).Day;
+                _deathPlayer = Player;
+            }
+
             // Retire before Troop.Killed when no battle unit holds this hero.
             // Its virtual SetPlayer detaches a Leader through SetOwner.
             // RetireForLeavePlay also drops the AI group before the retire.

@@ -301,8 +301,14 @@ public class CombatUnit : CombatObject
     public override void Deactivate()
     {
         base.Deactivate();
-        UpdateParty();
-        ReleaseUnitGraphicsResource();
+        try
+        {
+            UpdateParty();
+        }
+        finally
+        {
+            ReleaseUnitGraphicsResource();
+        }
     }
 
     // Combat.pas:1396
@@ -368,17 +374,22 @@ public class CombatUnit : CombatObject
                 if (party is null || party.Location.X != -1)
                 {
                     sbyte playerNumber = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
+                    ArmyHexSprite? placed;
                     if (GetEngine().StrategicMap.Players.GetPlayers(playerNumber).GameOverStatus == GameOverStatus.Lost)
                     {
-                        _ = Troop.Place(Combat.CombatData.Location.X, Combat.CombatData.Location.Y, L: Combat.CombatData.Location.MapLevel, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea);
+                        placed = Troop.Place(Combat.CombatData.Location.X, Combat.CombatData.Location.Y, L: Combat.CombatData.Location.MapLevel, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea);
                     }
                     else
                     {
                         sbyte placedPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(GetPlayer());
-                        _ = Troop.Place(Combat.CombatData.Location.X, Combat.CombatData.Location.Y, L: Combat.CombatData.Location.MapLevel, player: PlayerId.FromOriginal(placedPlayerNumber), mode: UnitPlaceModes.ScanArea);
+                        placed = Troop.Place(Combat.CombatData.Location.X, Combat.CombatData.Location.Y, L: Combat.CombatData.Location.MapLevel, player: PlayerId.FromOriginal(placedPlayerNumber), mode: UnitPlaceModes.ScanArea);
                     }
 
-                    Dispose();
+                    // The original ends a unit that finds no place. The battle returns it then (deviations.md section 260).
+                    if (placed is not null || GateSwitches.EmulateOriginalBugs)
+                    {
+                        Dispose();
+                    }
                 }
                 else
                 {
