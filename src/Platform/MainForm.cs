@@ -330,11 +330,13 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             {
                 int x = -1, y = -1;
                 Display.GetMousePosition(ref x, ref y);
+                // The map scrolls at a finger too, but only a mouse has a cursor.
+                int cursorX = _host.CursorShown ? x : -1;
                 bool haveRectangle = false;
                 Rect rectangle = default;
                 try
                 {
-                    rectangle = GetCursorRectangle(x, y);
+                    rectangle = GetCursorRectangle(cursorX, y);
                     haveRectangle = true;
                 }
                 catch (Exception error)
@@ -384,13 +386,13 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
                 if (haveRectangle)
                 {
                     LockedSurface descriptor = default;
-                    if (x != -1 && back.Lock(ref descriptor) >= 0)
+                    if (cursorX != -1 && back.Lock(ref descriptor) >= 0)
                     {
                         try
                         {
                             try
                             {
-                                DrawCursor(x, y, surface: descriptor);
+                                DrawCursor(cursorX, y, surface: descriptor);
                             }
                             catch (Exception error)
                             {

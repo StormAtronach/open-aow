@@ -83,6 +83,9 @@ them shows. An earlier version kept the saves there too, and the app moves them 
 | pinch | zoom the whole screen, up to four times |
 | drag with two fingers | move the zoomed view, and the map when the view is at its end |
 
+No cursor shows for a finger or a pencil. A mouse or a trackpad has the game's cursor from its first
+movement until the next touch, and the system's pointer stays hidden.
+
 A tap in a text field opens the on-screen keyboard, and SDL moves the view up when the keyboard
 covers the field.
 

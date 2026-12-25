@@ -7,8 +7,8 @@ namespace Aow.Platform;
 /// One finger as a two-button mouse. A tap is a left click, a finger that stays down is the right
 /// button until it lifts. A finger that moves first scrolls the map or the list under it, and drags
 /// with the left button elsewhere. The press waits until the gesture is known, so a hold never clicks
-/// left. Coordinates are output pixels. On a phone the finger is the pointer from the start, and no
-/// mouse pointer shows before the first touch.
+/// left. Coordinates are output pixels. On a phone the finger is the pointer from the start, until a
+/// mouse moves.
 /// </summary>
 public sealed class TouchGestures(InputMapper input, bool isPhone = false)
 {
@@ -44,7 +44,7 @@ public sealed class TouchGestures(InputMapper input, bool isPhone = false)
     /// <summary>True while no button is down, so a second finger can start a pinch.</summary>
     public bool CanYield => _phase is Phase.Idle or Phase.Undecided or Phase.Scrolling;
 
-    /// <summary>True after a finger was the last pointer. A mouse event ends it.</summary>
+    /// <summary>True after a finger was the last pointer. A mouse event ends it. No cursor shows meanwhile.</summary>
     public bool IsActive { get; private set; } = isPhone;
 
     /// <summary>The finger's place, or null when it left the image's edge, where the map scrolls.</summary>
@@ -64,6 +64,16 @@ public sealed class TouchGestures(InputMapper input, bool isPhone = false)
         if (_phase == Phase.Idle)
         {
             IsActive = false;
+        }
+    }
+
+    /// <summary>The last mouse is gone, so a phone's pointer is the finger again. Until one touches, nothing shows.</summary>
+    public void MouseRemoved()
+    {
+        if (!IsActive && _isPhone)
+        {
+            IsActive = true;
+            Pointer = null;
         }
     }
 
