@@ -7,17 +7,29 @@ Build and install in the booted simulator:
 
 ```sh
 export DOTNET_ROOT=~/.dotnet PATH=~/.dotnet:$PATH
-dotnet build src/Ios -r iossimulator-arm64
+dotnet build src/Ios -r iossimulator-arm64   # -p:ValidateXcodeVersion=false for an Xcode that the workload does not name
 xcrun simctl install booted artifacts/bin/Aow.Ios/debug_iossimulator-arm64/Aow.Ios.app
 ```
 
-The app reads the game from `Documents/GameData` in its container. Until the import screen
-exists, copy an installed game there:
+## The game files
+
+The app holds no game files. At its first start it asks for one of these and unpacks it into its
+own storage, `Library/Application Support/GameData`:
+
+- the Windows installer from GOG (Inno Setup 5.5.7, version 1.36.0053)
+- a zip file of an installed game, which may be in a folder of the zip
+
+`Aow.Platform.Import.GameDataImporter` does the work and has no iOS code. It leaves out the
+original's program files. It checks the installer's checksums, and the folder appears only when all
+files are complete. A file that is damaged or holds no game gives a message, and the player chooses
+again. The files are not part of the phone's backup. To import again, delete the app.
+
+For tests, copy an installed game into the simulator instead:
 
 ```sh
 container=$(xcrun simctl get_app_container booted io.github.int19h.OpenAoW data)
-mkdir -p "$container/Documents/GameData"
-rsync -a --exclude '*.exe' --exclude '*.dll' --exclude '*.dpl' --exclude '*.DPL' ~/aow/ "$container/Documents/GameData/"
+mkdir -p "$container/Library/Application Support/GameData"
+rsync -a --exclude '*.exe' --exclude '*.dll' --exclude '*.dpl' --exclude '*.DPL' ~/aow/ "$container/Library/Application Support/GameData/"
 xcrun simctl launch --console-pty booted io.github.int19h.OpenAoW
 ```
 

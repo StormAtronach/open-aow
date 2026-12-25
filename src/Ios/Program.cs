@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Aow.Platform;
+using Aow.Platform.Import;
 using Aow.Platform.Logging;
 using Aow.Rtl;
 using Aow.Rtl.Host;
@@ -28,9 +29,8 @@ internal static unsafe class Program
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int RunGame(int argumentCount, byte** argumentValues)
     {
-        string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         string library = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library");
-        string gameRoot = Path.Combine(documents, "GameData");
+        string gameRoot = Path.Combine(library, "Application Support", "GameData");
         string userDirectory = Path.Combine(library, "Application Support", "OpenAoW");
         _ = Directory.CreateDirectory(userDirectory);
         _ = SDL_SetHint(SDL_HINT_ORIENTATIONS, value: "LandscapeLeft LandscapeRight");
@@ -41,11 +41,9 @@ internal static unsafe class Program
         ILogger logger = loggerFactory.CreateLogger("OpenAoW");
         try
         {
-            if (!File.Exists(Path.Combine(gameRoot, "Release", "Release.hss")))
+            if (!GameDataImporter.HoldsGame(gameRoot))
             {
-                HostLog.HostError(logger, error: new FileNotFoundException($"No game data in {gameRoot}"), location: "Ios.RunGame");
-                _ = SDL_ShowSimpleMessageBox(SDL.SDL_MessageBoxFlags.SDL_MESSAGEBOX_ERROR, title: "OpenAoW", message: $"Copy the Age of Wonders game files to the app's Documents/GameData folder.", window: null);
-                return 1;
+                ImportScreen.Run(gameRoot, log: error => HostLog.HostError(logger, error: error, location: "Ios.ImportScreen"));
             }
 
             // Scale 3 is one game pixel per point on a 3x iPhone.
