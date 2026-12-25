@@ -1,4 +1,3 @@
-#nullable disable warnings
 
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
@@ -8,10 +7,11 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class EmailSettingsDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Edit LocalEmailAddressEdit { get; private set; }
-    public Edit SmtpServerEdit { get; private set; }
-    public Edit AttachmentDirectoryEdit { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Edit LocalEmailAddressEdit { get; private set; } = null!;
+    public Edit SmtpServerEdit { get; private set; } = null!;
+    public Edit AttachmentDirectoryEdit { get; private set; } = null!;
 
     // AoWEmailSettingsDlg.pas:49
     public void OKBtnClick()

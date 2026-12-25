@@ -392,7 +392,7 @@ public sealed partial class EventWindowBattle670Tests
         })
         {
             StartMission();
-            WorldMapCampaign campaign = ui.WorldMap.Campaign!;
+            WorldMapCampaign campaign = ui.WorldMap.Campaign;
             int mission = campaign.CurrentScenarioId;
             BreakCampaignMap(isMapBroken);
             int before = MessageCount(report);
@@ -420,7 +420,7 @@ public sealed partial class EventWindowBattle670Tests
         ui.FileDialogWindow.LoadSelectedGame(save);
         Run(form, count: 5);
         CheckWay(form, report: report, failures: failures, label: "campaign load again", expected: WayOut.CampaignMap, extraMessages: 0, fallen: null, second: null);
-        Note(failures, label: "the win in the save", isRight: ui.WorldMap.Campaign is { CompletedScenarios.Count: > 0 }, text: $"completed={ui.WorldMap.Campaign?.CompletedScenarios.Count}");
+        Note(failures, label: "the win in the save", isRight: ui.WorldMap.CampaignOrNull is { CompletedScenarios.Count: > 0 }, text: $"completed={ui.WorldMap.CampaignOrNull?.CompletedScenarios.Count}");
 
         // A campaign that starts. The map is read before the screens of the start.
         BreakCampaignMap(isBroken: true);
@@ -446,7 +446,7 @@ public sealed partial class EventWindowBattle670Tests
             typeof(StrategicMap).GetProperty(nameof(StrategicMap.GameType))!.SetValue(map, value: GameType.Campaign);
             string name = FileBoundary.ReadName($"{ui.Engine.StartupDirectory}Scenario\\Campaign\\Keepers.cam");
             ui.Engine.LoadCampaign(name);
-            WorldMapCampaign campaign = ui.WorldMap.Campaign!;
+            WorldMapCampaign campaign = ui.WorldMap.Campaign;
             campaign.CurrentScenarioId = campaign.Scenarios.IndexOfId(WorldMapCampaign.GetCampaignScenario(campaign, index: 0).GetPath(0));
             campaign.ScenarioStarted = true;
         }

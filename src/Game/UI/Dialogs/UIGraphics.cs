@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from aowIntGfxMod.pas.
 using Aow.Game.Draw.Images;
 using Aow.Rtl;
@@ -10,48 +9,49 @@ public sealed partial class UIGraphics : DataModule
     public UIGraphics() : base(null)
     { }
 
-    public InterfaceImageLibrary GenericTextures { get; private set; }
-    public InterfaceImageLibrary GenericFrames { get; private set; }
-    public InterfaceImageLibrary CelticDecorations { get; private set; }
-    public InterfaceImageLibrary Cursors { get; private set; }
-    public InterfaceImageLibrary ScannerTiles { get; private set; }
-    public InterfaceImageLibrary ScannerFog { get; private set; }
-    public InterfaceImageLibrary ScannerHighlights { get; private set; }
-    public InterfaceImageLibrary UnitBackgrounds { get; private set; }
-    public InterfaceImageLibrary FastBattleWindow { get; private set; }
-    public InterfaceImageLibrary Menus { get; private set; }
-    public InterfaceImageLibrary DragonMenu { get; private set; }
-    public InterfaceImageLibrary ScannerWindow { get; private set; }
-    public InterfaceImageLibrary GenericIcons { get; private set; }
-    public InterfaceImageLibrary UnitWindow { get; private set; }
-    public InterfaceImageLibrary UnitIcons { get; private set; }
-    public InterfaceImageLibrary TurnButton { get; private set; }
-    public InterfaceImageLibrary TaskBar { get; private set; }
-    public InterfaceImageLibrary BookLeftPage { get; private set; }
-    public InterfaceImageLibrary BookRightPage { get; private set; }
-    public InterfaceImageLibrary FactionWindow { get; private set; }
-    public InterfaceImageLibrary RelationWindow { get; private set; }
-    public InterfaceImageLibrary WorldMap { get; private set; }
-    public InterfaceImageLibrary BookWindow { get; private set; }
-    public InterfaceImageLibrary TitleScreen { get; private set; }
-    public InterfaceImageLibrary Shields { get; private set; }
-    public InterfaceImageLibrary ProductionWindow { get; private set; }
-    public InterfaceImageLibrary MiscArt { get; private set; }
-    public InterfaceImageLibrary Units { get; private set; }
-    public InterfaceImageLibrary SoundWindow { get; private set; }
-    public InterfaceImageLibrary TitleIcons { get; private set; }
-    public InterfaceImageLibrary MoveIcons { get; private set; }
-    public InterfaceImageLibrary ListIcons { get; private set; }
-    public InterfaceImageLibrary EventIcons { get; private set; }
-    public InterfaceImageLibrary ProductionIcons { get; private set; }
-    public InterfaceImageLibrary GenericButtons { get; private set; }
-    public InterfaceImageLibrary GenericEdits { get; private set; }
-    public InterfaceImageLibrary GenericScrollBars { get; private set; }
-    public InterfaceImageLibrary VictoryFrames { get; private set; }
-    public InterfaceImageLibrary EndScene { get; private set; }
-    public InterfaceImageLibrary PyreFrames { get; private set; }
-    public InterfaceImageLibrary CityWindow { get; private set; }
-    public InterfaceImageLibrary CampaignTransfer { get; private set; }
-    public ImageLibrary ScannerObjects { get; private set; }
-    public InterfaceImageLibrary PlayerIcons { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public InterfaceImageLibrary GenericTextures { get; private set; } = null!;
+    public InterfaceImageLibrary GenericFrames { get; private set; } = null!;
+    public InterfaceImageLibrary CelticDecorations { get; private set; } = null!;
+    public InterfaceImageLibrary Cursors { get; private set; } = null!;
+    public InterfaceImageLibrary ScannerTiles { get; private set; } = null!;
+    public InterfaceImageLibrary ScannerFog { get; private set; } = null!;
+    public InterfaceImageLibrary ScannerHighlights { get; private set; } = null!;
+    public InterfaceImageLibrary UnitBackgrounds { get; private set; } = null!;
+    public InterfaceImageLibrary FastBattleWindow { get; private set; } = null!;
+    public InterfaceImageLibrary Menus { get; private set; } = null!;
+    public InterfaceImageLibrary DragonMenu { get; private set; } = null!;
+    public InterfaceImageLibrary ScannerWindow { get; private set; } = null!;
+    public InterfaceImageLibrary GenericIcons { get; private set; } = null!;
+    public InterfaceImageLibrary UnitWindow { get; private set; } = null!;
+    public InterfaceImageLibrary UnitIcons { get; private set; } = null!;
+    public InterfaceImageLibrary TurnButton { get; private set; } = null!;
+    public InterfaceImageLibrary TaskBar { get; private set; } = null!;
+    public InterfaceImageLibrary BookLeftPage { get; private set; } = null!;
+    public InterfaceImageLibrary BookRightPage { get; private set; } = null!;
+    public InterfaceImageLibrary FactionWindow { get; private set; } = null!;
+    public InterfaceImageLibrary RelationWindow { get; private set; } = null!;
+    public InterfaceImageLibrary WorldMap { get; private set; } = null!;
+    public InterfaceImageLibrary BookWindow { get; private set; } = null!;
+    public InterfaceImageLibrary TitleScreen { get; private set; } = null!;
+    public InterfaceImageLibrary Shields { get; private set; } = null!;
+    public InterfaceImageLibrary ProductionWindow { get; private set; } = null!;
+    public InterfaceImageLibrary MiscArt { get; private set; } = null!;
+    public InterfaceImageLibrary Units { get; private set; } = null!;
+    public InterfaceImageLibrary SoundWindow { get; private set; } = null!;
+    public InterfaceImageLibrary TitleIcons { get; private set; } = null!;
+    public InterfaceImageLibrary MoveIcons { get; private set; } = null!;
+    public InterfaceImageLibrary ListIcons { get; private set; } = null!;
+    public InterfaceImageLibrary EventIcons { get; private set; } = null!;
+    public InterfaceImageLibrary ProductionIcons { get; private set; } = null!;
+    public InterfaceImageLibrary GenericButtons { get; private set; } = null!;
+    public InterfaceImageLibrary GenericEdits { get; private set; } = null!;
+    public InterfaceImageLibrary GenericScrollBars { get; private set; } = null!;
+    public InterfaceImageLibrary VictoryFrames { get; private set; } = null!;
+    public InterfaceImageLibrary EndScene { get; private set; } = null!;
+    public InterfaceImageLibrary PyreFrames { get; private set; } = null!;
+    public InterfaceImageLibrary CityWindow { get; private set; } = null!;
+    public InterfaceImageLibrary CampaignTransfer { get; private set; } = null!;
+    public ImageLibrary ScannerObjects { get; private set; } = null!;
+    public InterfaceImageLibrary PlayerIcons { get; private set; } = null!;
 }

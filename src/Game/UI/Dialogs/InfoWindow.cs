@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWInfoWin.pas.
 using System.Globalization;
 using Aow.Game.Draw;
@@ -18,68 +17,69 @@ namespace Aow.Game.UI.Dialogs;
 // item bag
 public sealed partial class InfoWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; private set; }
-    public Label TitleLabel { get; private set; }
-    public Button MainButton { get; private set; }
-    public ArnoLine StructureLine { get; private set; }
-    public Label StructureNameLabel { get; private set; }
-    public Panel ProductionPlacePanel { get; private set; }
-    public Memo ActiveActionMemo { get; private set; }
-    public Panel SignPanel { get; private set; }
-    public Memo SignTextMemo { get; private set; }
-    public Panel CityPanel { get; private set; }
-    public Label CityRaceLabel { get; private set; }
-    public Panel CityBorderPanel { get; private set; }
-    public Image ProductionOrb { get; private set; }
-    public Panel SingleButtonPanel { get; private set; }
-    public Memo SingleButtonMemo { get; private set; }
-    public Panel AltarPanel { get; private set; }
-    public Gauge AltarChargeBar { get; private set; }
-    public Label GemLabel { get; private set; }
-    public Label ChargePercentLabel { get; private set; }
-    public Label DayLabel { get; private set; }
-    public Image OwnerShield { get; private set; }
-    public Panel NotYoursPanel { get; private set; }
-    public Memo NotYoursMemo { get; private set; }
-    public Label OwnerRaceLabel { get; private set; }
-    public Label ProductionOrbTurnsLabel { get; private set; }
-    public Image ProductionOrbTimeImage { get; private set; }
-    public Panel ConstructionPanel { get; private set; }
-    public Memo ConstructionMemo { get; private set; }
-    public Label ConstructionDaysLeftLabel { get; private set; }
-    public Panel RazePanel { get; private set; }
-    public Button RazeButton { get; private set; }
-    public Label CivilStatusLabel { get; private set; }
-    public Image RaceRelationIcon { get; private set; }
-    public Label CityIncomeLabel { get; private set; }
-    public Label CityLevelLabel { get; private set; }
-    public Image IncomeTypeIcon { get; private set; }
-    public Label IncomeValueLabel { get; private set; }
-    public Memo ActiveCityActionMemo { get; private set; }
-    public Label IncomeLabel { get; private set; }
-    public Label ProductionWarningLabel { get; private set; }
-    public Label CurrentActivityWarningLabel { get; private set; }
-    public Panel IncomePanel { get; private set; }
-    public Image IncomeTypeImage { get; private set; }
-    public Label IncomeAmountLabel { get; private set; }
-    public Memo IncomeMemo { get; private set; }
-    public Panel ItemPanel { get; private set; }
-    public Label ItemsInBagLabel { get; private set; }
-    public ListBox ItemBagList { get; private set; }
-    public VerticalScrollBar ItemBagScrollBar { get; private set; }
-    public Memo ItemBagMemo { get; private set; }
-    public Panel ExplorationSitePanel { get; private set; }
-    public Memo ExplorationSiteMemo { get; private set; }
-    public Label ExplorationSiteLabel { get; private set; }
-    public Label ExplorationSiteStatusLabel { get; private set; }
-    public Label PopulationRaceLabel { get; private set; }
-    public Label PopulationLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; private set; } = null!;
+    public Label TitleLabel { get; private set; } = null!;
+    public Button MainButton { get; private set; } = null!;
+    public ArnoLine StructureLine { get; private set; } = null!;
+    public Label StructureNameLabel { get; private set; } = null!;
+    public Panel ProductionPlacePanel { get; private set; } = null!;
+    public Memo ActiveActionMemo { get; private set; } = null!;
+    public Panel SignPanel { get; private set; } = null!;
+    public Memo SignTextMemo { get; private set; } = null!;
+    public Panel CityPanel { get; private set; } = null!;
+    public Label CityRaceLabel { get; private set; } = null!;
+    public Panel CityBorderPanel { get; private set; } = null!;
+    public Image ProductionOrb { get; private set; } = null!;
+    public Panel SingleButtonPanel { get; private set; } = null!;
+    public Memo SingleButtonMemo { get; private set; } = null!;
+    public Panel AltarPanel { get; private set; } = null!;
+    public Gauge AltarChargeBar { get; private set; } = null!;
+    public Label GemLabel { get; private set; } = null!;
+    public Label ChargePercentLabel { get; private set; } = null!;
+    public Label DayLabel { get; private set; } = null!;
+    public Image OwnerShield { get; private set; } = null!;
+    public Panel NotYoursPanel { get; private set; } = null!;
+    public Memo NotYoursMemo { get; private set; } = null!;
+    public Label OwnerRaceLabel { get; private set; } = null!;
+    public Label ProductionOrbTurnsLabel { get; private set; } = null!;
+    public Image ProductionOrbTimeImage { get; private set; } = null!;
+    public Panel ConstructionPanel { get; private set; } = null!;
+    public Memo ConstructionMemo { get; private set; } = null!;
+    public Label ConstructionDaysLeftLabel { get; private set; } = null!;
+    public Panel RazePanel { get; private set; } = null!;
+    public Button RazeButton { get; private set; } = null!;
+    public Label CivilStatusLabel { get; private set; } = null!;
+    public Image RaceRelationIcon { get; private set; } = null!;
+    public Label CityIncomeLabel { get; private set; } = null!;
+    public Label CityLevelLabel { get; private set; } = null!;
+    public Image IncomeTypeIcon { get; private set; } = null!;
+    public Label IncomeValueLabel { get; private set; } = null!;
+    public Memo ActiveCityActionMemo { get; private set; } = null!;
+    public Label IncomeLabel { get; private set; } = null!;
+    public Label ProductionWarningLabel { get; private set; } = null!;
+    public Label CurrentActivityWarningLabel { get; private set; } = null!;
+    public Panel IncomePanel { get; private set; } = null!;
+    public Image IncomeTypeImage { get; private set; } = null!;
+    public Label IncomeAmountLabel { get; private set; } = null!;
+    public Memo IncomeMemo { get; private set; } = null!;
+    public Panel ItemPanel { get; private set; } = null!;
+    public Label ItemsInBagLabel { get; private set; } = null!;
+    public ListBox ItemBagList { get; private set; } = null!;
+    public VerticalScrollBar ItemBagScrollBar { get; private set; } = null!;
+    public Memo ItemBagMemo { get; private set; } = null!;
+    public Panel ExplorationSitePanel { get; private set; } = null!;
+    public Memo ExplorationSiteMemo { get; private set; } = null!;
+    public Label ExplorationSiteLabel { get; private set; } = null!;
+    public Label ExplorationSiteStatusLabel { get; private set; } = null!;
+    public Label PopulationRaceLabel { get; private set; } = null!;
+    public Label PopulationLabel { get; private set; } = null!;
 
     public ItemHexSprite? ItemBag { get; set; }
     // Renderers of the structure views (Structure.Views.cs): the panel of each InfoPanel key and the
     // screen of each InfoButton key. ClassRegistry adds the original renderers.
     public static Catalog<StructureView, Action<InfoWindow, Structure>> StructurePanels { get; } = new("structure info panel");
-    public static Catalog<StructureView, Action<InfoWindow, Structure>?> StructureButtons { get; } = new("structure info button");
+    public static Catalog<StructureView, Action<InfoWindow, Structure>> StructureButtons { get; } = new("structure info button");
 
     // The view key names the kind. Another kind throws, and null stays null.
     internal static void AddPanel<TStructure>(StructureView view, Action<InfoWindow, TStructure> fill)
@@ -140,7 +140,8 @@ public sealed partial class InfoWindow(UIContext ui) : UIModule(ui)
         }
         else
         {
-            int hexY = UI.General.Structure.HexY;
+            // A structure is selected when the window shows no items.
+            int hexY = UI.General.Structure!.HexY;
             int hexX = UI.General.Structure.HexX;
             UI.Engine.StrategicMap.CenterViewTo(hexX, hexY, UI.General.Structure.HexLevel);
             int fStructureHexY = UI.General.Structure.HexY;
@@ -174,7 +175,7 @@ public sealed partial class InfoWindow(UIContext ui) : UIModule(ui)
         if (UI.General.Structure is not null)
         {
             Structure structure = UI.General.Structure;
-            if (StructureButtons.TryGet(structure.InfoButton(UI.Engine.StrategicMap.SeatedPlayer), out Action<InfoWindow, Structure> open))
+            if (StructureButtons.TryGet(structure.InfoButton(UI.Engine.StrategicMap.SeatedPlayer), out Action<InfoWindow, Structure>? open))
             {
                 open(this, structure);
             }
@@ -183,7 +184,7 @@ public sealed partial class InfoWindow(UIContext ui) : UIModule(ui)
         {
             if (ItemBag is not null)
             {
-                ArmyHexSprite army = ItemBag.Owner.GetArmyHexSprite();
+                ArmyHexSprite? army = ItemBag.Owner.GetArmyHexSprite();
                 if (army is not null && army.Army.Player == UI.Engine.StrategicMap.SeatedPlayer)
                 {
                     if (army.Army.Hero(255, types: RosterTables.AllHeroTypes) is not null)
@@ -204,9 +205,10 @@ public sealed partial class InfoWindow(UIContext ui) : UIModule(ui)
         if (ItemBag is not null)
         {
             // { Original uses the scroll offset for every row. }
-            if (ItemBag.Items.Count > ItemBagList.ListOffset)
+            // A bag on the map has its item list, and the offset is in that list.
+            if (ItemBag.Items!.Count > ItemBagList.ListOffset)
             {
-                ItemBag.Items.GetItem(ItemBagList.ListOffset).Show(drawRectangle.Left + 10, drawRectangle.Top + 10, surface);
+                ItemBag.Items.GetItem(ItemBagList.ListOffset)!.Show(drawRectangle.Left + 10, drawRectangle.Top + 10, surface);
             }
         }
     }
@@ -304,7 +306,8 @@ public sealed partial class InfoWindow(UIContext ui) : UIModule(ui)
         MapEvents.ResetStructureInfo(dialog);
         SetStructureHeader(dialog, structure);
         dialog.SingleButtonPanel.Visible = true;
-        DelphiStringCollection description = dialog.UI.General.Structure.Description;
+        // TheMapStructureSelected sets the structure before it fills the panel.
+        DelphiStringCollection description = dialog.UI.General.Structure!.Description;
         dialog.SingleButtonMemo.Items.Assign(description);
         dialog.SingleButtonMemo.Sized = false;
         bool canTeleport = structure.CanTeleport(dialog.UI.Engine.StrategicMap.SeatedPlayer);
@@ -380,7 +383,8 @@ public sealed partial class InfoWindow(UIContext ui) : UIModule(ui)
         MapEvents.ResetStructureInfo(dialog);
         SetStructureHeader(dialog, structure);
         dialog.ExplorationSitePanel.Visible = true;
-        DelphiStringCollection description = dialog.UI.General.Structure.Description;
+        // TheMapStructureSelected sets the structure before it fills the panel.
+        DelphiStringCollection description = dialog.UI.General.Structure!.Description;
         dialog.ExplorationSiteMemo.Items.Assign(description);
         string status = dialog.UI.Engine.TranslateResourceString(CityScreen.StatusText);
         dialog.ExplorationSiteLabel.Text = $"{status}:";

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWCampaignJoin.pas.
 using Aow.Game.Combat;
 using Aow.Game.Draw;
@@ -14,19 +13,22 @@ namespace Aow.Game.UI.Dialogs;
 // stage, faction, leader, scroll delay, scroll position, text
 public sealed partial class CampaignJoinDialog(UIContext ui) : UIModule(ui)
 {
-    public Panel CharacterGenerationPanel { get; private set; }
-    public Panel LeaderTypePanel { get; private set; }
-    public Panel DefaultFacePanel { get; private set; }
-    public UserDrawBox ScrollTextView { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Panel CharacterGenerationPanel { get; private set; } = null!;
+    public Panel LeaderTypePanel { get; private set; } = null!;
+    public Panel DefaultFacePanel { get; private set; } = null!;
+    public UserDrawBox ScrollTextView { get; private set; } = null!;
 
     public int Stage { get; set; }
     public int Faction { get; set; }
-    public Leader Leader { get; private set; }
+    // CampaignJoinDialogCreate sets it.
+    public Leader Leader { get; private set; } = null!;
 
     private int _scrollDelay;
     private int _scrollPosition;
 
-    public DelphiStringList ScrollText { get; private set; }
+    // CampaignJoinDialogCreate sets it.
+    public DelphiStringList ScrollText { get; private set; } = null!;
 
     // AoWCampaignJoin.pas:160
     public void CustomizeLeader()
@@ -126,6 +128,7 @@ public sealed partial class CampaignJoinDialog(UIContext ui) : UIModule(ui)
     {
         // The settings own a leader this dialog handed over. A leader still held here ends here.
         // Retire defers the dispose while an operation pin is open.
+        // A session without create events made neither the leader nor the text.
         if (Leader is not null && !ReferenceEquals(Leader, UI.Engine.Campaign?.TransferSettings.Leader) && !Leader.IsDisposed && !HeroList.HasLiveHolder(Leader, listBeingCleared: null))
         {
             Leader.RetireForLeavePlay();
@@ -171,7 +174,8 @@ public sealed partial class CampaignJoinDialog(UIContext ui) : UIModule(ui)
     {
         Leader handedLeader = Leader;
         Leader = new Leader(null) { Holder = UI.Engine };
-        UI.Engine.Campaign.TransferSettings.SetLeader(handedLeader);
+        // A new campaign opens this dialog after it is loaded.
+        UI.Engine.Campaign!.TransferSettings.SetLeader(handedLeader);
     }
 
     // AoWCampaignJoin.pas:97

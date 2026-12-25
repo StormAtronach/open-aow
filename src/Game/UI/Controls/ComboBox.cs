@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWComboBox.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -23,7 +22,7 @@ public sealed partial class ComboBox : Control
 
     private bool _open;
     private readonly DelphiStringList _items;
-    private VerticalScrollBar _verticalScrollBar;
+    private VerticalScrollBar? _verticalScrollBar;
     private int _openListRows;
     private int _firstShownItem;
     private int _selected;
@@ -87,7 +86,7 @@ public sealed partial class ComboBox : Control
             _imageLibraryTextureSelected = _imageLibraryTextureSelected.CheckImageLibrary(_imageLibraryTsIndex, count: 1, sender: this);
         }
 
-        if (Font is not null && _imageLibraryEdit is not null && _imageLibraryFrame is not null && _imageLibraryTextureNormal is not null && _imageLibraryTextureSelected is not null)
+        if (FontOrNull is not null && _imageLibraryEdit is not null && _imageLibraryFrame is not null && _imageLibraryTextureNormal is not null && _imageLibraryTextureSelected is not null)
         {
             Valid = true;
         }
@@ -202,7 +201,8 @@ public sealed partial class ComboBox : Control
                 Font.Color = Color;
                 Rect oldClip = lockedSurface.ClipRectangle;
                 SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                _imageLibraryEdit.DrawHorizontalStrip(_ileIndex, area: rectangle, ref lockedSurface);
+                // Validate accepts the control, and picks its style, by the libraries that it has.
+                _imageLibraryEdit!.DrawHorizontalStrip(_ileIndex, area: rectangle, ref lockedSurface);
                 if (_selected > -1 && _items.Count > _selected)
                 {
                     string item = _items[_selected];
@@ -218,13 +218,13 @@ public sealed partial class ComboBox : Control
                     LibraryImage frameLeft = ImageDraw.Required(_imageLibraryFrame, index: _ilfIndex + 3);
                     LibraryImage frameRight = ImageDraw.Required(_imageLibraryFrame, index: _ilfIndex + 4);
                     SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop + editFace.Height, WinWidth, frameTop.Height + frameBottom.Height + (ItemHeight * _openListRows) + ListBorderHeight);
-                    _imageLibraryFrame.DrawFrame(_ilfIndex, area: rectangle2, ref lockedSurface);
+                    _imageLibraryFrame!.DrawFrame(_ilfIndex, area: rectangle2, ref lockedSurface);
                     SizedRectangle rectangle3 = new(Window.AbsoluteLeft + WinLeft + frameLeft.Width, Window.AbsoluteTop + WinTop + editFace.Height + frameTop.Height, WinWidth - frameLeft.Width - frameRight.Width, (ItemHeight * _openListRows) + ListBorderHeight);
-                    _imageLibraryTextureNormal.DrawTiled(_imageLibraryTnIndex, area: rectangle3, ref lockedSurface);
+                    _imageLibraryTextureNormal!.DrawTiled(_imageLibraryTnIndex, area: rectangle3, ref lockedSurface);
                     if (_hoverItem >= _firstShownItem && _hoverItem < _openListRows + _firstShownItem)
                     {
                         SizedRectangle rectangle4 = new(Window.AbsoluteLeft + WinLeft + frameLeft.Width, Window.AbsoluteTop + WinTop + editFace.Height + frameTop.Height + ((_hoverItem - _firstShownItem) * ItemHeight), WinWidth - frameLeft.Width - frameRight.Width, ItemHeight);
-                        _imageLibraryTextureSelected.DrawTiled(_imageLibraryTsIndex, area: rectangle4, ref lockedSurface);
+                        _imageLibraryTextureSelected!.DrawTiled(_imageLibraryTsIndex, area: rectangle4, ref lockedSurface);
                     }
 
                     if (Window.AbsoluteLeft + WinLeft + WinWidth - _scrollBarWidth < oldClip.Right)
@@ -614,7 +614,7 @@ public sealed partial class ComboBox : Control
     }
 
     // AoWComboBox.pas:196
-    public void SetVScroll(VerticalScrollBar value)
+    public void SetVScroll(VerticalScrollBar? value)
     {
         _verticalScrollBar = value;
         value?.Priority = Priority;
@@ -632,7 +632,7 @@ public sealed partial class ComboBox : Control
     public int ListBorderHeight { get; set; }
 
     [Published]
-    public VerticalScrollBar VerticalScrollBar { get => _verticalScrollBar; set => SetVScroll(value); }
+    public VerticalScrollBar? VerticalScrollBar { get => _verticalScrollBar; set => SetVScroll(value); }
 
     [Published]
     public int NumberVisible { get; set; }

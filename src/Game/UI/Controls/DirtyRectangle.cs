@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWComp.pas.
 using Aow.Rtl;
 

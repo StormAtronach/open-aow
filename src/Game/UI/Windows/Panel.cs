@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWPanel.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.UI.Controls;
@@ -17,7 +17,8 @@ namespace Aow.Game.UI.Windows;
 public sealed partial class Panel : BaseWindow
 {
     private TabPanel? _tabPanel;
-    private BaseWindow? _window;
+    [AllowNull]
+    private BaseWindow _window;
 
     // AoWPanel.pas:63
     public Panel(Component? owner) : base(owner) => CaptureInput = true;
@@ -135,7 +136,7 @@ public sealed partial class Panel : BaseWindow
             SetWinHeightWithoutInvalidate(MinHeight);
         }
 
-        if (_window.WindowManager is not null)
+        if (_window.WindowManagerOrNull is not null)
         {
             WindowManager = _window.WindowManager;
         }
@@ -181,7 +182,8 @@ public sealed partial class Panel : BaseWindow
 
                 for (int i = 0, last = Children.Count - 1; i <= last; i++)
                 {
-                    Children[i].Setup();
+                    // No slot of the child list is empty.
+                    Children[i]!.Setup();
                 }
 
                 BlitCount = 0;
@@ -208,12 +210,14 @@ public sealed partial class Panel : BaseWindow
 
             for (int i = 0, last = Children.Count - 1; i <= last; i++)
             {
-                Children[i].Update();
+                // No slot of the child list is empty.
+                Children[i]!.Update();
             }
 
             if (OldRectangle.Width > 0 && OldRectangle.Height > 0 && (OldRectangle.Left != WinLeft || OldRectangle.Top != WinTop || OldRectangle.Width != WinWidth || OldRectangle.Height != WinHeight))
             {
-                r = OwnerComponent.OwnerComponent.OwnerComponent is null
+                // The owner is a window or a panel of one, so it has an owner itself.
+                r = OwnerComponent!.OwnerComponent!.OwnerComponent is null
                     ? new Rect(OldRectangle.Left, OldRectangle.Top, OldRectangle.Left + OldRectangle.Width - 1, OldRectangle.Top + OldRectangle.Height - 1)
                     : new Rect(OwnerComponent.WindowRelativeLeft + OldRectangle.Left, OwnerComponent.WindowRelativeTop + OldRectangle.Top, OwnerComponent.WindowRelativeLeft + OldRectangle.Left + OldRectangle.Width - 1, OwnerComponent.WindowRelativeTop + OldRectangle.Top + OldRectangle.Height - 1);
 
@@ -233,7 +237,8 @@ public sealed partial class Panel : BaseWindow
         {
             if (IsHidden)
             {
-                r = OwnerComponent.OwnerComponent.OwnerComponent is null
+                // The owner is a window or a panel of one, so it has an owner itself.
+                r = OwnerComponent!.OwnerComponent!.OwnerComponent is null
                     ? new Rect(WinLeft, WinTop, WinLeft + WinWidth - 1, WinTop + WinHeight - 1)
                     : new Rect(OwnerComponent.WindowRelativeLeft + WinLeft, OwnerComponent.WindowRelativeTop + WinTop, OwnerComponent.WindowRelativeLeft + WinLeft + WinWidth - 1, OwnerComponent.WindowRelativeTop + WinTop + WinHeight - 1);
 
@@ -262,7 +267,8 @@ public sealed partial class Panel : BaseWindow
         for (int i = index, last = Children.Count - 1; i <= last; i++)
         {
             UIComponent? c = Children[i];
-            if (c.Visible)
+            // No slot of the child list is empty.
+            if (c!.Visible)
             {
                 if (((absLeft + c.WinLeft >= rectangle.Left && absLeft + c.WinLeft <= rectangle.Right) || (absLeft + c.WinLeft <= rectangle.Left && rectangle.Left <= absLeft + c.WinLeft + c.WinWidth)) && ((absTop + c.WinTop >= rectangle.Top && absTop + c.WinTop <= rectangle.Bottom) || (absTop + c.WinTop <= rectangle.Top && rectangle.Top <= absTop + c.WinTop + c.WinHeight)) && c != sender)
                 {
@@ -288,20 +294,23 @@ public sealed partial class Panel : BaseWindow
 
         if (OwnerComponent != sender)
         {
-            int indexOf = OwnerComponent.Children.IndexOf(this);
+            // A panel lies in its owner.
+            int indexOf = OwnerComponent!.Children.IndexOf(this);
             OwnerComponent.InvalidateRectangle(indexOf + 1, ref rectangle, sender: this);
         }
     }
 
     // AoWPanel.pas:82
-    public override void AddBlitRectangle(ref Rect rectangle, UIComponent? sender) => OwnerComponent.AddBlitRectangle(ref rectangle, sender: this);
+    // A panel lies in its owner.
+    public override void AddBlitRectangle(ref Rect rectangle, UIComponent? sender) => OwnerComponent!.AddBlitRectangle(ref rectangle, sender: this);
 
     // AoWPanel.pas:87
     public override void AddDrawRectangle(ref Rect rectangle, UIComponent? sender)
     {
         if (Masked)
         {
-            OwnerComponent.AddDrawRectangle(ref rectangle, sender: this);
+            // A panel lies in its owner.
+            OwnerComponent!.AddDrawRectangle(ref rectangle, sender: this);
         }
 
         if (WindowStyle != Style.Blank)
@@ -374,21 +383,22 @@ public sealed partial class Panel : BaseWindow
                 {
                     case Style.Normal:
                         SizedRectangle rectangle = new(absLeft, absTop, WinWidth, WinHeight);
-                        ImageLibraryFrame.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
+                        // Validate accepts the control, and picks its style, by the libraries that it has.
+                        ImageLibraryFrame!.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
                         LibraryImage topEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 1);
                         LibraryImage bottomEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 6);
                         LibraryImage leftEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 3);
                         LibraryImage rightEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 4);
                         SizedRectangle rectangle2 = new(absLeft + leftEdge.Width, absTop + topEdge.Height, WinWidth - leftEdge.Width - rightEdge.Width, WinHeight - topEdge.Height - bottomEdge.Height);
-                        ImageLibraryTexture.DrawTiled(ImageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
+                        ImageLibraryTexture!.DrawTiled(ImageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
                         break;
                     case Style.Hollow:
                         SizedRectangle rectangle3 = new(absLeft, absTop, WinWidth, WinHeight);
-                        ImageLibraryFrame.DrawFrame(ImageLibraryIndexFrame, area: rectangle3, ref lockedSurface);
+                        ImageLibraryFrame!.DrawFrame(ImageLibraryIndexFrame, area: rectangle3, ref lockedSurface);
                         break;
                     case Style.Borderless:
                         SizedRectangle rectangle4 = new(absLeft, absTop, WinWidth, WinHeight);
-                        ImageLibraryTexture.DrawTiled(ImageLibraryIndexTexture, area: rectangle4, ref lockedSurface);
+                        ImageLibraryTexture!.DrawTiled(ImageLibraryIndexTexture, area: rectangle4, ref lockedSurface);
                         break;
                     case Style.Blank:
                     default:
@@ -396,7 +406,8 @@ public sealed partial class Panel : BaseWindow
                 }
 
                 blitRectangle = new Rect(lockedSurface.ClipRectangle.Left, lockedSurface.ClipRectangle.Top, lockedSurface.ClipRectangle.Right, lockedSurface.ClipRectangle.Bottom);
-                OwnerComponent.AddBlitRectangle(ref blitRectangle, sender: this);
+                // A panel lies in its owner.
+                OwnerComponent!.AddBlitRectangle(ref blitRectangle, sender: this);
             }
         }
 
@@ -466,7 +477,8 @@ public sealed partial class Panel : BaseWindow
                 for (int i = 0, lastI = Children.Count - 1; i <= lastI; i++)
                 {
                     UIComponent? c = Children[i];
-                    if (c.Valid && c.Visible && (!IsDrawn || !c.IsDrawn))
+                    // No slot of the child list is empty.
+                    if (c!.Valid && c.Visible && (!IsDrawn || !c.IsDrawn))
                     {
                         c.IsDrawn = false;
                         if (!IsDrawn && c is BaseWindow)
@@ -489,7 +501,8 @@ public sealed partial class Panel : BaseWindow
                         if (!IsDrawn || !c.FirstDraw)
                         {
                             blitRectangle = new Rect(absLeft + c.WinLeft, absTop + c.WinTop, absLeft + c.WinLeft + c.WinWidth, absTop + c.WinTop + c.WinHeight);
-                            OwnerComponent.AddBlitRectangle(ref blitRectangle, sender: this);
+                            // A panel lies in its owner.
+                            OwnerComponent!.AddBlitRectangle(ref blitRectangle, sender: this);
                             blitRectangle = new Rect(absLeft + c.WinLeft, absTop + c.WinTop, absLeft + c.WinLeft + c.WinWidth - 1, absTop + c.WinTop + c.WinHeight - 1);
                             InvalidateRectangle(i + 1, rectangle: ref blitRectangle, sender: c);
                         }
@@ -524,7 +537,7 @@ public sealed partial class Panel : BaseWindow
         if (Visible)
         {
             SizedRectangle absolute = AbsoluteArea();
-            if (_window is not null)
+            if (WindowOrNull is not null)
             {
                 Handled = _window.Handled;
             }
@@ -532,7 +545,8 @@ public sealed partial class Panel : BaseWindow
             for (int i = Children.Count - 1; i >= 0; i--)
             {
                 UIComponent? c = Children[i];
-                c.Handled = false;
+                // No slot of the child list is empty.
+                c!.Handled = false;
                 if ((!Handled || c.Redraw) && c.Visible && c.CaptureInput)
                 {
                     c.CheckMouseDown(button, shift, X, Y);
@@ -565,7 +579,7 @@ public sealed partial class Panel : BaseWindow
         if (Visible)
         {
             SizedRectangle absolute = AbsoluteArea();
-            if (_window is not null)
+            if (WindowOrNull is not null)
             {
                 Handled = _window.Handled;
             }
@@ -573,7 +587,8 @@ public sealed partial class Panel : BaseWindow
             for (int i = Children.Count - 1; i >= 0; i--)
             {
                 UIComponent? c = Children[i];
-                c.Handled = false;
+                // No slot of the child list is empty.
+                c!.Handled = false;
                 if ((!Handled || c.Redraw) && c.Visible && c.CaptureInput)
                 {
                     c.CheckMouseUp(button, shift, X, Y);
@@ -600,7 +615,7 @@ public sealed partial class Panel : BaseWindow
         if (Visible)
         {
             SizedRectangle absolute = AbsoluteArea();
-            if (_window is not null)
+            if (WindowOrNull is not null)
             {
                 Handled = _window.Handled;
             }
@@ -608,7 +623,8 @@ public sealed partial class Panel : BaseWindow
             for (int i = Children.Count - 1; i >= 0; i--)
             {
                 UIComponent? c = Children[i];
-                c.Handled = false;
+                // No slot of the child list is empty.
+                c!.Handled = false;
                 if ((!Handled || c.Redraw || c.ToolTipCount > 0) && c.Visible && c.CaptureInput)
                 {
                     c.CheckMouseMove(shift, X, Y);
@@ -688,8 +704,12 @@ public sealed partial class Panel : BaseWindow
     // AoWPanel.pas:228
     public void SetWindow(BaseWindow? value) => SetOwner(value);
 
+    // The window the panel lies in. A panel has none until its form gives it one.
     [Published]
-    public BaseWindow? Window { get => _window; set => SetWindow(value); }
+    [AllowNull]
+    public BaseWindow Window { get => _window; set => SetWindow(value); }
+
+    public BaseWindow? WindowOrNull => Window;
 
     [Published]
     public TabPanel? TabPanel { get => _tabPanel; set => SetTabPanel(value); }

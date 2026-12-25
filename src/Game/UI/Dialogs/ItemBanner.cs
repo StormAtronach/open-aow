@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWItemBanner.pas.
 using System.Globalization;
 using Aow.Game.Draw;
@@ -12,18 +11,19 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class ItemBanner(UIContext ui) : UIModule(ui)
 {
-    public Label ItemNameLabel { get; private set; }
-    public Menu BannerMenu { get; private set; }
-    public Image AttackIcon { get; private set; }
-    public Image DefenseIcon { get; private set; }
-    public Image DamageIcon { get; private set; }
-    public Image ResistanceIcon { get; private set; }
-    public Label AttackLabel { get; private set; }
-    public Label DefenseLabel { get; private set; }
-    public Label DamageLabel { get; private set; }
-    public Label ResistanceLabel { get; private set; }
-    public UserDrawBox ItemView { get; private set; }
-    public ListBox AbilityList { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Label ItemNameLabel { get; private set; } = null!;
+    public Menu BannerMenu { get; private set; } = null!;
+    public Image AttackIcon { get; private set; } = null!;
+    public Image DefenseIcon { get; private set; } = null!;
+    public Image DamageIcon { get; private set; } = null!;
+    public Image ResistanceIcon { get; private set; } = null!;
+    public Label AttackLabel { get; private set; } = null!;
+    public Label DefenseLabel { get; private set; } = null!;
+    public Label DamageLabel { get; private set; } = null!;
+    public Label ResistanceLabel { get; private set; } = null!;
+    public UserDrawBox ItemView { get; private set; } = null!;
+    public ListBox AbilityList { get; private set; } = null!;
 
     // AoWItemBanner.pas:46
     public void IBannerPopupShow()

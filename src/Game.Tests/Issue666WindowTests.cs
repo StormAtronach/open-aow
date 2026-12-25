@@ -740,9 +740,9 @@ public sealed class Issue666WindowTests
 
     private static ProductionPlace ShownPlace(ProductionScreen screen)
     {
-        FieldInfo field = typeof(ProductionScreen).GetField("_place", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("The field _place is missing.");
-        return (ProductionPlace)field.GetValue(screen)!;
+        PropertyInfo property = typeof(ProductionScreen).GetProperty("Place", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The property Place is missing.");
+        return (ProductionPlace)property.GetValue(screen)!;
     }
 
     private static void AssertHeld(DisjunctionHost host, string name, int id)
@@ -761,11 +761,11 @@ public sealed class Issue666WindowTests
         window.Update();
     }
 
-    private static void SetField(object target, string name, object? value)
+    private static void SetProperty(object target, string name, object? value)
     {
-        FieldInfo field = target.GetType().GetField(name, bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException($"The field {name} is missing.");
-        field.SetValue(target, value);
+        PropertyInfo property = target.GetType().GetProperty(name, bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException($"The property {name} is missing.");
+        property.SetValue(target, value);
     }
 
     private sealed class DisjunctionHost : IDisposable
@@ -975,7 +975,7 @@ public sealed class Issue666WindowTests
         {
             ProductionScreen screen = Ui.Add(new ProductionScreen(Ui));
             DialogControls.Fill(screen, Owner);
-            SetField(screen, name: "_place", value: place);
+            SetProperty(screen, name: "Place", value: place);
             screen.Window.Visible = true;
             return screen;
         }
@@ -984,7 +984,7 @@ public sealed class Issue666WindowTests
         {
             CityScreen screen = Ui.Add(new CityScreen(Ui));
             DialogControls.Fill(screen, Owner);
-            SetField(screen, name: "_city", value: city);
+            SetProperty(screen, name: "City", value: city);
             screen.Window.Visible = true;
             return screen;
         }

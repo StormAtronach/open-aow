@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWHTMLMemo.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.UI.Controls;
@@ -24,14 +24,15 @@ public sealed partial class HtmlMemo : BaseWindow
     public List<ChangeInfo> Changes { get; }
 
     private readonly DelphiStringList _lines;
-    private VerticalScrollBar _verticalScrollBar;
+    private VerticalScrollBar? _verticalScrollBar;
     private string _fileName = "";
     private int _scrollWidth;
     private bool _backDrawn;
     private readonly InterfaceImageLibrary _images;
     private int _topItem;
     private readonly List<ImageLibraryFont> _fonts;
-    private BaseWindow? _window;
+    [AllowNull]
+    private BaseWindow _window;
     private int _textWidth;
     private int _textHeight;
 
@@ -57,12 +58,12 @@ public sealed partial class HtmlMemo : BaseWindow
 
         for (int i = 0, last = _fonts.Count - 1; i <= last; i++)
         {
-            _fonts[i]?.Dispose();
+            _fonts[i].Dispose();
         }
 
-        _fonts?.Clear();
-        Changes?.Clear();
-        _images?.Dispose();
+        _fonts.Clear();
+        Changes.Clear();
+        _images.Dispose();
         base.Dispose();
     }
 
@@ -90,7 +91,7 @@ public sealed partial class HtmlMemo : BaseWindow
 
         void AddText(string s)
         {
-            if (Font is not null)
+            if (FontOrNull is not null)
             {
                 int i = 0;
                 int start = 0;
@@ -405,7 +406,7 @@ public sealed partial class HtmlMemo : BaseWindow
                                 try
                                 {
                                     ci.Spacing = StrToInt(Copy(item, index: tagStart + 1, count: j - tagStart));
-                                    Font?.CharacterDistance = ci.Spacing;
+                                    FontOrNull?.CharacterDistance = ci.Spacing;
                                 }
                                 catch (Exception error)
                                 {
@@ -603,7 +604,8 @@ public sealed partial class HtmlMemo : BaseWindow
         base.Update();
         if (Visible && Masked && !SurfaceValid)
         {
-            Rect r = OwnerComponent.OwnerComponent.OwnerComponent is null
+            // The owner is a window or a panel of one, so it has an owner itself.
+            Rect r = OwnerComponent!.OwnerComponent!.OwnerComponent is null
                 ? new Rect(WinLeft, WinTop, WinLeft + WinWidth - 1, WinTop + WinHeight - 1)
                 : new Rect(OwnerComponent.WindowRelativeLeft + WinLeft, OwnerComponent.WindowRelativeTop + WinTop, OwnerComponent.WindowRelativeLeft + WinLeft + WinWidth - 1, OwnerComponent.WindowRelativeTop + WinTop + WinHeight - 1);
 
@@ -813,7 +815,8 @@ public sealed partial class HtmlMemo : BaseWindow
                     for (int i = 0, last = DrawCount - 1; i <= last; i++)
                     {
                         DirtyRectangle r = DrawList[i];
-                        if (OwnerComponent.AbsoluteLeft + WinLeft > r.Rectangle.Left)
+                        // The memo lies in its owner.
+                        if (OwnerComponent!.AbsoluteLeft + WinLeft > r.Rectangle.Left)
                         {
                             Rect rectangle2 = r.Rectangle;
                             rectangle2.Left = OwnerComponent.AbsoluteLeft + WinLeft;
@@ -881,7 +884,7 @@ public sealed partial class HtmlMemo : BaseWindow
     }
 
     // AoWHTMLMemo.pas:145
-    public void SetVScroll(VerticalScrollBar value)
+    public void SetVScroll(VerticalScrollBar? value)
     {
         if (value != _verticalScrollBar)
         {
@@ -951,11 +954,15 @@ public sealed partial class HtmlMemo : BaseWindow
     public DelphiStringList Items { get; }
     public int ListOffset { get => _topItem; set => SetListOff(value); }
 
+    // The window the memo lies in. A memo has none until its form gives it one.
     [Published]
-    public BaseWindow? Window { get => _window; set => SetWindow(value); }
+    [AllowNull]
+    public BaseWindow Window { get => _window; set => SetWindow(value); }
+
+    public BaseWindow? WindowOrNull => Window;
 
     [Published]
-    public VerticalScrollBar VerticalScrollBar { get => _verticalScrollBar; set => SetVScroll(value); }
+    public VerticalScrollBar? VerticalScrollBar { get => _verticalScrollBar; set => SetVScroll(value); }
 
     [Published]
     public string FileName { get => _fileName; set => SetFileName(value); }

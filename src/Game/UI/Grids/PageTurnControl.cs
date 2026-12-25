@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from PageTurnCtrl.pas.
 using System.Runtime.InteropServices;
 using Aow.Game.Draw;
@@ -123,7 +122,7 @@ public sealed class PageTurnControl
                     sourcePitch = _source2.Pitch;
                 }
 
-                byte[] destinationLocal = destination.Data;
+                byte[]? destinationLocal = destination.Data;
                 int destinationP = destination.DataIndex + (destinationX * 2) + (destination.Pitch * y);
                 BlitColumn(source, source: sourceP, sourcePitch, destinationMemory: destinationLocal, destination: destinationP, destinationPitch: destination.Pitch, height);
             }

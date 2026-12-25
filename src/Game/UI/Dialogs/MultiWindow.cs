@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWMultiWin.pas.
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Saves;
@@ -13,20 +12,21 @@ namespace Aow.Game.UI.Dialogs;
 // pending map, menu animation height
 public sealed partial class MultiWindow(UIContext ui) : UIModule(ui)
 {
-    public Panel JoinPanel { get; private set; }
-    public ListBox GamesList { get; private set; }
-    public Button JoinButton { get; private set; }
-    public Panel MultiPanel { get; private set; }
-    public Panel GamePanel { get; private set; }
-    public Button TcpButton { get; private set; }
-    public Button IpxButton { get; private set; }
-    public Panel TcpPanel { get; private set; }
-    public Edit TcpNameEdit { get; private set; }
-    public Edit IPAddressEdit { get; private set; }
-    public Panel LanPanel { get; private set; }
-    public Panel BottomPanel { get; private set; }
-    public Edit IpxNameEdit { get; private set; }
-    public Panel EmailPanel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Panel JoinPanel { get; private set; } = null!;
+    public ListBox GamesList { get; private set; } = null!;
+    public Button JoinButton { get; private set; } = null!;
+    public Panel MultiPanel { get; private set; } = null!;
+    public Panel GamePanel { get; private set; } = null!;
+    public Button TcpButton { get; private set; } = null!;
+    public Button IpxButton { get; private set; } = null!;
+    public Panel TcpPanel { get; private set; } = null!;
+    public Edit TcpNameEdit { get; private set; } = null!;
+    public Edit IPAddressEdit { get; private set; } = null!;
+    public Panel LanPanel { get; private set; } = null!;
+    public Panel BottomPanel { get; private set; } = null!;
+    public Edit IpxNameEdit { get; private set; } = null!;
+    public Panel EmailPanel { get; private set; } = null!;
 
     private string _pendingMap = "";
     private int _menuHeight;
@@ -39,7 +39,8 @@ public sealed partial class MultiWindow(UIContext ui) : UIModule(ui)
         int result = 0;
         while (i < UI.SetupEvents.DirectPlay.ConnectionItems.Count)
         {
-            if (UI.SetupEvents.DirectPlay.ConnectionItems[i].FType == kind)
+            // No slot of the connection list is empty.
+            if (UI.SetupEvents.DirectPlay.ConnectionItems[i]!.FType == kind)
             {
                 found = i;
                 i = UI.SetupEvents.DirectPlay.ConnectionItems.Count;
@@ -157,7 +158,7 @@ public sealed partial class MultiWindow(UIContext ui) : UIModule(ui)
             return;
         }
 
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
         bool picked = false;
         try
         {

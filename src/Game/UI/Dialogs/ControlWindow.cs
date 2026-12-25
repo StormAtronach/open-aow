@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWControlWin.pas.
 using System.Collections.Immutable;
 using System.Globalization;
@@ -17,65 +16,66 @@ namespace Aow.Game.UI.Dialogs;
 // published controls. inverted army selection mask
 public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; private set; }
-    public Frame Unit1Frame { get; private set; }
-    public Frame Unit2Frame { get; private set; }
-    public Frame Unit3Frame { get; private set; }
-    public Frame Unit4Frame { get; private set; }
-    public Frame Unit5Frame { get; private set; }
-    public Frame Unit6Frame { get; private set; }
-    public Frame Unit7Frame { get; private set; }
-    public Frame Unit8Frame { get; private set; }
-    public Label MovesLabel { get; private set; }
-    public Label PartyStatusLabel { get; private set; }
-    public Image Unit1MovesIcon { get; private set; }
-    public Image Unit2MovesIcon { get; private set; }
-    public Image Unit3MovesIcon { get; private set; }
-    public Image Unit4MovesIcon { get; private set; }
-    public Image Unit5MovesIcon { get; private set; }
-    public Image Unit6MovesIcon { get; private set; }
-    public Image Unit7MovesIcon { get; private set; }
-    public Image Unit8MovesIcon { get; private set; }
-    public Image MoveIcon { get; private set; }
-    public Panel PartyMovesPanel { get; private set; }
-    public Gauge Unit1Gauge { get; private set; }
-    public Gauge Unit2Gauge { get; private set; }
-    public Gauge Unit3Gauge { get; private set; }
-    public Gauge Unit4Gauge { get; private set; }
-    public Gauge Unit5Gauge { get; private set; }
-    public Gauge Unit6Gauge { get; private set; }
-    public Gauge Unit7Gauge { get; private set; }
-    public Gauge Unit8Gauge { get; private set; }
-    public CheckBox Unit1CheckBox { get; private set; }
-    public CheckBox Unit2CheckBox { get; private set; }
-    public CheckBox Unit3CheckBox { get; private set; }
-    public CheckBox Unit5CheckBox { get; private set; }
-    public CheckBox Unit6CheckBox { get; private set; }
-    public CheckBox Unit7CheckBox { get; private set; }
-    public CheckBox Unit4CheckBox { get; private set; }
-    public CheckBox Unit8CheckBox { get; private set; }
-    public Frame EmptySlot1Frame { get; private set; }
-    public Frame EmptySlot2Frame { get; private set; }
-    public Frame EmptySlot3Frame { get; private set; }
-    public Frame EmptySlot4Frame { get; private set; }
-    public Frame EmptySlot5Frame { get; private set; }
-    public Frame EmptySlot6Frame { get; private set; }
-    public Frame EmptySlot7Frame { get; private set; }
-    public Frame EmptySlot8Frame { get; private set; }
-    public Frame EmptyCheck1Frame { get; private set; }
-    public Frame EmptyCheck2Frame { get; private set; }
-    public Frame EmptyCheck3Frame { get; private set; }
-    public Frame EmptyCheck4Frame { get; private set; }
-    public Frame EmptyCheck5Frame { get; private set; }
-    public Frame EmptyCheck6Frame { get; private set; }
-    public Frame EmptyCheck7Frame { get; private set; }
-    public Frame EmptyCheck8Frame { get; private set; }
-    public Panel PartyInfoPanel { get; private set; }
-    public Label PartyInfoLabel { get; private set; }
-    public Panel PartyControlPanel { get; private set; }
-    public CheckBox PartyGuardCheckBox { get; private set; }
-    public Label PartyActionLabel1 { get; private set; }
-    public Label PartyActionLabel2 { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; private set; } = null!;
+    public Frame Unit1Frame { get; private set; } = null!;
+    public Frame Unit2Frame { get; private set; } = null!;
+    public Frame Unit3Frame { get; private set; } = null!;
+    public Frame Unit4Frame { get; private set; } = null!;
+    public Frame Unit5Frame { get; private set; } = null!;
+    public Frame Unit6Frame { get; private set; } = null!;
+    public Frame Unit7Frame { get; private set; } = null!;
+    public Frame Unit8Frame { get; private set; } = null!;
+    public Label MovesLabel { get; private set; } = null!;
+    public Label PartyStatusLabel { get; private set; } = null!;
+    public Image Unit1MovesIcon { get; private set; } = null!;
+    public Image Unit2MovesIcon { get; private set; } = null!;
+    public Image Unit3MovesIcon { get; private set; } = null!;
+    public Image Unit4MovesIcon { get; private set; } = null!;
+    public Image Unit5MovesIcon { get; private set; } = null!;
+    public Image Unit6MovesIcon { get; private set; } = null!;
+    public Image Unit7MovesIcon { get; private set; } = null!;
+    public Image Unit8MovesIcon { get; private set; } = null!;
+    public Image MoveIcon { get; private set; } = null!;
+    public Panel PartyMovesPanel { get; private set; } = null!;
+    public Gauge Unit1Gauge { get; private set; } = null!;
+    public Gauge Unit2Gauge { get; private set; } = null!;
+    public Gauge Unit3Gauge { get; private set; } = null!;
+    public Gauge Unit4Gauge { get; private set; } = null!;
+    public Gauge Unit5Gauge { get; private set; } = null!;
+    public Gauge Unit6Gauge { get; private set; } = null!;
+    public Gauge Unit7Gauge { get; private set; } = null!;
+    public Gauge Unit8Gauge { get; private set; } = null!;
+    public CheckBox Unit1CheckBox { get; private set; } = null!;
+    public CheckBox Unit2CheckBox { get; private set; } = null!;
+    public CheckBox Unit3CheckBox { get; private set; } = null!;
+    public CheckBox Unit5CheckBox { get; private set; } = null!;
+    public CheckBox Unit6CheckBox { get; private set; } = null!;
+    public CheckBox Unit7CheckBox { get; private set; } = null!;
+    public CheckBox Unit4CheckBox { get; private set; } = null!;
+    public CheckBox Unit8CheckBox { get; private set; } = null!;
+    public Frame EmptySlot1Frame { get; private set; } = null!;
+    public Frame EmptySlot2Frame { get; private set; } = null!;
+    public Frame EmptySlot3Frame { get; private set; } = null!;
+    public Frame EmptySlot4Frame { get; private set; } = null!;
+    public Frame EmptySlot5Frame { get; private set; } = null!;
+    public Frame EmptySlot6Frame { get; private set; } = null!;
+    public Frame EmptySlot7Frame { get; private set; } = null!;
+    public Frame EmptySlot8Frame { get; private set; } = null!;
+    public Frame EmptyCheck1Frame { get; private set; } = null!;
+    public Frame EmptyCheck2Frame { get; private set; } = null!;
+    public Frame EmptyCheck3Frame { get; private set; } = null!;
+    public Frame EmptyCheck4Frame { get; private set; } = null!;
+    public Frame EmptyCheck5Frame { get; private set; } = null!;
+    public Frame EmptyCheck6Frame { get; private set; } = null!;
+    public Frame EmptyCheck7Frame { get; private set; } = null!;
+    public Frame EmptyCheck8Frame { get; private set; } = null!;
+    public Panel PartyInfoPanel { get; private set; } = null!;
+    public Label PartyInfoLabel { get; private set; } = null!;
+    public Panel PartyControlPanel { get; private set; } = null!;
+    public CheckBox PartyGuardCheckBox { get; private set; } = null!;
+    public Label PartyActionLabel1 { get; private set; } = null!;
+    public Label PartyActionLabel2 { get; private set; } = null!;
 
     private int _selection;
 
@@ -84,7 +84,8 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
     {
         if (UI.General.SelectedUnits[index] != -1)
         {
-            if (UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[index]).GetPreviewImage() is not null)
+            // A slot with a unit has a selected army.
+            if (UI.General.UnitList!.Units.GetUnit(UI.General.SelectedUnits[index]).GetPreviewImage() is not null)
             {
                 if (!lockedSurface.TryNarrowClip(R))
                 {
@@ -98,9 +99,10 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
                     unitBackground.ShowClipped(R.Left + ((R.Right - R.Left - unitBackground.Width) / 2), R.Top + ((R.Bottom - R.Top - unitBackground.Height) / 2), lockedSurface);
                 }
 
+                // The test above found the image.
                 LibraryImage? previewImage = UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[index]).GetPreviewImage();
                 LibraryImage? previewImage2 = UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[index]).GetPreviewImage();
-                _ = UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[index]).Show(R.Left + ((R.Right - R.Left - previewImage2.Width) / 2), R.Top + ((R.Bottom - R.Top - previewImage.Height) / 2), lockedSurface, info: UI.General.UnitShowInfo);
+                _ = UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[index]).Show(R.Left + ((R.Right - R.Left - previewImage2!.Width) / 2), R.Top + ((R.Bottom - R.Top - previewImage!.Height) / 2), lockedSurface, info: UI.General.UnitShowInfo);
             }
         }
     }
@@ -130,9 +132,9 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
     // AOWControlWin.pas:333
     public void Unit1FrameMouseDown(MouseButton button, ShiftStates shift, int X, int Y, int slot)
     {
-        if (UI.General.UnitList is not null && UI.General.SelectedUnits[slot] > -1 && UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[slot]) is not null)
+        if (UI.General.UnitList is not null && UI.General.SelectedUnits[slot] > -1 && UI.General.UnitList.Units.GetUnitOrNull(UI.General.SelectedUnits[slot]) is not null)
         {
-            Troop? troop = UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[slot]);
+            Troop troop = UI.General.UnitList.Units.GetUnit(UI.General.SelectedUnits[slot]);
             UI.General.SelectedUnit = troop;
             if (button == MouseButton.Left)
             {
@@ -232,14 +234,15 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
         Unit8Frame.ImageLibraryIndexFrame = Unit8CheckBox.Checked ? 26 : 12;
 
         int selection = strategicMap.SelectedArmy.Selection;
-        MoveTypes partyMove = UI.General.UnitList.GetPartyMoves(selection);
+        // The party window is open only while an army is selected.
+        MoveTypes partyMove = UI.General.UnitList!.GetPartyMoves(selection);
         int moveTypesToInt32 = UI.General.MoveTypesToInt32(partyMove);
         MoveIcon.CurrentImage = moveTypesToInt32;
         int fSelectedArmySelection = strategicMap.SelectedArmy.Selection;
         int movePoints = UI.General.UnitList.MovePoints(fSelectedArmySelection);
         MovesLabel.Text = movePoints.ToString(CultureInfo.InvariantCulture);
         int selection2 = strategicMap.SelectedArmy.Selection;
-        Army.PartyStatus partyStatus = strategicMap.SelectedArmy.ArmyHexSprite.Army.GetPartyStatus(selection2);
+        Army.PartyStatus partyStatus = strategicMap.SelectedArmy.ArmyHexSprite!.Army.GetPartyStatus(selection2);
         string partyStatusText = UI.Engine.TranslateResourceString(s_partyStatusTexts[(int)partyStatus]);
         PartyStatusLabel.Text = partyStatusText;
     }
@@ -259,10 +262,11 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
     public void CenterClick()
     {
         UI.General.PlayButtonSound(0);
-        Army? army = UI.General.UnitList;
+        // The party window is open only while an army is selected.
+        Army army = UI.General.UnitList!;
         UI.Engine.StrategicMap.CenterViewTo(army.Location.X, army.Location.Y, army.Location.MapLevel);
 
-        Army? army2 = UI.General.UnitList;
+        Army army2 = UI.General.UnitList!;
         UI.Engine.StrategicMap.PlayCenterAnimation(army2.Location.X, army2.Location.Y, L: army2.Location.MapLevel);
     }
 
@@ -273,7 +277,8 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
         {
             UIComponent component = sender;
             Rect saveRectangle = lockedSurface.ClipRectangle;
-            Rect rectangle = new(component.OwnerComponent.WinLeft + component.WinLeft + 4, component.OwnerComponent.WinTop + component.WinTop + 3, component.OwnerComponent.WinLeft + component.WinLeft + component.WinWidth - 3, component.OwnerComponent.WinTop + component.WinTop + component.WinHeight - 7);
+            // A frame of this window has a parent.
+            Rect rectangle = new(component.OwnerComponent!.WinLeft + component.WinLeft + 4, component.OwnerComponent.WinTop + component.WinTop + 3, component.OwnerComponent.WinLeft + component.WinLeft + component.WinWidth - 3, component.OwnerComponent.WinTop + component.WinTop + component.WinHeight - 7);
             DrawUnit(slot, R: rectangle, ref lockedSurface);
             lockedSurface.ClipRectangle = saveRectangle;
         }
@@ -294,16 +299,17 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
     // AOWControlWin.pas:457
     public void PGuardChange()
     {
+        // The party window is open only while an army is selected.
         if (PartyGuardCheckBox.Checked)
         {
-            if (!UI.General.UnitList.UserMode.Contains(ArmyUserModes.Guard))
+            if (!UI.General.UnitList!.UserMode.Contains(ArmyUserModes.Guard))
             {
                 UI.General.UnitList.UserMode |= ArmyUserModes.Guard;
             }
         }
         else
         {
-            if (UI.General.UnitList.UserMode.Contains(ArmyUserModes.Guard))
+            if (UI.General.UnitList!.UserMode.Contains(ArmyUserModes.Guard))
             {
                 UI.General.UnitList.UserMode &= ~ArmyUserModes.Guard;
             }

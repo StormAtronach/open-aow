@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Layout;
@@ -13,9 +12,9 @@ public sealed partial class Image
     private ImageLibrary? _imageLibrary = null;
 
     [Published]
-    public ImageLibrary ImageLibrary { get => _imageLibrary; set => SetImageLibrary(value); }
+    public ImageLibrary? ImageLibrary { get => _imageLibrary; set => SetImageLibrary(value); }
 
-    public void SetImageLibrary(ImageLibrary value)
+    public void SetImageLibrary(ImageLibrary? value)
     {
         if (value == _imageLibrary)
         {
@@ -55,7 +54,8 @@ public sealed partial class Image
             RaisePreDraw(surfDesc: surface);
             SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft,
                 Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-            _imageLibrary.DrawTiled(_currentImage, area: rectangle, lockedSurface: ref surface);
+            // Validate accepts the control only with its library.
+            _imageLibrary!.DrawTiled(_currentImage, area: rectangle, lockedSurface: ref surface);
             RaiseDraw(surfDesc: surface);
         }
         catch (Exception error)

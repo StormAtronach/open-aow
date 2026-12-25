@@ -1,6 +1,6 @@
-#nullable disable warnings
 // Translated from AoWCityScreen.pas.
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -26,91 +26,97 @@ namespace Aow.Game.UI.Dialogs;
 // city, preview, view, action, production, queue, mode, migrations, sort, images
 public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Panel UnitPanel { get; private set; }
-    public ListBox UnitAbilitiesList { get; private set; }
-    public Image UnitMovesIcon { get; private set; }
-    public Label UnitAttackLabel { get; private set; }
-    public Label UnitDefenseLabel { get; private set; }
-    public Label UnitMovesLabel { get; private set; }
-    public Label UnitDamageLabel { get; private set; }
-    public Label UnitResistanceLabel { get; private set; }
-    public Label UnitHitsLabel { get; private set; }
-    public Label UnitAlignmentLabel { get; private set; }
-    public Label UnitLevelLabel { get; private set; }
-    public Label StructureNameLabel { get; private set; }
-    public Label UnitCostLabel { get; private set; }
-    public Label UnitLabel { get; private set; }
-    public Label UnitTurnsLabel { get; private set; }
-    public CheckBox Production1CheckBox { get; private set; }
-    public CheckBox Production2CheckBox { get; private set; }
-    public CheckBox Production3CheckBox { get; private set; }
-    public CheckBox Production4CheckBox { get; private set; }
-    public CheckBox Production5CheckBox { get; private set; }
-    public CheckBox Production6CheckBox { get; private set; }
-    public CheckBox Production7CheckBox { get; private set; }
-    public CheckBox Production8CheckBox { get; private set; }
-    public CheckBox Production9CheckBox { get; private set; }
-    public CheckBox Production10CheckBox { get; private set; }
-    public CheckBox Production11CheckBox { get; private set; }
-    public CheckBox Production12CheckBox { get; private set; }
-    public CheckBox Action4CheckBox { get; private set; }
-    public CheckBox Action5CheckBox { get; private set; }
-    public CheckBox Action6CheckBox { get; private set; }
-    public CheckBox Action1CheckBox { get; private set; }
-    public CheckBox Action2CheckBox { get; private set; }
-    public CheckBox Action3CheckBox { get; private set; }
-    public Panel UpgradePanel { get; private set; }
-    public Label UpgradeLabel { get; private set; }
-    public Memo UpgradeMemo { get; private set; }
-    public Image Oval { get; private set; }
-    public Image LeftShadow { get; private set; }
-    public Image RightShadow { get; private set; }
-    public Button CityButton3 { get; private set; }
-    public Button CityButton1 { get; private set; }
-    public ListBox QueueList { get; private set; }
-    public Panel ActivityPanel { get; private set; }
-    public Panel InfoPanel2 { get; private set; }
-    public Label ActiveActionLabel { get; private set; }
-    public Label ActiveActionTurnsLabel { get; private set; }
-    public Panel ActivityPanel2 { get; private set; }
-    public Gauge ActiveActionTurnsBar { get; private set; }
-    public Button CityButton2 { get; private set; }
-    public Panel InfoPanel { get; private set; }
-    public Panel PopulationPanel { get; private set; }
-    public Memo PopulationMemo { get; private set; }
-    public Memo PopulationHeader { get; private set; }
-    public Memo IncomeMemo { get; private set; }
-    public Memo IncomeHeader { get; private set; }
-    public Memo EnhancementsMemo { get; private set; }
-    public Memo EnhancementsHeader { get; private set; }
-    public Frame RightPillar { get; private set; }
-    public Frame LeftPillar { get; private set; }
-    public Label QueueLabel { get; private set; }
-    public CheckBox LoopQueueCheckBox { get; private set; }
-    public Label RepeatLabel { get; private set; }
-    public Panel ActiveActionPanel { get; private set; }
-    public Image CurrentActionImage { get; private set; }
-    public Panel UnitPictureFramePanel { get; private set; }
-    public Image UpgradePicture { get; private set; }
-    public Label UpgradeCostLabel { get; private set; }
-    public Label UpgradeTurnsLabel { get; private set; }
-    public Panel MigratePanel { get; private set; }
-    public Label MigrateTurnsLabel { get; private set; }
-    public ListBox<MigrationItem> MigrationRaceList { get; private set; }
-    public ListBox MigrationRelationList { get; private set; }
-    public ListBox MigrationTurnsList { get; private set; }
-    public VerticalScrollBar MigrationScrollBar { get; private set; }
-    public Label CurrentRaceLabel { get; private set; }
-    public Label CurrentRelationLabel { get; private set; }
-    public Label UpgradeInfoLabel { get; private set; }
-    public Memo IncomeGoldMemo { get; private set; }
-    public Label MigrateInfoLabel { get; private set; }
-    public UserDrawBox MapView { get; private set; }
-    public Button NextCityButton { get; private set; }
-    public Button PreviousCityButton { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Panel UnitPanel { get; private set; } = null!;
+    public ListBox UnitAbilitiesList { get; private set; } = null!;
+    public Image UnitMovesIcon { get; private set; } = null!;
+    public Label UnitAttackLabel { get; private set; } = null!;
+    public Label UnitDefenseLabel { get; private set; } = null!;
+    public Label UnitMovesLabel { get; private set; } = null!;
+    public Label UnitDamageLabel { get; private set; } = null!;
+    public Label UnitResistanceLabel { get; private set; } = null!;
+    public Label UnitHitsLabel { get; private set; } = null!;
+    public Label UnitAlignmentLabel { get; private set; } = null!;
+    public Label UnitLevelLabel { get; private set; } = null!;
+    public Label StructureNameLabel { get; private set; } = null!;
+    public Label UnitCostLabel { get; private set; } = null!;
+    public Label UnitLabel { get; private set; } = null!;
+    public Label UnitTurnsLabel { get; private set; } = null!;
+    public CheckBox Production1CheckBox { get; private set; } = null!;
+    public CheckBox Production2CheckBox { get; private set; } = null!;
+    public CheckBox Production3CheckBox { get; private set; } = null!;
+    public CheckBox Production4CheckBox { get; private set; } = null!;
+    public CheckBox Production5CheckBox { get; private set; } = null!;
+    public CheckBox Production6CheckBox { get; private set; } = null!;
+    public CheckBox Production7CheckBox { get; private set; } = null!;
+    public CheckBox Production8CheckBox { get; private set; } = null!;
+    public CheckBox Production9CheckBox { get; private set; } = null!;
+    public CheckBox Production10CheckBox { get; private set; } = null!;
+    public CheckBox Production11CheckBox { get; private set; } = null!;
+    public CheckBox Production12CheckBox { get; private set; } = null!;
+    public CheckBox Action4CheckBox { get; private set; } = null!;
+    public CheckBox Action5CheckBox { get; private set; } = null!;
+    public CheckBox Action6CheckBox { get; private set; } = null!;
+    public CheckBox Action1CheckBox { get; private set; } = null!;
+    public CheckBox Action2CheckBox { get; private set; } = null!;
+    public CheckBox Action3CheckBox { get; private set; } = null!;
+    public Panel UpgradePanel { get; private set; } = null!;
+    public Label UpgradeLabel { get; private set; } = null!;
+    public Memo UpgradeMemo { get; private set; } = null!;
+    public Image Oval { get; private set; } = null!;
+    public Image LeftShadow { get; private set; } = null!;
+    public Image RightShadow { get; private set; } = null!;
+    public Button CityButton3 { get; private set; } = null!;
+    public Button CityButton1 { get; private set; } = null!;
+    public ListBox QueueList { get; private set; } = null!;
+    public Panel ActivityPanel { get; private set; } = null!;
+    public Panel InfoPanel2 { get; private set; } = null!;
+    public Label ActiveActionLabel { get; private set; } = null!;
+    public Label ActiveActionTurnsLabel { get; private set; } = null!;
+    public Panel ActivityPanel2 { get; private set; } = null!;
+    public Gauge ActiveActionTurnsBar { get; private set; } = null!;
+    public Button CityButton2 { get; private set; } = null!;
+    public Panel InfoPanel { get; private set; } = null!;
+    public Panel PopulationPanel { get; private set; } = null!;
+    public Memo PopulationMemo { get; private set; } = null!;
+    public Memo PopulationHeader { get; private set; } = null!;
+    public Memo IncomeMemo { get; private set; } = null!;
+    public Memo IncomeHeader { get; private set; } = null!;
+    public Memo EnhancementsMemo { get; private set; } = null!;
+    public Memo EnhancementsHeader { get; private set; } = null!;
+    public Frame RightPillar { get; private set; } = null!;
+    public Frame LeftPillar { get; private set; } = null!;
+    public Label QueueLabel { get; private set; } = null!;
+    public CheckBox LoopQueueCheckBox { get; private set; } = null!;
+    public Label RepeatLabel { get; private set; } = null!;
+    public Panel ActiveActionPanel { get; private set; } = null!;
+    public Image CurrentActionImage { get; private set; } = null!;
+    public Panel UnitPictureFramePanel { get; private set; } = null!;
+    public Image UpgradePicture { get; private set; } = null!;
+    public Label UpgradeCostLabel { get; private set; } = null!;
+    public Label UpgradeTurnsLabel { get; private set; } = null!;
+    public Panel MigratePanel { get; private set; } = null!;
+    public Label MigrateTurnsLabel { get; private set; } = null!;
+    public ListBox<MigrationItem> MigrationRaceList { get; private set; } = null!;
+    public ListBox MigrationRelationList { get; private set; } = null!;
+    public ListBox MigrationTurnsList { get; private set; } = null!;
+    public VerticalScrollBar MigrationScrollBar { get; private set; } = null!;
+    public Label CurrentRaceLabel { get; private set; } = null!;
+    public Label CurrentRelationLabel { get; private set; } = null!;
+    public Label UpgradeInfoLabel { get; private set; } = null!;
+    public Memo IncomeGoldMemo { get; private set; } = null!;
+    public Label MigrateInfoLabel { get; private set; } = null!;
+    public UserDrawBox MapView { get; private set; } = null!;
+    public Button NextCityButton { get; private set; } = null!;
+    public Button PreviousCityButton { get; private set; } = null!;
 
-    private City? _city;
+    // The city that the open screen shows. ShowCity sets it and the hide clears it.
+    [AllowNull]
+    private City City { get => field!; set; }
+
+    private City? CityOrNull => City;
+
     private CombatMap? _preview;
     private int _viewX;
     private int _viewY;
@@ -121,7 +127,8 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     private MigrationList? _migrations;
     private int _migrationSort;
     private int _heldMigrationRace = -1;
-    private List<int> _images;
+    // CityScreenCreate sets it.
+    private List<int> _images = null!;
 
     // AoWCityScreen.pas:748
     public void FreePreview()
@@ -130,7 +137,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         {
             try
             {
-                _preview?.Dispose();
+                _preview.Dispose();
             }
             finally
             {
@@ -217,7 +224,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         {
             try
             {
-                _migrations?.Dispose();
+                _migrations.Dispose();
             }
             finally
             {
@@ -230,7 +237,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     public void CloseCity()
     {
         Reset();
-        _city = null;
+        City = null;
         UI.General.Manager.OverlayPriority = 0;
     }
 
@@ -355,7 +362,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         {
             CityAction.Trade => 40,
             CityAction.Upgrade => 43,
-            CityAction.Fortify => _city.WallType == 0 ? 41 : 42,
+            CityAction.Fortify => City.WallType == 0 ? 41 : 42,
             CityAction.Migrate => 44,
             CityAction.Loot => 45,
             CityAction.Raze => 46,
@@ -376,7 +383,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     // AoWCityScreen.pas:926
     public void SelectProduction(int index)
     {
-        UnitProduction? p = _city.Production.UnitProductions.GetItem(index);
+        UnitProduction? p = City.Production.UnitProductions.GetItem(index);
         if (p is not null)
         {
             _productionIndex = index;
@@ -397,12 +404,13 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     {
         if (index >= 0 && index < MigrationRaceList.Items.Count)
         {
-            MigrationItem? item = MigrationRaceList.Items.Objects[index];
+            // Every row of the list holds its race.
+            MigrationItem item = MigrationRaceList.Items.Objects[index]!;
             MigrationRaceList.Selected = index;
             MigrationTurnsList.Selected = index;
             MigrationRelationList.Selected = index;
             MigrateTurnsLabel.Text = item.Time.ToString(CultureInfo.InvariantCulture);
-            string raceNames = UI.Engine.TranslateResourceString(GameTables.RaceNames[_city.Race]);
+            string raceNames = UI.Engine.TranslateResourceString(GameTables.RaceNames[City.Race]);
             string format = AbilityRules.Format(UI.Engine.TranslateResourceString(s_relationMinusFormat), arguments: [raceNames, -15]);
             MigrateInfoLabel.Text = format;
             MigrateInfoLabel.Text = $"{MigrateInfoLabel.Text}   ";
@@ -456,7 +464,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 CityButton1.Visible = true;
                 string produceMerchandise = UI.Engine.TranslateResourceString(GameText.ProduceMerchandiseText);
                 CityButton1.Text = produceMerchandise;
-                bool queueLocked = _city.Production.GetQueueLocked();
+                bool queueLocked = City.Production.GetQueueLocked();
                 CityButton2.Visible = !queueLocked;
                 string queue = UI.Engine.TranslateResourceString(GameText.QueueText);
                 CityButton2.Text = queue;
@@ -471,7 +479,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 CityButton1.Visible = true;
                 string upgrade = UI.Engine.TranslateResourceString(GameText.UpgradeText);
                 CityButton1.Text = upgrade;
-                bool fProductionQueueLocked = _city.Production.GetQueueLocked();
+                bool fProductionQueueLocked = City.Production.GetQueueLocked();
                 CityButton2.Visible = !fProductionQueueLocked;
                 string queueText = UI.Engine.TranslateResourceString(GameText.QueueText);
                 CityButton2.Text = queueText;
@@ -479,13 +487,13 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 UpgradeMemo.Items.Text = cityUpgrade;
                 UpgradePanel.Visible = true;
                 UpgradePicture.CurrentImage = 23;
-                int upgradeCost = _city.UpgradeCost();
+                int upgradeCost = City.UpgradeCost();
                 UpgradeCostLabel.Text = upgradeCost.ToString(CultureInfo.InvariantCulture);
-                int upgradeTime = _city.UpgradeTime();
+                int upgradeTime = City.UpgradeTime();
                 UpgradeTurnsLabel.Text = upgradeTime.ToString(CultureInfo.InvariantCulture);
                 string upgradeText = UI.Engine.TranslateResourceString(GameText.UpgradeText);
                 UpgradeLabel.Text = upgradeText;
-                string raceNamesPlural = UI.Engine.TranslateResourceString(GameTables.RaceNamesPluralTexts[_city.Race]);
+                string raceNamesPlural = UI.Engine.TranslateResourceString(GameTables.RaceNamesPluralTexts[City.Race]);
                 string format = AbilityRules.Format(UI.Engine.TranslateResourceString(s_relationPlusFormat), arguments: [raceNamesPlural, 5]);
                 UpgradeInfoLabel.Text = format;
                 break;
@@ -493,20 +501,20 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 CityButton1.Visible = true;
                 string fortify = UI.Engine.TranslateResourceString(GameText.FortifyText);
                 CityButton1.Text = fortify;
-                bool queueLocked2 = _city.Production.GetQueueLocked();
+                bool queueLocked2 = City.Production.GetQueueLocked();
                 CityButton2.Visible = !queueLocked2;
                 string queue3 = UI.Engine.TranslateResourceString(GameText.QueueText);
                 CityButton2.Text = queue3;
                 string cityFortify = UI.Engine.TranslateResourceString(s_cityFortifyText);
                 UpgradeMemo.Items.Text = cityFortify;
                 UpgradePanel.Visible = true;
-                UpgradePicture.CurrentImage = _city.WallType == 0 ? 21 : 22;
+                UpgradePicture.CurrentImage = City.WallType == 0 ? 21 : 22;
 
-                if (_city.FortifyCost() > 0)
+                if (City.FortifyCost() > 0)
                 {
-                    int fortifyCost = _city.FortifyCost();
+                    int fortifyCost = City.FortifyCost();
                     UpgradeCostLabel.Text = fortifyCost.ToString(CultureInfo.InvariantCulture);
-                    int fortifyTime = _city.FortifyTime();
+                    int fortifyTime = City.FortifyTime();
                     UpgradeTurnsLabel.Text = fortifyTime.ToString(CultureInfo.InvariantCulture);
                 }
                 else
@@ -517,7 +525,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                 string fortifyText = UI.Engine.TranslateResourceString(GameText.FortifyText);
                 UpgradeLabel.Text = fortifyText;
-                string raceNames = UI.Engine.TranslateResourceString(GameTables.RaceNames[_city.Race]);
+                string raceNames = UI.Engine.TranslateResourceString(GameTables.RaceNames[City.Race]);
                 string formattedText = AbilityRules.Format(UI.Engine.TranslateResourceString(s_relationPlusFormat), arguments: [raceNames, 5]);
                 UpgradeInfoLabel.Text = formattedText;
                 break;
@@ -548,7 +556,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 UpgradePicture.CurrentImage = 25;
                 string lootText = UI.Engine.TranslateResourceString(GameText.LootText);
                 UpgradeLabel.Text = lootText;
-                string raceNamesText = UI.Engine.TranslateResourceString(GameTables.RaceNames[_city.Race]);
+                string raceNamesText = UI.Engine.TranslateResourceString(GameTables.RaceNames[City.Race]);
                 string format2 = AbilityRules.Format(UI.Engine.TranslateResourceString(s_relationMinusFormat), arguments: [raceNamesText, -30]);
                 UpgradeInfoLabel.Text = format2;
                 break;
@@ -562,13 +570,14 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 UpgradePicture.CurrentImage = 26;
                 string razeText = UI.Engine.TranslateResourceString(GameText.RazeText);
                 UpgradeLabel.Text = razeText;
-                string raceNames3 = UI.Engine.TranslateResourceString(GameTables.RaceNames[_city.Race]);
+                string raceNames3 = UI.Engine.TranslateResourceString(GameTables.RaceNames[City.Race]);
                 string format3 = AbilityRules.Format(UI.Engine.TranslateResourceString(s_relationMinusFormat), arguments: [raceNames3, -30]);
                 UpgradeInfoLabel.Text = format3;
                 break;
             case CityAction.Research:
             case CityAction.Produce:
-                Unit? u = _city.Production.CreateUnitProduction(_productionIndex);
+                // SelectProduction chose a slot that holds a unit. A migration that ends while the screen is open can shorten the list (#636).
+                Unit u = City.Production.CreateUnitProduction(_productionIndex)!;
                 UnitPanel.Visible = true;
                 int attack = u.GetAttack();
                 UnitAttackLabel.Text = attack.ToString(CultureInfo.InvariantCulture);
@@ -596,7 +605,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 UnitLevelLabel.Text = $"{format5} / {format6}";
                 if (UI.Engine.Debug)
                 {
-                    int unitIndexAIPriority = RosterTables.GetUnitIndexAIPriority(u.UnitResource.UnitResourceIndex(), _city.Player, relation: 0, engine: UI.Engine);
+                    int unitIndexAIPriority = RosterTables.GetUnitIndexAIPriority(u.UnitResource.UnitResourceIndex(), City.Player, relation: 0, engine: UI.Engine);
                     UI.Engine.StrategicMap.ShowMessage($"AI Prio:{unitIndexAIPriority.ToString(CultureInfo.InvariantCulture)}");
                 }
 
@@ -607,16 +616,16 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                     CityButton1.Visible = true;
                     string produce = UI.Engine.TranslateResourceString(GameText.ProduceText);
                     CityButton1.Text = produce;
-                    bool queueLocked3 = _city.Production.GetQueueLocked();
+                    bool queueLocked3 = City.Production.GetQueueLocked();
                     CityButton2.Visible = !queueLocked3;
                     string queue4 = UI.Engine.TranslateResourceString(GameText.QueueText);
                     CityButton2.Text = queue4;
                     string name = u.GetName();
                     string format7 = AbilityRules.Format(UI.Engine.TranslateResourceString(GameText.ProduceFormat), arguments: [name]);
                     UnitLabel.Text = format7;
-                    int unitProductionGold = _city.Production.UnitProductionGold(_productionIndex);
+                    int unitProductionGold = City.Production.UnitProductionGold(_productionIndex);
                     UnitCostLabel.Text = unitProductionGold.ToString(CultureInfo.InvariantCulture);
-                    int unitProductionTime = _city.Production.UnitProductionTime(_productionIndex);
+                    int unitProductionTime = City.Production.UnitProductionTime(_productionIndex);
                     UnitTurnsLabel.Text = unitProductionTime.ToString(CultureInfo.InvariantCulture);
                 }
                 else
@@ -624,16 +633,16 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                     CityButton1.Visible = true;
                     string install = UI.Engine.TranslateResourceString(GameText.InstallText);
                     CityButton1.Text = install;
-                    bool queueLocked3 = _city.Production.GetQueueLocked();
+                    bool queueLocked3 = City.Production.GetQueueLocked();
                     CityButton2.Visible = !queueLocked3;
                     string queue4 = UI.Engine.TranslateResourceString(GameText.QueueText);
                     CityButton2.Text = queue4;
                     string name = u.GetName();
                     string format7 = AbilityRules.Format(UI.Engine.TranslateResourceString(GameText.InstallFormat), arguments: [name]);
                     UnitLabel.Text = format7;
-                    int unitResearchGold = _city.Production.UnitResearchGold(_productionIndex);
+                    int unitResearchGold = City.Production.UnitResearchGold(_productionIndex);
                     UnitCostLabel.Text = unitResearchGold.ToString(CultureInfo.InvariantCulture);
-                    int unitResearchTime = _city.Production.UnitResearchTime(_productionIndex);
+                    int unitResearchTime = City.Production.UnitResearchTime(_productionIndex);
                     UnitTurnsLabel.Text = unitResearchTime.ToString(CultureInfo.InvariantCulture);
                 }
 
@@ -651,39 +660,39 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     // AoWCityScreen.pas:1099
     public void UpdateInfo()
     {
-        string name = _city.GetName();
+        string name = City.GetName();
         StructureNameLabel.Text = name;
         PopulationHeader.Items.Clear();
         string population = UI.Engine.TranslateResourceString(s_populationText);
         _ = PopulationHeader.Items.Add($"{population}:");
-        string raceNamesPlural = UI.Engine.TranslateResourceString(GameTables.RaceNamesPluralTexts[_city.Race]);
+        string raceNamesPlural = UI.Engine.TranslateResourceString(GameTables.RaceNamesPluralTexts[City.Race]);
         _ = PopulationHeader.Items.Add($" {raceNamesPlural}");
         string status = UI.Engine.TranslateResourceString(StatusText);
         _ = PopulationHeader.Items.Add($"{status}:");
-        City.CivilStatus civilStatus = _city.GetCivilStatus();
+        City.CivilStatus civilStatus = City.GetCivilStatus();
         string civilStatusText = UI.Engine.TranslateResourceString(CivilStatusTexts[(int)civilStatus]);
         _ = PopulationHeader.Items.Add($" {civilStatusText}");
         PopulationMemo.Items.Clear();
-        _city.ListCivilStatusInfo(PopulationMemo.Items);
+        City.ListCivilStatusInfo(PopulationMemo.Items);
         IncomeHeader.Items.Clear();
         string income = UI.Engine.TranslateResourceString(GameText.IncomeText);
         _ = IncomeHeader.Items.Add(income);
         string xGold = UI.Engine.TranslateResourceString(GameText.GoldFormat);
-        string format = AbilityRules.Format(" " + xGold, arguments: [_city.Income.ToString(CultureInfo.InvariantCulture)]);
+        string format = AbilityRules.Format(" " + xGold, arguments: [City.Income.ToString(CultureInfo.InvariantCulture)]);
         _ = IncomeHeader.Items.Add(format);
         IncomeMemo.Items.Clear();
         IncomeGoldMemo.Items.Clear();
-        _city.ListIncomeInfo(IncomeMemo.Items, values: IncomeGoldMemo.Items);
+        City.ListIncomeInfo(IncomeMemo.Items, values: IncomeGoldMemo.Items);
         EnhancementsHeader.Items.Clear();
         string enhancements = UI.Engine.TranslateResourceString(s_enhancementsText);
         _ = EnhancementsHeader.Items.Add(enhancements);
         EnhancementsMemo.Items.Clear();
-        _city.ListEnhancementsInfo(EnhancementsMemo.Items);
+        City.ListEnhancementsInfo(EnhancementsMemo.Items);
         if (_migrations is not null)
         {
             try
             {
-                _migrations?.Dispose();
+                _migrations.Dispose();
             }
             finally
             {
@@ -691,10 +700,10 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             }
         }
 
-        _migrations = _city.CreateMigrationSelection();
-        string raceNamesPluralText = UI.Engine.TranslateResourceString(GameTables.RaceNamesPluralTexts[_city.Race]);
+        _migrations = City.CreateMigrationSelection();
+        string raceNamesPluralText = UI.Engine.TranslateResourceString(GameTables.RaceNamesPluralTexts[City.Race]);
         CurrentRaceLabel.Text = raceNamesPluralText;
-        Status playerRelation = UI.Engine.StrategicMap.Races.GetRace(_city.Race).GetPlayerRelation(_city.Player);
+        Status playerRelation = UI.Engine.StrategicMap.Races.GetRace(City.Race).GetPlayerRelation(City.Player);
         string statusText = UI.Engine.TranslateResourceString(GameTables.StatusTexts[(int)playerRelation]);
         CurrentRelationLabel.Text = statusText;
         MigrationRaceList.Items.Clear();
@@ -718,40 +727,40 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
         OrderMigration();
         QueueList.Items.Clear();
-        for (int i = 0, last = _city.Production.Queue.GetCount() - 1; i <= last; i++)
+        for (int i = 0, last = City.Production.Queue.GetCount() - 1; i <= last; i++)
         {
-            string name2 = _city.Production.Queue.GetItem(i).GetName();
+            string name2 = City.Production.Queue.GetItem(i).GetName();
             _ = QueueList.Items.Add($"{(i + 1).ToString(CultureInfo.InvariantCulture)}. {name2}");
         }
 
-        for (int i = _city.Production.Queue.GetCount(); i <= 4; i++)
+        for (int i = City.Production.Queue.GetCount(); i <= 4; i++)
         {
             string emptyQueue = UI.Engine.TranslateResourceString(GameText.EmptyQueueText);
             _ = QueueList.Items.Add($"{(i + 1).ToString(CultureInfo.InvariantCulture)}. {emptyQueue}");
         }
 
-        int count = _city.Production.Queue.GetCount();
+        int count = City.Production.Queue.GetCount();
         if (QueueList.Selected >= count)
         {
-            int fQueueCount = _city.Production.Queue.GetCount();
+            int fQueueCount = City.Production.Queue.GetCount();
             QueueList.Selected = fQueueCount - 1;
             _queueIndex = QueueList.Selected;
         }
 
-        LoopQueueCheckBox.Checked = _city.Production.LoopQueue;
-        if (_city.ActiveAction != CityAction.None)
+        LoopQueueCheckBox.Checked = City.Production.LoopQueue;
+        if (City.ActiveAction != CityAction.None)
         {
-            string nameProgressive = _city.Production.Queue.GetItem(0).GetNameProgressive();
+            string nameProgressive = City.Production.Queue.GetItem(0).GetNameProgressive();
             ActiveActionLabel.Text = nameProgressive;
-            if (_city.Production.Settings.TurnsLeft != -1)
+            if (City.Production.Settings.TurnsLeft != -1)
             {
-                string formatTurnsLeftString = DurationText.FormatTurnsLeftString(UI.Engine, turns: _city.Production.Settings.TurnsLeft);
+                string formatTurnsLeftString = DurationText.FormatTurnsLeftString(UI.Engine, turns: City.Production.Settings.TurnsLeft);
                 ActiveActionTurnsLabel.Text = formatTurnsLeftString;
                 ActiveActionTurnsLabel.Visible = true;
                 ActiveActionTurnsLabel.TextColor = new Color(118, 131, 103);
                 ActiveActionTurnsBar.Min = 0;
-                ActiveActionTurnsBar.Max = _city.Production.Settings.TurnsTotal;
-                ActiveActionTurnsBar.Position = _city.Production.Settings.TurnsTotal - _city.Production.Settings.TurnsLeft;
+                ActiveActionTurnsBar.Max = City.Production.Settings.TurnsTotal;
+                ActiveActionTurnsBar.Position = City.Production.Settings.TurnsTotal - City.Production.Settings.TurnsLeft;
 
                 ActiveActionTurnsBar.Visible = true;
             }
@@ -761,12 +770,13 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 ActiveActionTurnsBar.Visible = false;
             }
 
-            int activityImage = _city.ActiveOrder.ActivityImage(_city);
+            // An active action comes from the active order.
+            int activityImage = City.ActiveOrder!.ActivityImage(City);
             CurrentActionImage.CurrentImage = activityImage;
         }
         else
         {
-            if (_city.Production.Queue.GetCount() == 0)
+            if (City.Production.Queue.GetCount() == 0)
             {
                 string producingMerchandise = UI.Engine.TranslateResourceString(GameText.ProducingMerchandiseText);
                 ActiveActionLabel.Text = producingMerchandise;
@@ -780,14 +790,14 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             else
             {
                 string reason = "";
-                string nameProgressive = _city.Production.Queue.GetItem(0).GetNameProgressive();
+                string nameProgressive = City.Production.Queue.GetItem(0).GetNameProgressive();
                 ActiveActionLabel.Text = nameProgressive;
-                ProductionItem? queue = _city.Production.Queue.GetItem(0);
-                _ = _city.Production.CanExecuteProduction(queue, ref reason);
+                ProductionItem? queue = City.Production.Queue.GetItem(0);
+                _ = City.Production.CanExecuteProduction(queue, ref reason);
                 ActiveActionTurnsLabel.Text = reason;
                 ActiveActionTurnsLabel.TextColor = Color.Red;
                 ActiveActionTurnsBar.Visible = false;
-                int activityImage = _city.Production.Queue.GetItem(0).Order.ActivityImage(_city);
+                int activityImage = City.Production.Queue.GetItem(0).Order.ActivityImage(City);
                 CurrentActionImage.CurrentImage = activityImage;
             }
         }
@@ -803,7 +813,8 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     // AoWCityScreen.pas:1200
     public void ProductionEvent(CityProductionEventLog eventValue)
     {
-        ShowCity(eventValue.GetCity());
+        // The log opens the screen in the call that tested its city.
+        ShowCity(eventValue.GetCity()!);
         SetMode(1);
         SelectDefaultAction();
     }
@@ -811,9 +822,9 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     // AoWCityScreen.pas:1207
     public void CityChanged(object sender)
     {
-        if (Window.Visible && sender == _city)
+        if (Window.Visible && sender == CityOrNull)
         {
-            if (_city.Player == UI.Engine.StrategicMap.SeatedPlayer)
+            if (City.Player == UI.Engine.StrategicMap.SeatedPlayer)
             {
                 UpdateInfo();
             }
@@ -825,21 +836,21 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     }
 
     // AoWCityScreen.pas:245
-    public void ShowCity(City? city)
+    public void ShowCity(City city)
     {
         Reset();
-        _city = city;
+        City = city;
         BindCitySubject();
         UpdateInfo();
         SetMode(0);
         FreePreview();
-        for (int i = 0, last = _city.Production.UnitProductions.GetCount() - 1; i <= last; i++)
+        for (int i = 0, last = City.Production.UnitProductions.GetCount() - 1; i <= last; i++)
         {
-            LoadUnitImages(_city.Production.UnitProductions.GetItem(i).UnitIndex);
+            LoadUnitImages(City.Production.UnitProductions.GetItem(i).UnitIndex);
         }
 
         RandomBattleMapGenerator generator = new(UI.Engine);
-        _preview = generator.BuildGuardedPreview(hexX: _city.HexX, hexY: _city.HexY, hexLevel: _city.HexLevel);
+        _preview = generator.BuildGuardedPreview(hexX: City.HexX, hexY: City.HexY, hexLevel: City.HexLevel);
         if (_preview is null)
         {
             _viewX = 800;
@@ -851,23 +862,23 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             {
                 Holder = UI.Engine
             };
-            _ = _city.ListArmies(armies);
+            _ = City.ListArmies(armies);
             for (int i = 0, last = armies.GetCount() - 1; i <= last; i++)
             {
                 ArmyHexSprite army = armies[i];
                 int armyHexY = army.HexY;
                 int hexX = army.HexX;
-                int fCityHexY = _city.HexY;
-                int direction = HexGeometry.DeltaHexToHexNumber(_city.HexX, fCityHexY, hexX, armyHexY);
+                int fCityHexY = City.HexY;
+                int direction = HexGeometry.DeltaHexToHexNumber(City.HexX, fCityHexY, hexX, armyHexY);
                 for (int j = 0, lastJ = army.Army.Units.Count - 1; j <= lastJ; j++)
                 {
                     _ = CombatMap.PlaceOverviewUnit(unit: army.Army.Units.GetUnit(j), map: _preview, position: direction, index: j);
                 }
             }
 
-            armies?.Dispose();
+            armies.Dispose();
             MapObject? mapObject = _preview.CenterViewLocation;
-            if (_preview.CenterViewLocation is not null)
+            if (mapObject is not null)
             {
                 int mapObjectHexY = mapObject.HexY;
                 HexGeometry.HexToPixel(mapObject.HexX, mapObjectHexY, out _viewX, out _viewY);
@@ -940,7 +951,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     // AoWCityScreen.pas:343
     public void ProductionsUpdate(CheckBox sender, int slot)
     {
-        UnitProduction? unitProduction = _city.Production.UnitProductions.GetItem(slot);
+        UnitProduction? unitProduction = City.Production.UnitProductions.GetItem(slot);
         sender.CaptureInput = unitProduction is not null;
     }
 
@@ -966,10 +977,10 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 switch (_action)
                 {
                     case CityAction.Trade:
-                        (bool canTrade, reason) = _city.CanTrade(false);
+                        (bool canTrade, reason) = City.CanTrade(false);
                         if (canTrade)
                         {
-                            _ = _city.Trade(false);
+                            _ = City.Trade(false);
                             SetMode(0);
                         }
                         else
@@ -979,10 +990,10 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Loot:
-                        (bool canLoot, reason) = _city.CanLoot();
+                        (bool canLoot, reason) = City.CanLoot();
                         if (canLoot)
                         {
-                            _ = _city.Loot();
+                            _ = City.Loot();
                             SetMode(0);
                         }
                         else
@@ -992,9 +1003,9 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Raze:
-                        if (_city.CanRaze(UI.Engine.StrategicMap.SeatedPlayer, ref reason))
+                        if (City.CanRaze(UI.Engine.StrategicMap.SeatedPlayer, ref reason))
                         {
-                            _ = _city.Raze(UI.Engine.StrategicMap.SeatedPlayer);
+                            _ = City.Raze(UI.Engine.StrategicMap.SeatedPlayer);
                             Window.Visible = false;
                         }
                         else
@@ -1004,9 +1015,9 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Upgrade:
-                        if (_city.CanUpgrade(false, ref reason))
+                        if (City.CanUpgrade(false, ref reason))
                         {
-                            _ = _city.Upgrade(false);
+                            _ = City.Upgrade(false);
                             SetMode(0);
                         }
                         else
@@ -1016,9 +1027,9 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Fortify:
-                        if (_city.CanFortify(false, ref reason))
+                        if (City.CanFortify(false, ref reason))
                         {
-                            _ = _city.Fortify(false);
+                            _ = City.Fortify(false);
                             SetMode(0);
                         }
                         else
@@ -1028,11 +1039,11 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Produce:
-                        (bool canProduce, reason) = _city.CanProduce(_productionIndex, queue: false);
+                        (bool canProduce, reason) = City.CanProduce(_productionIndex, queue: false);
                         if (canProduce)
                         {
                             UI.Engine.StrategicMap.TutorialControl.ShowMessage(59, immediate: true, onceOnly: true);
-                            _ = _city.Produce(_productionIndex, queue: false);
+                            _ = City.Produce(_productionIndex, queue: false);
                             SetMode(0);
                         }
                         else
@@ -1042,9 +1053,9 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Research:
-                        if (_city.CanResearch(_productionIndex, queue: false, ref reason))
+                        if (City.CanResearch(_productionIndex, queue: false, ref reason))
                         {
-                            _ = _city.Research(_productionIndex, queue: false);
+                            _ = City.Research(_productionIndex, queue: false);
                             SetMode(0);
                         }
                         else
@@ -1054,12 +1065,13 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Migrate:
-                        int race = MigrationRaceList.Items.Objects[MigrationRaceList.Selected].Race;
-                        (bool canMigrate, reason) = _city.CanMigrate(race);
+                        // Every row of the list holds its race.
+                        int race = MigrationRaceList.Items.Objects[MigrationRaceList.Selected]!.Race;
+                        (bool canMigrate, reason) = City.CanMigrate(race);
                         if (canMigrate)
                         {
                             UI.Engine.StrategicMap.TutorialControl.ShowMessage(66, immediate: true, onceOnly: true);
-                            _ = _city.Migrate(race);
+                            _ = City.Migrate(race);
                             SetMode(0);
                         }
 
@@ -1073,7 +1085,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             case 2:
                 if (_queueIndex != -1)
                 {
-                    _ = _city.Production.DeleteProduction(_queueIndex);
+                    _ = City.Production.DeleteProduction(_queueIndex);
                 }
 
                 break;
@@ -1092,10 +1104,10 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 switch (_action)
                 {
                     case CityAction.Trade:
-                        (bool canTrade, reason) = _city.CanTrade(true);
+                        (bool canTrade, reason) = City.CanTrade(true);
                         if (canTrade)
                         {
-                            _ = _city.Trade(true);
+                            _ = City.Trade(true);
                         }
                         else
                         {
@@ -1104,9 +1116,9 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Upgrade:
-                        if (_city.CanUpgrade(true, ref reason))
+                        if (City.CanUpgrade(true, ref reason))
                         {
-                            _ = _city.Upgrade(true);
+                            _ = City.Upgrade(true);
                         }
                         else
                         {
@@ -1115,9 +1127,9 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Fortify:
-                        if (_city.CanFortify(true, ref reason))
+                        if (City.CanFortify(true, ref reason))
                         {
-                            _ = _city.Fortify(true);
+                            _ = City.Fortify(true);
                         }
                         else
                         {
@@ -1126,10 +1138,10 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Produce:
-                        (bool canProduce, reason) = _city.CanProduce(_productionIndex, queue: true);
+                        (bool canProduce, reason) = City.CanProduce(_productionIndex, queue: true);
                         if (canProduce)
                         {
-                            _ = _city.Produce(_productionIndex, queue: true);
+                            _ = City.Produce(_productionIndex, queue: true);
                         }
                         else
                         {
@@ -1138,9 +1150,9 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
                         break;
                     case CityAction.Research:
-                        if (_city.CanResearch(_productionIndex, queue: true, ref reason))
+                        if (City.CanResearch(_productionIndex, queue: true, ref reason))
                         {
-                            _ = _city.Research(_productionIndex, queue: true);
+                            _ = City.Research(_productionIndex, queue: true);
                         }
                         else
                         {
@@ -1160,7 +1172,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
             case 2:
                 if (_queueIndex == 0)
                 {
-                    if (_city.Production.RetryProductionExecution(ref reason))
+                    if (City.Production.RetryProductionExecution(ref reason))
                     {
                         SetMode(0);
                     }
@@ -1198,10 +1210,10 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         UnitShowInfo info = default;
         Rect r = new(ActivityPanel.AbsoluteLeft + sender.WinLeft, ActivityPanel.AbsoluteTop + sender.WinTop, ActivityPanel2.AbsoluteLeft + sender.WinLeft + sender.WinWidth, ActivityPanel.AbsoluteTop + sender.WinTop + sender.WinHeight);
         // { Original uses two different panels. }
-        UnitProduction? p = _city.Production.UnitProductions.GetItem(slot);
+        UnitProduction? p = City.Production.UnitProductions.GetItem(slot);
         if (p is not null)
         {
-            Unit? u = _city.Production.CreateUnitProduction(slot);
+            Unit? u = City.Production.CreateUnitProduction(slot);
             info.Direction = 3;
             info.Overlays = UnitOverlayModes.None;
             info.Animation = 0;
@@ -1274,7 +1286,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     // AoWCityScreen.pas:541
     public void UFaceDraw(UserDrawBox sender, LockedSurface lockedSurface)
     {
-        Unit? u = _city.Production.CreateUnitProduction(_productionIndex);
+        Unit? u = City.Production.CreateUnitProduction(_productionIndex);
         if (u is not null)
         {
             Rect r = new(UnitPictureFramePanel.AbsoluteLeft + sender.WinLeft + 2, UnitPictureFramePanel.AbsoluteTop + sender.WinTop + 2, UnitPictureFramePanel.AbsoluteLeft + sender.WinLeft + sender.WinWidth - 4, UnitPictureFramePanel.AbsoluteTop + sender.WinTop + sender.WinHeight - 2);
@@ -1286,13 +1298,13 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     // AoWCityScreen.pas:558
     public void QueueLBChange(ListBox sender)
     {
-        int count = _city.Production.Queue.GetCount();
+        int count = City.Production.Queue.GetCount();
         if (QueueList.Selected < count && _mode != 0)
         {
             if (QueueList.Selected != -1)
             {
                 _queueIndex = QueueList.Selected;
-                ProductionOrder order = _city.Production.Queue.GetItem(_queueIndex).Order;
+                ProductionOrder order = City.Production.Queue.GetItem(_queueIndex).Order;
                 CityAction action = order.CityAction;
                 if (order is ProduceUnit produce)
                 {
@@ -1300,7 +1312,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                     bool condition = _productionIndex < 0;
                     if (!condition)
                     {
-                        int fUnitProductionsCount = _city.Production.UnitProductions.GetCount();
+                        int fUnitProductionsCount = City.Production.UnitProductions.GetCount();
                         condition = _productionIndex >= fUnitProductionsCount;
                     }
 
@@ -1327,7 +1339,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 CityButton1.Visible = true;
                 string delete = UI.Engine.TranslateResourceString(GameText.DeleteText);
                 CityButton1.Text = delete;
-                if (_queueIndex == 0 && _city.Production.Status == ProductionControlStatus.Waiting)
+                if (_queueIndex == 0 && City.Production.Status == ProductionControlStatus.Waiting)
                 {
                     CityButton2.Visible = true;
                     string execute = UI.Engine.TranslateResourceString(GameText.ExecuteText);
@@ -1357,12 +1369,12 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     public void CurrentActionImageDraw(Image sender, LockedSurface lockedSurface)
     {
         UnitShowInfo info = default;
-        if (_city.Production.Queue.GetCount() != 0)
+        if (City.Production.Queue.GetCount() != 0)
         {
-            if (_city.Production.Queue.GetItem(0).Order.UnitProductionIndex is int index)
+            if (City.Production.Queue.GetItem(0).Order.UnitProductionIndex is int index)
             {
                 Rect r = new(ActiveActionPanel.AbsoluteLeft + sender.WinLeft, ActiveActionPanel.AbsoluteTop + sender.WinTop, ActiveActionPanel.AbsoluteLeft + sender.WinLeft + sender.WinWidth, ActiveActionPanel.AbsoluteTop + sender.WinTop + sender.WinHeight);
-                Unit? u = _city.Production.CreateUnitProduction(index);
+                Unit? u = City.Production.CreateUnitProduction(index);
                 if (u is not null)
                 {
                     info.Direction = 3;
@@ -1370,7 +1382,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                     info.Animation = 0;
                     info.Frame = 0;
                     info.Looped = false;
-                    if (!_city.Production.UnitProductions.GetItem(index).Researched)
+                    if (!City.Production.UnitProductions.GetItem(index).Researched)
                     {
                         info.Direction = 5;
                     }
@@ -1383,13 +1395,14 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     }
 
     // AoWCityScreen.pas:626
-    public void LoopQueueBoxChange() => _city.Production.SetLoopQueueTo(LoopQueueCheckBox.Checked);
+    public void LoopQueueBoxChange() => City.Production.SetLoopQueueTo(LoopQueueCheckBox.Checked);
 
     // AoWCityScreen.pas:631
     public void RacePortraitDraw(Image sender, LockedSurface lockedSurface)
     {
         Rect r = new(PopulationPanel.AbsoluteLeft + sender.WinLeft, PopulationPanel.AbsoluteTop + sender.WinTop, PopulationPanel.AbsoluteLeft + sender.WinLeft + sender.WinWidth, PopulationPanel.AbsoluteTop + sender.WinTop + sender.WinHeight);
-        UI.Engine.GamePack.RaceResources.GetRaceResource(_city.Race).GetFace().ShowStretched(r, lockedSurface);
+        // Every race of the game set has a face.
+        UI.Engine.GamePack.RaceResources.GetRaceResource(City.Race).GetFace()!.ShowStretched(r, lockedSurface);
     }
 
     // AoWCityScreen.pas:641
@@ -1491,7 +1504,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
     // Debug Mode keeps another player's city open. A missing city still ends the walk (deviations.md section 160).
     private void BindCitySubject()
-        => Window.HasSubject = () => _city is null || _city.Player == UI.Engine.StrategicMap.SeatedPlayer || UI.Engine.Debug;
+        => Window.HasSubject = () => CityOrNull is null || City.Player == UI.Engine.StrategicMap.SeatedPlayer || UI.Engine.Debug;
 
     private bool ContinueOwnedWalk()
     {
@@ -1503,7 +1516,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
         StrategicMap map = UI.Engine.StrategicMap;
         Player owner = map.Players.GetPlayers(map.SeatedPlayer);
-        int start = owner.Structures.FindChildIndex(_city);
+        int start = owner.Structures.FindChildIndex(CityOrNull);
         if (start < 0 || owner.Structures.GetCount() == 0)
         {
             Window.Visible = false;
@@ -1522,7 +1535,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         }
 
         StrategicMap strategicMap = UI.Engine.StrategicMap;
-        int start = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Structures.FindChildIndex(_city);
+        int start = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Structures.FindChildIndex(CityOrNull);
         int index = start;
         index -= 1;
         if (index < 0)
@@ -1559,7 +1572,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         }
 
         StrategicMap strategicMap = UI.Engine.StrategicMap;
-        int start = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Structures.FindChildIndex(_city);
+        int start = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Structures.FindChildIndex(CityOrNull);
         int index = start + 1;
         StrategicMap engineStrategicMap = UI.Engine.StrategicMap;
         if (index >= engineStrategicMap.Players.GetPlayers(engineStrategicMap.SeatedPlayer).Structures.GetCount())

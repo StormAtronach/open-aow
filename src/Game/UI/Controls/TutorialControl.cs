@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -49,7 +48,8 @@ public sealed class TutorialControl(CustomNode? owner) : EngineObject(owner)
                 initialize: built =>
                 {
                     TextControlItem? idLocal = GetEngine().StrategicMap.TextControl.FindId(id);
-                    built.Message.Assign(idLocal.Text);
+                    // The method tests the message number before it makes the log.
+                    built.Message.Assign(idLocal!.Text);
                     built.ShowsDuringBattle = showsDuringBattle;
                 });
             RefCountedInitialization.HandOffAndRelease(log, handOff: () => GetEngine().StrategicMap.TriggerExecuteEventLog(log, immediate, done: null));

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWWorldMap.pas.
 using System.Globalization;
 using Aow.Engine;
@@ -26,36 +25,37 @@ namespace Aow.Game.UI.Dialogs;
 // action
 public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
 {
-    public Memo LeftPageMemo { get; private set; }
-    public Image RightPagePicture { get; private set; }
-    public Panel WorldPanel { get; private set; }
-    public Image Path1Image { get; private set; }
-    public Image Path2Image { get; private set; }
-    public Image Path3Image { get; private set; }
-    public Image PlayerPawnImage { get; private set; }
-    public Image EnemyPawnImage { get; private set; }
-    public Label DescriptionLabel { get; private set; }
-    public Button BackButton { get; private set; }
-    public Button NextButton { get; private set; }
-    public Button CancelButton { get; private set; }
-    public Button BookStartButton { get; private set; }
-    public Label LeftPageLabel { get; private set; }
-    public Memo RightPageMemo { get; private set; }
-    public Label RightPageLabel { get; private set; }
-    public Image LeftPagePicture { get; private set; }
-    public BookWindow Book { get; private set; }
-    public Panel InfoPanel { get; private set; }
-    public Button QuitButton { get; private set; }
-    public Button ShowButton { get; private set; }
-    public Label SelectLabel { get; private set; }
-    public Image StarImage { get; private set; }
-    public Frame HeroFrame { get; private set; }
-    public Frame Ally1Frame { get; private set; }
-    public Frame Ally2Frame { get; private set; }
-    public Frame Ally3Frame { get; private set; }
-    public Button SetButton { get; private set; }
-    public VerticalScrollBar LeftPageScrollBar { get; private set; }
-    public VerticalScrollBar RightPageScrollBar { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Memo LeftPageMemo { get; private set; } = null!;
+    public Image RightPagePicture { get; private set; } = null!;
+    public Panel WorldPanel { get; private set; } = null!;
+    public Image Path1Image { get; private set; } = null!;
+    public Image Path2Image { get; private set; } = null!;
+    public Image Path3Image { get; private set; } = null!;
+    public Image PlayerPawnImage { get; private set; } = null!;
+    public Image EnemyPawnImage { get; private set; } = null!;
+    public Label DescriptionLabel { get; private set; } = null!;
+    public Button BackButton { get; private set; } = null!;
+    public Button NextButton { get; private set; } = null!;
+    public Button CancelButton { get; private set; } = null!;
+    public Button BookStartButton { get; private set; } = null!;
+    public Label LeftPageLabel { get; private set; } = null!;
+    public Memo RightPageMemo { get; private set; } = null!;
+    public Label RightPageLabel { get; private set; } = null!;
+    public Image LeftPagePicture { get; private set; } = null!;
+    public BookWindow Book { get; private set; } = null!;
+    public Panel InfoPanel { get; private set; } = null!;
+    public Button QuitButton { get; private set; } = null!;
+    public Button ShowButton { get; private set; } = null!;
+    public Label SelectLabel { get; private set; } = null!;
+    public Image StarImage { get; private set; } = null!;
+    public Frame HeroFrame { get; private set; } = null!;
+    public Frame Ally1Frame { get; private set; } = null!;
+    public Frame Ally2Frame { get; private set; } = null!;
+    public Frame Ally3Frame { get; private set; } = null!;
+    public Button SetButton { get; private set; } = null!;
+    public VerticalScrollBar LeftPageScrollBar { get; private set; } = null!;
+    public VerticalScrollBar RightPageScrollBar { get; private set; } = null!;
 
     private int _starImageValue;
     private int _starStep;
@@ -79,12 +79,14 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
 
     // The world map screen runs while the engine holds a world map campaign.
     // AoWWorldMap.pas:152
-    public WorldMapCampaign? Campaign => UI.Engine.Campaign;
+    public WorldMapCampaign Campaign => UI.Engine.Campaign!;
+
+    public WorldMapCampaign? CampaignOrNull => UI.Engine.Campaign;
 
     // AoWWorldMap.pas:157
     public void UpdateCampaignState()
     {
-        if (Campaign is not null)
+        if (CampaignOrNull is not null)
         {
             int index;
             switch (Campaign.State)
@@ -147,6 +149,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                         WorldMapCampaign campaign12 = Campaign;
                         if (IsEmpty(GetCampaignPage(campaignScenario5.OutroPages, index: campaign12.Page).ImageLibrary))
                         {
+                            // Without a library the picture shows nothing.
                             LeftPagePicture.ImageLibrary = null;
                         }
                         else
@@ -172,6 +175,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                         WorldMapCampaign campaign18 = Campaign;
                         if (IsEmpty(GetCampaignPage(campaignScenario8.OutroPages, index: campaign18.Page + 1).ImageLibrary))
                         {
+                            // Without a library the picture shows nothing.
                             RightPagePicture.ImageLibrary = null;
                         }
                         else
@@ -395,8 +399,8 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                     WorldMapCampaign campaign27 = Campaign;
                     WorldMapCampaignScenario campaignScenario11 = WorldMapCampaign.GetCampaignScenario(Campaign, index: campaign27.NextScenarioId);
                     string previewFile = FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaignScenario11.FileName}");
-                    FileLogRecord previousPreview = FileBoundary.LastFailure;
-                    StrategicMap preview = UI.Engine.CreatePreviewHsm<StrategicMap>(previewFile, profile: GameProfile.WorldMap);
+                    FileLogRecord? previousPreview = FileBoundary.LastFailure;
+                    StrategicMap? preview = UI.Engine.CreatePreviewHsm<StrategicMap>(previewFile, profile: GameProfile.WorldMap);
                     if (preview is not null)
                     {
                         index = preview.Players.IndexOfPlayerType(PlayerType.Human);
@@ -407,7 +411,8 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                             test = Campaign.RaceHistory.IndexOf((byte)player.PlayerRace) == -1;
                         }
 
-                        if (test && Campaign.TransferSettings.Leader.SphereCount < (Campaign.RaceHistory.Count * 2) + 3)
+                        // The join dialog gave the campaign its leader before the first map.
+                        if (test && Campaign.TransferSettings.Leader!.SphereCount < (Campaign.RaceHistory.Count * 2) + 3)
                         {
                             ShowSpheres();
                         }
@@ -417,7 +422,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                             campaign2.State += 1;
                         }
 
-                        preview?.Dispose();
+                        preview.Dispose();
                     }
                     else
                     {
@@ -437,7 +442,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                         _ = RtlHost.Files.SetCurrentDirectory($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\");
                         WorldMapCampaignScenario campaignScenario = WorldMapCampaign.GetCampaignScenario(Campaign, index: nextScenario);
                         string scenarioFile = FileBoundary.ReadName(campaignScenario.FileName);
-                        FileLogRecord previousFailure = FileBoundary.LastFailure;
+                        FileLogRecord? previousFailure = FileBoundary.LastFailure;
                         if (General.LoadGame(UI.General, name: scenarioFile))
                         {
                             campaign2.State += 1;
@@ -479,38 +484,39 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
     {
         _ = RtlHost.Files.SetCurrentDirectory($"{UI.Engine.StartupDirectory}Int\\Scenes");
         WorldMapCampaignScenario campaignScenario = WorldMapCampaign.GetCampaignScenario(Campaign, index);
-        WorldMapCampaign? campaign = Campaign;
+        WorldMapCampaign campaign = Campaign;
         CampaignScenarioPage campaignPage = GetCampaignPage(campaignScenario.IntroPages, index: campaign.Page);
         LeftPageLabel.Text = campaignPage.Heading;
         WorldMapCampaignScenario campaignScenario2 = WorldMapCampaign.GetCampaignScenario(Campaign, index);
-        WorldMapCampaign? campaign2 = Campaign;
+        WorldMapCampaign campaign2 = Campaign;
         CampaignScenarioPage worldMapCampaignPage = GetCampaignPage(campaignScenario2.IntroPages, index: campaign2.Page + 1);
         RightPageLabel.Text = worldMapCampaignPage.Heading;
         WorldMapCampaignScenario campaignScenario3 = WorldMapCampaign.GetCampaignScenario(Campaign, index);
-        WorldMapCampaign? campaign3 = Campaign;
+        WorldMapCampaign campaign3 = Campaign;
         CampaignScenarioPage campaignPage2 = GetCampaignPage(campaignScenario3.IntroPages, index: campaign3.Page);
         LeftPageMemo.Items.Assign(campaignPage2.Text);
         WorldMapCampaignScenario campaignScenario4 = WorldMapCampaign.GetCampaignScenario(Campaign, index);
-        WorldMapCampaign? campaign4 = Campaign;
+        WorldMapCampaign campaign4 = Campaign;
         CampaignScenarioPage campaignPage3 = GetCampaignPage(campaignScenario4.IntroPages, index: campaign4.Page + 1);
         RightPageMemo.Items.Assign(campaignPage3.Text);
         LeftPageScrollBar.Position = 0;
         RightPageScrollBar.Position = 0;
         WorldMapCampaignScenario campaignScenario5 = WorldMapCampaign.GetCampaignScenario(Campaign, index);
-        WorldMapCampaign? campaign5 = Campaign;
+        WorldMapCampaign campaign5 = Campaign;
         if (IsEmpty(GetCampaignPage(campaignScenario5.IntroPages, index: campaign5.Page).ImageLibrary))
         {
+            // Without a library the picture shows nothing.
             LeftPagePicture.ImageLibrary = null;
         }
         else
         {
             WorldMapCampaignScenario campaignScenario6 = WorldMapCampaign.GetCampaignScenario(Campaign, index);
-            WorldMapCampaign? campaign6 = Campaign;
+            WorldMapCampaign campaign6 = Campaign;
             CampaignScenarioPage campaignPage4 = GetCampaignPage(campaignScenario6.IntroPages, index: campaign6.Page);
             UI.Graphics.BookLeftPage.LoadFromFile(campaignPage4.ImageLibrary);
             LeftPagePicture.ImageLibrary = UI.Graphics.BookLeftPage;
             WorldMapCampaignScenario campaignScenario7 = WorldMapCampaign.GetCampaignScenario(Campaign, index);
-            WorldMapCampaign? campaign7 = Campaign;
+            WorldMapCampaign campaign7 = Campaign;
             CampaignScenarioPage campaignPage5 = GetCampaignPage(campaignScenario7.IntroPages, index: campaign7.Page);
             LeftPagePicture.CurrentImage = campaignPage5.ImageIndex;
             LeftPagePicture.WinWidth = 0;
@@ -519,20 +525,21 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         }
 
         WorldMapCampaignScenario campaignScenario8 = WorldMapCampaign.GetCampaignScenario(Campaign, index);
-        WorldMapCampaign? campaign8 = Campaign;
+        WorldMapCampaign campaign8 = Campaign;
         if (IsEmpty(GetCampaignPage(campaignScenario8.IntroPages, index: campaign8.Page + 1).ImageLibrary))
         {
+            // Without a library the picture shows nothing.
             RightPagePicture.ImageLibrary = null;
         }
         else
         {
             WorldMapCampaignScenario campaignScenario6 = WorldMapCampaign.GetCampaignScenario(Campaign, index);
-            WorldMapCampaign? campaign6 = Campaign;
+            WorldMapCampaign campaign6 = Campaign;
             CampaignScenarioPage campaignPage4 = GetCampaignPage(campaignScenario6.IntroPages, index: campaign6.Page + 1);
             UI.Graphics.BookRightPage.LoadFromFile(campaignPage4.ImageLibrary);
             RightPagePicture.ImageLibrary = UI.Graphics.BookRightPage;
             WorldMapCampaignScenario campaignScenario7 = WorldMapCampaign.GetCampaignScenario(Campaign, index);
-            WorldMapCampaign? campaign7 = Campaign;
+            WorldMapCampaign campaign7 = Campaign;
             CampaignScenarioPage campaignPage5 = GetCampaignPage(campaignScenario7.IntroPages, index: campaign7.Page + 1);
             RightPagePicture.CurrentImage = campaignPage5.ImageIndex;
             RightPagePicture.WinWidth = 0;
@@ -540,7 +547,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
             RightPagePicture.Visible = true;
         }
 
-        WorldMapCampaign? campaign9 = Campaign;
+        WorldMapCampaign campaign9 = Campaign;
         BackButton.Visible = campaign9.Page > 0;
         if (Campaign.Page == 8)
         {
@@ -580,7 +587,8 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
     public void ShowSpheres()
     {
         WorldPanel.Visible = false;
-        int picks = Campaign.TransferSettings.Leader.SpherePicksMax;
+        // The join dialog gave the campaign its leader before the first map.
+        int picks = Campaign.TransferSettings.Leader!.SpherePicksMax;
         LeaderSetupControl control = RefCountedInitialization.Run(
             () => new LeaderSetupControl(null, done: SpheresDone),
             initialize: built =>
@@ -613,7 +621,8 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         if (leaderSetupControl.Status == LeaderSetupControl.LeaderSetupStatus.Done)
         {
             Leader leader = leaderSetupControl.OriginalLeader.Copy<Leader>(UI.Engine);
-            for (int i = Campaign.TransferSettings.Leader.SphereCount, last = leader.SphereCount - 1; i <= last; i++)
+            // The join dialog gave the campaign its leader before the first map.
+            for (int i = Campaign.TransferSettings.Leader!.SphereCount, last = leader.SphereCount - 1; i <= last; i++)
             {
                 MagicSphere sphere = leader.GetSpheres(i);
                 Campaign.TransferSettings.SelectedSpheres.Add(((int)sphere).TruncateToByte());
@@ -633,7 +642,8 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         EngineObject? context = BookContext;
         _bookClosed = null;
         BookContext = null;
-        done?.Invoke(context);
+        // The handler and the log are set together.
+        done?.Invoke(context!);
 
         _ = (context?.Release());
 
@@ -730,11 +740,11 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                 _pathDelay = 5;
                 int frame = 1 - _pathFrame;
                 _pathFrame = frame;
-                WorldMapCampaign? campaign = Campaign;
+                WorldMapCampaign campaign = Campaign;
                 Path1Image.CurrentImage = (campaign.Faction * 3) + frame + 2;
-                WorldMapCampaign? campaign2 = Campaign;
+                WorldMapCampaign campaign2 = Campaign;
                 Path2Image.CurrentImage = (campaign2.Faction * 3) + _pathFrame + 2;
-                WorldMapCampaign? campaign3 = Campaign;
+                WorldMapCampaign campaign3 = Campaign;
                 Path3Image.CurrentImage = (campaign3.Faction * 3) + _pathFrame + 2;
             }
 
@@ -1049,7 +1059,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         if (WorldPanel.Visible)
         {
             _pawnTicks = 20;
-            WorldMapCampaign? campaign = Campaign;
+            WorldMapCampaign campaign = Campaign;
             campaign.State += 1;
             UpdateCampaignState();
         }
@@ -1074,14 +1084,14 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         {
             case 3:
                 Book.StartAnimation(PageTurnMode.Right);
-                WorldMapCampaign? campaign = Campaign;
+                WorldMapCampaign campaign = Campaign;
                 campaign.Page -= 2;
                 UpdateCampaignState();
                 BookAction = 0;
                 break;
             case 4:
                 Book.StartAnimation(0);
-                WorldMapCampaign? campaign2 = Campaign;
+                WorldMapCampaign campaign2 = Campaign;
                 campaign2.Page += 2;
                 UpdateCampaignState();
                 BookAction = 0;
@@ -1171,7 +1181,8 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         if (Campaign.RaceHistory.Count > 0)
         {
             int raceHistory = Campaign.RaceHistory[0];
-            UI.Engine.GamePack.RaceResources.GetRaceResource(raceHistory).GetFace().ShowStretched(r, lockedSurface: surface);
+            // Every race of the game set has a face.
+            UI.Engine.GamePack.RaceResources.GetRaceResource(raceHistory).GetFace()!.ShowStretched(r, lockedSurface: surface);
         }
     }
 
@@ -1182,7 +1193,8 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         if (Campaign.RaceHistory.Count > 1)
         {
             int raceHistory = Campaign.RaceHistory[1];
-            UI.Engine.GamePack.RaceResources.GetRaceResource(raceHistory).GetFace().ShowStretched(r, lockedSurface: surface);
+            // Every race of the game set has a face.
+            UI.Engine.GamePack.RaceResources.GetRaceResource(raceHistory).GetFace()!.ShowStretched(r, lockedSurface: surface);
         }
     }
 
@@ -1193,7 +1205,8 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         if (Campaign.RaceHistory.Count > 2)
         {
             int raceHistory = Campaign.RaceHistory[2];
-            UI.Engine.GamePack.RaceResources.GetRaceResource(raceHistory).GetFace().ShowStretched(r, lockedSurface: surface);
+            // Every race of the game set has a face.
+            UI.Engine.GamePack.RaceResources.GetRaceResource(raceHistory).GetFace()!.ShowStretched(r, lockedSurface: surface);
         }
     }
 
@@ -1244,7 +1257,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
 
     private void PlayCampaignSong()
     {
-        WorldMapCampaign? campaign = Campaign;
+        WorldMapCampaign campaign = Campaign;
         string song = IsEmpty(WorldMapCampaign.GetCampaignScenario(Campaign, index: campaign.CurrentScenarioId).ImageLibrary)
             ? "Songs\\Title.IT"
             : $"Songs\\{WorldMapCampaign.GetCampaignScenario(Campaign, index: campaign.CurrentScenarioId).ImageLibrary}";
@@ -1281,9 +1294,9 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         _ = AudioHost.SongPlayer.Stop(false);
         _ = RtlHost.Files.SetCurrentDirectory(dialog.UI.Engine.StartupDirectory);
         dialog.PlayCampaignSong();
-        WorldMapCampaign? campaign2 = dialog.Campaign;
+        WorldMapCampaign campaign2 = dialog.Campaign;
         dialog.PlayerPawnImage.CurrentImage = campaign2.Faction + 7;
-        WorldMapCampaign? campaign3 = dialog.Campaign;
+        WorldMapCampaign campaign3 = dialog.Campaign;
         dialog.EnemyPawnImage.CurrentImage = 8 - campaign3.Faction;
         dialog.UpdateCampaignState();
     }

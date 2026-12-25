@@ -1,5 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
-
 using Aow.Game.Draw;
 using Aow.Game.UI.Controls;
 using Aow.Rtl;
@@ -24,7 +22,7 @@ public sealed partial class Panel
         }
 
         SizedRectangle absolute = AbsoluteArea();
-        UIComponent child = TopWheelChild(X, Y);
+        UIComponent? child = TopWheelChild(X, Y);
         return (child is not null && child.CheckMouseWheel(steps, shift, X, Y)) || (PointInside(X, Y, absolute.Left, absolute.Top, WinWidth, WinHeight) && ScrollOwnedBar(steps));
     }
 

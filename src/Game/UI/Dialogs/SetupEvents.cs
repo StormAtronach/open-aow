@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from aowSetupEvents.pas.
 using System.Globalization;
 using Aow.Formats;
@@ -22,8 +21,9 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
 {
-    public GDPlay DirectPlay { get; set; }
-    public SetupControl SetupControl { get; set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public GDPlay DirectPlay { get; set; } = null!;
+    public SetupControl SetupControl { get; set; } = null!;
 
     public bool LobbyGame { get; }
 
@@ -40,7 +40,7 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
         UI.ChatWindow.PlayerList.Items.Clear();
         string allPlayers = UI.Engine.TranslateResourceString(s_allPlayersText);
         _ = UI.ChatWindow.PlayerList.Items.AddObject(allPlayers, item: null);
-        if (UI.Engine.StrategicMap is not null)
+        if (UI.Engine.StrategicMapOrNull is not null)
         {
             for (int i = 1, last = UI.Engine.StrategicMap.Players.Count - 1; i <= last; i++)
             {
@@ -49,7 +49,8 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
                 {
                     PlayerCommunicationSettings? player = strategicMap.PlayerCommunicator.PlayerCommunicationControl.Players[i];
                     Player? playerLeader = strategicMap.Players.GetPlayers(i);
-                    _ = UI.ChatWindow.PlayerList.Items.AddObject(playerLeader.Leader.HeroName, item: IntToObject(player.SystemId));
+                    // Every player above the independents has a leader, and a leader that fell stays with his player.
+                    _ = UI.ChatWindow.PlayerList.Items.AddObject(playerLeader.Leader!.HeroName, item: IntToObject(player.SystemId));
                     UI.ChatWindow.PlayerList.Selected = 0;
                 }
             }
@@ -170,11 +171,11 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
         int previousOverlay = UI.General.Manager.PendingOverlayPriority;
         UI.General.Manager.OverlayPriority = 5_000;
 
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
         bool loaded = false;
         bool fromStream = SetupControl.Stream.Length != 0;
         List<DroppedObject> dropped = [];
-        GameMap beside = null;
+        GameMap? beside = null;
         try
         {
             beside = General.ReadWhileWindowsAreHeld(UI.General, read: () => fromStream
@@ -233,7 +234,7 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
             SetupControl.DataReceived(data, size, senderId: fromId);
         }
 
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null && strategicMap.Status.Contains(HexSpriteMapStatuses.Activated))
         {
             if (strategicMap.PlayerCommunicator.PlayerCommunicationControl is RemotePlayerCommunicationControl remote)
@@ -275,14 +276,14 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
     }
 
     // aowSetupEvents.pas:291
-    public void DPlayMessageError() => UI.Engine.StrategicMap?.PlayerConnectionLost();
+    public void DPlayMessageError() => UI.Engine.StrategicMapOrNull?.PlayerConnectionLost();
 
     public void SendFailed() => DPlayMessageError();
 
     // aowSetupEvents.pas:299
     public void DPlayDestroyPlayer(int id, int numberPlayers)
     {
-        if (UI.ScenarioSetup.SetupControl is not null)
+        if (UI.ScenarioSetup.SetupControlOrNull is not null)
         {
             if (UI.ScenarioSetup.SetupControl.GetHost())
             {
@@ -290,13 +291,13 @@ public sealed partial class SetupEvents(UIContext ui) : UIModule(ui), ISetupHost
             }
         }
 
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null && strategicMap.PlayerCommunicator.PlayerCommunicationControlOrNull is not null)
         {
             sbyte player = (sbyte)strategicMap.PlayerCommunicator.PlayerCommunicationControl.IndexOfSystemId(id);
             if (player != -1)
             {
-                if (strategicMap.Players.GetPlayers(player) is not null)
+                if (strategicMap.Players.FindPlayer(player) is not null)
                 {
                     if (strategicMap.Players.GetPlayers(player).Status == PlayerStatus.Playing)
                     {

@@ -1,5 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
-
 using Aow.Game.UI.Controls;
 using Aow.Rtl;
 
@@ -16,7 +14,7 @@ public partial class Menu
             return false;
         }
 
-        UIComponent child = TopWheelChild(X, Y);
+        UIComponent? child = TopWheelChild(X, Y);
         return (child is not null && child.CheckMouseWheel(steps, shift, X, Y)) || ScrollOwnedBar(steps);
     }
 

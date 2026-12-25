@@ -222,7 +222,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
     private void FormShow(string argument)
     {
         // The startup has installed the sound host.
-        AudioHost.SongPlayer!.SetSongChangeHandler(_ => UI.SoundDialog.SongChange());
+        AudioHost.SongPlayer.SetSongChangeHandler(_ => UI.SoundDialog.SongChange());
         UI.Engine.OutputDebugString($"ParamStr: {argument}");
         if (argument.Length != 0 && RtlHost.Files.FileExists(argument) && IsSaveName(argument))
         {
@@ -291,7 +291,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         switch (GameHost.DeferredSetupAction)
         {
             // The setup screen asks for this action, and it has its control while it is open.
-            case 1: GameHost.DeferredSetupAction = 0; _ = UI.ScenarioSetup.SetupControl!.PlayerSetupDone(); break;
+            case 1: GameHost.DeferredSetupAction = 0; _ = UI.ScenarioSetup.SetupControl.PlayerSetupDone(); break;
             case 2: GameHost.DeferredSetupAction = 0; FileDialogWindow.OpenSelectedGame(UI.FileDialogWindow); break;
             default:
                 break;

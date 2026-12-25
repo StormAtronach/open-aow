@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWComp.pas.
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
@@ -115,8 +114,12 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
     private int _winLeft;
     private int _winTop;
 
+    // The layout sets it. A control that writes no text has none.
     [Published]
-    public virtual ImageLibraryFont Font { get; set; }
+    [AllowNull]
+    public virtual ImageLibraryFont Font { get => field!; set; }
+
+    public ImageLibraryFont? FontOrNull => Font;
 
     [Published]
     public virtual string Text { get; set; } = "";
@@ -152,10 +155,10 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
 
     // Nothing in the port raises OnDebugMessage. The bound handler is kept.
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Public event OnDebugMessage keeps this backing field until the port raises it.")]
-    private AoWOnDebugEvent _onDebugMessage;
+    private AoWOnDebugEvent? _onDebugMessage;
 
     [Published]
-    public event AoWOnDebugEvent DebugMessageWritten { add => _onDebugMessage += value; remove => _onDebugMessage -= value; }
+    public event AoWOnDebugEvent? DebugMessageWritten { add => _onDebugMessage += value; remove => _onDebugMessage -= value; }
 
     private UIComponent? _ownerComponent;
 
@@ -182,9 +185,10 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
         SetOwner(null);
         while (Children.Count > 0)
         {
-            Children[0].SetOwner(null);
+            // No slot of the child list is empty.
+            Children[0]!.SetOwner(null);
         }
-        Alignment?.Dispose();
+        Alignment.Dispose();
         for (int i = 0, last = DrawList.Count - 1; i <= last; i++)
         {
         }
@@ -193,8 +197,8 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
         {
         }
 
-        BlitList?.Clear();
-        DrawList?.Clear();
+        BlitList.Clear();
+        DrawList.Clear();
         base.Dispose();
     }
 
@@ -208,7 +212,8 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
         Aligned = false;
         foreach (UIComponent? component in Children)
         {
-            component.Valid = false;
+            // No slot of the child list is empty.
+            component!.Valid = false;
         }
     }
 
@@ -221,7 +226,8 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
         DrawCount = 0;
         foreach (UIComponent? component in Children)
         {
-            component.Aligned = false;
+            // No slot of the child list is empty.
+            component!.Aligned = false;
         }
     }
 
@@ -295,7 +301,8 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
         Sized = false;
         foreach (UIComponent? component in Children)
         {
-            component.Aligned = false;
+            // No slot of the child list is empty.
+            component!.Aligned = false;
         }
     }
 
@@ -373,9 +380,10 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
                 {
                     for (int i = 0, last = Children.Count - 1; i <= last; i++)
                     {
-                        if (Children[i]._visible)
+                        // No slot of the child list is empty.
+                        if (Children[i]!._visible)
                         {
-                            Children[i].Setup();
+                            Children[i]!.Setup();
                         }
                     }
                 }
@@ -401,7 +409,8 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
 
                 for (int i = Children.Count - 1; i >= 0; i--)
                 {
-                    Children[i].Update();
+                    // No slot of the child list is empty.
+                    Children[i]!.Update();
                 }
 
                 if (!Valid || !Aligned || !Sized)
@@ -425,7 +434,8 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
         DrawCount = 0;
         foreach (UIComponent? component in Children)
         {
-            if (component._visible)
+            // No slot of the child list is empty.
+            if (component!._visible)
             {
                 component.ClearDrawList();
             }
@@ -438,7 +448,8 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
         BlitCount = 0;
         foreach (UIComponent? component in Children)
         {
-            if (component._visible)
+            // No slot of the child list is empty.
+            if (component!._visible)
             {
                 component.ClearBlitList();
             }
@@ -922,7 +933,8 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
             int i = 0;
             while (i < _ownerComponent.Children.Count)
             {
-                if (_ownerComponent.Children[i]._priority > _priority)
+                // No slot of the child list is empty.
+                if (_ownerComponent.Children[i]!._priority > _priority)
                 {
                     newIndex = i;
                     i = _ownerComponent.Children.Count;

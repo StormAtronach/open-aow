@@ -294,8 +294,8 @@ public sealed class DroppedObjectReportTests
 
         public void Dispose()
         {
-            UI.MessageDialog?.Dispose();
-            UI.General?.Dispose();
+            UI.Find<MessageDialog>()?.Dispose();
+            UI.Find<General>()?.Dispose();
             UI.Dispose();
         }
     }

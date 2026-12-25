@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWImage.pas.
 using Aow.Game.Draw.Images;
 using Aow.Rtl;

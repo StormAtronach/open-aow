@@ -1,4 +1,3 @@
-#nullable disable warnings
 
 using Aow.Game.UI.Grids;
 using Aow.Game.UI.Windows;
@@ -7,8 +6,9 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class CombatScanner(UIContext ui) : UIModule(ui)
 {
-    public Window CombatScannerWindow { get; private set; }
-    public Scanner Scanner { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window CombatScannerWindow { get; private set; } = null!;
+    public Scanner Scanner { get; private set; } = null!;
 
     // AoWTCScanner.pas:38
     public void ScannerChangeTileBox()

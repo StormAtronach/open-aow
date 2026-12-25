@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from aowHelpWin.pas.
 using Aow.Game.Events;
 using Aow.Game.UI.Controls;
@@ -10,10 +9,11 @@ namespace Aow.Game.UI.Dialogs;
 // done callback, help event
 public sealed partial class HelpWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; private set; }
-    public VerticalScrollBar HelpScrollBar { get; private set; }
-    public Memo HeaderMemo { get; private set; }
-    public Memo HelpMemo { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; private set; } = null!;
+    public VerticalScrollBar HelpScrollBar { get; private set; } = null!;
+    public Memo HeaderMemo { get; private set; } = null!;
+    public Memo HelpMemo { get; private set; } = null!;
 
     private ExecuteDoneEvent? _done;
     private HelpMessageEventLog? _helpEvent;
@@ -25,13 +25,14 @@ public sealed partial class HelpWindow(UIContext ui) : UIModule(ui)
         HelpMessageEventLog? eventValue = _helpEvent;
         _done = null;
         _helpEvent = null;
-        done?.Invoke(eventValue);
+        // The Show method sets the callback and the log together.
+        done?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
 
     // aowHelpWin.pas:66
-    public void ShowHelpEvent(HelpMessageEventLog eventValue, bool unused, ExecuteDoneEvent done)
+    public void ShowHelpEvent(HelpMessageEventLog eventValue, bool unused, ExecuteDoneEvent? done)
     {
         FinishDialog();
         _ = eventValue.AddRef();

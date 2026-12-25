@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWWindow.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -277,12 +276,14 @@ public partial class Window : GenericWindow
         {
             if (Alignment.AlignWidth == AlignWidth.Center)
             {
-                SetWinLeftWithoutInvalidate(((OwnerComponent.WinWidth - WindowManager.BorderLeft - WindowManager.BorderRight) / 2) + WindowManager.BorderLeft - (WinWidth / 2));
+                // The owner is the window manager.
+                SetWinLeftWithoutInvalidate(((OwnerComponent!.WinWidth - WindowManager.BorderLeft - WindowManager.BorderRight) / 2) + WindowManager.BorderLeft - (WinWidth / 2));
             }
 
             if (Alignment.AlignHeight == AlignHeight.Center)
             {
-                SetWinTopWithoutInvalidate(((OwnerComponent.WinHeight - WindowManager.BorderTop - WindowManager.BorderBottom) / 2) + WindowManager.BorderTop - (WinHeight / 2));
+                // The owner is the window manager.
+                SetWinTopWithoutInvalidate(((OwnerComponent!.WinHeight - WindowManager.BorderTop - WindowManager.BorderBottom) / 2) + WindowManager.BorderTop - (WinHeight / 2));
             }
         }
     }
@@ -298,21 +299,22 @@ public partial class Window : GenericWindow
                 {
                     case Style.Normal:
                         SizedRectangle rectangle = new(WinLeft, WinTop, WinWidth, WinHeight);
-                        ImageLibraryFrame.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
+                        // Validate accepts the control, and picks its style, by the libraries that it has.
+                        ImageLibraryFrame!.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
                         LibraryImage topEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 1);
                         LibraryImage bottomEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 6);
                         LibraryImage leftEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 3);
                         LibraryImage rightEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 4);
                         SizedRectangle rectangle2 = new(WinLeft + leftEdge.Width, WinTop + topEdge.Height, WinWidth - leftEdge.Width - rightEdge.Width, WinHeight - topEdge.Height - bottomEdge.Height);
-                        ImageLibraryTexture.DrawTiled(ImageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
+                        ImageLibraryTexture!.DrawTiled(ImageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
                         break;
                     case Style.Hollow:
                         SizedRectangle rectangle3 = new(WinLeft, WinTop, WinWidth, WinHeight);
-                        ImageLibraryFrame.DrawFrame(ImageLibraryIndexFrame, area: rectangle3, ref lockedSurface);
+                        ImageLibraryFrame!.DrawFrame(ImageLibraryIndexFrame, area: rectangle3, ref lockedSurface);
                         break;
                     case Style.Borderless:
                         SizedRectangle rectangle4 = new(WinLeft, WinTop, WinWidth, WinHeight);
-                        ImageLibraryTexture.DrawTiled(ImageLibraryIndexTexture, area: rectangle4, ref lockedSurface);
+                        ImageLibraryTexture!.DrawTiled(ImageLibraryIndexTexture, area: rectangle4, ref lockedSurface);
                         break;
                     case Style.Blank:
                     default:
@@ -341,7 +343,7 @@ public partial class Window : GenericWindow
         Handled = false;
         Redraw = false;
         Dragging = 0;
-        if (WindowManager is not null && !WindowManager.Handled && Visible)
+        if (WindowManagerOrNull is not null && !WindowManager.Handled && Visible)
         {
             if (X > WinLeft - 1 && X < WinLeft + WinWidth && Y > WinTop - 1 && Y < WinTop + WinHeight)
             {
@@ -351,7 +353,8 @@ public partial class Window : GenericWindow
             for (int i = Children.Count - 1; i >= 0; i--)
             {
                 UIComponent? c = Children[i];
-                c.Handled = false;
+                // No slot of the child list is empty.
+                c!.Handled = false;
                 if ((!Handled || c.Redraw) && c.Visible && c.CaptureInput)
                 {
                     c.CheckMouseDown(button, shift, X, Y);
@@ -459,7 +462,7 @@ public partial class Window : GenericWindow
 
             if (Handled)
             {
-                if (WindowManager is not null)
+                if (WindowManagerOrNull is not null)
                 {
                     if (!WindowManager.Handled)
                     {
@@ -489,7 +492,8 @@ public partial class Window : GenericWindow
             for (int i = Children.Count - 1; i >= 0; i--)
             {
                 UIComponent? c = Children[i];
-                c.Handled = false;
+                // No slot of the child list is empty.
+                c!.Handled = false;
                 if ((!Handled || c.Redraw) && c.Visible && c.CaptureInput)
                 {
                     c.CheckMouseUp(button, shift, X, Y);
@@ -542,7 +546,7 @@ public partial class Window : GenericWindow
                 case 1:
                     SetWinLeftWithoutInvalidate(X - DragX);
                     SetWinTopWithoutInvalidate(Y - DragY);
-                    if (WindowManager is not null && UseManagerBorders)
+                    if (WindowManagerOrNull is not null && UseManagerBorders)
                     {
                         if (WindowManager.BorderLeft > WinLeft)
                         {
@@ -581,7 +585,7 @@ public partial class Window : GenericWindow
                         case 1:
                             if (WinLeft + DragX > X)
                             {
-                                if (WindowManager is not null && UseManagerBorders)
+                                if (WindowManagerOrNull is not null && UseManagerBorders)
                                 {
                                     if (WindowManager.BorderLeft > X - DragX)
                                     {
@@ -607,7 +611,7 @@ public partial class Window : GenericWindow
                             break;
                         case 2:
                             SetWinWidthWithoutInvalidate(X + DragX - WinLeft);
-                            if (WindowManager is not null && UseManagerBorders)
+                            if (WindowManagerOrNull is not null && UseManagerBorders)
                             {
                                 if (WindowManager.WinWidth - WindowManager.BorderRight < WinLeft + WinWidth)
                                 {
@@ -636,7 +640,7 @@ public partial class Window : GenericWindow
                         case 1:
                             if (WinTop + DragY > Y)
                             {
-                                if (WindowManager is not null && UseManagerBorders)
+                                if (WindowManagerOrNull is not null && UseManagerBorders)
                                 {
                                     if (WindowManager.BorderTop > Y - DragY)
                                     {
@@ -662,7 +666,7 @@ public partial class Window : GenericWindow
                             break;
                         case 2:
                             SetWinHeightWithoutInvalidate(Y + DragY - WinTop);
-                            if (WindowManager is not null && UseManagerBorders)
+                            if (WindowManagerOrNull is not null && UseManagerBorders)
                             {
                                 if (WindowManager.WinHeight - WindowManager.BorderBottom < WinTop + WinHeight)
                                 {
@@ -702,7 +706,8 @@ public partial class Window : GenericWindow
             for (; i >= 0; i -= 1)
             {
                 UIComponent? c = Children[i];
-                c.Handled = false;
+                // No slot of the child list is empty.
+                c!.Handled = false;
                 if ((!Handled || c.Redraw || c.ToolTipCount > 0) && c.Visible && c.CaptureInput)
                 {
                     c.CheckMouseMove(shift, X, Y);
@@ -785,7 +790,7 @@ public partial class Window : GenericWindow
 
             if (Handled)
             {
-                if (WindowManager is not null)
+                if (WindowManagerOrNull is not null)
                 {
                     if (!WindowManager.Handled)
                     {

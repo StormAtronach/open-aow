@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWPartyJoin.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Events;
@@ -15,20 +15,28 @@ namespace Aow.Game.UI.Dialogs;
 // done callback, join event, details flag, selection mask, unit list, face unit
 public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
 {
-    public Panel UnitPanel { get; private set; }
-    public Button MiddleButton { get; private set; }
-    public Label TitleLabel { get; private set; }
-    public Button RightButton { get; private set; }
-    public Button LeftButton { get; private set; }
-    public Window Window { get; private set; }
-    public Memo JoinMemo { get; private set; }
-    public Image FaceFrame { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Panel UnitPanel { get; private set; } = null!;
+    public Button MiddleButton { get; private set; } = null!;
+    public Label TitleLabel { get; private set; } = null!;
+    public Button RightButton { get; private set; } = null!;
+    public Button LeftButton { get; private set; } = null!;
+    public Window Window { get; private set; } = null!;
+    public Memo JoinMemo { get; private set; } = null!;
+    public Image FaceFrame { get; private set; } = null!;
 
     private ExecuteDoneEvent? _done;
-    private JoinEventLog? _joinEvent;
+
+    // The offer that the open window shows. The Show methods set it and the hide clears it.
+    [AllowNull]
+    private JoinEventLog JoinEvent { get => field!; set; }
+
+    private JoinEventLog? JoinEventOrNull => JoinEvent;
+
     private bool _detailsOpen;
     private int _selection;
-    private UnitUserList _units;
+    // PartyJoinDialogCreate makes the list when the layout runs.
+    private UnitUserList _units = null!;
     private Troop? _faceUnit;
 
     // AoWPartyJoin.pas:73
@@ -43,7 +51,8 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
         return result;
     }
 
-    private bool IsOfferValid() => _joinEvent.Validate() && _joinEvent.HasUnitInPlay();
+    // The window is open only while it holds its offer.
+    private bool IsOfferValid() => JoinEvent.Validate() && JoinEvent.HasUnitInPlay();
 
     // AoWPartyJoin.pas:79
     public void FinishDialog()
@@ -57,10 +66,11 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
         }
 
         ExecuteDoneEvent? done = _done;
-        EventLog? eventValue = _joinEvent;
+        EventLog? eventValue = JoinEventOrNull;
         _done = null;
-        _joinEvent = null;
-        done?.Invoke(eventValue);
+        JoinEvent = null;
+        // The dialog stores the callback and its event together.
+        done?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
@@ -113,7 +123,8 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
         {
             UI.General.PlayButtonSound(0);
             string reason = "";
-            if (!_joinEvent.Accept(ref reason))
+            // ValidateJoin read the offer.
+            if (!JoinEvent.Accept(ref reason))
             {
                 UI.Engine.StrategicMap.ShowWarning(reason);
             }
@@ -131,7 +142,8 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
         {
             UI.General.PlayButtonSound(0);
             string reason = "";
-            if (!_joinEvent.Reject(ref reason))
+            // ValidateJoin read the offer.
+            if (!JoinEvent.Reject(ref reason))
             {
                 UI.Engine.StrategicMap.ShowWarning(reason);
             }
@@ -225,7 +237,7 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
 
     internal static void ResetPartyJoin(PartyJoinDialog dialog)
     {
-        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._joinEvent is not null, finish: dialog.FinishDialog);
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog.JoinEventOrNull is not null, finish: dialog.FinishDialog);
         dialog.LeftButton.Visible = true;
         dialog.MiddleButton.Visible = true;
         dialog.RightButton.Visible = true;
@@ -238,20 +250,21 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
         if (dialog.ValidateJoin())
         {
             dialog._units.Clear();
-            dialog._faceUnit = dialog.UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(dialog._joinEvent.FirstUnitId);
-            dialog._selection = dialog._joinEvent.ListJoinUnits(dialog._units);
-            string text = dialog._joinEvent.JoinMessage.Text;
+            // ValidateJoin read the offer.
+            dialog._faceUnit = dialog.UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(dialog.JoinEvent.FirstUnitId);
+            dialog._selection = dialog.JoinEvent.ListJoinUnits(dialog._units);
+            string text = dialog.JoinEvent.JoinMessage.Text;
             dialog.JoinMemo.Items.Text = text;
         }
     }
 
-    internal static void ShowPartyJoin(PartyJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowPartyJoin(PartyJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent? done)
     {
         ResetPartyJoin(dialog);
-        dialog.Window.HasSubject = () => dialog._joinEvent is null || dialog.IsOfferValid();
+        dialog.Window.HasSubject = () => dialog.JoinEventOrNull is null || dialog.IsOfferValid();
         dialog.Window.Visible = true;
         _ = eventValue.AddRef();
-        dialog._joinEvent = eventValue;
+        dialog.JoinEvent = eventValue;
         dialog._done = done;
         string accept = dialog.UI.Engine.TranslateResourceString(GameText.AcceptText);
         dialog.LeftButton.Text = accept;
@@ -263,15 +276,15 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
         dialog.UI.Engine.StrategicMap.TutorialControl.ShowMessage(70, immediate: true, onceOnly: true);
     }
 
-    internal static void ShowPrisonersJoin(PartyJoinDialog dialog, PrisonersJoinEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowPrisonersJoin(PartyJoinDialog dialog, PrisonersJoinEventLog eventValue, ExecuteDoneEvent? done)
     {
         ResetPartyJoin(dialog);
-        dialog.Window.HasSubject = () => dialog._joinEvent is null || dialog.IsOfferValid();
+        dialog.Window.HasSubject = () => dialog.JoinEventOrNull is null || dialog.IsOfferValid();
         dialog.Window.Visible = true;
         string prisonerLiberation = dialog.UI.Engine.TranslateResourceString(Dungeon.PrisonerLiberationText);
         dialog.TitleLabel.Text = prisonerLiberation;
         _ = eventValue.AddRef();
-        dialog._joinEvent = eventValue;
+        dialog.JoinEvent = eventValue;
         dialog._done = done;
         string accept = dialog.UI.Engine.TranslateResourceString(GameText.AcceptText);
         dialog.LeftButton.Text = accept;

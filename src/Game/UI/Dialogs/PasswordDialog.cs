@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWPasswordDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Events;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
@@ -9,23 +9,30 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class PasswordDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label TitleLabel { get; private set; }
-    public Label PasswordLabel { get; private set; }
-    public Edit PasswordEdit { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label TitleLabel { get; private set; } = null!;
+    public Label PasswordLabel { get; private set; } = null!;
+    public Edit PasswordEdit { get; private set; } = null!;
 
     private ExecuteDoneEvent? _done;
-    private PasswordEventLog? _passwordEvent;
+
+    // The log that the open window shows. ShowPasswordEvent sets it and the hide clears it.
+    [AllowNull]
+    private PasswordEventLog PasswordEvent { get => field!; set; }
+
+    private PasswordEventLog? PasswordEventOrNull => PasswordEvent;
 
     // AoWPasswordDlg.pas:43
     public void Finish()
     {
         Window.Visible = false;
         ExecuteDoneEvent? done = _done;
-        PasswordEventLog? eventValue = _passwordEvent;
+        PasswordEventLog? eventValue = PasswordEventOrNull;
         _done = null;
-        _passwordEvent = null;
-        done?.Invoke(eventValue);
+        PasswordEvent = null;
+        // The dialog stores the callback and its event together.
+        done?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
@@ -41,16 +48,18 @@ public sealed partial class PasswordDialog(UIContext ui) : UIModule(ui)
     // AoWPasswordDlg.pas:58
     public void OKBtnClick()
     {
-        _passwordEvent.Password = PasswordEdit.Text;
-        _passwordEvent.PressedButton = PressedEventLogButton.Ok;
+        // The window is open only while it holds its event.
+        PasswordEvent.Password = PasswordEdit.Text;
+        PasswordEvent.PressedButton = PressedEventLogButton.Ok;
         Window.Visible = false;
     }
 
     // AoWPasswordDlg.pas:65
     public void CancelBtnClick()
     {
-        _passwordEvent.Password = "";
-        _passwordEvent.PressedButton = PressedEventLogButton.Cancel;
+        // The window is open only while it holds its event.
+        PasswordEvent.Password = "";
+        PasswordEvent.PressedButton = PressedEventLogButton.Cancel;
         Window.Visible = false;
     }
 
@@ -63,14 +72,14 @@ public sealed partial class PasswordDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowPasswordEvent(PasswordDialog dialog, PasswordEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowPasswordEvent(PasswordDialog dialog, PasswordEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._passwordEvent is not null, finish: dialog.Finish);
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog.PasswordEventOrNull is not null, finish: dialog.Finish);
         dialog.Reset();
         dialog._done = done;
         _ = eventValue.AddRef();
-        dialog._passwordEvent = eventValue;
-        PasswordEventLog log = dialog._passwordEvent;
+        dialog.PasswordEvent = eventValue;
+        PasswordEventLog log = dialog.PasswordEvent;
         dialog.TitleLabel.Text = log.Title;
         dialog.PasswordLabel.Text = log.Prompt;
         dialog.PasswordEdit.Text = log.Password;

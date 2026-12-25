@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Draw;
 using Aow.Game.Host;
 
@@ -8,7 +7,7 @@ public sealed partial class VideoDialog
 {
     public void ApplyMode()
     {
-        if (!ModeChanged || GameHost.MainForm is not { } form)
+        if (!ModeChanged || GameHost.MainFormOrNull is not { } form)
         {
             return;
         }
@@ -43,7 +42,7 @@ public sealed partial class VideoDialog
     /// follows the client instead, and this method is not that size.</summary>
     public (int Width, int Height) FullscreenTitleSize()
     {
-        if (GameHost.MainForm is not { } form)
+        if (GameHost.MainFormOrNull is not { } form)
         {
             return (640, 480);
         }
@@ -68,7 +67,7 @@ public sealed partial class VideoDialog
     // otherwise the title rule size.
     private static (int Width, int Height) FitToDesktop(int width, int height)
     {
-        if (GameHost.MainForm is not { } form)
+        if (GameHost.MainFormOrNull is not { } form)
         {
             return (width, height);
         }
@@ -161,7 +160,7 @@ public sealed partial class VideoDialog
 
     public int CurrentMode()
     {
-        if (GameHost.MainForm is not { } form || !form.Display.Host.Fullscreen)
+        if (GameHost.MainFormOrNull is not { } form || !form.Display.Host.Fullscreen)
         {
             return 0;
         }

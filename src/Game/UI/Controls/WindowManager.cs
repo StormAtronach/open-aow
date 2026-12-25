@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWWinManager.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -71,7 +70,8 @@ public sealed partial class WindowManager : UIComponent
 
                 for (int i = 0, last = Children.Count - 1; i <= last; i++)
                 {
-                    UIComponent? c = Children[i];
+                    // No slot of the child list is empty.
+                    UIComponent c = Children[i]!;
                     if (c.Visible && c.Priority >= _overlayPriority)
                     {
                         c.Update();
@@ -102,11 +102,13 @@ public sealed partial class WindowManager : UIComponent
     {
         if (Valid && Visible)
         {
-            if (sender is null || (sender is not null && sender is WindowControl && Children[index].Priority >= _overlayPriority))
+            // No slot of the child list is empty.
+            if (sender is null || (sender is not null && sender is WindowControl && Children[index]!.Priority >= _overlayPriority))
             {
                 for (int i = index, last = Children.Count - 1; i <= last; i++)
                 {
-                    UIComponent? c = Children[i];
+                    // No slot of the child list is empty.
+                    UIComponent c = Children[i]!;
                     if (c.Valid && c.Visible && WinLeft + c.WinLeft <= rectangle.Right && WinLeft + c.WinLeft + c.WinWidth >= rectangle.Left && WinTop + c.WinTop <= rectangle.Bottom && WinTop + c.WinTop + c.WinHeight >= rectangle.Top && rectangle.Left <= rectangle.Right && rectangle.Top <= rectangle.Bottom)
                     {
                         if (c.DoubleBuffered)
@@ -153,15 +155,15 @@ public sealed partial class WindowManager : UIComponent
         {
             Setup();
             Update();
-            WindowControl? c;
+            WindowControl c;
             Rect r;
             if (Valid)
             {
                 {
                     foreach (UIComponent? component in Children)
                     {
-                        // The child list is UIComponent. The manager shows windows, and the cast stays.
-                        c = (WindowControl?)component;
+                        // The child list is UIComponent. The manager shows windows, and the cast stays. No slot of the list is empty.
+                        c = (WindowControl)component!;
                         if (c.Valid)
                         {
                             if (!IsDrawn)
@@ -271,13 +273,15 @@ public sealed partial class WindowManager : UIComponent
             DirtyRectangle d;
             if (!IsDrawn)
             {
-                if (surface.Lock(ref lockedSurface) >= 0)
+                // The caller passes the surface of the display.
+                if (surface!.Lock(ref lockedSurface) >= 0)
                 {
                     Draw(lockedSurface);
                     if (DrawOverlay && _overlayPriority > 0)
                     {
                         SizedRectangle rectangle = new(WinLeft, WinTop, WinWidth, WinHeight);
-                        _foregroundTexture.DrawTiled(_imageLibraryIndexTFore, area: rectangle, ref lockedSurface);
+                        // The layout of the general screen sets the overlay texture.
+                        _foregroundTexture!.DrawTiled(_imageLibraryIndexTFore, area: rectangle, ref lockedSurface);
                     }
 
                     _ = surface.Unlock();
@@ -285,7 +289,8 @@ public sealed partial class WindowManager : UIComponent
             }
             else
             {
-                if (surface.Lock(ref lockedSurface) >= 0)
+                // The caller passes the surface of the display.
+                if (surface!.Lock(ref lockedSurface) >= 0)
                 {
                     for (int j = 0, last = DrawCount - 1; j <= last; j++)
                     {
@@ -330,7 +335,8 @@ public sealed partial class WindowManager : UIComponent
                         if (DrawOverlay && _overlayPriority > 0)
                         {
                             SizedRectangle rectangle2 = new(WinLeft, WinTop, WinWidth, WinHeight);
-                            _foregroundTexture.DrawTiled(_imageLibraryIndexTFore, area: rectangle2, ref lockedSurface);
+                            // The layout of the general screen sets the overlay texture.
+                            _foregroundTexture!.DrawTiled(_imageLibraryIndexTFore, area: rectangle2, ref lockedSurface);
                         }
 
                         Rect rectangle9 = d.Rectangle;
@@ -345,8 +351,8 @@ public sealed partial class WindowManager : UIComponent
 
             for (int i = 0, last = Children.Count - 1; i <= last; i++)
             {
-                // The child list is UIComponent. The manager shows windows, and the cast stays.
-                c = (WindowControl?)Children[i];
+                // The child list is UIComponent. The manager shows windows, and the cast stays. No slot of the list is empty.
+                c = (WindowControl)Children[i]!;
                 c.IsHidden = false;
                 if (c.Valid && c.Visible)
                 {
@@ -386,7 +392,8 @@ public sealed partial class WindowManager : UIComponent
 
                     if (DrawOverlay && c.Priority < _overlayPriority)
                     {
-                        if (surface.Lock(ref lockedSurface) >= 0)
+                        // The caller passes the surface of the display.
+                        if (surface!.Lock(ref lockedSurface) >= 0)
                         {
                             for (int j = 0, lastJ = BlitCount - 1; j <= lastJ; j++)
                             {
@@ -428,7 +435,8 @@ public sealed partial class WindowManager : UIComponent
                                 Rect rectangle = new(d.Rectangle.Left, d.Rectangle.Top, d.Rectangle.Right, d.Rectangle.Bottom);
                                 lockedSurface.ClipRectangle = rectangle;
                                 SizedRectangle rectangle2 = new(WinLeft, WinTop, WinWidth, WinHeight);
-                                _foregroundTexture.DrawTiled(_imageLibraryIndexTFore, area: rectangle2, ref lockedSurface);
+                                // The layout of the general screen sets the overlay texture.
+                                _foregroundTexture!.DrawTiled(_imageLibraryIndexTFore, area: rectangle2, ref lockedSurface);
                             }
 
                             _ = surface.Unlock();
@@ -459,7 +467,8 @@ public sealed partial class WindowManager : UIComponent
         {
             foreach (UIComponent? c in Children)
             {
-                if (c.Priority >= PendingOverlayPriority && c.Priority < _overlayPriority && c.Visible)
+                // No slot of the child list is empty.
+                if (c!.Priority >= PendingOverlayPriority && c.Priority < _overlayPriority && c.Visible)
                 {
                     c.IsDrawn = false;
                     c.SurfaceValid = false;
@@ -469,7 +478,8 @@ public sealed partial class WindowManager : UIComponent
 
         _overlayPriority = PendingOverlayPriority;
         SizedRectangle rectangle = new(WinLeft, WinTop, WinWidth, WinHeight);
-        _backgroundTexture.DrawTiled(_imageLibraryIndexTBack, area: rectangle, ref lockedSurface);
+        // Validate accepts the manager only with its background texture.
+        _backgroundTexture!.DrawTiled(_imageLibraryIndexTBack, area: rectangle, ref lockedSurface);
     }
 
     // AOWWinManager.pas:449
@@ -478,7 +488,8 @@ public sealed partial class WindowManager : UIComponent
         Handled = false;
         for (int i = Children.Count - 1; i >= 0; i--)
         {
-            UIComponent? c = Children[i];
+            // No slot of the child list is empty.
+            UIComponent c = Children[i]!;
             if (c.Priority >= _overlayPriority)
             {
                 bool redraw = c.Redraw;
@@ -504,7 +515,8 @@ public sealed partial class WindowManager : UIComponent
         Handled = false;
         for (int i = Children.Count - 1; i >= 0; i--)
         {
-            UIComponent? c = Children[i];
+            // No slot of the child list is empty.
+            UIComponent c = Children[i]!;
             if (c.Priority >= _overlayPriority)
             {
                 if (!Handled || c.Redraw)
@@ -550,8 +562,8 @@ public sealed partial class WindowManager : UIComponent
 
         for (int i = Children.Count - 1; i >= 0; i--)
         {
-            // The child list is UIComponent. The manager shows windows, and the cast stays.
-            WindowControl? c = (WindowControl?)Children[i];
+            // The child list is UIComponent. The manager shows windows, and the cast stays. No slot of the list is empty.
+            WindowControl c = (WindowControl)Children[i]!;
             if (c.Priority >= _overlayPriority)
             {
                 if (!Handled || c.Redraw)
@@ -613,7 +625,8 @@ public sealed partial class WindowManager : UIComponent
         Handled = false;
         for (int i = Children.Count - 1; i >= 0; i--)
         {
-            UIComponent? c = Children[i];
+            // No slot of the child list is empty.
+            UIComponent c = Children[i]!;
             if (c.Priority >= _overlayPriority)
             {
                 c.CheckKeyPress(ref key);
@@ -632,7 +645,8 @@ public sealed partial class WindowManager : UIComponent
     {
         for (int i = Children.Count - 1; i >= 0; i--)
         {
-            if (Children[i].Priority >= _overlayPriority && FocusedTextField(Children[i]) is { } field)
+            // No slot of the child list is empty.
+            if (Children[i]!.Priority >= _overlayPriority && FocusedTextField(Children[i]!) is { } field)
             {
                 return field;
             }
@@ -660,7 +674,8 @@ public sealed partial class WindowManager : UIComponent
 
         for (int i = component.Children.Count - 1; i >= 0; i--)
         {
-            if (FocusedTextField(component.Children[i]) is { } field)
+            // No slot of the child list is empty.
+            if (FocusedTextField(component.Children[i]!) is { } field)
             {
                 return field;
             }
@@ -675,7 +690,8 @@ public sealed partial class WindowManager : UIComponent
         Handled = false;
         for (int i = Children.Count - 1; i >= 0; i--)
         {
-            UIComponent? c = Children[i];
+            // No slot of the child list is empty.
+            UIComponent c = Children[i]!;
             if (!Handled && c.Priority >= _overlayPriority && c.Visible)
             {
                 c.CheckKeyDown(ref key, shift);

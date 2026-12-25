@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWDeformFaceDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
@@ -13,23 +13,28 @@ namespace Aow.Game.UI.Dialogs;
 // cosmagic-surgery caster
 public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label UnitNameLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label UnitNameLabel { get; private set; } = null!;
 
-    private CosmagicSurgerySpellCaster? _caster;
+    // The caster that the open window shows. Execute sets it and the hide clears it.
+    [AllowNull]
+    private CosmagicSurgerySpellCaster Caster { get => field!; set; }
+
+    private CosmagicSurgerySpellCaster? CasterOrNull => Caster;
 
     // AoWDeformFaceDlg.pas:127
     public void Execute(CosmagicSurgerySpellCaster caster)
     {
-        _ = (_caster?.Release());
+        _ = (CasterOrNull?.Release());
         _ = caster.AddRef();
-        _caster = caster;
-        Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(_caster.TargetUnitId);
+        Caster = caster;
+        Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Caster.TargetUnitId);
         if (u is not null)
         {
             string name = u.GetName();
             UnitNameLabel.Text = name;
-            Window.HasSubject = () => _caster is null || _caster.Valid();
+            Window.HasSubject = () => CasterOrNull is null || Caster.Valid();
             Window.Visible = true;
         }
         else
@@ -42,8 +47,8 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
     // AoWDeformFaceDlg.pas:121
     public void Finish()
     {
-        _ = (_caster?.Release());
-        _caster = null;
+        _ = (CasterOrNull?.Release());
+        Caster = null;
     }
 
     // AoWDeformFaceDlg.pas:55
@@ -63,9 +68,9 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
             return;
         }
 
-        if (_caster.CanCast(ref reason))
+        if (Caster.CanCast(ref reason))
         {
-            _ = _caster.Cast();
+            _ = Caster.Cast();
             Window.Visible = false;
         }
         else
@@ -77,7 +82,7 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
     // AoWDeformFaceDlg.pas:73
     public void DrawFace(Frame sender, LockedSurface lockedSurface, int offset)
     {
-        int face = _caster.FaceIndex;
+        int face = Caster.FaceIndex;
         while (offset < 0)
         {
             offset += 1;
@@ -93,7 +98,8 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
         Rect r = new(Window.WinLeft + sender.WinLeft + 2, Window.WinTop + sender.WinTop, Window.WinLeft + sender.WinLeft + sender.WinWidth - 2, Window.WinTop + sender.WinTop + sender.WinHeight - 2);
         if (face != -1)
         {
-            FaceResource? resource = UI.Engine.GamePack.FaceResources.GetFaceResource(face);
+            // The index is a face of the list.
+            FaceResource resource = UI.Engine.GamePack.FaceResources.GetFaceResource(face)!;
             _ = resource.AddRef();
             resource.FaceImage?.ShowStretched(r, lockedSurface);
             _ = resource.Release();
@@ -104,8 +110,8 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
     public void PrevFaceBtnClick()
     {
         UI.General.PlayButtonSound(0);
-        int previousFace = UI.Engine.GamePack.FaceResources.PreviousFace(_caster.FaceIndex);
-        _caster.FaceIndex = previousFace;
+        int previousFace = UI.Engine.GamePack.FaceResources.PreviousFace(Caster.FaceIndex);
+        Caster.FaceIndex = previousFace;
         Window.IsDrawn = false;
     }
 
@@ -113,8 +119,8 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
     public void NextFaceBtnClick()
     {
         UI.General.PlayButtonSound(0);
-        int nextFace = UI.Engine.GamePack.FaceResources.NextFace(_caster.FaceIndex);
-        _caster.FaceIndex = nextFace;
+        int nextFace = UI.Engine.GamePack.FaceResources.NextFace(Caster.FaceIndex);
+        Caster.FaceIndex = nextFace;
         Window.IsDrawn = false;
     }
 

@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWUnitSelDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 
@@ -15,23 +15,28 @@ namespace Aow.Game.UI.Dialogs;
 // unit selector. retained event log
 public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Panel UnitPanel { get; set; }
-    public Panel SourcePanel { get; private set; }
-    public Label SourceNameLabel { get; private set; }
-    public CheckBox Unit1CheckBox { get; set; }
-    public CheckBox Unit2CheckBox { get; private set; }
-    public CheckBox Unit3CheckBox { get; private set; }
-    public CheckBox Unit4CheckBox { get; private set; }
-    public CheckBox Unit5CheckBox { get; private set; }
-    public CheckBox Unit6CheckBox { get; private set; }
-    public CheckBox Unit7CheckBox { get; private set; }
-    public CheckBox Unit8CheckBox { get; private set; }
-    public Image SourceFace { get; private set; }
-    public Label SelectionInfoLabel { get; private set; }
-    public Label SelectionLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Panel UnitPanel { get; set; } = null!;
+    public Panel SourcePanel { get; private set; } = null!;
+    public Label SourceNameLabel { get; private set; } = null!;
+    public CheckBox Unit1CheckBox { get; set; } = null!;
+    public CheckBox Unit2CheckBox { get; private set; } = null!;
+    public CheckBox Unit3CheckBox { get; private set; } = null!;
+    public CheckBox Unit4CheckBox { get; private set; } = null!;
+    public CheckBox Unit5CheckBox { get; private set; } = null!;
+    public CheckBox Unit6CheckBox { get; private set; } = null!;
+    public CheckBox Unit7CheckBox { get; private set; } = null!;
+    public CheckBox Unit8CheckBox { get; private set; } = null!;
+    public Image SourceFace { get; private set; } = null!;
+    public Label SelectionInfoLabel { get; private set; } = null!;
+    public Label SelectionLabel { get; private set; } = null!;
 
-    public UnitSelector? Event { get; set; }
+    // The selector that the open window shows. Execute sets it and the hide clears it.
+    [AllowNull]
+    public UnitSelector Event { get => field!; set; }
+
+    public UnitSelector? EventOrNull => Event;
 
     private UnitSelectionActivation? _eventLog;
 
@@ -74,7 +79,7 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
     // AoWUnitSelDlg.pas:177
     public void ResetSelection()
     {
-        _ = (Event?.Release());
+        _ = (EventOrNull?.Release());
         Event = null;
         _ = (_eventLog?.Release());
         _eventLog = null;
@@ -97,7 +102,8 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
         _ = request.AddRef();
         _eventLog = request;
         // The dialog takes its reference on the selector before it stores it. The original stored first.
-        UnitSelector selector = request.UnitSelector;
+        // SetUnitSelector gives the request its selector before the dialog opens.
+        UnitSelector selector = request.UnitSelector!;
         _ = selector.AddRef();
         Event = selector;
         Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Event.SourceUnitId);
@@ -113,14 +119,14 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
         }
 
         SelectionLabel.Text = Event.Caption;
-        Window.HasSubject = () => Event is null || UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Event.SourceUnitId) is not null;
+        Window.HasSubject = () => EventOrNull is null || UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Event.SourceUnitId) is not null;
         Window.Visible = true;
     }
 
     // AoWUnitSelDlg.pas:95
     public void ClearEvent()
     {
-        _ = (Event?.Release());
+        _ = (EventOrNull?.Release());
         Event = null;
         _ = (_eventLog?.Release());
         _eventLog = null;
@@ -216,7 +222,7 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
     public void SourceFacePreDraw(LockedSurface lockedSurface)
     {
         Rect r = default;
-        if (Event is not null)
+        if (EventOrNull is not null)
         {
             Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Event.SourceUnitId);
             if (u is not null)

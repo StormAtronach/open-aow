@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWMenu.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -163,7 +162,7 @@ public partial class Menu : GenericWindow
             _imageLibraryTextureSelected = _imageLibraryTextureSelected.CheckImageLibrary(_imageLibraryIndexTSelected, count: 1, sender: this);
         }
 
-        if (OwnerComponent is not null && ImageLibraryFrame is not null && ImageLibraryTexture is not null && _imageLibraryTextureSelected is not null && base.Font is not null)
+        if (OwnerComponent is not null && ImageLibraryFrame is not null && ImageLibraryTexture is not null && _imageLibraryTextureSelected is not null && FontOrNull is not null)
         {
             Valid = true;
         }
@@ -205,10 +204,10 @@ public partial class Menu : GenericWindow
             SetWinHeightWithoutInvalidate(corner.Height + (count * ItemHeight) + bottomLeft.Height);
         }
 
-        if (WindowManager is not null && _ownerMenuBar is not null)
+        if (WindowManagerOrNull is not null && _ownerMenuBar is not null)
         {
             MenuBar mb = _ownerMenuBar;
-            BaseWindow? w = mb.Window;
+            BaseWindow? w = mb.WindowOrNull;
             if (w is not null)
             {
                 int count = mb.Items.Count;
@@ -367,10 +366,10 @@ public partial class Menu : GenericWindow
                 if (Visible)
                 {
                     Highlighted = -1;
-                    if (WindowManager is not null && _ownerMenuBar is not null)
+                    if (WindowManagerOrNull is not null && _ownerMenuBar is not null)
                     {
                         MenuBar mb = _ownerMenuBar;
-                        BaseWindow? w = mb.Window;
+                        BaseWindow? w = mb.WindowOrNull;
                         if (w is not null)
                         {
                             int count = mb.Items.Count;
@@ -436,14 +435,15 @@ public partial class Menu : GenericWindow
             if (Valid && Visible)
             {
                 SizedRectangle rectangle = new(WinLeft, WinTop, WinWidth, WinHeight);
-                ImageLibraryFrame.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
+                // Validate accepts the control, and picks its style, by the libraries that it has.
+                ImageLibraryFrame!.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
                 LibraryImage topEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 1);
                 LibraryImage bottomEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 6);
                 LibraryImage leftEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 3);
                 LibraryImage rightEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 4);
                 LibraryImage frameCorner = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame);
                 SizedRectangle rectangle2 = new(WinLeft + leftEdge.Width, WinTop + topEdge.Height, WinWidth - leftEdge.Width - rightEdge.Width, WinHeight - topEdge.Height - bottomEdge.Height);
-                ImageLibraryTexture.DrawTiled(ImageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
+                ImageLibraryTexture!.DrawTiled(ImageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
                 base.Font.Color = Color;
                 Rect oldClip = lockedSurface.ClipRectangle;
                 if (Items.Count > 0)
@@ -463,7 +463,7 @@ public partial class Menu : GenericWindow
                             {
                                 base.Font.Color = SelectedColor;
                                 SizedRectangle rectangle3 = new(WinLeft + leftEdge.Width, WinTop + frameCorner.Height + (ItemHeight * i), WinWidth - leftEdge.Width - rightEdge.Width, ItemHeight);
-                                _imageLibraryTextureSelected.DrawTiled(_imageLibraryIndexTSelected, area: rectangle3, ref lockedSurface);
+                                _imageLibraryTextureSelected!.DrawTiled(_imageLibraryIndexTSelected, area: rectangle3, ref lockedSurface);
                             }
                             else
                             {
@@ -520,12 +520,13 @@ public partial class Menu : GenericWindow
             for (int i = Children.Count - 1; i >= 0; i--)
             {
                 UIComponent? c = Children[i];
-                if (!Handled && c.CaptureInput)
+                // No slot of the child list is empty.
+                if (!Handled && c!.CaptureInput)
                 {
                     c.CheckMouseDown(button, shift, X, Y);
                 }
 
-                if (c.Handled)
+                if (c!.Handled)
                 {
                     Handled = true;
                 }
@@ -615,7 +616,8 @@ public partial class Menu : GenericWindow
         {
             for (int i = Children.Count - 1; i >= 0; i--)
             {
-                UIComponent? c = Children[i];
+                // No slot of the child list is empty.
+                UIComponent c = Children[i]!;
                 if ((!Handled || c.Redraw) && c.CaptureInput)
                 {
                     c.CheckMouseUp(button, shift, X, Y);
@@ -651,7 +653,8 @@ public partial class Menu : GenericWindow
             int i = Children.Count - 1;
             for (; i >= 0; i -= 1)
             {
-                UIComponent? c = Children[i];
+                // No slot of the child list is empty.
+                UIComponent c = Children[i]!;
                 if ((!Handled || c.Redraw || c.ToolTipCount > 0) && c.CaptureInput)
                 {
                     c.CheckMouseMove(shift, X, Y);
@@ -730,7 +733,8 @@ public partial class Menu : GenericWindow
         for (int i = 0, last = Children.Count - 1; i <= last; i++)
         {
             UIComponent? c = Children[i];
-            c.CheckKeyPress(ref key);
+            // No slot of the child list is empty.
+            c!.CheckKeyPress(ref key);
             if (c.Handled)
             {
                 Handled = true;
@@ -747,7 +751,8 @@ public partial class Menu : GenericWindow
         for (int i = 0, last = Children.Count - 1; i <= last; i++)
         {
             UIComponent? c = Children[i];
-            c.CheckKeyDown(ref key, shift);
+            // No slot of the child list is empty.
+            c!.CheckKeyDown(ref key, shift);
             if (c.Handled)
             {
                 Handled = true;
@@ -904,7 +909,8 @@ public partial class Menu : GenericWindow
     // AOWMenu.pas:449
     public void SetITStrings(DelphiStringList value)
     {
-        ItemTypes.Clear();
+        // Nothing makes the list, so a call fails here as in the original (#636). The game never calls it.
+        ItemTypes!.Clear();
         for (int i = 0, last = value.Count - 1; i <= last; i++)
         {
             string valueValue = value[i];
@@ -933,7 +939,7 @@ public partial class Menu : GenericWindow
     public DelphiStringList Items { get; }
 
     [Published]
-    public DelphiStringList ItemTypes { get; }
+    public DelphiStringList? ItemTypes { get; }
 
     [Published]
     public int ItemHeight { get; set; }

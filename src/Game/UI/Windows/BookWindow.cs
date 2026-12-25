@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWBookWindow.pas.
 using Aow.Game.Draw;
 using Aow.Game.UI.Grids;
@@ -58,7 +57,7 @@ public sealed partial class BookWindow(Component? owner) : Window(owner)
                 Surface? s = _pageSurface;
                 if (s is not null)
                 {
-                    s?.Dispose();
+                    s.Dispose();
                     _pageSurface = null;
                 }
             }

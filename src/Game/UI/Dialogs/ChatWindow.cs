@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWChatWin.pas.
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
@@ -16,11 +15,12 @@ namespace Aow.Game.UI.Dialogs;
 // pending scroll to the newest message
 public sealed partial class ChatWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; private set; }
-    public Memo ChatMemo { get; private set; }
-    public Edit ChatEdit { get; private set; }
-    public ListBox PlayerList { get; private set; }
-    public VerticalScrollBar ChatScrollBar { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; private set; } = null!;
+    public Memo ChatMemo { get; private set; } = null!;
+    public Edit ChatEdit { get; private set; } = null!;
+    public ListBox PlayerList { get; private set; } = null!;
+    public VerticalScrollBar ChatScrollBar { get; private set; } = null!;
 
     public bool ScrollPending { get; set; }
 

@@ -11,7 +11,7 @@ public sealed partial class HtmlMemo
     {
         int left = WinLeft;
         int top = WinTop;
-        if (_window is not null)
+        if (WindowOrNull is not null)
         {
             left += _window.AbsoluteLeft;
             top += _window.AbsoluteTop;
@@ -27,7 +27,7 @@ public sealed partial class HtmlMemo
             return false;
         }
 
-        VerticalScrollBar bar = WheelScrollBar ?? _verticalScrollBar;
+        VerticalScrollBar? bar = WheelScrollBar ?? _verticalScrollBar;
         if (bar is null || !bar.HasWheelRange())
         {
             return false;

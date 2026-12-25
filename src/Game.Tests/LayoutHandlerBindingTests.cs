@@ -166,7 +166,7 @@ public sealed class LayoutHandlerBindingTests(LayoutHandlerBindingTests.Host hos
         public void Dispose()
         {
             Dialog?.Dispose();
-            UI.General?.Dispose();
+            UI.Find<General>()?.Dispose();
             UI.Dispose();
         }
     }

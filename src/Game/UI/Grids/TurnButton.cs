@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from TurnButton.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;

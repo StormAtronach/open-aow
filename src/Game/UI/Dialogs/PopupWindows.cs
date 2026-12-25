@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWPWindows.pas.
 using System.Collections.Immutable;
 using System.Globalization;
@@ -16,7 +15,8 @@ namespace Aow.Game.UI.Dialogs;
 // published menu components
 public sealed partial class PopupWindows(UIContext ui) : UIModule(ui)
 {
-    public Menu OverviewsMenu { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Menu OverviewsMenu { get; private set; } = null!;
 
     // AoWPWindows.pas:61
     public void SettingsMenuSelect(Menu sender)
@@ -103,7 +103,7 @@ public sealed partial class PopupWindows(UIContext ui) : UIModule(ui)
     // AOWDialogWin.pas:73, action 6: the seated player gives up the battle.
     internal void SurrenderCombat()
     {
-        CombatMap combatMap = UI.Engine.CombatMap;
+        CombatMap? combatMap = UI.Engine.CombatMapOrNull;
         combatMap?.Surrender(combatMap.SeatedCombatPlayer);
     }
 

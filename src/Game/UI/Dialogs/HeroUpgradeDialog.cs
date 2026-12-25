@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWHeroUpgradeDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -20,65 +20,83 @@ namespace Aow.Game.UI.Dialogs;
 // close callback, referenced hero, list sort orders, live hero, editable copy
 public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label HeaderLabel { get; private set; }
-    public ListBox AvailableAbilitiesList { get; private set; }
-    public VerticalScrollBar AvailableAbilitiesScrollBar { get; private set; }
-    public ListBox SelectedAbilitiesList { get; private set; }
-    public VerticalScrollBar SelectedAbilitiesScrollBar { get; private set; }
-    public ListBox AvailableAbilitiesCostList { get; private set; }
-    public Edit UnitNameEdit { get; private set; }
-    public Panel TopPanel { get; private set; }
-    public Label AttackValueLabel { get; private set; }
-    public Label DamageValueLabel { get; private set; }
-    public Label DefenseValueLabel { get; private set; }
-    public Label ResistanceValueLabel { get; private set; }
-    public Label HitsValueLabel { get; private set; }
-    public Label MovesValueLabel { get; private set; }
-    public Label AttackAddedLabel { get; private set; }
-    public Label DamageAddedLabel { get; private set; }
-    public Label DefenseAddedLabel { get; private set; }
-    public Label ResistanceAddedLabel { get; private set; }
-    public Label HitsAddedLabel { get; private set; }
-    public Label MovesAddedLabel { get; private set; }
-    public Label AttackBaseLabel { get; private set; }
-    public Label DamageBaseLabel { get; private set; }
-    public Label DefenseBaseLabel { get; private set; }
-    public Label ResistanceBaseLabel { get; private set; }
-    public Label HitsBaseLabel { get; private set; }
-    public Label MovesBaseLabel { get; private set; }
-    public ListBox SelectedAbilitiesCostList { get; private set; }
-    public Label LevelLabel { get; private set; }
-    public Label SkillPointsLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label HeaderLabel { get; private set; } = null!;
+    public ListBox AvailableAbilitiesList { get; private set; } = null!;
+    public VerticalScrollBar AvailableAbilitiesScrollBar { get; private set; } = null!;
+    public ListBox SelectedAbilitiesList { get; private set; } = null!;
+    public VerticalScrollBar SelectedAbilitiesScrollBar { get; private set; } = null!;
+    public ListBox AvailableAbilitiesCostList { get; private set; } = null!;
+    public Edit UnitNameEdit { get; private set; } = null!;
+    public Panel TopPanel { get; private set; } = null!;
+    public Label AttackValueLabel { get; private set; } = null!;
+    public Label DamageValueLabel { get; private set; } = null!;
+    public Label DefenseValueLabel { get; private set; } = null!;
+    public Label ResistanceValueLabel { get; private set; } = null!;
+    public Label HitsValueLabel { get; private set; } = null!;
+    public Label MovesValueLabel { get; private set; } = null!;
+    public Label AttackAddedLabel { get; private set; } = null!;
+    public Label DamageAddedLabel { get; private set; } = null!;
+    public Label DefenseAddedLabel { get; private set; } = null!;
+    public Label ResistanceAddedLabel { get; private set; } = null!;
+    public Label HitsAddedLabel { get; private set; } = null!;
+    public Label MovesAddedLabel { get; private set; } = null!;
+    public Label AttackBaseLabel { get; private set; } = null!;
+    public Label DamageBaseLabel { get; private set; } = null!;
+    public Label DefenseBaseLabel { get; private set; } = null!;
+    public Label ResistanceBaseLabel { get; private set; } = null!;
+    public Label HitsBaseLabel { get; private set; } = null!;
+    public Label MovesBaseLabel { get; private set; } = null!;
+    public ListBox SelectedAbilitiesCostList { get; private set; } = null!;
+    public Label LevelLabel { get; private set; } = null!;
+    public Label SkillPointsLabel { get; private set; } = null!;
 
     private ExecuteDoneEvent? _close;
-    private HeroUpgradeEventLog? _referencedHero;
+
+    // The log that the open window shows. ShowHeroUpgrade sets it and the hide clears it.
+    [AllowNull]
+    private HeroUpgradeEventLog ReferencedHero { get => field!; set; }
+
+    private HeroUpgradeEventLog? ReferencedHeroOrNull => ReferencedHero;
+
     private int _selectedSort;
     private int _availableSort;
-    private Hero _hero;
-    private Hero? _editedHero;
+
+    // The hero in play. ValidateHero sets it, and closes the window when the hero is gone.
+    [AllowNull]
+    private Hero Hero { get => field!; set; }
+
+    private Hero? HeroOrNull => Hero;
+
+    // The copy that the open window edits. ShowHeroUpgrade sets it and the hide clears it.
+    [AllowNull]
+    private Hero EditedHero { get => field!; set; }
+
+    private Hero? EditedHeroOrNull => EditedHero;
 
     // AoWHeroUpgradeDlg.pas:287
     public void ClearHero()
     {
         ExecuteDoneEvent? onClose = _close;
-        HeroUpgradeEventLog? hero = _referencedHero;
+        HeroUpgradeEventLog? hero = ReferencedHeroOrNull;
         _close = null;
-        _referencedHero = null;
-        Hero? editedHero = _editedHero;
+        ReferencedHero = null;
+        Hero? editedHero = EditedHeroOrNull;
         TeardownSequence teardown = new();
-        teardown.Step("close callback", step: () => onClose?.Invoke(hero));
+        // The Show method sets the callback and the log together.
+        teardown.Step("close callback", step: () => onClose?.Invoke(hero!));
         teardown.Step("hero upgrade event", step: () => _ = hero?.Release());
         teardown.Step("edited hero", step: () => editedHero?.Dispose());
-        _editedHero = null;
+        EditedHero = null;
         teardown.Finish();
     }
 
     // AoWHeroUpgradeDlg.pas:280
     public bool ValidateHero()
     {
-        _hero = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay<Hero>(_referencedHero.UnitId);
-        bool result = _hero is not null;
+        Hero = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay<Hero>(ReferencedHero.UnitId);
+        bool result = HeroOrNull is not null;
         if (!result)
         {
             Window.Visible = false;
@@ -90,38 +108,38 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     // AoWHeroUpgradeDlg.pas:257
     public void UpdateStatistics()
     {
-        int inherentAttack = _hero.GetInherentAttack();
+        int inherentAttack = Hero.GetInherentAttack();
         AttackBaseLabel.Text = inherentAttack.ToString(CultureInfo.InvariantCulture);
-        int inherentDefense = _hero.GetInherentDefense();
+        int inherentDefense = Hero.GetInherentDefense();
         DefenseBaseLabel.Text = inherentDefense.ToString(CultureInfo.InvariantCulture);
-        int inherentDamage = _hero.GetInherentDamage();
+        int inherentDamage = Hero.GetInherentDamage();
         DamageBaseLabel.Text = inherentDamage.ToString(CultureInfo.InvariantCulture);
-        int inherentResistance = _hero.InherentResistance;
+        int inherentResistance = Hero.InherentResistance;
         ResistanceBaseLabel.Text = inherentResistance.ToString(CultureInfo.InvariantCulture);
-        int hits = _hero.GetHits();
+        int hits = Hero.GetHits();
         HitsBaseLabel.Text = hits.ToString(CultureInfo.InvariantCulture);
-        int moves = _hero.Moves;
+        int moves = Hero.Moves;
         MovesBaseLabel.Text = moves.ToString(CultureInfo.InvariantCulture);
-        AttackAddedLabel.Text = (_editedHero.UnitAttack - _hero.UnitAttack).ToString(CultureInfo.InvariantCulture);
-        DefenseAddedLabel.Text = (_editedHero.UnitDefense - _hero.UnitDefense).ToString(CultureInfo.InvariantCulture);
-        DamageAddedLabel.Text = (_editedHero.UnitDamage - _hero.UnitDamage).ToString(CultureInfo.InvariantCulture);
-        ResistanceAddedLabel.Text = (_editedHero.UnitResistance - _hero.UnitResistance).ToString(CultureInfo.InvariantCulture);
-        HitsAddedLabel.Text = (_editedHero.UnitHits - _hero.UnitHits).ToString(CultureInfo.InvariantCulture);
-        MovesAddedLabel.Text = (_editedHero.UnitMoves - _hero.UnitMoves).ToString(CultureInfo.InvariantCulture);
-        int fEditedHeroInherentAttack = _editedHero.GetInherentAttack();
+        AttackAddedLabel.Text = (EditedHero.UnitAttack - Hero.UnitAttack).ToString(CultureInfo.InvariantCulture);
+        DefenseAddedLabel.Text = (EditedHero.UnitDefense - Hero.UnitDefense).ToString(CultureInfo.InvariantCulture);
+        DamageAddedLabel.Text = (EditedHero.UnitDamage - Hero.UnitDamage).ToString(CultureInfo.InvariantCulture);
+        ResistanceAddedLabel.Text = (EditedHero.UnitResistance - Hero.UnitResistance).ToString(CultureInfo.InvariantCulture);
+        HitsAddedLabel.Text = (EditedHero.UnitHits - Hero.UnitHits).ToString(CultureInfo.InvariantCulture);
+        MovesAddedLabel.Text = (EditedHero.UnitMoves - Hero.UnitMoves).ToString(CultureInfo.InvariantCulture);
+        int fEditedHeroInherentAttack = EditedHero.GetInherentAttack();
         AttackValueLabel.Text = fEditedHeroInherentAttack.ToString(CultureInfo.InvariantCulture);
-        int fEditedHeroInherentDefense = _editedHero.GetInherentDefense();
+        int fEditedHeroInherentDefense = EditedHero.GetInherentDefense();
         DefenseValueLabel.Text = fEditedHeroInherentDefense.ToString(CultureInfo.InvariantCulture);
-        int fEditedHeroInherentDamage = _editedHero.GetInherentDamage();
+        int fEditedHeroInherentDamage = EditedHero.GetInherentDamage();
         DamageValueLabel.Text = fEditedHeroInherentDamage.ToString(CultureInfo.InvariantCulture);
-        int fEditedHeroInherentResistance = _editedHero.InherentResistance;
+        int fEditedHeroInherentResistance = EditedHero.InherentResistance;
         ResistanceValueLabel.Text = fEditedHeroInherentResistance.ToString(CultureInfo.InvariantCulture);
-        int fEditedHeroHits = _editedHero.GetHits();
+        int fEditedHeroHits = EditedHero.GetHits();
         HitsValueLabel.Text = fEditedHeroHits.ToString(CultureInfo.InvariantCulture);
-        int fEditedHeroMoves = _editedHero.Moves;
+        int fEditedHeroMoves = EditedHero.Moves;
         MovesValueLabel.Text = fEditedHeroMoves.ToString(CultureInfo.InvariantCulture);
-        int skillPoints = _editedHero.GetSkillPoints();
-        int fHeroSkillPoints = _hero.GetSkillPoints();
+        int skillPoints = EditedHero.GetSkillPoints();
+        int fHeroSkillPoints = Hero.GetSkillPoints();
         SkillPointsLabel.Text = $"{skillPoints.ToString(CultureInfo.InvariantCulture)}/{fHeroSkillPoints.ToString(CultureInfo.InvariantCulture)}";
     }
 
@@ -182,32 +200,32 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         {
             int i = abilityRow.Slot;
             ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(i)];
-            if (ability is not null && ability.CanExpand(_editedHero) && ability.SelectionTypes.Contains(AbilitySelectionTypes.HeroUpgrade))
+            if (ability is not null && ability.CanExpand(EditedHero) && ability.SelectionTypes.Contains(AbilitySelectionTypes.HeroUpgrade))
             {
-                string expandName = ability.ExpandName(_editedHero);
+                string expandName = ability.ExpandName(EditedHero);
                 _ = AvailableAbilitiesList.Items.AddObject(expandName, item: IntToObject(i));
-                int expandCost = ability.ExpandCost(_editedHero);
+                int expandCost = ability.ExpandCost(EditedHero);
                 _ = AvailableAbilitiesCostList.Items.Add(expandCost.ToString(CultureInfo.InvariantCulture));
             }
         }
 
         SelectedAbilitiesList.Items.Clear();
         SelectedAbilitiesCostList.Items.Clear();
-        for (int i = 1, last = _editedHero.OwnAbilityCount - 1; i <= last; i++)
+        for (int i = 1, last = EditedHero.OwnAbilityCount - 1; i <= last; i++)
         {
-            if (_editedHero.GetInherentAbility(AbilityId.FromInt32(i)))
+            if (EditedHero.GetInherentAbility(AbilityId.FromInt32(i)))
             {
                 ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(i)];
-                string name = ability.GetName(_editedHero);
+                string name = ability.GetName(EditedHero);
                 string cost;
-                if (_hero.GetOwnAbilityEnabled(AbilityId.FromInt32(i)) && _hero.GetInherentAbilityLevel(AbilityId.FromInt32(i)) == _editedHero.GetInherentAbilityLevel(AbilityId.FromInt32(i)))
+                if (Hero.GetOwnAbilityEnabled(AbilityId.FromInt32(i)) && Hero.GetInherentAbilityLevel(AbilityId.FromInt32(i)) == EditedHero.GetInherentAbilityLevel(AbilityId.FromInt32(i)))
                 {
                     name = $"{name} ({UI.Engine.TranslateResourceString(GameText.FixedText)})";
                     cost = "-";
                 }
                 else
                 {
-                    cost = (ability.GetSkillPoints(_editedHero) - ability.GetSkillPoints(_hero)).ToString(CultureInfo.InvariantCulture);
+                    cost = (ability.GetSkillPoints(EditedHero) - ability.GetSkillPoints(Hero)).ToString(CultureInfo.InvariantCulture);
                 }
 
                 _ = SelectedAbilitiesCostList.Items.Add(cost);
@@ -241,7 +259,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public bool CanAddAbility(AbilityId abilityId)
     {
         GamePack gamePack = UI.Engine.GamePack;
-        return gamePack.AbilityControl[abilityId].CanExpand(_editedHero) && gamePack.AbilityControl[abilityId].ExpandCost(_editedHero) <= _editedHero.GetSkillPoints();
+        return gamePack.AbilityControl[abilityId].CanExpand(EditedHero) && gamePack.AbilityControl[abilityId].ExpandCost(EditedHero) <= EditedHero.GetSkillPoints();
     }
 
     // AoWHeroUpgradeDlg.pas:302
@@ -259,7 +277,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
             UIComponent image = sender;
             Rect r = new(TopPanel.AbsoluteLeft + image.WinLeft + 2, TopPanel.AbsoluteTop + image.WinTop, TopPanel.AbsoluteLeft + image.WinLeft + image.WinWidth - 2, TopPanel.AbsoluteTop + image.WinTop + image.WinHeight - 2);
 
-            _hero.GetFace()?.ShowStretched(r, lockedSurface);
+            Hero.GetFace()?.ShowStretched(r, lockedSurface);
         }
     }
 
@@ -267,7 +285,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void AttUpClick()
     {
         UI.General.PlayButtonSound(0);
-        _editedHero.SetUnitAttack((_editedHero.UnitAttack + 1).TruncateToSByte());
+        EditedHero.SetUnitAttack((EditedHero.UnitAttack + 1).TruncateToSByte());
         RefreshStatistics();
     }
 
@@ -275,9 +293,9 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void AttDnClick()
     {
         UI.General.PlayButtonSound(0);
-        if (_editedHero.UnitAttack != _hero.UnitAttack)
+        if (EditedHero.UnitAttack != Hero.UnitAttack)
         {
-            _editedHero.SetUnitAttack((_editedHero.UnitAttack - 1).TruncateToSByte());
+            EditedHero.SetUnitAttack((EditedHero.UnitAttack - 1).TruncateToSByte());
         }
 
         RefreshStatistics();
@@ -287,7 +305,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void DefUpClick()
     {
         UI.General.PlayButtonSound(0);
-        _editedHero.SetUnitDefense((_editedHero.UnitDefense + 1).TruncateToSByte());
+        EditedHero.SetUnitDefense((EditedHero.UnitDefense + 1).TruncateToSByte());
         RefreshStatistics();
     }
 
@@ -295,9 +313,9 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void DefDnClick()
     {
         UI.General.PlayButtonSound(0);
-        if (_editedHero.UnitDefense != _hero.UnitDefense)
+        if (EditedHero.UnitDefense != Hero.UnitDefense)
         {
-            _editedHero.SetUnitDefense((_editedHero.UnitDefense - 1).TruncateToSByte());
+            EditedHero.SetUnitDefense((EditedHero.UnitDefense - 1).TruncateToSByte());
         }
 
         RefreshStatistics();
@@ -307,7 +325,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void DamUpClick()
     {
         UI.General.PlayButtonSound(0);
-        _editedHero.SetUnitDamage((_editedHero.UnitDamage + 1).TruncateToSByte());
+        EditedHero.SetUnitDamage((EditedHero.UnitDamage + 1).TruncateToSByte());
         RefreshStatistics();
     }
 
@@ -315,9 +333,9 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void DamDnClick()
     {
         UI.General.PlayButtonSound(0);
-        if (_editedHero.UnitDamage != _hero.UnitDamage)
+        if (EditedHero.UnitDamage != Hero.UnitDamage)
         {
-            _editedHero.SetUnitDamage((_editedHero.UnitDamage - 1).TruncateToSByte());
+            EditedHero.SetUnitDamage((EditedHero.UnitDamage - 1).TruncateToSByte());
         }
 
         RefreshStatistics();
@@ -327,7 +345,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void ResUpClick()
     {
         UI.General.PlayButtonSound(0);
-        _editedHero.SetUnitResistance((_editedHero.UnitResistance + 1).TruncateToSByte());
+        EditedHero.SetUnitResistance((EditedHero.UnitResistance + 1).TruncateToSByte());
         RefreshStatistics();
     }
 
@@ -335,9 +353,9 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void ResDnClick()
     {
         UI.General.PlayButtonSound(0);
-        if (_editedHero.UnitResistance != _hero.UnitResistance)
+        if (EditedHero.UnitResistance != Hero.UnitResistance)
         {
-            _editedHero.SetUnitResistance((_editedHero.UnitResistance - 1).TruncateToSByte());
+            EditedHero.SetUnitResistance((EditedHero.UnitResistance - 1).TruncateToSByte());
         }
 
         RefreshStatistics();
@@ -347,7 +365,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void HitUpClick()
     {
         UI.General.PlayButtonSound(0);
-        _editedHero.SetUnitHits((_editedHero.UnitHits + 1).TruncateToSByte());
+        EditedHero.SetUnitHits((EditedHero.UnitHits + 1).TruncateToSByte());
         RefreshStatistics();
     }
 
@@ -355,9 +373,9 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void HitDnClick()
     {
         UI.General.PlayButtonSound(0);
-        if (_editedHero.UnitHits != _hero.UnitHits)
+        if (EditedHero.UnitHits != Hero.UnitHits)
         {
-            _editedHero.SetUnitHits((_editedHero.UnitHits - 1).TruncateToSByte());
+            EditedHero.SetUnitHits((EditedHero.UnitHits - 1).TruncateToSByte());
         }
 
         RefreshStatistics();
@@ -367,7 +385,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void MovUpClick()
     {
         UI.General.PlayButtonSound(0);
-        _editedHero.SetUnitMoves((_editedHero.UnitMoves + 1).TruncateToSByte());
+        EditedHero.SetUnitMoves((EditedHero.UnitMoves + 1).TruncateToSByte());
         RefreshStatistics();
     }
 
@@ -375,9 +393,9 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     public void MovDnClick()
     {
         UI.General.PlayButtonSound(0);
-        if (_editedHero.UnitMoves != _hero.UnitMoves)
+        if (EditedHero.UnitMoves != Hero.UnitMoves)
         {
-            _editedHero.SetUnitMoves((_editedHero.UnitMoves - 1).TruncateToSByte());
+            EditedHero.SetUnitMoves((EditedHero.UnitMoves - 1).TruncateToSByte());
         }
 
         RefreshStatistics();
@@ -420,7 +438,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
             int abilityId = ObjectToInt(list.Items.Objects[index]);
             if (CanAddAbility(AbilityId.FromInt32(abilityId)))
             {
-                _ = _editedHero.ExpandAbility(AbilityId.FromInt32(abilityId));
+                _ = EditedHero.ExpandAbility(AbilityId.FromInt32(abilityId));
                 RefreshAbilities();
                 RefreshStatistics();
             }
@@ -436,15 +454,15 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         if (index != -1)
         {
             int abilityId = ObjectToInt(list.Items.Objects[index]);
-            if (_hero.GetInherentAbility(AbilityId.FromInt32(abilityId)))
+            if (Hero.GetInherentAbility(AbilityId.FromInt32(abilityId)))
             {
-                if (_hero.GetInherentAbilityLevel(AbilityId.FromInt32(abilityId)) == _editedHero.GetInherentAbilityLevel(AbilityId.FromInt32(abilityId)))
+                if (Hero.GetInherentAbilityLevel(AbilityId.FromInt32(abilityId)) == EditedHero.GetInherentAbilityLevel(AbilityId.FromInt32(abilityId)))
                 {
                     return;
                 }
             }
 
-            _ = _editedHero.RemoveAbility(AbilityId.FromInt32(abilityId));
+            _ = EditedHero.RemoveAbility(AbilityId.FromInt32(abilityId));
             RefreshAbilities();
             RefreshStatistics();
         }
@@ -491,23 +509,24 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
     {
         if (ValidateHero())
         {
-            if (!UI.Engine.StrategicMap.Players.GetPlayers(_hero.Player).GetBusy())
+            if (!UI.Engine.StrategicMap.Players.GetPlayers(Hero.Player).GetBusy())
             {
-                TokenControl eventValueControl = null;
+                // The initialize step below sets it.
+                TokenControl eventValueControl = null!;
                 HeroUpgradeTokenEvent eventValue = RefCountedInitialization.Run(
                     () => new HeroUpgradeTokenEvent(null),
                     initialize: built =>
                     {
                         built.Holder = UI.Engine;
-                        built.Setup(_hero);
-                        built.Attack = (_editedHero.UnitAttack - _hero.UnitAttack).TruncateToSByte();
-                        built.Defense = (_editedHero.UnitDefense - _hero.UnitDefense).TruncateToSByte();
-                        built.Damage = (_editedHero.UnitDamage - _hero.UnitDamage).TruncateToSByte();
-                        built.Resistance = (_editedHero.UnitResistance - _hero.UnitResistance).TruncateToSByte();
-                        built.Hits = (_editedHero.UnitHits - _hero.UnitHits).TruncateToSByte();
-                        built.Moves = (_editedHero.UnitMoves - _hero.UnitMoves).TruncateToSByte();
-                        built.Abilities.AssignAbility(_editedHero);
-                        eventValueControl = UI.Engine.StrategicMap.TokenManager.GetTokenControl(_hero.Player);
+                        built.Setup(Hero);
+                        built.Attack = (EditedHero.UnitAttack - Hero.UnitAttack).TruncateToSByte();
+                        built.Defense = (EditedHero.UnitDefense - Hero.UnitDefense).TruncateToSByte();
+                        built.Damage = (EditedHero.UnitDamage - Hero.UnitDamage).TruncateToSByte();
+                        built.Resistance = (EditedHero.UnitResistance - Hero.UnitResistance).TruncateToSByte();
+                        built.Hits = (EditedHero.UnitHits - Hero.UnitHits).TruncateToSByte();
+                        built.Moves = (EditedHero.UnitMoves - Hero.UnitMoves).TruncateToSByte();
+                        built.Abilities.AssignAbility(EditedHero);
+                        eventValueControl = UI.Engine.StrategicMap.TokenManager.GetTokenControl(Hero.Player);
                     });
                 RefCountedInitialization.HandOffAndRelease(eventValue, handOff: () => eventValueControl.AddEvent(eventValue));
                 Window.Visible = false;
@@ -555,33 +574,33 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowHeroUpgrade(HeroUpgradeDialog dialog, HeroUpgradeEventLog eventValue, ExecuteDoneEvent completed)
+    internal static void ShowHeroUpgrade(HeroUpgradeDialog dialog, HeroUpgradeEventLog eventValue, ExecuteDoneEvent? completed)
     {
-        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._referencedHero is not null, finish: dialog.ClearHero);
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog.ReferencedHeroOrNull is not null, finish: dialog.ClearHero);
         _ = eventValue.AddRef();
-        dialog._referencedHero = eventValue;
+        dialog.ReferencedHero = eventValue;
         dialog._close = completed;
         if (dialog.ValidateHero())
         {
-            dialog._editedHero = dialog._hero.Copy<Hero>(dialog.UI.Engine);
+            dialog.EditedHero = dialog.Hero.Copy<Hero>(dialog.UI.Engine);
             dialog.UpdateStatistics();
             dialog.RefreshAbilities();
-            dialog.UnitNameEdit.Text = dialog._hero.HeroName;
-            int level = dialog._hero.GetLevel();
+            dialog.UnitNameEdit.Text = dialog.Hero.HeroName;
+            int level = dialog.Hero.GetLevel();
             string levelText = dialog.UI.Engine.TranslateResourceString(GameText.LevelText);
             dialog.LevelLabel.Text = $"{levelText} {level.ToString(CultureInfo.InvariantCulture)}";
-            if (dialog._referencedHero.NewLevel - dialog._referencedHero.OldLevel > 1)
+            if (dialog.ReferencedHero.NewLevel - dialog.ReferencedHero.OldLevel > 1)
             {
-                string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.MadeLevelsFormat), arguments: [dialog._hero.HeroName, (dialog._referencedHero.NewLevel - dialog._referencedHero.OldLevel)]);
+                string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.MadeLevelsFormat), arguments: [dialog.Hero.HeroName, (dialog.ReferencedHero.NewLevel - dialog.ReferencedHero.OldLevel)]);
                 dialog.HeaderLabel.Text = $"{format}!";
             }
             else
             {
-                string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.MadeLevelFormat), arguments: [dialog._hero.HeroName]);
+                string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.MadeLevelFormat), arguments: [dialog.Hero.HeroName]);
                 dialog.HeaderLabel.Text = $"{format}!";
             }
 
-            dialog.Window.HasSubject = () => dialog._referencedHero is null || dialog.UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(dialog._referencedHero.UnitId) is not null;
+            dialog.Window.HasSubject = () => dialog.ReferencedHeroOrNull is null || dialog.UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(dialog.ReferencedHero.UnitId) is not null;
             dialog.Window.Visible = true;
         }
         else

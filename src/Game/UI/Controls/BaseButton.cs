@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWButton.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -129,15 +128,16 @@ public class BaseButton(Component? owner) : Control(owner)
                     if (_buttonType == UIComponentButtonType.Text)
                     {
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                        _imageLibraryButton.DrawHorizontalStrip(_imageLibraryIndexDown, area: rectangle, ref lockedSurface);
+                        // Validate accepts the control, and picks its style, by the libraries that it has.
+                        _imageLibraryButton!.DrawHorizontalStrip(_imageLibraryIndexDown, area: rectangle, ref lockedSurface);
                     }
                     else
                     {
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                        _imageLibraryIcon.DrawImage(_imageLibraryIndexDown, area: rectangle, ref lockedSurface);
+                        _imageLibraryIcon!.DrawImage(_imageLibraryIndexDown, area: rectangle, ref lockedSurface);
                     }
 
-                    if (base.Font is not null)
+                    if (FontOrNull is not null)
                     {
                         base.Font.Color = SelectedColor;
                         int textWidth = base.Font.GetTextWidth(base.Text);
@@ -151,12 +151,12 @@ public class BaseButton(Component? owner) : Control(owner)
                         if (Lit)
                         {
                             SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                            _imageLibraryButton.DrawHorizontalStrip(_imageLibraryIndexLit, area: rectangle, ref lockedSurface);
+                            _imageLibraryButton!.DrawHorizontalStrip(_imageLibraryIndexLit, area: rectangle, ref lockedSurface);
                         }
                         else
                         {
                             SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                            _imageLibraryButton.DrawHorizontalStrip(_imageLibraryIndexUp, area: rectangle, ref lockedSurface);
+                            _imageLibraryButton!.DrawHorizontalStrip(_imageLibraryIndexUp, area: rectangle, ref lockedSurface);
                         }
                     }
                     else
@@ -164,16 +164,16 @@ public class BaseButton(Component? owner) : Control(owner)
                         if (Lit)
                         {
                             SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                            _imageLibraryIcon.DrawImage(_imageLibraryIndexLit, area: rectangle, ref lockedSurface);
+                            _imageLibraryIcon!.DrawImage(_imageLibraryIndexLit, area: rectangle, ref lockedSurface);
                         }
                         else
                         {
                             SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                            _imageLibraryIcon.DrawImage(_imageLibraryIndexUp, area: rectangle, ref lockedSurface);
+                            _imageLibraryIcon!.DrawImage(_imageLibraryIndexUp, area: rectangle, ref lockedSurface);
                         }
                     }
 
-                    if (base.Font is not null)
+                    if (FontOrNull is not null)
                     {
                         base.Font.Color = Color;
                         int textWidth = base.Font.GetTextWidth(base.Text);

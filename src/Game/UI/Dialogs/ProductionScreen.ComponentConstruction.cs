@@ -1,5 +1,4 @@
 // Layout translated from recovered Delphi forms.
-#nullable disable warnings
 
 namespace Aow.Game.UI.Dialogs;
 

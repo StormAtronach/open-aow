@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWListBox.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -18,7 +17,7 @@ namespace Aow.Game.UI.Controls;
 public partial class ListBox : Control
 {
     private readonly DelphiStringList _items;
-    private VerticalScrollBar _verticalScrollBar;
+    private VerticalScrollBar? _verticalScrollBar;
 
     public int VisibleRows { get; set; }
 
@@ -74,7 +73,7 @@ public partial class ListBox : Control
     //   text only }
     public override void Validate()
     {
-        if (base.Font is not null)
+        if (FontOrNull is not null)
         {
             if (_imageLibraryFrame is not null)
             {
@@ -249,12 +248,13 @@ public partial class ListBox : Control
                 {
                     case 0:
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                        _imageLibraryFrame.DrawFrame(_imageLibraryIndexFrame, area: rectangle, ref lockedSurface);
+                        // Validate accepts the control, and picks its style, by the libraries that it has.
+                        _imageLibraryFrame!.DrawFrame(_imageLibraryIndexFrame, area: rectangle, ref lockedSurface);
                         LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
                         LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 6);
                         LibraryImage leftEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 3);
                         SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + leftEdge.Width, Window.AbsoluteTop + WinTop + topEdge.Height, WinWidth - leftEdge.Width - _scrollWidth, WinHeight - topEdge.Height - bottomEdge.Height);
-                        _imageLibraryTextureNormal.DrawTiled(_imageLibraryIndexTNormal, area: rectangle2, ref lockedSurface);
+                        _imageLibraryTextureNormal!.DrawTiled(_imageLibraryIndexTNormal, area: rectangle2, ref lockedSurface);
                         l = Window.AbsoluteLeft + WinLeft + leftEdge.Width;
                         t = Window.AbsoluteTop + WinTop + topEdge.Height;
                         h = WinHeight - topEdge.Height - bottomEdge.Height;
@@ -318,7 +318,7 @@ public partial class ListBox : Control
                             if (_textOnly == 0)
                             {
                                 SizedRectangle rectangle = new(l, (ItemHeight * i) + t, w, ItemHeight);
-                                _imageLibraryTextureSelected.DrawTiled(_imageLibraryIndexTSelected, area: rectangle, ref lockedSurface);
+                                _imageLibraryTextureSelected!.DrawTiled(_imageLibraryIndexTSelected, area: rectangle, ref lockedSurface);
                             }
                         }
                         else
@@ -388,7 +388,8 @@ public partial class ListBox : Control
     {
         base.CheckMouseDown(button, shift, X, Y);
         Handled = false;
-        if (!OwnerComponent.Handled && X > Window.AbsoluteLeft + WinLeft - 1 && X < Window.AbsoluteLeft + WinLeft + WinWidth - _scrollWidth && Y > Window.AbsoluteTop + WinTop - 1 && Y < Window.AbsoluteTop + WinTop + WinHeight)
+        // A list box lies in its owner.
+        if (!OwnerComponent!.Handled && X > Window.AbsoluteLeft + WinLeft - 1 && X < Window.AbsoluteLeft + WinLeft + WinWidth - _scrollWidth && Y > Window.AbsoluteTop + WinTop - 1 && Y < Window.AbsoluteTop + WinTop + WinHeight)
         {
             Handled = true;
             int i;
@@ -421,7 +422,7 @@ public partial class ListBox : Control
                     PopupMenu.SetPopupOwner(this);
                     PopupMenu.WinLeft = X;
                     PopupMenu.WinTop = Y;
-                    if (PopupMenu.WindowManager is not null)
+                    if (PopupMenu.WindowManagerOrNull is not null)
                     {
                         if (PopupMenu.IsHidden)
                         {
@@ -571,7 +572,7 @@ public partial class ListBox : Control
     }
 
     // AoWListBox.pas:232
-    public void SetVScroll(VerticalScrollBar value)
+    public void SetVScroll(VerticalScrollBar? value)
     {
         _verticalScrollBar = value;
         value?.Priority = Priority;
@@ -616,7 +617,7 @@ public partial class ListBox : Control
     public DelphiStringList Items { get => _items; set => SetFStrings(value); }
 
     [Published]
-    public VerticalScrollBar VerticalScrollBar { get => _verticalScrollBar; set => SetVScroll(value); }
+    public VerticalScrollBar? VerticalScrollBar { get => _verticalScrollBar; set => SetVScroll(value); }
 
     internal void SetVerticalScrollBarWithoutLayout(VerticalScrollBar value) => _verticalScrollBar = value;
 

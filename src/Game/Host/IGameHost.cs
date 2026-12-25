@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Draw;
 using Aow.Rtl;
 

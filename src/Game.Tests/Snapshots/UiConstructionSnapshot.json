@@ -8730,12 +8730,12 @@
             "WindowManager.BorderTop": 0,
             "WindowManager.CursorChanged": null,
             "WindowManager.DrawOverlay": true,
+            "WindowManager.PendingOverlayPriority": 0,
             "WindowManager._backgroundTexture": null,
             "WindowManager._defaultCursor": -2,
             "WindowManager._foregroundTexture": null,
             "WindowManager._imageLibraryIndexTBack": 0,
             "WindowManager._imageLibraryIndexTFore": 0,
-            "WindowManager.PendingOverlayPriority": 0,
             "WindowManager._oldCursor": -2,
             "WindowManager._overlayPriority": 0
           }
@@ -8848,12 +8848,12 @@
             "WindowManager.BorderTop": 0,
             "WindowManager.CursorChanged": null,
             "WindowManager.DrawOverlay": true,
+            "WindowManager.PendingOverlayPriority": 0,
             "WindowManager._backgroundTexture": null,
             "WindowManager._defaultCursor": -2,
             "WindowManager._foregroundTexture": null,
             "WindowManager._imageLibraryIndexTBack": 0,
             "WindowManager._imageLibraryIndexTFore": 0,
-            "WindowManager.PendingOverlayPriority": 0,
             "WindowManager._oldCursor": -2,
             "WindowManager._overlayPriority": 0
           }
@@ -8961,12 +8961,12 @@
               "WindowManager.BorderTop": 0,
               "WindowManager.CursorChanged": null,
               "WindowManager.DrawOverlay": false,
+              "WindowManager.PendingOverlayPriority": 0,
               "WindowManager._backgroundTexture": null,
               "WindowManager._defaultCursor": 0,
               "WindowManager._foregroundTexture": null,
               "WindowManager._imageLibraryIndexTBack": 0,
               "WindowManager._imageLibraryIndexTFore": 0,
-              "WindowManager.PendingOverlayPriority": 0,
               "WindowManager._oldCursor": 0,
               "WindowManager._overlayPriority": 0
             }
@@ -8983,6 +8983,7 @@
         "$value": {
           "$jsonText": {
             "$type": "Aow.Game.UI.Dialogs.ArenaDialog",
+            "ArenaDialog.Event": null,
             "ArenaDialog.MapView": null,
             "ArenaDialog.SelectionInfoLabel": null,
             "ArenaDialog.Unit1CheckBox": null,
@@ -8996,7 +8997,6 @@
             "ArenaDialog.UnitPanel": null,
             "ArenaDialog.Window": null,
             "ArenaDialog._close": null,
-            "ArenaDialog._event": null,
             "Component.ComponentState": 0,
             "Component.Name": "",
             "Component.Owner": null,
@@ -9030,10 +9030,10 @@
             "$type": "Aow.Game.UI.Dialogs.ArmyEventDialog",
             "ArmyEventDialog.ArmyEventWindow": null,
             "ArmyEventDialog.DamagePicture": null,
+            "ArmyEventDialog.Event": null,
             "ArmyEventDialog.EventTextLabel": null,
             "ArmyEventDialog.UnitPanel": null,
             "ArmyEventDialog._close": null,
-            "ArmyEventDialog._event": null,
             "ArmyEventDialog._frame": 0,
             "ArmyEventDialog._hasLayout": false,
             "ArmyEventDialog._units": null,
@@ -9068,6 +9068,7 @@
         "$value": {
           "$jsonText": {
             "$type": "Aow.Game.UI.Dialogs.ArmyInfoDialog",
+            "ArmyInfoDialog.Event": null,
             "ArmyInfoDialog.FaceFrame": null,
             "ArmyInfoDialog.HeaderLabel": null,
             "ArmyInfoDialog.MessageMemo": null,
@@ -9075,7 +9076,6 @@
             "ArmyInfoDialog.UnitPanel": null,
             "ArmyInfoDialog.Window": null,
             "ArmyInfoDialog._close": null,
-            "ArmyInfoDialog._event": null,
             "ArmyInfoDialog._unitInfoShown": false,
             "Component.ComponentState": 0,
             "Component.Name": "",
@@ -9368,10 +9368,10 @@
             "CityJoinDialog.ApproachLabel": null,
             "CityJoinDialog.CelticFrame": null,
             "CityJoinDialog.CityPictureLine": null,
+            "CityJoinDialog.Event": null,
             "CityJoinDialog.Memo": null,
             "CityJoinDialog.Window": null,
             "CityJoinDialog._done": null,
-            "CityJoinDialog._event": null,
             "CityJoinDialog._race": 0,
             "Component.ComponentState": 0,
             "Component.Name": "",
@@ -9405,9 +9405,9 @@
           "$jsonText": {
             "$type": "Aow.Game.UI.Dialogs.CityRebelDialog",
             "CityRebelDialog.CityNameLabel": null,
+            "CityRebelDialog.Event": null,
             "CityRebelDialog.RebelWindow": null,
             "CityRebelDialog._close": null,
-            "CityRebelDialog._event": null,
             "Component.ComponentState": 0,
             "Component.Name": "",
             "Component.Owner": null,
@@ -9451,6 +9451,7 @@
             "CityScreen.ActiveActionTurnsLabel": null,
             "CityScreen.ActivityPanel": null,
             "CityScreen.ActivityPanel2": null,
+            "CityScreen.City": null,
             "CityScreen.CityButton1": null,
             "CityScreen.CityButton2": null,
             "CityScreen.CityButton3": null,
@@ -9523,7 +9524,6 @@
             "CityScreen.UpgradeTurnsLabel": null,
             "CityScreen.Window": null,
             "CityScreen._action": 0,
-            "CityScreen._city": null,
             "CityScreen._hasLayout": false,
             "CityScreen._heldMigrationRace": -1,
             "CityScreen._images": null,
@@ -9569,10 +9569,10 @@
             "CombatChoice.CancelButton": null,
             "CombatChoice.FightButton": null,
             "CombatChoice.MapView": null,
+            "CombatChoice.Request": null,
             "CombatChoice.TacticalCombatCheckBox": null,
             "CombatChoice.Window": null,
             "CombatChoice._done": null,
-            "CombatChoice._request": null,
             "Component.ComponentState": 0,
             "Component.Name": "",
             "Component.Owner": null,
@@ -9778,8 +9778,8 @@
             "ConstructDialog.ConstructionCostList": null,
             "ConstructDialog.ConstructionList": null,
             "ConstructDialog.ConstructionTurnsList": null,
+            "ConstructDialog.Request": null,
             "ConstructDialog.Window": null,
-            "ConstructDialog._request": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -9902,9 +9902,9 @@
             "Component.Tag": 0,
             "Component.children": [],
             "Component.freeNotifies": null,
+            "CosmagicSurgeryDialog.Caster": null,
             "CosmagicSurgeryDialog.UnitNameLabel": null,
             "CosmagicSurgeryDialog.Window": null,
-            "CosmagicSurgeryDialog._caster": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -9936,6 +9936,7 @@
             "Component.Tag": 0,
             "Component.children": [],
             "Component.freeNotifies": null,
+            "DisjunctionDialog.Caster": null,
             "DisjunctionDialog.ChanceSlider": null,
             "DisjunctionDialog.DisjunctionChanceLabel": null,
             "DisjunctionDialog.DisjunctionManaLabel": null,
@@ -9950,7 +9951,6 @@
             "DisjunctionDialog.MapView": null,
             "DisjunctionDialog.OwnerList": null,
             "DisjunctionDialog.Window": null,
-            "DisjunctionDialog._caster": null,
             "DisjunctionDialog._sortOrder": 0,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
@@ -10228,8 +10228,8 @@
             "FileDialogWindow._campaignOverlay": 0,
             "FileDialogWindow._campaignOverlayRaised": false,
             "FileDialogWindow._done": null,
-            "FileDialogWindow._rows": [],
             "FileDialogWindow._hasLayout": false,
+            "FileDialogWindow._rows": [],
             "FileDialogWindow._saveErrorRows": null,
             "FileDialogWindow._saveEvent": null,
             "FileDialogWindow._scenarioErrorRows": null,
@@ -10429,13 +10429,13 @@
             "Component.Tag": 0,
             "Component.children": [],
             "Component.freeNotifies": null,
+            "HeroInfoDialog.ArmyInfo": null,
             "HeroInfoDialog.FaceFrame": null,
             "HeroInfoDialog.HeroLevelLabel": null,
             "HeroInfoDialog.HeroNameLabel": null,
             "HeroInfoDialog.MessageMemo": null,
             "HeroInfoDialog.UnitPanel": null,
             "HeroInfoDialog.Window": null,
-            "HeroInfoDialog._armyInfo": null,
             "HeroInfoDialog._detailsOpen": false,
             "HeroInfoDialog._done": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
@@ -10472,6 +10472,7 @@
             "HeroJoinDialog.FaceFrame": null,
             "HeroJoinDialog.HeroLevelLabel": null,
             "HeroJoinDialog.HeroNameLabel": null,
+            "HeroJoinDialog.JoinEvent": null,
             "HeroJoinDialog.JoinMemo": null,
             "HeroJoinDialog.LeftButton": null,
             "HeroJoinDialog.MiddleButton": null,
@@ -10482,7 +10483,6 @@
             "HeroJoinDialog._done": null,
             "HeroJoinDialog._faceUnit": null,
             "HeroJoinDialog._hasLayout": false,
-            "HeroJoinDialog._joinEvent": null,
             "HeroJoinDialog._selection": 0,
             "HeroJoinDialog._units": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
@@ -10528,7 +10528,9 @@
             "HeroUpgradeDialog.DefenseAddedLabel": null,
             "HeroUpgradeDialog.DefenseBaseLabel": null,
             "HeroUpgradeDialog.DefenseValueLabel": null,
+            "HeroUpgradeDialog.EditedHero": null,
             "HeroUpgradeDialog.HeaderLabel": null,
+            "HeroUpgradeDialog.Hero": null,
             "HeroUpgradeDialog.HitsAddedLabel": null,
             "HeroUpgradeDialog.HitsBaseLabel": null,
             "HeroUpgradeDialog.HitsValueLabel": null,
@@ -10536,6 +10538,7 @@
             "HeroUpgradeDialog.MovesAddedLabel": null,
             "HeroUpgradeDialog.MovesBaseLabel": null,
             "HeroUpgradeDialog.MovesValueLabel": null,
+            "HeroUpgradeDialog.ReferencedHero": null,
             "HeroUpgradeDialog.ResistanceAddedLabel": null,
             "HeroUpgradeDialog.ResistanceBaseLabel": null,
             "HeroUpgradeDialog.ResistanceValueLabel": null,
@@ -10548,9 +10551,6 @@
             "HeroUpgradeDialog.Window": null,
             "HeroUpgradeDialog._availableSort": 0,
             "HeroUpgradeDialog._close": null,
-            "HeroUpgradeDialog._editedHero": null,
-            "HeroUpgradeDialog._hero": null,
-            "HeroUpgradeDialog._referencedHero": null,
             "HeroUpgradeDialog._selectedSort": 0,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
@@ -10782,6 +10782,7 @@
             "Component.Tag": 0,
             "Component.children": [],
             "Component.freeNotifies": null,
+            "ItemsFoundDialog.Event": null,
             "ItemsFoundDialog.LeftButton": null,
             "ItemsFoundDialog.MessageMemo": null,
             "ItemsFoundDialog.OKPanel": null,
@@ -10790,7 +10791,6 @@
             "ItemsFoundDialog.TitleLabel": null,
             "ItemsFoundDialog.Window": null,
             "ItemsFoundDialog._done": null,
-            "ItemsFoundDialog._event": null,
             "ItemsFoundDialog._itemOffset": 0,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
@@ -11205,6 +11205,7 @@
             "Component.freeNotifies": null,
             "NewTurnDialog.ClickMessageLabel": null,
             "NewTurnDialog.LeftShield": null,
+            "NewTurnDialog.NewTurn": null,
             "NewTurnDialog.PlayerNameLabel": null,
             "NewTurnDialog.PlayerRaceLabel": null,
             "NewTurnDialog.RightShield": null,
@@ -11212,7 +11213,6 @@
             "NewTurnDialog.TurnMessageLabel": null,
             "NewTurnDialog.Window": null,
             "NewTurnDialog._done": null,
-            "NewTurnDialog._newTurn": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -11245,6 +11245,7 @@
             "Component.children": [],
             "Component.freeNotifies": null,
             "PartyJoinDialog.FaceFrame": null,
+            "PartyJoinDialog.JoinEvent": null,
             "PartyJoinDialog.JoinMemo": null,
             "PartyJoinDialog.LeftButton": null,
             "PartyJoinDialog.MiddleButton": null,
@@ -11256,7 +11257,6 @@
             "PartyJoinDialog._done": null,
             "PartyJoinDialog._faceUnit": null,
             "PartyJoinDialog._hasLayout": false,
-            "PartyJoinDialog._joinEvent": null,
             "PartyJoinDialog._selection": 0,
             "PartyJoinDialog._units": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
@@ -11291,11 +11291,11 @@
             "Component.children": [],
             "Component.freeNotifies": null,
             "PasswordDialog.PasswordEdit": null,
+            "PasswordDialog.PasswordEvent": null,
             "PasswordDialog.PasswordLabel": null,
             "PasswordDialog.TitleLabel": null,
             "PasswordDialog.Window": null,
             "PasswordDialog._done": null,
-            "PasswordDialog._passwordEvent": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -11554,6 +11554,7 @@
             "ProductionScreen.MapView": null,
             "ProductionScreen.NextButton": null,
             "ProductionScreen.Oval": null,
+            "ProductionScreen.Place": null,
             "ProductionScreen.PlaceInfoMemo": null,
             "ProductionScreen.PlacePictureFrame": null,
             "ProductionScreen.PreviousButton": null,
@@ -11588,7 +11589,6 @@
             "ProductionScreen._hasLayout": false,
             "ProductionScreen._images": null,
             "ProductionScreen._mode": 0,
-            "ProductionScreen._place": null,
             "ProductionScreen._preview": null,
             "ProductionScreen._productionIndex": 0,
             "ProductionScreen._queueIndex": 0,
@@ -12168,9 +12168,9 @@
             "SendEmailGameDialog.EmailAddressEdit": null,
             "SendEmailGameDialog.ManualCheckBox": null,
             "SendEmailGameDialog.RecipientNameLabel": null,
+            "SendEmailGameDialog.SendEvent": null,
             "SendEmailGameDialog.Window": null,
             "SendEmailGameDialog._done": null,
-            "SendEmailGameDialog._sendEvent": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -12236,6 +12236,7 @@
             "Component.Tag": 0,
             "Component.children": [],
             "Component.freeNotifies": null,
+            "SmtpDialog.Event": null,
             "SmtpDialog.ExitButton": null,
             "SmtpDialog.FailedPanel": null,
             "SmtpDialog.MailMessage": null,
@@ -12246,7 +12247,6 @@
             "SmtpDialog.SmtpSender": null,
             "SmtpDialog.Window": null,
             "SmtpDialog._done": null,
-            "SmtpDialog._event": null,
             "SmtpDialog._finished": false,
             "SmtpDialog._progress": 0,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
@@ -12358,6 +12358,7 @@
             "SpellBook.CombatButton": null,
             "SpellBook.CurrentPointsLabel": null,
             "SpellBook.GlobalButton": null,
+            "SpellBook.Hero": null,
             "SpellBook.InfoButton": null,
             "SpellBook.LeftHeaderLabel": null,
             "SpellBook.LeftInfoPage": null,
@@ -12455,7 +12456,6 @@
             "SpellBook._done": null,
             "SpellBook._event": null,
             "SpellBook._hasLayout": false,
-            "SpellBook._hero": null,
             "SpellBook._playerPages": null,
             "SpellBook._researchedSpell": 0,
             "SpellBook._spellType": 0,
@@ -13135,14 +13135,14 @@
             "Component.children": [],
             "Component.freeNotifies": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext",
+            "WizardsTowerDialog.Event": null,
             "WizardsTowerDialog.PriceLabel": null,
             "WizardsTowerDialog.ResearchMemo": null,
             "WizardsTowerDialog.SpellClassLabel": null,
             "WizardsTowerDialog.SpellCostLabel": null,
             "WizardsTowerDialog.SpellNameLabel": null,
             "WizardsTowerDialog.Window": null,
-            "WizardsTowerDialog._close": null,
-            "WizardsTowerDialog._event": null
+            "WizardsTowerDialog._close": null
           }
         }
       },

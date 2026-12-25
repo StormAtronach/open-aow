@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Rtl;
@@ -7,9 +6,10 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class InfoBanner(UIContext ui) : UIModule(ui)
 {
-    public Label HeaderLabel { get; private set; }
-    public Memo InfoMemo { get; private set; }
-    public Menu BannerMenu { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Label HeaderLabel { get; private set; } = null!;
+    public Memo InfoMemo { get; private set; } = null!;
+    public Menu BannerMenu { get; private set; } = null!;
 
     // AoWInfoBanner.pas:35
     public void ShowInfo(string header, DelphiStringCollection description)

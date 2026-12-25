@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Rtl;
@@ -10,18 +9,19 @@ namespace Aow.Game.UI.Dialogs;
 // window is its own DebugWindow over the form's components.
 public sealed partial class ConfirmationDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label TitleLabel { get; private set; }
-    public Label MessageLabel { get; private set; }
-    public Panel OKPanel { get; private set; }
-    public Panel YesNoPanel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label TitleLabel { get; private set; } = null!;
+    public Label MessageLabel { get; private set; } = null!;
+    public Panel OKPanel { get; private set; } = null!;
+    public Panel YesNoPanel { get; private set; } = null!;
 
     // The original stored an action code that yesBtnClick switched on.
-    private Action _onConfirmed;
+    private Action? _onConfirmed;
 
     public bool SkipCombatChoice { get; }
 
-    public DebugWindow Debug { get; private set; }
+    public DebugWindow Debug { get; private set; } = null!;
 
     // AOWDialogWin.pas:121
     public void Confirm(string title, string text, Action onConfirmed)

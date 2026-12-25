@@ -144,7 +144,7 @@ public sealed class OfflineStubTests
         Assert.True(done);
         Assert.Equal(LeaderSetupControl.LeaderSetupStatus.Done, control.Status);
         Assert.Equal("Gorbag", control.OriginalLeader.HeroName);
-        Assert.Null(window.Setup);
+        Assert.Null(window.SetupOrNull);
         Assert.False(window.LeaderPanel.Visible);
         Assert.Equal("No Name", events.DirectPlay.PlayerName);
 
@@ -222,7 +222,7 @@ public sealed class OfflineStubTests
         setup.ExitGameClick();
 
         Assert.False(setup.ScenarioSetupPanel.Visible);
-        Assert.Null(setup.SetupControl);
+        Assert.Null(setup.SetupControlOrNull);
         Assert.True(window.MultiPanel.Visible);
         Assert.True(window.TcpButton.Visible);
     }

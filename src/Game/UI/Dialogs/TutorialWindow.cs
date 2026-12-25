@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTutorialWin.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Events;
@@ -11,10 +10,11 @@ namespace Aow.Game.UI.Dialogs;
 // done callback, retained event
 public sealed partial class TutorialWindow(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Memo MessageMemo { get; private set; }
-    public Memo HeaderMemo { get; private set; }
-    public VerticalScrollBar AbilityScrollBar { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Memo MessageMemo { get; private set; } = null!;
+    public Memo HeaderMemo { get; private set; } = null!;
+    public VerticalScrollBar AbilityScrollBar { get; private set; } = null!;
 
     private ExecuteDoneEvent? _done;
     private EventLog? _event;
@@ -26,7 +26,8 @@ public sealed partial class TutorialWindow(UIContext ui) : UIModule(ui)
         EventLog? log = _event;
         _done = null;
         _event = null;
-        done?.Invoke(log);
+        // The dialog stores the callback and its event together.
+        done?.Invoke(log!);
 
         _ = (log?.Release());
     }
@@ -46,7 +47,7 @@ public sealed partial class TutorialWindow(UIContext ui) : UIModule(ui)
     }
 
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The Delphi signature keeps unused on purpose.")]
-    internal static void ShowTutorialEvent(TutorialWindow dialog, TutorialMessageEventLog eventValue, bool unused, ExecuteDoneEvent done)
+    internal static void ShowTutorialEvent(TutorialWindow dialog, TutorialMessageEventLog eventValue, bool unused, ExecuteDoneEvent? done)
     {
         dialog.AbilityScrollBar.Position = 0;
         dialog.FinishDialog();
@@ -76,7 +77,7 @@ public sealed partial class TutorialWindow(UIContext ui) : UIModule(ui)
     }
 
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The Delphi signature keeps unused on purpose.")]
-    internal static void ShowFlagMessage(TutorialWindow dialog, FlagMessageEventLog eventValue, bool unused, ExecuteDoneEvent done)
+    internal static void ShowFlagMessage(TutorialWindow dialog, FlagMessageEventLog eventValue, bool unused, ExecuteDoneEvent? done)
     {
         dialog.AbilityScrollBar.Position = 0;
         dialog.FinishDialog();

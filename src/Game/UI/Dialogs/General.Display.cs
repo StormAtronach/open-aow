@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Draw;
 using Aow.Game.Host;
 using Aow.Game.UI.Windows;
@@ -10,7 +9,7 @@ public sealed partial class General
 {
     public void ManagerChangeCursor()
     {
-        if (GameHost.MainForm is { } form)
+        if (GameHost.MainFormOrNull is { } form)
         {
             form.FCursor = Math.Abs(Manager.Cursor).TruncateToInt16();
         }
@@ -33,7 +32,7 @@ public sealed partial class General
             info.Visible = true;
         }
         UI.MapWindow.MainWindow.DoubleBuffered = Manager.OverlayPriority > UI.MapWindow.MainWindow.Priority;
-        if (GameHost.MainForm is { FCursorChanged: true } form)
+        if (GameHost.MainFormOrNull is { FCursorChanged: true } form)
         {
             Rect rectangle = form.FLastCursorRectangle;
             Manager.AddDrawRectangle(ref rectangle, sender: null);
@@ -46,7 +45,7 @@ public sealed partial class General
         progress.StatusLabel.Text = message;
         progress.ProgressBar.Position = progression;
         progress.Window.SurfaceValid = false;
-        Display? display = GameHost.MainForm?.Display;
+        Display? display = GameHost.MainFormOrNull?.Display;
         if (display?.ActiveDisplayController is { } displayController)
         {
             Manager.DrawSurface(displayController.GetSurface(1));

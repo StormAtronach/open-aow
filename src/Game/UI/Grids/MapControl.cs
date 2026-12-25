@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from MapCtrl.pas.
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -152,7 +151,7 @@ public sealed class MapControl : Component
         {
             _engine.HexSpriteMapLoaded += engine_HexSpriteMapLoaded;
             _engine.HexSpriteMapClosing += engine_HexSpriteMapClosing;
-            StrategicMap strategicMap = _engine.StrategicMap;
+            StrategicMap? strategicMap = _engine.StrategicMapOrNull;
             if (strategicMap is not null)
             {
                 LinkToHsm(strategicMap);
@@ -298,7 +297,8 @@ public sealed class MapControl : Component
         HexSprite? hexSprite;
         if (ArmyDoubleClicked is not null)
         {
-            hexSprite = _engine.StrategicMap.Selection.FindClass(typeof(ArmyHexSprite));
+            // The event comes from the engine that the control listens to.
+            hexSprite = _engine!.StrategicMap.Selection.FindClass(typeof(ArmyHexSprite));
             if (hexSprite is ArmyHexSprite armyHexSprite)
             {
                 ArmyDoubleClicked(this, e: new MapObjectEventArgs(armyHexSprite.Army));
@@ -307,7 +307,7 @@ public sealed class MapControl : Component
 
         if (StructureDoubleClicked is not null)
         {
-            hexSprite = _engine.StrategicMap.Selection.FindClass(typeof(Structure));
+            hexSprite = _engine!.StrategicMap.Selection.FindClass(typeof(Structure));
             if (hexSprite is Structure structure)
             {
                 StructureDoubleClicked(structure);
@@ -367,7 +367,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            StrategicMap strategicMap = _engine.StrategicMap;
+            // The event comes from the engine that the control listens to.
+            StrategicMap strategicMap = _engine!.StrategicMap;
             HexSpriteSelection selection = strategicMap.Selection;
             if (ArmySelected is not null && selection.EventHexSprite is ArmyHexSprite armyHexSprite && strategicMap.SelectedArmy.ArmyHexSprite is not null)
             {
@@ -395,7 +396,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            HexSpriteSelection selection = _engine.StrategicMap.Selection;
+            // The event comes from the engine that the control listens to.
+            HexSpriteSelection selection = _engine!.StrategicMap.Selection;
             if (ArmyDeselected is not null && selection.EventHexSprite is ArmyHexSprite armyHexSprite)
             {
                 ArmyDeselected(armyHexSprite.Army);
@@ -422,7 +424,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            CurrentPlayerChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(_engine.StrategicMap.CurrentPlayer)));
+            // The event comes from the engine that the control listens to.
+            CurrentPlayerChanged?.Invoke(this, e: new PlayerEventArgs((sbyte)PlayerIdExtensions.ToOriginal(_engine!.StrategicMap.CurrentPlayer)));
         }
         catch (Exception error)
         {
@@ -463,8 +466,10 @@ public sealed class MapControl : Component
         {
             if (TurnEnded is not null)
             {
-                Player? listed = _engine.StrategicMap.Players.GetPlayers(e.PlayerIndex);
-                TurnEnded(e.PlayerIndex, Automatic: !listed.SingleProcessCycle);
+                // The event comes from the engine that the control listens to.
+                Player? listed = _engine!.StrategicMap.Players.GetPlayers(e.PlayerIndex);
+                // A player of the map ends the turn.
+                TurnEnded(e.PlayerIndex, Automatic: !listed!.SingleProcessCycle);
             }
         }
         catch (Exception error)
@@ -478,7 +483,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            SeatedPlayerChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(_engine.StrategicMap.SeatedPlayer));
+            // The event comes from the engine that the control listens to.
+            SeatedPlayerChanged?.Invoke((sbyte)PlayerIdExtensions.ToOriginal(_engine!.StrategicMap.SeatedPlayer));
         }
         catch (Exception error)
         {
@@ -547,7 +553,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            GlobalMagicChanged?.Invoke(sender);
+            // The map or its magic control raises the event with itself as the sender.
+            GlobalMagicChanged?.Invoke(sender!);
         }
         catch (Exception error)
         {
@@ -577,7 +584,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            DayChanged?.Invoke(_engine.StrategicMap.Day);
+            // The event comes from the engine that the control listens to.
+            DayChanged?.Invoke(_engine!.StrategicMap.Day);
         }
         catch (Exception error)
         {
@@ -617,7 +625,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            StructureChanged?.Invoke(e.Structure);
+            // The map passes the object that the event is about.
+            StructureChanged?.Invoke(e.Structure!);
         }
         catch (Exception error)
         {
@@ -630,7 +639,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            StructureDestroyed?.Invoke(e.Structure);
+            // The map passes the object that the event is about.
+            StructureDestroyed?.Invoke(e.Structure!);
         }
         catch (Exception error)
         {
@@ -643,7 +653,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            ArmyChanged?.Invoke(e.Army);
+            // The map passes the object that the event is about.
+            ArmyChanged?.Invoke(e.Army!);
         }
         catch (Exception error)
         {
@@ -656,7 +667,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            ArmyDestroyed?.Invoke(e.Army);
+            // The map passes the object that the event is about.
+            ArmyDestroyed?.Invoke(e.Army!);
         }
         catch (Exception error)
         {
@@ -669,7 +681,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            HexSpriteChanged?.Invoke(e.HexSprite);
+            // The map passes the object that the event is about.
+            HexSpriteChanged?.Invoke(e.HexSprite!);
         }
         catch (Exception error)
         {
@@ -682,7 +695,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            UnitChanged?.Invoke(e.Troop);
+            // The map passes the object that the event is about.
+            UnitChanged?.Invoke(e.Troop!);
         }
         catch (Exception error)
         {
@@ -695,7 +709,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            UnitDestroyed?.Invoke(this, e: new UnitDestroyedEventArgs(e.Troop));
+            // The map passes the object that the event is about.
+            UnitDestroyed?.Invoke(this, e: new UnitDestroyedEventArgs(e.Troop!));
         }
         catch (Exception error)
         {
@@ -708,7 +723,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            GameTerminated?.Invoke(sender);
+            // The map or its magic control raises the event with itself as the sender.
+            GameTerminated?.Invoke(sender!);
         }
         catch (Exception error)
         {
@@ -721,7 +737,8 @@ public sealed class MapControl : Component
     {
         try
         {
-            GameEnded?.Invoke(this, e: new PlayerEventArgs((sbyte)_engine.StrategicMap.GameResult));
+            // The event comes from the engine that the control listens to.
+            GameEnded?.Invoke(this, e: new PlayerEventArgs((sbyte)_engine!.StrategicMap.GameResult));
         }
         catch (Exception error)
         {
@@ -788,7 +805,8 @@ public sealed class MapControl : Component
         try
         {
             TargetSelectionControl control = (TargetSelectionControl)sender!;
-            if (TargetSelectionChanged is not null && control is not null && (((int)_engine.StrategicMap.TargetSelection.TargetMode) & 8) != 0)
+            // The event comes from the engine that the control listens to.
+            if (TargetSelectionChanged is not null && control is not null && (((int)_engine!.StrategicMap.TargetSelection.TargetMode) & 8) != 0)
             {
                 TargetSelectionChanged(control, e.Change);
             }
@@ -856,6 +874,6 @@ public sealed class MapControl : Component
     public delegate void MapObjectEvent<in TSender>(TSender Obj);
     public delegate void MapRefEvent<TInfo>(ref readonly TInfo Info);
     public delegate void MapEndTurnEvent(sbyte Player, bool Automatic);
-    public delegate void MapExecuteLogEvent(EventLog Log, bool Immediate, ExecuteDoneEvent Done);
+    public delegate void MapExecuteLogEvent(EventLog Log, bool Immediate, ExecuteDoneEvent? Done);
     public delegate void MapTargetEvent(TargetSelectionControl Control, TargetSelectionChange Change);
 }

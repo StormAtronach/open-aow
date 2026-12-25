@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWCityJoinDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 
@@ -14,24 +14,31 @@ namespace Aow.Game.UI.Dialogs;
 // race, completion event, retained negotiation event
 public sealed partial class CityJoinDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label ApproachLabel { get; private set; }
-    public Frame CelticFrame { get; private set; }
-    public Memo Memo { get; private set; }
-    public ArnoLine CityPictureLine { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label ApproachLabel { get; private set; } = null!;
+    public Frame CelticFrame { get; private set; } = null!;
+    public Memo Memo { get; private set; } = null!;
+    public ArnoLine CityPictureLine { get; private set; } = null!;
 
     private int _race;
     private ExecuteDoneEvent? _done;
-    private NegotiateRequestEventLog? _event;
+
+    // The log that the open window shows. ShowCityNegotiation sets it and the hide clears it.
+    [AllowNull]
+    private NegotiateRequestEventLog Event { get => field!; set; }
+
+    private NegotiateRequestEventLog? EventOrNull => Event;
 
     // AoWCityJoinDlg.pas:55
     public void FinishDialog()
     {
         ExecuteDoneEvent? done = _done;
-        NegotiateRequestEventLog? log = _event;
+        NegotiateRequestEventLog? log = EventOrNull;
         _done = null;
-        _event = null;
-        done?.Invoke(log);
+        Event = null;
+        // The Show method sets the callback and the log together.
+        done?.Invoke(log!);
 
         _ = (log?.Release());
     }
@@ -41,7 +48,7 @@ public sealed partial class CityJoinDialog(UIContext ui) : UIModule(ui)
     {
         string reason = "";
         UI.General.PlayButtonSound(0);
-        if (!_event.Accept(ref reason))
+        if (!Event.Accept(ref reason))
         {
             UI.Engine.StrategicMap.ShowWarning(reason);
         }
@@ -56,7 +63,7 @@ public sealed partial class CityJoinDialog(UIContext ui) : UIModule(ui)
     {
         string reason = "";
         UI.General.PlayButtonSound(0);
-        if (!_event.Reject(ref reason))
+        if (!Event.Reject(ref reason))
         {
             UI.Engine.StrategicMap.ShowWarning(reason);
         }
@@ -99,13 +106,13 @@ public sealed partial class CityJoinDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowCityNegotiation(CityJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowCityNegotiation(CityJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog.EventOrNull is not null, finish: dialog.FinishDialog);
         dialog._done = done;
         _ = eventValue.AddRef();
-        dialog._event = eventValue;
-        NegotiateRequestEventLog log = dialog._event;
+        dialog.Event = eventValue;
+        NegotiateRequestEventLog log = dialog.Event;
         string text = log.JoinMessage.Text;
         dialog.Memo.Items.Text = text;
         dialog.ApproachLabel.Text = log.Text;

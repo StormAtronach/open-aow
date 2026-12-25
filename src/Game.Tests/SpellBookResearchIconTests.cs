@@ -138,9 +138,9 @@ public sealed class SpellBookResearchIconTests
         finally
         {
             pack.SpellControl.RegisteredSpells[0] = null;
-            ui.SpellBook?.Dispose();
-            ui.MagicWindow?.Dispose();
-            ui.General?.Dispose();
+            ui.Find<SpellBook>()?.Dispose();
+            ui.Find<MagicWindow>()?.Dispose();
+            ui.Find<General>()?.Dispose();
             map.Dispose();
             ImageLibraries.BaseImageLibraryPath = previousImagePath;
             LegacyApplication.MessageHandler = previousMessage;

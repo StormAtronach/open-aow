@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWMessageDlg.pas.
 using Aow.Game.Events;
 
@@ -11,17 +10,18 @@ namespace Aow.Game.UI.Dialogs;
 // completion event, retained message event
 public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label TitleLabel { get; private set; }
-    public Panel YesNoPanel { get; private set; }
-    public Panel OKPanel { get; private set; }
-    public Panel OKCancelPanel { get; private set; }
-    public Memo MessageMemo { get; private set; }
-    public Panel YesNoCancelPanel { get; private set; }
-    public Panel MemoPanel { get; private set; }
-    public Panel HeaderMemoPanel { get; private set; }
-    public Memo HeaderMemo { get; private set; }
-    public Label HeaderLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label TitleLabel { get; private set; } = null!;
+    public Panel YesNoPanel { get; private set; } = null!;
+    public Panel OKPanel { get; private set; } = null!;
+    public Panel OKCancelPanel { get; private set; } = null!;
+    public Memo MessageMemo { get; private set; } = null!;
+    public Panel YesNoCancelPanel { get; private set; } = null!;
+    public Panel MemoPanel { get; private set; } = null!;
+    public Panel HeaderMemoPanel { get; private set; } = null!;
+    public Memo HeaderMemo { get; private set; } = null!;
+    public Label HeaderLabel { get; private set; } = null!;
 
     private ExecuteDoneEvent? _done;
     private MessageEventLog? _event;
@@ -53,13 +53,13 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
         _finishing = true;
         try
         {
-            ExecuteDoneEvent done = _done;
+            ExecuteDoneEvent? done = _done;
             MessageEventLog log = _event;
             _done = null;
             _event = null;
             Window.Visible = false;
             done?.Invoke(log);
-            _ = (log?.Release());
+            _ = log.Release();
             if (_event is null && _heldEvent is not null)
             {
                 ShowHeldMessage();
@@ -77,7 +77,8 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
     // AoWMessageDlg.pas:88
     public void YesBtnClick()
     {
-        if (_event.Yes())
+        // Only a message with an event shows this button.
+        if (_event!.Yes())
         {
             Window.Visible = false;
         }
@@ -86,7 +87,8 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
     // AoWMessageDlg.pas:93
     public void NoBtnClick()
     {
-        if (_event.No())
+        // Only a message with an event shows this button.
+        if (_event!.No())
         {
             Window.Visible = false;
         }
@@ -118,7 +120,8 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
     // AoWMessageDlg.pas:105
     public void OKBtn2Click()
     {
-        if (_event.Ok())
+        // Only a message with an event shows this button.
+        if (_event!.Ok())
         {
             Window.Visible = false;
         }
@@ -127,7 +130,8 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
     // AoWMessageDlg.pas:110
     public void CancelBtnClick()
     {
-        if (_event.Cancel())
+        // Only a message with an event shows this button.
+        if (_event!.Cancel())
         {
             Window.Visible = false;
         }
@@ -156,7 +160,7 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
         dialog.TitleLabel.Text = message;
     }
 
-    internal static void ShowMessageEvent(MessageDialog dialog, MessageEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowMessageEvent(MessageDialog dialog, MessageEventLog eventValue, ExecuteDoneEvent? done)
     {
         // A notice with no event, such as the dropped-object list, stays until the player dismisses it.
         if (dialog.Window.Visible && dialog._event is null && dialog._heldEvent is null && dialog.MessageMemo.Items.Count > 0)
@@ -172,15 +176,16 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
 
     private void ShowHeldMessage()
     {
-        MessageEventLog held = _heldEvent;
-        ExecuteDoneEvent heldDone = _heldDone;
+        // Each caller tested that a message waits.
+        MessageEventLog held = _heldEvent!;
+        ExecuteDoneEvent? heldDone = _heldDone;
         _heldEvent = null;
         _heldDone = null;
         PresentMessageEvent(this, eventValue: held, done: heldDone);
         _ = held.Release();
     }
 
-    private static void PresentMessageEvent(MessageDialog dialog, MessageEventLog eventValue, ExecuteDoneEvent done)
+    private static void PresentMessageEvent(MessageDialog dialog, MessageEventLog eventValue, ExecuteDoneEvent? done)
     {
         EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         ResetMessageDialog(dialog);

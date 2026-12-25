@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWArenaDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -17,20 +17,26 @@ namespace Aow.Game.UI.Dialogs;
 // arena event. completion callback
 public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Panel UnitPanel { get; private set; }
-    public CheckBox Unit1CheckBox { get; private set; }
-    public CheckBox Unit2CheckBox { get; private set; }
-    public CheckBox Unit3CheckBox { get; private set; }
-    public CheckBox Unit4CheckBox { get; private set; }
-    public CheckBox Unit5CheckBox { get; private set; }
-    public CheckBox Unit6CheckBox { get; private set; }
-    public CheckBox Unit7CheckBox { get; private set; }
-    public CheckBox Unit8CheckBox { get; private set; }
-    public Label SelectionInfoLabel { get; private set; }
-    public UserDrawBox MapView { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Panel UnitPanel { get; private set; } = null!;
+    public CheckBox Unit1CheckBox { get; private set; } = null!;
+    public CheckBox Unit2CheckBox { get; private set; } = null!;
+    public CheckBox Unit3CheckBox { get; private set; } = null!;
+    public CheckBox Unit4CheckBox { get; private set; } = null!;
+    public CheckBox Unit5CheckBox { get; private set; } = null!;
+    public CheckBox Unit6CheckBox { get; private set; } = null!;
+    public CheckBox Unit7CheckBox { get; private set; } = null!;
+    public CheckBox Unit8CheckBox { get; private set; } = null!;
+    public Label SelectionInfoLabel { get; private set; } = null!;
+    public UserDrawBox MapView { get; private set; } = null!;
 
-    private EnterArenaEventLog? _event;
+    // The log that the open window shows. ShowArena sets it and the hide clears it.
+    [AllowNull]
+    private EnterArenaEventLog Event { get => field!; set; }
+
+    private EnterArenaEventLog? EventOrNull => Event;
+
     private ExecuteDoneEvent? _close;
 
     // AoWArenaDlg.pas:104
@@ -38,7 +44,7 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
     {
         UnitShowInfo info;
         // A unit that left the game while the window is open has nothing to show.
-        if (index < _event.GetCount() && _event[index] is { } u)
+        if (index < Event.GetCount() && Event[index] is { } u)
         {
             Rect saveRectangle = lockedSurface.ClipRectangle;
             Rect rectangle = new(X + 5, Y + 4, X + 46, Y + 56);
@@ -59,17 +65,17 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
             info.Direction = 3;
             info.Overlays = UnitOverlayModes.HitPoints | UnitOverlayModes.Rank;
             _ = u.Show(X - 8, Y - 5, lockedSurface, info);
-            if (((_event.Trainable >>> index) & 1) == 0)
+            if (((Event.Trainable >>> index) & 1) == 0)
             {
                 image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: 7);
                 image.ShowClipped(X + 25 - (image.Width / 2), Y + 30 - (image.Height / 2), lockedSurface);
             }
 
             lockedSurface.ClipRectangle = saveRectangle;
-            if (((_event.Trainable >>> index) & 1) != 0)
+            if (((Event.Trainable >>> index) & 1) != 0)
             {
                 UI.Fonts.Age8.Color = Color.Black;
-                int unitTrainCost = _event.Arena.UnitTrainCost(u);
+                int unitTrainCost = Event.Arena.UnitTrainCost(u);
                 UI.Fonts.Age8.SetTextCentered(X + 25, Y + 62, text: unitTrainCost.ToString(CultureInfo.InvariantCulture), lockedSurface);
             }
         }
@@ -80,10 +86,11 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
     {
         UI.General.Manager.OverlayPriority = 0;
         ExecuteDoneEvent? notify = _close;
-        EnterArenaEventLog? eventValue = _event;
+        EnterArenaEventLog? eventValue = EventOrNull;
         _close = null;
-        _event = null;
-        notify?.Invoke(eventValue);
+        Event = null;
+        // The Show method sets the callback and the log together.
+        notify?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
@@ -104,7 +111,7 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
             return;
         }
 
-        if (_event.Train(out string reason))
+        if (Event.Train(out string reason))
         {
             Window.Visible = false;
         }
@@ -119,22 +126,22 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
     {
         if (sender.Checked)
         {
-            _event.SetSelection((_event.Selection | (1 << slot)).TruncateToByte());
+            Event.SetSelection((Event.Selection | (1 << slot)).TruncateToByte());
         }
         else
         {
-            _event.SetSelection(_event.Selection & ~(1 << slot));
+            Event.SetSelection(Event.Selection & ~(1 << slot));
         }
 
-        Unit1CheckBox.Checked = (_event.Selection & 1) != 0;
-        Unit2CheckBox.Checked = (_event.Selection & 0b0010) != 0;
-        Unit3CheckBox.Checked = (_event.Selection & 0b0100) != 0;
-        Unit4CheckBox.Checked = (_event.Selection & 0b1000) != 0;
-        Unit5CheckBox.Checked = (_event.Selection & 0b0001_0000) != 0;
-        Unit6CheckBox.Checked = (_event.Selection & 0b0010_0000) != 0;
-        Unit7CheckBox.Checked = (_event.Selection & 0b0100_0000) != 0;
-        Unit8CheckBox.Checked = (_event.Selection & 0b1000_0000) != 0;
-        if ((_event.Trainable & (1 << slot)) != 0)
+        Unit1CheckBox.Checked = (Event.Selection & 1) != 0;
+        Unit2CheckBox.Checked = (Event.Selection & 0b0010) != 0;
+        Unit3CheckBox.Checked = (Event.Selection & 0b0100) != 0;
+        Unit4CheckBox.Checked = (Event.Selection & 0b1000) != 0;
+        Unit5CheckBox.Checked = (Event.Selection & 0b0001_0000) != 0;
+        Unit6CheckBox.Checked = (Event.Selection & 0b0010_0000) != 0;
+        Unit7CheckBox.Checked = (Event.Selection & 0b0100_0000) != 0;
+        Unit8CheckBox.Checked = (Event.Selection & 0b1000_0000) != 0;
+        if ((Event.Trainable & (1 << slot)) != 0)
         {
             if (sender.Checked)
             {
@@ -146,12 +153,12 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
             }
         }
 
-        if (_event.Selection != 0)
+        if (Event.Selection != 0)
         {
             string reason = "";
-            SelectionInfoLabel.TextColor = _event.CanTrain(ref reason) ? Color.Black : new Color(149, 0, 0);
+            SelectionInfoLabel.TextColor = Event.CanTrain(ref reason) ? Color.Black : new Color(149, 0, 0);
 
-            string selectionInfo = _event.GetSelectionInfo();
+            string selectionInfo = Event.GetSelectionInfo();
             SelectionInfoLabel.Text = selectionInfo;
         }
         else
@@ -172,8 +179,8 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
         Rect r = new(Window.WinLeft + sender.WinLeft, Window.WinTop + sender.WinTop, Window.WinLeft + sender.WinLeft + sender.WinWidth, Window.WinTop + sender.WinTop + sender.WinHeight);
         int w = r.Right - r.Left;
         int h = r.Bottom - r.Top;
-        int hexY = _event.Arena.HexY;
-        HexGeometry.HexToPixel(_event.Arena.HexX, hexY, out int x, out int y);
+        int hexY = Event.Arena.HexY;
+        HexGeometry.HexToPixel(Event.Arena.HexX, hexY, out int x, out int y);
         x = x + 16 - (w >>> 1);
         y = y + 16 - (h >>> 1);
         if (x < 16)
@@ -187,7 +194,7 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
         }
 
         LockedSurface mapSurfaceDescription = LockedSurface.CreateFrom(lockedSurface, region: r);
-        int hexLevel = _event.Arena.HexLevel;
+        int hexLevel = Event.Arena.HexLevel;
         _ = UI.Engine.StrategicMap.SetViewPort(x, y, mapLevel: hexLevel, r.Right - r.Left, r.Bottom - r.Top);
         UI.Engine.StrategicMap.UpdateStaticScene();
         UI.Engine.StrategicMap.UpdateDynamicScene();
@@ -212,16 +219,16 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowArena(ArenaDialog dialog, EnterArenaEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowArena(ArenaDialog dialog, EnterArenaEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.ClearEvent);
-        Assert(dialog._event is null, message: "", file: "AoWArenaDlg.pas", line: 94);
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog.EventOrNull is not null, finish: dialog.ClearEvent);
+        Assert(dialog.EventOrNull is null, message: "", file: "AoWArenaDlg.pas", line: 94);
         ResetArena(dialog);
         dialog._close = done;
         _ = eventValue.AddRef();
-        dialog._event = eventValue;
+        dialog.Event = eventValue;
         dialog.UI.General.Manager.OverlayPriority = 49;
-        dialog.Window.HasSubject = () => dialog._event is null || dialog._event.HasUnitInPlay();
+        dialog.Window.HasSubject = () => dialog.EventOrNull is null || dialog.Event.HasUnitInPlay();
         dialog.Window.Visible = true;
     }
 

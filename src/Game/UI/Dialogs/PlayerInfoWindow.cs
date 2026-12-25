@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWPInfoWin.pas.
 using System.Globalization;
 using Aow.Game.Draw;
@@ -17,14 +16,15 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class PlayerInfoWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; private set; }
-    public ListBox EventList { get; private set; }
-    public Label OfTheLabel { get; private set; }
-    public Label TurnLabel { get; private set; }
-    public Image RaceShield { get; private set; }
-    public Panel FaceFrame { get; private set; }
-    public Label PlayerLabel { get; private set; }
-    public Label RaceLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; private set; } = null!;
+    public ListBox EventList { get; private set; } = null!;
+    public Label OfTheLabel { get; private set; } = null!;
+    public Label TurnLabel { get; private set; } = null!;
+    public Image RaceShield { get; private set; } = null!;
+    public Panel FaceFrame { get; private set; } = null!;
+    public Label PlayerLabel { get; private set; } = null!;
+    public Label RaceLabel { get; private set; } = null!;
 
     // AoWPInfoWin.pas:173
     public void UpdatePlayer()

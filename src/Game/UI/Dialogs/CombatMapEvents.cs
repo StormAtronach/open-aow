@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from aowTCMapEvents.pas.
 using System.Globalization;
 using Aow.Game.Audio;
@@ -91,7 +90,7 @@ public sealed partial class CombatMapEvents(UIContext ui) : UIModule(ui)
         UI.TaskBar.WorldPanel.Visible = true;
         UI.TaskBar.CombatPanel.Visible = false;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
-        Player? player = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer);
+        Player? player = strategicMap.Players.FindPlayer(strategicMap.SeatedPlayer);
         // Nobody is seated when a hot seat battle ends behind the turn window (docs/specs/deviations.md section 165).
         UI.TaskBar.WorldTurnButton.ButtonChecked = player is { SingleProcessCycle: true };
         UI.CombatScanner.CombatScannerWindow.Visible = false;
@@ -207,7 +206,8 @@ public sealed partial class CombatMapEvents(UIContext ui) : UIModule(ui)
     // aowTCMapEvents.pas:230
     public void CombatMapCastSpell(CombatSpellCaster caster)
     {
-        int selectSpell = UI.General.CombatUnit.SelectSpell(caster.CombatCasterSpellId);
+        // The caster is the selected unit.
+        int selectSpell = UI.General.CombatUnit!.SelectSpell(caster.CombatCasterSpellId);
         UI.CombatUnitInfo.UnitAbilityList.Selected = selectSpell;
     }
 
@@ -242,7 +242,7 @@ public sealed partial class CombatMapEvents(UIContext ui) : UIModule(ui)
     {
         if (window.UI.General.CombatUnit is not null)
         {
-            Troop? fTroop = window.UI.General.CombatUnit.Unit.Troop;
+            Troop? fTroop = window.UI.General.CombatUnit.Unit.TroopOrNull;
             Hero? hero = fTroop is Hero faceTroop ? faceTroop : null;
             if (!window.MainWindow.Visible)
             {

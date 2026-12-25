@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWCheckBox.pas.
 using Aow.Rtl;
 
@@ -59,7 +58,7 @@ public sealed partial class CheckBox(Component? owner) : BaseButton(owner)
                     PopupMenu.WinLeft = X;
                     PopupMenu.WinTop = Y;
                     PopupMenu.SetPopupOwner(this);
-                    if (PopupMenu.WindowManager is not null)
+                    if (PopupMenu.WindowManagerOrNull is not null)
                     {
                         if (PopupMenu.WinLeft + PopupMenu.WinWidth > PopupMenu.WindowManager.WinWidth)
                         {
@@ -103,7 +102,8 @@ public sealed partial class CheckBox(Component? owner) : BaseButton(owner)
         else
         {
             Handled = true;
-            Lit = !base.Checked && !OwnerComponent.Handled;
+            // The window or the panel that the box lies in passes the mouse on.
+            Lit = !base.Checked && !OwnerComponent!.Handled;
             RaiseMouseMove(shift, X, Y);
         }
 
@@ -123,7 +123,7 @@ public sealed partial class CheckBox(Component? owner) : BaseButton(owner)
             IsDrawn = false;
             if (RadioIndex > 0)
             {
-                if (Window is not null)
+                if (WindowOrNull is not null)
                 {
                     if (base.Checked)
                     {

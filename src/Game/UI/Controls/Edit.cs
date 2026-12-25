@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWEdit.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -44,7 +43,7 @@ public sealed partial class Edit(Component? owner) : Control(owner)
             _imageLibraryEdit = _imageLibraryEdit.CheckImageLibrary(_imageLibraryIndex, count: 3, sender: this);
         }
 
-        if (_imageLibraryEdit is not null && Font is not null)
+        if (_imageLibraryEdit is not null && FontOrNull is not null)
         {
             Valid = true;
         }
@@ -107,7 +106,8 @@ public sealed partial class Edit(Component? owner) : Control(owner)
                 RaisePreDraw(surfDesc: lockedSurface);
 
                 SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                _imageLibraryEdit.DrawHorizontalStrip(_imageLibraryIndex, area: rectangle, ref lockedSurface);
+                // Validate accepts the control, and picks its style, by the libraries that it has.
+                _imageLibraryEdit!.DrawHorizontalStrip(_imageLibraryIndex, area: rectangle, ref lockedSurface);
                 Rect oldClip = lockedSurface.ClipRectangle;
                 LibraryImage editRight = ImageDraw.Required(_imageLibraryEdit, index: _imageLibraryIndex + 2);
                 if (Window.AbsoluteLeft + WinLeft + WinWidth - editRight.Width < oldClip.Right)

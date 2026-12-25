@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTCUnit.pas.
 using Aow.Game.Combat;
 using Aow.Game.Draw;
@@ -15,36 +14,37 @@ namespace Aow.Game.UI.Dialogs;
 // components
 public sealed partial class CombatUnitInfo(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; private set; }
-    public Image UnitMovesIcon { get; private set; }
-    public Label UnitAttackLabel { get; private set; }
-    public Label UnitDefenseLabel { get; private set; }
-    public Label UnitMovesLabel { get; private set; }
-    public Label UnitDamageLabel { get; private set; }
-    public Label UnitResistanceLabel { get; private set; }
-    public Label UnitHitsLabel { get; private set; }
-    public Memo UnitNameMemo { get; private set; }
-    public ListBox UnitAbilityList { get; private set; }
-    public Label AbilityNameLabel { get; private set; }
-    public Panel CombatUnitPanel { get; private set; }
-    public ListBox TargetAbilityList { get; private set; }
-    public Panel CombatAbilityPanel { get; private set; }
-    public Label AbilityAttackLabel { get; private set; }
-    public ListBox AbilityStatisticsList { get; private set; }
-    public Label AbilityDamageLabel { get; private set; }
-    public Label TargetUnitLabel { get; private set; }
-    public Panel TargetSelectPanel { get; private set; }
-    public Panel NoTargetPanel { get; private set; }
-    public Gauge UnitHitsGauge { get; private set; }
-    public Gauge UnitManaGauge { get; private set; }
-    public Image TargetMovesIcon { get; private set; }
-    public Label TargetAttackLabel { get; private set; }
-    public Label TargetDefenseLabel { get; private set; }
-    public Label TargetMovesLabel { get; private set; }
-    public Label TargetDamageLabel { get; private set; }
-    public Label TargetResistanceLabel { get; private set; }
-    public Label TargetHitsLabel { get; private set; }
-    public Panel UnitFramePanel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; private set; } = null!;
+    public Image UnitMovesIcon { get; private set; } = null!;
+    public Label UnitAttackLabel { get; private set; } = null!;
+    public Label UnitDefenseLabel { get; private set; } = null!;
+    public Label UnitMovesLabel { get; private set; } = null!;
+    public Label UnitDamageLabel { get; private set; } = null!;
+    public Label UnitResistanceLabel { get; private set; } = null!;
+    public Label UnitHitsLabel { get; private set; } = null!;
+    public Memo UnitNameMemo { get; private set; } = null!;
+    public ListBox UnitAbilityList { get; private set; } = null!;
+    public Label AbilityNameLabel { get; private set; } = null!;
+    public Panel CombatUnitPanel { get; private set; } = null!;
+    public ListBox TargetAbilityList { get; private set; } = null!;
+    public Panel CombatAbilityPanel { get; private set; } = null!;
+    public Label AbilityAttackLabel { get; private set; } = null!;
+    public ListBox AbilityStatisticsList { get; private set; } = null!;
+    public Label AbilityDamageLabel { get; private set; } = null!;
+    public Label TargetUnitLabel { get; private set; } = null!;
+    public Panel TargetSelectPanel { get; private set; } = null!;
+    public Panel NoTargetPanel { get; private set; } = null!;
+    public Gauge UnitHitsGauge { get; private set; } = null!;
+    public Gauge UnitManaGauge { get; private set; } = null!;
+    public Image TargetMovesIcon { get; private set; } = null!;
+    public Label TargetAttackLabel { get; private set; } = null!;
+    public Label TargetDefenseLabel { get; private set; } = null!;
+    public Label TargetMovesLabel { get; private set; } = null!;
+    public Label TargetDamageLabel { get; private set; } = null!;
+    public Label TargetResistanceLabel { get; private set; } = null!;
+    public Label TargetHitsLabel { get; private set; } = null!;
+    public Panel UnitFramePanel { get; private set; } = null!;
 
     // AoWTCUnit.pas:106
     public void TCUnitWinResize()
@@ -104,7 +104,8 @@ public sealed partial class CombatUnitInfo(UIContext ui) : UIModule(ui)
             if (button == MouseButton.Left)
             {
                 object? objectValue = UnitAbilityList.Items.Objects[UnitAbilityList.Selected];
-                int selectAbility = UI.General.CombatUnit.SelectAbility(ObjectToInt(objectValue));
+                // The combat unit window is open only while a unit is selected.
+                int selectAbility = UI.General.CombatUnit!.SelectAbility(ObjectToInt(objectValue));
                 UnitAbilityList.Selected = selectAbility;
             }
             else
@@ -112,7 +113,7 @@ public sealed partial class CombatUnitInfo(UIContext ui) : UIModule(ui)
                 if (button == MouseButton.Right && UI.General.CombatUnit is not null)
                 {
                     object? objectValue = UnitAbilityList.Items.Objects[UnitAbilityList.Selected];
-                    Ability? ability = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
+                    Ability? ability = UI.Engine.GamePack.AbilityControl.FindAbility(AbilityId.FromInt32(ObjectToInt(objectValue)));
                     if (ability is not null)
                     {
                         UI.InfoBanner.ShowInfo(ability.GetName(UI.General.CombatUnit.Unit.Troop), description: ability.Description);
@@ -150,7 +151,8 @@ public sealed partial class CombatUnitInfo(UIContext ui) : UIModule(ui)
     // AoWTCUnit.pas:187
     public void HeroSMapMouseDown(MouseButton button, ShiftStates shift, int X, int Y)
     {
-        UI.General.SelectedUnit = UI.General.CombatUnit.Unit.Troop;
+        // The combat unit window is open only while a unit is selected.
+        UI.General.SelectedUnit = UI.General.CombatUnit!.Unit.Troop;
         UI.UnitWindow.ShowUnit();
     }
 
@@ -158,7 +160,8 @@ public sealed partial class CombatUnitInfo(UIContext ui) : UIModule(ui)
     public void CenterClick()
     {
         UI.General.PlayButtonSound(0);
-        int hexLevel = UI.General.CombatUnit.HexLevel;
+        // The combat unit window is open only while a unit is selected.
+        int hexLevel = UI.General.CombatUnit!.HexLevel;
         int hexY = UI.General.CombatUnit.HexY;
         int hexX = UI.General.CombatUnit.HexX;
         UI.Engine.CombatMap.CenterViewTo(hexX, hexY, hexLevel);

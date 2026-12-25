@@ -52,7 +52,7 @@ internal static class LocalizationFrameChecks
         }
         // The file dialog title holds the one German text with a byte from 128 to 159 (ResStr.mld,
         // "Spiel speichern unter" and the ellipsis 0x85), shown by the languages-de-save fixture.
-        string dialogTitle = ui.FileDialogWindow?.TitleLabel?.Text ?? "";
+        string dialogTitle = ui.Find<FileDialogWindow>()?.TitleLabel?.Text ?? "";
         SortedSet<string> required = [with(StringComparer.Ordinal)];
         // A byte that no installed font draws, such as the ellipsis 0x85, leaves the original's
         // 5 pixel gap. The frame comparison checks that gap, so it is recorded, not a missing glyph.
@@ -63,7 +63,7 @@ internal static class LocalizationFrameChecks
             for (int index = 0; index < module.ComponentCount; index++)
             {
                 if (module.Components[index] is not Game.UI.Controls.Control control ||
-                    !control.Visible || control.Window is not { Visible: true } || control.Font is not { } font)
+                    !control.Visible || control.WindowOrNull is not { Visible: true } || control.FontOrNull is not { } font)
                 {
                     continue;
                 }

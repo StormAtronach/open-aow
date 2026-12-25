@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWSMTPDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Events;
 
 using Aow.Game.Magic.Abilities;
@@ -13,18 +13,25 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Button ExitButton { get; private set; }
-    public Label SendingGameLabel { get; private set; }
-    public Gauge ProgressBar { get; private set; }
-    public Label RecipientLabel { get; private set; }
-    public Panel SendPanel { get; private set; }
-    public Panel FailedPanel { get; private set; }
-    public MailMessage MailMessage { get; private set; }
-    public SmtpSender SmtpSender { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Button ExitButton { get; private set; } = null!;
+    public Label SendingGameLabel { get; private set; } = null!;
+    public Gauge ProgressBar { get; private set; } = null!;
+    public Label RecipientLabel { get; private set; } = null!;
+    public Panel SendPanel { get; private set; } = null!;
+    public Panel FailedPanel { get; private set; } = null!;
+    public MailMessage MailMessage { get; private set; } = null!;
+    public SmtpSender SmtpSender { get; private set; } = null!;
 
     private ExecuteDoneEvent? _done;
-    private SmtpEventLog _event;
+
+    // The log that the open window shows. ShowSmtpEvent sets it and the hide clears it.
+    [AllowNull]
+    private SmtpEventLog Event { get => field!; set; }
+
+    private SmtpEventLog? EventOrNull => Event;
+
     private int _progress;
     private bool _finished;
 
@@ -34,10 +41,11 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
     {
         Window.Visible = false;
         ExecuteDoneEvent? done = _done;
-        SmtpEventLog? eventValue = _event;
+        SmtpEventLog? eventValue = EventOrNull;
         _done = null;
-        _event = null;
-        done?.Invoke(eventValue);
+        Event = null;
+        // The dialog stores the callback and its event together.
+        done?.Invoke(eventValue!);
         _ = eventValue?.Release();
     }
 
@@ -69,9 +77,10 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
     // AoWSMTPDlg.pas:156
     private void SendThreadTerminated(bool success)
     {
-        _event.Success = success;
+        // The dialog sends only the message of the event it holds.
+        Event.Success = success;
         _finished = true;
-        if (_event.Success)
+        if (Event.Success)
         {
             _progress = 100;
         }
@@ -103,14 +112,15 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
     }
 
     // AoWSMTPDlg.pas:185
-    public void SmtpSenderError(string error) => _event?.Error = error;
+    public void SmtpSenderError(string error) => EventOrNull?.Error = error;
 
     // AoWSMTPDlg.pas:190
     public void DlgUpdate()
     {
         if (_finished)
         {
-            if (_event.Success)
+            // The window is open only while it holds its event.
+            if (Event.Success)
             {
                 string gameSuccessfullySent = UI.Engine.TranslateResourceString(s_gameSuccessfullySentText);
                 SendingGameLabel.Text = gameSuccessfullySent;
@@ -139,14 +149,14 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
     private static readonly string s_sendingEmailGameText = "Sending email game...";
 
     // E3EventDialogs.pas:786
-    internal static void ShowSmtpEvent(SmtpDialog dialog, SmtpEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowSmtpEvent(SmtpDialog dialog, SmtpEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog.EventOrNull is not null, finish: dialog.FinishDialog);
         dialog.ResetProgress();
         dialog._done = done;
         // The dialog takes its reference before it stores the event. The original stored first.
         _ = eventValue.AddRef();
-        dialog._event = eventValue;
+        dialog.Event = eventValue;
 
         string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.RecipientFormat), arguments: [eventValue.ToAddress]);
         dialog.RecipientLabel.Text = format;
@@ -172,7 +182,7 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
         }
         catch
         {
-            dialog._event.Success = false;
+            dialog.Event.Success = false;
             dialog._finished = true;
             dialog.Window.Visible = true;
         }

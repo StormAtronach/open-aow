@@ -51,7 +51,7 @@ public sealed partial class MapWindow
             _endTurnEnterHeld = true;
         }
 
-        TurnButton? button = UI.TaskBar?.WorldTurnButton;
+        TurnButton? button = UI.Find<TaskBar>()?.WorldTurnButton;
         if (button is null || button.Animating || button.ButtonChecked)
         {
             return;

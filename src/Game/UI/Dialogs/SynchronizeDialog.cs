@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWSyncDlg.pas.
 using System.Globalization;
 using Aow.Game.Draw;
@@ -12,12 +11,13 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class SynchronizeDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Image LeftShield { get; private set; }
-    public Label PlayerNameLabel { get; private set; }
-    public Label PlayerRaceLabel { get; private set; }
-    public Label TurnLabel { get; private set; }
-    public Image RightShield { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Image LeftShield { get; private set; } = null!;
+    public Label PlayerNameLabel { get; private set; } = null!;
+    public Label PlayerRaceLabel { get; private set; } = null!;
+    public Label TurnLabel { get; private set; } = null!;
+    public Image RightShield { get; private set; } = null!;
 
     // AoWSyncDlg.pas:45
     public PlayerSetupSettings? GetPlayerSetup()

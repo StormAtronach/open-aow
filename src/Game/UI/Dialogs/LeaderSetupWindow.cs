@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWLeaderSetup.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -17,83 +17,87 @@ namespace Aow.Game.UI.Dialogs;
 // setup control, phase, fixed spheres, working leader, selected sort, available sort
 public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
 {
-    public ListBox SelectedAbilitiesList { get; private set; }
-    public Panel Phase2Panel { get; private set; }
-    public Panel LeaderMainPanel { get; private set; }
-    public Button NextButton { get; private set; }
-    public Button DefaultButton { get; private set; }
-    public Button ClearButton { get; private set; }
-    public Button PreviousButton { get; private set; }
-    public ListBox AvailableAbilitiesList { get; private set; }
-    public Label AttackValueLabel { get; private set; }
-    public Label DamageValueLabel { get; private set; }
-    public Label DefenseValueLabel { get; private set; }
-    public Label ResistanceValueLabel { get; private set; }
-    public Label HitsValueLabel { get; private set; }
-    public Label MovesValueLabel { get; private set; }
-    public Label AttackAddedLabel { get; private set; }
-    public Label DamageAddedLabel { get; private set; }
-    public Label DefenseAddedLabel { get; private set; }
-    public Label ResistanceAddedLabel { get; private set; }
-    public Label HitsAddedLabel { get; private set; }
-    public Label MovesAddedLabel { get; private set; }
-    public Label AttackBaseLabel { get; private set; }
-    public Label DamageBaseLabel { get; private set; }
-    public Label DefenseBaseLabel { get; private set; }
-    public Label ResistanceBaseLabel { get; private set; }
-    public Label HitsBaseLabel { get; private set; }
-    public Label MovesBaseLabel { get; private set; }
-    public Label SkillPointsLabel { get; private set; }
-    public Label UnitAttackLabel { get; private set; }
-    public Label UnitDefenseLabel { get; private set; }
-    public Label UnitMovesLabel { get; private set; }
-    public Label UnitDamageLabel { get; private set; }
-    public Label UnitResistanceLabel { get; private set; }
-    public Label UnitHitsLabel { get; private set; }
-    public Panel StatisticsPanel { get; private set; }
-    public ListBox UnitAbilitiesList { get; private set; }
-    public Panel AbilityPanel { get; private set; }
-    public Label LeaderNameLabel { get; private set; }
-    public Image LeftShield { get; private set; }
-    public Image RightShield { get; private set; }
-    public Image MainFace { get; private set; }
-    public Panel Phase1Panel { get; private set; }
-    public Edit NameEdit { get; private set; }
-    public Label RaceLabel { get; private set; }
-    public Label Phase1Header { get; private set; }
-    public VerticalScrollBar AvailableAbilitiesScrollBar { get; private set; }
-    public VerticalScrollBar SelectedAbilitiesScrollBar { get; private set; }
-    public Panel Phase3Panel { get; private set; }
-    public Button SelectDeathButton { get; private set; }
-    public Button SelectLifeButton { get; private set; }
-    public Button SelectFireButton { get; private set; }
-    public Button SelectEarthButton { get; private set; }
-    public Button SelectAirButton { get; private set; }
-    public Button SelectWaterButton { get; private set; }
-    public Button SelectedSphere4Button { get; private set; }
-    public Button SelectedSphere3Button { get; private set; }
-    public Button SelectedSphere2Button { get; private set; }
-    public Button SelectedSphere1Button { get; private set; }
-    public Button SelectedSphere5Button { get; private set; }
-    public Button SelectedSphere6Button { get; private set; }
-    public Button SelectedSphere7Button { get; private set; }
-    public Label SelectedSpheresLabel { get; private set; }
-    public Label LeaderLabel { get; private set; }
-    public Label SideNameLabel { get; private set; }
-    public ListBox SelectedAbilitiesCostList { get; private set; }
-    public ListBox AvailableAbilitiesCostList { get; private set; }
-    public Frame MainFaceFrame { get; private set; }
-    public Label Phase2Header { get; private set; }
-    public Label Phase3Header { get; private set; }
-    public Panel LeaderPanel { get; private set; }
-    public ComboBox RaceComboBox { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public ListBox SelectedAbilitiesList { get; private set; } = null!;
+    public Panel Phase2Panel { get; private set; } = null!;
+    public Panel LeaderMainPanel { get; private set; } = null!;
+    public Button NextButton { get; private set; } = null!;
+    public Button DefaultButton { get; private set; } = null!;
+    public Button ClearButton { get; private set; } = null!;
+    public Button PreviousButton { get; private set; } = null!;
+    public ListBox AvailableAbilitiesList { get; private set; } = null!;
+    public Label AttackValueLabel { get; private set; } = null!;
+    public Label DamageValueLabel { get; private set; } = null!;
+    public Label DefenseValueLabel { get; private set; } = null!;
+    public Label ResistanceValueLabel { get; private set; } = null!;
+    public Label HitsValueLabel { get; private set; } = null!;
+    public Label MovesValueLabel { get; private set; } = null!;
+    public Label AttackAddedLabel { get; private set; } = null!;
+    public Label DamageAddedLabel { get; private set; } = null!;
+    public Label DefenseAddedLabel { get; private set; } = null!;
+    public Label ResistanceAddedLabel { get; private set; } = null!;
+    public Label HitsAddedLabel { get; private set; } = null!;
+    public Label MovesAddedLabel { get; private set; } = null!;
+    public Label AttackBaseLabel { get; private set; } = null!;
+    public Label DamageBaseLabel { get; private set; } = null!;
+    public Label DefenseBaseLabel { get; private set; } = null!;
+    public Label ResistanceBaseLabel { get; private set; } = null!;
+    public Label HitsBaseLabel { get; private set; } = null!;
+    public Label MovesBaseLabel { get; private set; } = null!;
+    public Label SkillPointsLabel { get; private set; } = null!;
+    public Label UnitAttackLabel { get; private set; } = null!;
+    public Label UnitDefenseLabel { get; private set; } = null!;
+    public Label UnitMovesLabel { get; private set; } = null!;
+    public Label UnitDamageLabel { get; private set; } = null!;
+    public Label UnitResistanceLabel { get; private set; } = null!;
+    public Label UnitHitsLabel { get; private set; } = null!;
+    public Panel StatisticsPanel { get; private set; } = null!;
+    public ListBox UnitAbilitiesList { get; private set; } = null!;
+    public Panel AbilityPanel { get; private set; } = null!;
+    public Label LeaderNameLabel { get; private set; } = null!;
+    public Image LeftShield { get; private set; } = null!;
+    public Image RightShield { get; private set; } = null!;
+    public Image MainFace { get; private set; } = null!;
+    public Panel Phase1Panel { get; private set; } = null!;
+    public Edit NameEdit { get; private set; } = null!;
+    public Label RaceLabel { get; private set; } = null!;
+    public Label Phase1Header { get; private set; } = null!;
+    public VerticalScrollBar AvailableAbilitiesScrollBar { get; private set; } = null!;
+    public VerticalScrollBar SelectedAbilitiesScrollBar { get; private set; } = null!;
+    public Panel Phase3Panel { get; private set; } = null!;
+    public Button SelectDeathButton { get; private set; } = null!;
+    public Button SelectLifeButton { get; private set; } = null!;
+    public Button SelectFireButton { get; private set; } = null!;
+    public Button SelectEarthButton { get; private set; } = null!;
+    public Button SelectAirButton { get; private set; } = null!;
+    public Button SelectWaterButton { get; private set; } = null!;
+    public Button SelectedSphere4Button { get; private set; } = null!;
+    public Button SelectedSphere3Button { get; private set; } = null!;
+    public Button SelectedSphere2Button { get; private set; } = null!;
+    public Button SelectedSphere1Button { get; private set; } = null!;
+    public Button SelectedSphere5Button { get; private set; } = null!;
+    public Button SelectedSphere6Button { get; private set; } = null!;
+    public Button SelectedSphere7Button { get; private set; } = null!;
+    public Label SelectedSpheresLabel { get; private set; } = null!;
+    public Label LeaderLabel { get; private set; } = null!;
+    public Label SideNameLabel { get; private set; } = null!;
+    public ListBox SelectedAbilitiesCostList { get; private set; } = null!;
+    public ListBox AvailableAbilitiesCostList { get; private set; } = null!;
+    public Frame MainFaceFrame { get; private set; } = null!;
+    public Label Phase2Header { get; private set; } = null!;
+    public Label Phase3Header { get; private set; } = null!;
+    public Panel LeaderPanel { get; private set; } = null!;
+    public ComboBox RaceComboBox { get; private set; } = null!;
 
-    public LeaderSetupControl? Setup { get; set; }
+    // The setup that the open window edits. Execute sets it, and Finish and Cancel clear it.
+    [AllowNull] public LeaderSetupControl Setup { get => field!; set; }
+    public LeaderSetupControl? SetupOrNull => Setup;
 
     private int _phase;
     private int _fixedSpheres;
 
-    public Leader Leader { get; set; }
+    // LeaderSetupWinCreate sets it.
+    public Leader Leader { get; set; } = null!;
 
     private int _selectedSort;
     private int _availableSort;
@@ -102,7 +106,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     public void Execute(LeaderSetupControl control)
     {
         Reset();
-        _ = (Setup?.Release());
+        _ = (SetupOrNull?.Release());
 
         _ = control.AddRef();
         Setup = control;
@@ -160,7 +164,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     public void Finish()
     {
         SaveLeader();
-        LeaderSetupControl? control = Setup;
+        LeaderSetupControl control = Setup;
         control.Status = LeaderSetupControl.LeaderSetupStatus.Done;
         Setup = null;
         LeaderPanel.Visible = false;
@@ -173,7 +177,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     public void Cancel()
     {
         SaveLeader();
-        LeaderSetupControl? control = Setup;
+        LeaderSetupControl control = Setup;
         control.Status = LeaderSetupControl.LeaderSetupStatus.Canceled;
         Setup = null;
         LeaderPanel.Visible = false;
@@ -311,7 +315,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
         {
             int i = abilityRow.Slot;
             GamePack gamePack = UI.Engine.GamePack;
-            if (gamePack.AbilityControl[AbilityId.FromInt32(i)] is not null && (gamePack.AbilityControl[AbilityId.FromInt32(i)].SelectionTypes & (AbilitySelectionTypes.CustomizeLeader | AbilitySelectionTypes.HeroUpgrade)) != AbilitySelectionTypes.None)
+            if (gamePack.AbilityControl.FindAbility(AbilityId.FromInt32(i)) is not null && (gamePack.AbilityControl[AbilityId.FromInt32(i)].SelectionTypes & (AbilitySelectionTypes.CustomizeLeader | AbilitySelectionTypes.HeroUpgrade)) != AbilitySelectionTypes.None)
             {
                 if (gamePack.AbilityControl[AbilityId.FromInt32(i)].CanExpand(Leader))
                 {
@@ -451,7 +455,8 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     {
         for (int i = 0; i <= 6; i++)
         {
-            Button? button = i switch
+            // The loop runs over the seven buttons, so the last arm is index 6.
+            Button button = i switch
             {
                 0 => SelectedSphere1Button,
                 1 => SelectedSphere2Button,
@@ -459,8 +464,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
                 3 => SelectedSphere4Button,
                 4 => SelectedSphere5Button,
                 5 => SelectedSphere6Button,
-                6 => SelectedSphere7Button,
-                _ => null,
+                _ => SelectedSphere7Button,
             };
             if (i < Leader.SphereCount)
             {
@@ -598,6 +602,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     public void LeaderSetupWinCreate() => Leader = new Leader(null) { Holder = UI.Engine };
 
     // AoWLeaderSetup.pas:274
+    // A session without create events never made the leader.
     public void LeaderSetupWinDestroy() => Leader?.Dispose();
 
     // AoWLeaderSetup.pas:279
@@ -637,7 +642,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     // AoWLeaderSetup.pas:312
     public void DrawSelectionFace(Frame sender, LockedSurface lockedSurface, int offset)
     {
-        LeaderSetupControl? setup = Setup;
+        LeaderSetupControl setup = Setup;
         int index = Leader.FaceIndex;
         while (offset < 0)
         {
@@ -656,7 +661,8 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
 
         if (setup.OriginalLeader.GetFace() is not null)
         {
-            FaceResource? face = UI.Engine.GamePack.FaceResources.GetFaceResource(index);
+            // The index is a face of the list.
+            FaceResource face = UI.Engine.GamePack.FaceResources.GetFaceResource(index)!;
             _ = face.AddRef();
             face.FaceImage?.ShowStretched(r, lockedSurface);
             _ = face.Release();
@@ -785,7 +791,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     // AoWLeaderSetup.pas:405
     public void MainFaceFrPreDraw(Frame sender, LockedSurface lockedSurface)
     {
-        LeaderSetupControl? setup = Setup;
+        LeaderSetupControl setup = Setup;
         if (_phase > 1)
         {
             Frame frame = sender;

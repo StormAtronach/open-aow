@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from StartMenu.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -151,5 +150,5 @@ public sealed class StartMenu(Component? owner) : Menu(owner)
     }
 
     [Published]
-    public ImageLibrary ImageLibraryWholeMenu { get; set; }
+    public ImageLibrary? ImageLibraryWholeMenu { get; set; }
 }

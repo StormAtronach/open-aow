@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWArmyInfoDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 
@@ -16,22 +16,28 @@ namespace Aow.Game.UI.Dialogs;
 // unit-info window open. completion callback. army-info event
 public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
 {
-    public Panel UnitPanel { get; private set; }
-    public Label TitleLabel { get; private set; }
-    public Window Window { get; private set; }
-    public Memo MessageMemo { get; private set; }
-    public Image FaceFrame { get; private set; }
-    public Label HeaderLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Panel UnitPanel { get; private set; } = null!;
+    public Label TitleLabel { get; private set; } = null!;
+    public Window Window { get; private set; } = null!;
+    public Memo MessageMemo { get; private set; } = null!;
+    public Image FaceFrame { get; private set; } = null!;
+    public Label HeaderLabel { get; private set; } = null!;
 
     private bool _unitInfoShown;
     private ExecuteDoneEvent? _close;
-    private ArmyInfoEventLog? _event;
+
+    // The log that the open window shows. ShowArmyInfo sets it and the hide clears it.
+    [AllowNull]
+    private ArmyInfoEventLog Event { get => field!; set; }
+
+    private ArmyInfoEventLog? EventOrNull => Event;
 
     // AoWArmyInfoDlg.pas:63
     public void DrawUnit(int index, in Rect R, ref LockedSurface lockedSurface)
     {
         UnitShowInfo info;
-        if (index < _event.ArmyView.Units.Count)
+        if (index < Event.ArmyView.Units.Count)
         {
             Rect saveRectangle = lockedSurface.ClipRectangle;
             if (!lockedSurface.TryNarrowClip(R))
@@ -41,7 +47,7 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
 
             int x = (R.Right + R.Left) / 2;
             int y = (R.Top + R.Bottom) / 2;
-            Units.Alignment alignment = _event.ArmyView.Units.GetUnit(index).GetAlignment();
+            Units.Alignment alignment = Event.ArmyView.Units.GetUnit(index).GetAlignment();
             LibraryImage? image;
             if ((int)alignment < UI.Graphics.UnitBackgrounds.Count)
             {
@@ -53,8 +59,8 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
             info = default;
             info.Direction = 3;
             info.Overlays = UnitOverlayModes.HitPoints | UnitOverlayModes.Rank;
-            _ = _event.ArmyView.Units.GetUnit(index).Show(x - 33, y - 35, lockedSurface, info);
-            if (((_event.Selection >>> index) & 1) == 0)
+            _ = Event.ArmyView.Units.GetUnit(index).Show(x - 33, y - 35, lockedSurface, info);
+            if (((Event.Selection >>> index) & 1) == 0)
             {
                 image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: 7);
                 image.ShowClipped(x - (image.Width / 2), y - (image.Height / 2), lockedSurface);
@@ -75,10 +81,11 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
         }
 
         ExecuteDoneEvent? notify = _close;
-        ArmyInfoEventLog? eventValue = _event;
+        ArmyInfoEventLog? eventValue = EventOrNull;
         _close = null;
-        _event = null;
-        notify?.Invoke(eventValue);
+        Event = null;
+        // The Show method sets the callback and the log together.
+        notify?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
@@ -100,10 +107,10 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
     // AoWArmyInfoDlg.pas:121
     public void U1MouseDown(MouseButton button, ShiftStates shift, int X, int Y, int slot)
     {
-        int count = _event.ArmyView.Units.Count;
+        int count = Event.ArmyView.Units.Count;
         if (slot < count)
         {
-            Troop? troop = _event.ArmyView.Units.GetUnit(slot);
+            Troop? troop = Event.ArmyView.Units.GetUnit(slot);
             UI.General.SelectedUnit = troop;
             if (button == MouseButton.Left)
             {
@@ -135,14 +142,14 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
         r.Bottom = FaceFrame.WinHeight + r.Top;
 
         int i = 0;
-        while ((_event.Selection & (1 << i)) == 0 && i != _event.ArmyView.Units.Count)
+        while ((Event.Selection & (1 << i)) == 0 && i != Event.ArmyView.Units.Count)
         {
             i += 1;
         }
 
-        if (i < _event.ArmyView.Units.Count)
+        if (i < Event.ArmyView.Units.Count)
         {
-            _event.ArmyView.Units.GetUnit(i).ShowFace(r, lockedSurface);
+            Event.ArmyView.Units.GetUnit(i).ShowFace(r, lockedSurface);
         }
     }
 
@@ -158,12 +165,12 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowArmyInfo(ArmyInfoDialog dialog, ArmyInfoEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowArmyInfo(ArmyInfoDialog dialog, ArmyInfoEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.ClearEvent);
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog.EventOrNull is not null, finish: dialog.ClearEvent);
         dialog._close = done;
         _ = eventValue.AddRef();
-        dialog._event = eventValue;
+        dialog.Event = eventValue;
         string text = eventValue.Messages.Text;
         dialog.MessageMemo.Items.Text = text;
         dialog.TitleLabel.Text = eventValue.Title;
