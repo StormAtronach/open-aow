@@ -7,8 +7,6 @@ menus and the on-screen keyboard work by touch. What is missing or not tested:
 
 - There is no sound. The app starts muted, and the music library is not built for iOS.
 - A tactical battle by touch is not tested.
-- Saves are in the app's `Library` folder, which the Files app does not show. They move to
-  `Documents` (issue 667).
 - On an iPhone some windows are cut off at the bottom, because the original made them for 480 rows.
 
 This project is not in `OpenAow.slnx`, because it needs the `ios` workload.
@@ -56,7 +54,12 @@ rsync -a --exclude '*.exe' --exclude '*.dll' --exclude '*.dpl' --exclude '*.DPL'
 xcrun simctl launch --console-pty booted org.int19h.OpenAoW
 ```
 
-Saves, settings and the log go to `Library/Application Support/OpenAoW` in the container.
+## The player's files
+
+Saves and e-mail games are in the app's `Documents` folder. The Files app shows it as "On My iPhone",
+"OpenAoW", and a computer shows it over USB. A save that goes into its `Save` folder is in the game's
+load window. The settings and the log are in `Library/Application Support/OpenAoW`, which neither of
+them shows. An earlier version kept the saves there too, and the app moves them at its first start.
 
 ## Touch
 
@@ -69,6 +72,9 @@ Saves, settings and the log go to `Library/Application Support/OpenAoW` in the c
 | drag elsewhere, such as on a scroll bar | drag with the left button |
 | pinch | zoom the whole screen, up to four times |
 | drag with two fingers | move the zoomed view, and the map when the view is at its end |
+
+No cursor shows for a finger or a pencil. A mouse or a trackpad has the game's cursor from its first
+movement until the next touch, and the system's pointer stays hidden.
 
 A tap in a text field opens the on-screen keyboard, and SDL moves the view up when the keyboard
 covers the field.

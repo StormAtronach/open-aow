@@ -92,6 +92,26 @@ public sealed class TitleSceneSizeTests(ITestOutputHelper output)
                 Assert.Equal(0, form.UI.MultiWindow.GamePanel.WinTop);
             });
 
+    // A finger is the pointer without a cursor. The game still knows where it is.
+    [InstalledFact]
+    public void AFingerHasNoCursor()
+        => Boot(fullscreen: false, allowSwitches: false, displayWidth: 640, displayHeight: 480, desktopWidth: 1_920, desktopHeight: 1_080, windowWidth: 640, windowHeight: 480,
+            body: (form, displayHost) =>
+            {
+                displayHost.Mouse = (100, 100);
+                Step(form);
+                Assert.NotEqual(default, actual: form.FLastCursorRectangle);
+                displayHost.CursorShown = false;
+                Step(form);
+                Assert.Equal(default, actual: form.FLastCursorRectangle);
+                int x = -1, y = -1;
+                form.Display.GetMousePosition(ref x, ref y);
+                Assert.Equal((100, 100), (x, y));
+                displayHost.CursorShown = true;
+                Step(form);
+                Assert.NotEqual(default, actual: form.FLastCursorRectangle);
+            });
+
     // The minimum image is the window's. Full screen takes its image from the video settings, and a
     // layout wider or higher than that image would put the task bar and the scanner off the screen.
     [InstalledFact]

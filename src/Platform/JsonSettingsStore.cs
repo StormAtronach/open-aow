@@ -35,9 +35,9 @@ public sealed class JsonSettingsStore : ISettingsStore
     private bool _rejected;
     private byte[]? _rejectedBytes;
 
-    public JsonSettingsStore(string userDirectory)
+    public JsonSettingsStore(string directory)
     {
-        _path = Path.Combine(Path.GetFullPath(userDirectory), "settings.json");
+        _path = Path.Combine(Path.GetFullPath(directory), "settings.json");
         if (!File.Exists(_path))
         {
             return;
