@@ -2621,3 +2621,77 @@ With `GateSwitches.EmulateOriginalBugs` the callback of the first log is lost.
 | product tests | `EventWindowBattle670Tests.ALogThatTakesAnOpenWindowReportsTheFirstOne` opens each kind of log twice and counts the reports, `TheEmulationKeepsTheLocksOfTheOriginal` |
 | oracle, scenarios, frames | emulated |
 | persistence | unaffected |
+
+## 190. A finished order leaves no price for a later refund (issue 677)
+
+**Original.** `ProductionDone` (`Structur.PAS` 793) moves a repeating order to the end or frees the finished head, then starts the next order or sets the control idle. It leaves the gold and the mana in the settings. A cancel pays `Round(TurnsLeft * Gold / TurnsTotal)` while the control is producing and the total is not 0 (`CancelProductionReturnGold`, 261). After a finish the turns left are 0. A following order that starts while the control is still producing runs that cancel, pays nothing and clears the settings. A following order that cannot start leaves the control waiting and leaves the old gold. An empty queue sets the control idle and leaves the old gold. A later cancel of an order that writes no gold of its own then pays the old gold back. The gold goes to the owner of the city, so a new owner and a computer player receive it too. An upgrade and a wall write their price when they start. A unit and a research write their price and clear it when they finish. Trade, migration and loot write no price of their own. Loot writes 0. The repeat box stays on when the finished order is not itself a repeating one.
+
+**Port.** `ProductionControl.ProductionDone` clears the settings when the following order does not start, and when the queue is empty. A following order that starts still clears them in the cancel, and that cancel pays nothing because the turns left are already 0. The clear of an idle finish runs at that point, so a migration or a loot that is still producing keeps the relation its own cancel pays. Gold upkeep and mana upkeep stay. The repeat box stays as the finish left it. A running order that a capture keeps still refunds its own remainder.
+
+Trade and migration write gold 0 and mana 0 when they start. An upgrade, a wall and loot write mana 0 when they start. Loot already writes gold 0. A unit and a research already write their own gold and mana. An unknown id never starts, so it writes nothing. Trade, migration and loot write gold 0 and mana 0 again in `Cancel`, before the refund is read. A trade, a migration or a looting that was already running in an older save then pays none of the stored price back. The relation a cancelled migration or looting pays stays as it was. An idle control loaded from an older save keeps its old gold until such an order starts, and that start replaces the old price with 0, so the cancel pays none of it back. The gold still goes to the owner of the city. Gold upkeep, mana upkeep and the group id are not a refund, and these orders leave them. An upgrade and a wall do not write in `Cancel`. They refund the gold they wrote when they started, and the mana the settings hold.
+
+With `GateSwitches.EmulateOriginalBugs` the finish leaves the gold in the settings. Trade and migration leave the stored gold and the stored mana when they start and when they are cancelled. An upgrade, a wall and loot leave the stored mana when they start. Loot leaves the stored gold and the stored mana when it is cancelled. A later cancel pays that stored price back.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue677RefundTests` reads the gold before and after the three plays of the issue. Merchandise deleted after a finished upgrade stays at the gold the upgrade left. The first trade button, a delete of the queue and then a unit stay at that gold until the unit pays its own price. A migration cancelled after the upgrade stays at that gold. The same class reads a finished upgrade, a finished wall, a trade after an upgrade, the repeat box, a looped trade, a follower that cannot start, a trade queued behind a running upgrade, the new owner, a computer player's delete, each kind cancelled in the same turn, a running upgrade replaced in the same turn, an upgrade and a wall cancelled after one turn, a finished research, a unit order cancelled in the same turn, and loot. An idle control that still holds 250 gold pays nothing back for merchandise, the first trade button or a migration, for a person and for a computer player. An idle control that holds 80 mana pays nothing back for an upgrade, a wall or loot. A running trade, a running migration and a running loot that hold 60 gold and 40 mana pay nothing back. A loot cancelled at once ends at the relation it had before the order, with the gold and the mana unchanged. A loot cancelled with turns left below the total ends 10 below that relation and pays no gold. The emulating facts pay the stored price back |
+| oracle, scenarios, frames | emulated. A compared run that finishes an order and later refunds keeps the original gold. A compared run that starts a trade, a migration, an upgrade, a wall or loot on a stored price keeps the original refund. A compared run that cancels a trade, a migration or a loot that is already running on a stored price keeps the original refund |
+| persistence | emulated. The settings gold and mana are stored with the production control. A finish stores 0 unless the switch is on. A running trade or migration stores gold 0 and mana 0 unless the switch is on. A running upgrade, wall or loot stores mana 0 unless the switch is on. A cancel of a running trade, migration or loot pays none of the stored price into the player's gold or mana, unless the switch is on |
+
+## 191. The day of the last e-mail turn is stored with the local game (issue 677)
+
+**Original.** `TEmailGame.ReadWrite` (`Diplomacy.pas` 2464) writes the name, the two ids, the address and the security id (`$14` to `$18`). It does not write `FLastDay`. The day lives only in memory (`intf_P5_04.inc`). A restart loads the record with the day at 0. An older turn file then passes the day check and overwrites the incoming file.
+
+**Port.** `EmailGame.PersistFields` stores `LastDay` as property id 25. That id is the next free id of this class, and the class inherits no properties, so the id is free. The fallback is 0, and a day of 0 is left out of the file. A file from before the member has no day and loads as 0. The format version stays 12.
+
+With `GateSwitches.EmulateOriginalBugs` a save leaves the day out, and a load skips a day that is present. A PBEM turn keeps the map day in memory. A compared save then matches the original file, which has no day.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue677EmailTests.AStoredLastDayLoadsWithTheLocalGame` reads a stored day. `AnAbsentLastDayLoadsAsZero` reads a file that has no day. `EmulatingASaveLeavesTheDayOut` reads a day of 5 left out of the file, and a load of that stored day under the switch. The file tests write under the engine fixture |
+| oracle, scenarios, frames | emulated. A PBEM resumption leaves the day out, so the compared file matches the original |
+| persistence | one optional member, property id 25, on `EmailGame`. The format version stays 12. With the switch on the member is omitted, and a present member is skipped |
+
+## 192. A failed e-mail save leaves the player in the turn (issue 677)
+
+**Original.** `EndTurnGameSavedCallBack` (`PlayerC.PAS` 1036) sets the e-mail status to turn done and clears playing, then writes the file, all inside one `try`. A failed write shows "Could not save" and asks for the turn again, and the status stays turn done. Leaving the game saves only while the status is playing, so that turn file is never written. The same `try` holds the saved message and `EndTurn`, so a failure after a successful write is also reported as "Could not save". The game-file path (`EndTurn`, 1079) sets the status the same way and, on a failed write, ends the e-mail game.
+
+**Port.** Both paths set the status before the write, so a file that was written still contains turn done. The write is the only call inside the `try`. A throw from the write puts the previous status back and shows "Could not save". The named-file path then asks for the turn again. The game-file path shows the warning and stays in the game, so the player can end the turn again. The saved message and `EndTurn` run only after the write has returned, outside the `try`. An empty file name changes nothing and asks again.
+
+There is no emulation switch. A file that was written has the status the original stores. A failed write is not a compared run.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue677EmailTests.AFailedNamedSaveLeavesThePlayerPlayingAndAsksAgain` reads the status and the question after a named save that throws. `AFailedGameFileSaveLeavesThePlayerPlaying` reads the status after a game-file save that throws, and the game stays open. `AnEmptySaveNameAsksAgainAndLeavesThePlayerPlaying` reads an empty name. `AGameFileEndTurnWritesTurnDone` and `ANamedEndTurnWritesTurnDone` read the written file and find turn done, with playing clear |
+| oracle, scenarios, frames | unaffected. A compared run writes the file, and the stored status matches the original |
+| persistence | unaffected. The status of a written file is the one the original stores |
+
+## 193. "X produced at Y" is written when the unit is placed (issue 677)
+
+**Original.** `TCityProductionControl.UnitProduced` (`City.pas` 653) and `TProductionPlaceControl.UnitProduced` (`PrdPlace.pas` 184) try to place the unit and then always add a log line. The text is `XProducedAtYRStr` (`intf_P1_01.inc` 620), `%0:s produced at %1:s`. The line is written when the place returns nothing. The order stays at 0 turns and each later day tries again and writes the line again. The only "no location" string in the game is `NoSummonLocationFoundRStr` (`intf_P1_01.inc` 223), and that string belongs to a summon.
+
+**Port.** Both controls write the line only when the place returns a unit. A day with no room writes nothing, and a later day with no room writes nothing. The order still stays and the next day tries again. No new string was added.
+
+With `GateSwitches.EmulateOriginalBugs` the line is written when the place returns nothing, because the event log is compared.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue677ProductionLogTests` reads a city and a production place. With room, each writes one line. With no room, each writes nothing, and the emulating facts write the line |
+| oracle, scenarios, frames | emulated. A compared run that produces a unit with no room keeps the original line |
+| persistence | emulated. The event log is stored with the player |
+
+## 194. A click on a Migrate order shows that race (issue 675)
+
+**Original.** `QueueLBChange` (`AoWCityScreen.pas` 1022) calls `SelectAction`. For Migrate, `SelectAction` calls `SelectMigration(0)` (687). The turns and the relation text then name the first race in the list. `SetMode(2)` clears the list highlight and leaves those two labels. The button becomes Delete.
+
+**Port.** After `SelectAction`, a queue click on a Migrate order chooses the list row whose race is the race of the order. `SelectMigration` writes the turns and the relation text of that race. `SetMode(2)` then clears the highlight and the held race and leaves the labels. The button becomes Delete, as before. `SelectAction` itself still chooses the first race on a call that is not a rebuild (section 160).
+
+With `GateSwitches.EmulateOriginalBugs` the click leaves the first race, which is the choice `SelectAction` made.
+
+`UpdateInfo` is unchanged here. A run of the whole method keeps the held race, as section 160 describes.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue675CityScreenTests.AClickOnAMigrateOrderChoosesThatRace` reads the turns of the order's race and the Delete button. `EmulatingAClickOnAMigrateOrderChoosesTheFirstRace` reads the first race. `UpdateInfoKeepsTheHeldMigrationRace` runs the whole `CityScreen.UpdateInfo` and reads the held race |
+| oracle, scenarios, frames | emulated. The switch keeps the first race. No compared run clicks a Migrate order in the queue |
+| persistence | unaffected. The highlight and the labels are not stored |

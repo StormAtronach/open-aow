@@ -3,6 +3,7 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.World.Structures;
 
@@ -50,6 +51,11 @@ public sealed record Fortify : ProductionOrder
         control.Settings.TurnsLeft = control.Settings.TurnsTotal;
         control.Settings.Player = control.GetPlayer();
         control.Settings.Gold = city.FortifyCost();
+        // A wall pays gold and no mana, so it writes 0 mana. The original leaves the stored mana.
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            control.Settings.Mana = 0;
+        }
         StrategicMap strategicMap = control.GetEngine().StrategicMap;
         Player playerGems = strategicMap.Players.GetPlayers(control.GetPlayer());
         strategicMap.Players.GetPlayers(control.GetPlayer()).SetGems(playerGems.Gems - control.Settings.Gold);
