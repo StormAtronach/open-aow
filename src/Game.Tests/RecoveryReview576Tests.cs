@@ -399,7 +399,7 @@ public sealed class RecoveryReview576Tests
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
             .Add("$slot", new JsonInteger(6))
-            .Add("Width", new JsonInteger(48))
+            .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
             .Add("LevelCount", new JsonInteger(1))
             .Add("Children", new JsonArray().Add(level));

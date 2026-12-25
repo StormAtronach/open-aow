@@ -317,6 +317,7 @@ internal sealed partial class FixedObjectCodec
         for (int i = 0; i < entries.Count; i++)
         {
             (int id, int start, int end) = entries[i];
+            context.CheckSlot(id - slotBase, offset: start, path: frame.Path.Item(i).Member("$slot"));
             node.Add(id - slotBase, value: ImageTree.ReadBody(context, start, end, classValue, path: frame.Path.Item(i), className: null, slot: id - slotBase));
         }
         return node;
@@ -500,6 +501,7 @@ internal sealed partial class CreatedObjectCodec
         for (int i = 0; i < entries.Count; i++)
         {
             (int id, int start, int end) = entries[i];
+            context.CheckSlot(id - slotBase, offset: start, path: frame.Path.Item(i).Member("$slot"));
             node.Add(id - slotBase, value: ReadCreated(frame: new ImageFrame { Property = frame.Property, Id = id, Path = frame.Path.Item(i), Parent = frame.Parent }, context: context, start: start, end: end, slot: id - slotBase));
         }
         return node;
@@ -903,6 +905,7 @@ internal sealed partial class ChildrenCodec
                 context.LegacyRules[legacy.Rule] = context.LegacyRules.GetValueOrDefault(legacy.Rule) + 1;
             }
 
+            context.CheckSlot(entry.Id, offset: childStart, path: frame.Path.Item(children.Count).Member("$slot"));
             children.Add(ImageTree.ReadBody(path: frame.Path.Item(children.Count), context: context, start: childStart + 4, end: childEnd, classValue: shape?.Shape ?? classValue, className: classValue.Name, slot: entry.Id));
         }
         return children.Count > context.Limits.CollectionItems

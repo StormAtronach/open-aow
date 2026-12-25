@@ -132,9 +132,9 @@ public interface IPersister
 
     int Byte(string name, int value, int fallback = 0);
 
-    int SByte(string name, int value, int fallback = 0);
+    int SByte(string name, int value, int fallback = 0, bool allowNaturalWidth = false);
 
-    int UInt16(string name, int value, int fallback = 0);
+    int UInt16(string name, int value, int fallback = 0, bool allowNaturalWidth = false);
 
     int Int16(string name, int value, int fallback = 0);
 

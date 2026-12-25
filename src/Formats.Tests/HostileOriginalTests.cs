@@ -138,6 +138,26 @@ public sealed class HostileOriginalTests : FormatsTest
     }
 
     [Fact]
+    public void AnOriginalChildSlotAboveTheCollectionLimitIsRefused()
+    {
+        ByteBuffer root = new();
+        root.Byte(1);
+        root.Byte(1);
+        root.Byte(0);
+        root.Byte(0x80);
+        root.Int32(1);
+        root.Int32(150_000_000);
+        root.Int32(0);
+        root.Int32(FormatSchema.Current.Get("ECustomNode").Id!.Value);
+        root.Byte(0);
+        ConversionException error = Assert.Throws<ConversionException>(() => OriginalBackend.Read(
+            root.ToArray(), classValue: FormatSchema.Current.Get("ECustomNode"), schema: FormatSchema.Current, engine: "game"));
+        Assert.Equal(Codes.Limit, error.Diagnostic.Code);
+        Assert.Equal("root.Children[0].$slot", error.Diagnostic.Path);
+        Assert.Equal("150000000", error.Diagnostic.Value);
+    }
+
+    [Fact]
     public void ComparisonGuardsBothChildBoundaryLookups()
     {
         FileProfile profile = GameProfile.WorldMap.Profile;

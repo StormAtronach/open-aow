@@ -344,6 +344,18 @@ public sealed class MapShapeTests : FormatsTest
         Assert.Equal(Codes.Truncated, junk.Diagnostic.Code);
     }
 
+    [Fact]
+    public void ANegativeGridDimensionIsRefusedBeforeAllocation()
+    {
+        JsonObject document = (JsonObject)JsonReader.Parse("""{"Width":-1,"Height":1,"Fields":[[]]}"""u8, file: "w2.ohsm");
+        ConversionException error = Assert.Throws<ConversionException>(() => DocumentBackend.Read(
+            document, classValue: Schema.Get("MapLevel"), schema: Schema, engine: "game", file: "w2.ohsm"));
+        Assert.Equal(Codes.Dimensions, error.Diagnostic.Code);
+        Assert.Equal("w2.ohsm", error.Diagnostic.File);
+        Assert.Equal("root.Fields", error.Diagnostic.Path);
+        Assert.Equal("-1 by 1", error.Diagnostic.Value);
+    }
+
     // A sign is a sprite of a field. Its bit list of the text seen by each player is on the direct path too.
     [Theory]
     [InlineData("""{"TextSeen":{"default":false,"count":10,"bits":[1,9]}}""")]
@@ -366,6 +378,7 @@ public sealed class MapShapeTests : FormatsTest
     [InlineData("""{"TextSeen":{"default":false,"count":10,"bits":[],"$reserved":"01"}}""", Codes.ReservedMember, "root.TextSeen.$reserved")]
     [InlineData("""{"TextSeen":{"default":false,"bits":[]}}""", Codes.Range, "root.TextSeen.count")]
     [InlineData("""{"TextSeen":{"default":false,"count":1,"bits":[],"extra":1}}""", Codes.UnknownMember, "root.TextSeen.extra")]
+    [InlineData("""{"TextSeen":{"default":false,"count":1000001,"bits":[]}}""", Codes.Limit, "root.TextSeen.count")]
     public void AMalformedBitListIsRefusedWithItsPath(string text, string code, string path)
     {
         JsonObject document = (JsonObject)JsonReader.Parse(Encoding.UTF8.GetBytes(text), file: "sign.json");

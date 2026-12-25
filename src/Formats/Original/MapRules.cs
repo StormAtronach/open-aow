@@ -38,6 +38,11 @@ internal sealed partial class MapFieldsCodec
     internal override TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
     {
         int width = NodeDimension(frame.Parent, name: "Width"), height = NodeDimension(frame.Parent, name: "Height");
+        if (width < 0 || height < 0)
+        {
+            throw context.Fail(Codes.Dimensions, message: "The map dimensions are negative.", offset: start, frame.Path, value: $"{width} by {height}", constraint: "non-negative dimensions");
+        }
+
         long count = (long)width * height;
         if (count > context.Limits.CollectionItems)
         {
@@ -105,6 +110,11 @@ internal sealed partial class MapFieldsCodec
         if (rows.Items.Count != height)
         {
             throw site.Fail(Codes.Dimensions, message: $"Fields has {rows.Items.Count} rows and Height is {height}.", at: rows, value: Text(rows.Items.Count), constraint: $"{height} rows");
+        }
+
+        if (width < 0 || height < 0)
+        {
+            throw site.Fail(Codes.Dimensions, message: "The map dimensions are negative.", at: rows, value: $"{width} by {height}", constraint: "non-negative dimensions");
         }
 
         if ((long)width * height > site.Context.Limits.CollectionItems)

@@ -653,6 +653,10 @@ internal sealed class BitListCodec(bool indices = false) : PropertyCodec
         {
             throw context.Fail(Codes.Range, message: "count is a non-negative 32-bit integer.", at: objectValue["count"] ?? objectValue, path: site.Path.Member("count"));
         }
+        if (count.Value > context.Limits.CollectionItems)
+        {
+            throw context.Fail(Codes.Limit, message: "A collection has too many items.", at: objectValue["count"], path: site.Path.Member("count"), value: Text(count.Value), constraint: $"at most {context.Limits.CollectionItems} items");
+        }
 
         byte[] bits;
         if (Indices)

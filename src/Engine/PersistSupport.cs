@@ -96,7 +96,7 @@ public static class PersistSupport
     {
         IdWidth.UnsignedByte => persister.UnsignedByte(name, value, fallback: fallback),
         IdWidth.Byte => persister.Byte(name, value, fallback: fallback),
-        IdWidth.SByte => persister.SByte(name, value, fallback),
+        IdWidth.SByte => persister.SByte(name, value, fallback, allowNaturalWidth: true),
         IdWidth.Int32 => persister.Int32(name, value, fallback),
         IdWidth.UInt16 => persister.UInt16(name, value, fallback: fallback),
         _ => throw new ArgumentOutOfRangeException(nameof(width)),

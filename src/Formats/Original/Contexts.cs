@@ -92,6 +92,14 @@ public sealed class DecodeContext
         CheckValues(count, offset, path);
     }
 
+    public void CheckSlot(long slot, int offset, DocumentNodePath path)
+    {
+        if ((ulong)slot >= (ulong)Limits.CollectionItems)
+        {
+            throw Fail(Codes.Limit, message: "A collection has too many items.", offset, path, value: slot.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"a slot below {Limits.CollectionItems}");
+        }
+    }
+
     public void CheckValues(long count, int offset, DocumentNodePath? path)
     {
         if (count <= 0)

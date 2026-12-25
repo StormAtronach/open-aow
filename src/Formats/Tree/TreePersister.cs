@@ -301,16 +301,24 @@ internal sealed class MemberPersister : IPersister
         => (int)Integer(name, current: value, fallback, width: 4, signed: true);
 
     public int Byte(string name, int value, int fallback = 0)
-        => checked((int)Integer(name, current: value, fallback, width: 1, signed: false));
+        => Loading
+            ? TreeErrors.Narrow<byte>(name, path: _path.Member(name), value: Integer(name, current: value, fallback, width: 1, signed: false))
+            : (int)Integer(name, current: value, fallback, width: 1, signed: false);
 
-    public int SByte(string name, int value, int fallback = 0)
-        => checked((int)Integer(name, current: value, fallback, width: 1, signed: true));
+    public int SByte(string name, int value, int fallback = 0, bool allowNaturalWidth = false)
+        => Loading && !allowNaturalWidth
+            ? TreeErrors.Narrow<sbyte>(name, path: _path.Member(name), value: Integer(name, current: value, fallback, width: 1, signed: true))
+            : (int)Integer(name, current: value, fallback, width: 1, signed: true);
 
-    public int UInt16(string name, int value, int fallback = 0)
-        => checked((int)Integer(name, current: value, fallback, width: 2, signed: false));
+    public int UInt16(string name, int value, int fallback = 0, bool allowNaturalWidth = false)
+        => Loading && !allowNaturalWidth
+            ? TreeErrors.Narrow<ushort>(name, path: _path.Member(name), value: Integer(name, current: value, fallback, width: 2, signed: false))
+            : (int)Integer(name, current: value, fallback, width: 2, signed: false);
 
     public int Int16(string name, int value, int fallback = 0)
-        => checked((int)Integer(name, current: value, fallback, width: 2, signed: true));
+        => Loading
+            ? TreeErrors.Narrow<short>(name, path: _path.Member(name), value: Integer(name, current: value, fallback, width: 2, signed: true))
+            : (int)Integer(name, current: value, fallback, width: 2, signed: true);
 
     public uint UInt32(string name, uint value, uint fallback = 0)
         => (uint)Integer(name, current: value, fallback, width: 4, signed: false);
@@ -509,7 +517,9 @@ internal sealed class MemberPersister : IPersister
 
     public int RawInt32(string name, int value) => checked((int)RawInteger(name, current: value, width: 4, signed: true));
 
-    public int RawByte(string name, int value) => checked((int)RawInteger(name, current: value, width: 1, signed: false));
+    public int RawByte(string name, int value) => Loading
+        ? TreeErrors.Narrow<byte>(name, path: _path.Member(name), value: RawInteger(name, current: value, width: 1, signed: false))
+        : (int)RawInteger(name, current: value, width: 1, signed: false);
 
     public int RawSByte(string name, int value) => checked((int)RawInteger(name, current: value, width: 1, signed: true));
 

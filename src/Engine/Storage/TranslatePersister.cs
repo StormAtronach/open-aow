@@ -34,9 +34,9 @@ internal sealed class TranslatePersister(TranslateVisit stream, EngineObject nod
 
     public int Byte(string name, int value, int fallback = 0) => value;
 
-    public int SByte(string name, int value, int fallback = 0) => value;
+    public int SByte(string name, int value, int fallback = 0, bool allowNaturalWidth = false) => value;
 
-    public int UInt16(string name, int value, int fallback = 0) => value;
+    public int UInt16(string name, int value, int fallback = 0, bool allowNaturalWidth = false) => value;
 
     public int Int16(string name, int value, int fallback = 0) => value;
 

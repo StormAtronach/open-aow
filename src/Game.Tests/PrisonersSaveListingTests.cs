@@ -81,7 +81,7 @@ public sealed class PrisonersSaveListingTests
             int towns = live.StructureControl.CityCount;
             int day = live.Day;
             Assert.Equal(1, players);
-            Assert.Equal(48, width);
+            Assert.Equal(1, width);
             // Activation recounts cities from the map. This map has none, so the stored count is cleared.
             Assert.Equal(0, towns);
             Assert.Equal(4, day);
@@ -380,7 +380,7 @@ public sealed class PrisonersSaveListingTests
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
             .Add("$slot", new JsonInteger(6))
-            .Add("Width", new JsonInteger(48))
+            .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
             .Add("LevelCount", new JsonInteger(1))
             .Add("Children", new JsonArray().Add(level));

@@ -168,6 +168,20 @@ public sealed class SymbolicTests : FormatsTest
         Assert.Equal("root.GroupId", error.Diagnostic.Path);
     }
 
+    [Theory]
+    [InlineData("ProduceUnit", "Index")]
+    [InlineData("Unknown", "Kind")]
+    public void AMappedCaseFieldRefusesNonHexTextWithItsPathAndValue(string storedCase, string member)
+    {
+        JsonObject document = new JsonObject().Add("$case", new JsonString(storedCase)).Add(member, new JsonString("none"));
+        ConversionException error = Assert.Throws<ConversionException>(() => DocumentBackend.Read(
+            document, classValue: FormatSchema.Current.Get("TProductionItem"), schema: FormatSchema.Current, engine: "game", file: "w1.oasg"));
+        Assert.Equal(Codes.Type, error.Diagnostic.Code);
+        Assert.Equal("w1.oasg", error.Diagnostic.File);
+        Assert.Equal($"root.{member}", error.Diagnostic.Path);
+        Assert.Equal("none", error.Diagnostic.Value);
+    }
+
     [Fact]
     public void EagerCatalogRegistrationRethrowsWithFailingTypeName()
     {
