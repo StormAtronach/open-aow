@@ -1,6 +1,8 @@
 using System.Reflection;
+using Aow.Formats;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Saves;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -105,14 +107,55 @@ public sealed class Day1LeaderRemovalTests
     [InstalledManifestFact(playedSave: true)]
     public void FirstHeroOfferKeepsTheOriginalCountUnderEmulation() => AssertFirstHeroOffer(emulate: true);
 
+    // A campaign keeps the leader in the list (Player.StartDayAfterChildren), so the list of a player
+    // without another hero is not empty (deviations.md section 170).
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false, true, PlayerType.Human)]
+    [InlineData(false, false, PlayerType.Human)]
+    [InlineData(false, true, PlayerType.Cpu2)]
+    [InlineData(true, true, PlayerType.Human)]
+    [InlineData(true, false, PlayerType.Human)]
+    [InlineData(true, true, PlayerType.Cpu2)]
+    public void ACampaignPlayerWithOnlyTheLeaderGetsTheFirstHero(bool emulate, bool isLeaderOnMap, PlayerType playerType)
+        => Assert.True(HasFirstHeroOffer(emulate, gameType: GameType.Campaign, fixedLeaders: false, isLeaderListed: true, isLeaderOnMap: isLeaderOnMap, hasCompanion: false, playerType: playerType));
+
+    // A save of day 1 opens before a later seat has its turn. A custom game has no leader in the list then.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(GameType.Campaign, true, false, true)]
+    [InlineData(GameType.Campaign, true, true, false)]
+    [InlineData(GameType.Custom, false, false, true)]
+    public void ALoadedSaveOfDay1KeepsTheAnswer(GameType gameType, bool isLeaderListed, bool fixedLeaders, bool isOffered)
+        => Assert.Equal(isOffered, actual: HasFirstHeroOffer(emulate: false, gameType: gameType, fixedLeaders: fixedLeaders, isLeaderListed: isLeaderListed, isLeaderOnMap: true, hasCompanion: false, playerType: PlayerType.Human, isReloaded: true));
+
+    // The hero that a player brings from the last mission is a companion too.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false, GameType.Campaign, false, true)]
+    [InlineData(true, GameType.Campaign, false, true)]
+    [InlineData(false, GameType.Campaign, true, false)]
+    [InlineData(true, GameType.Campaign, true, false)]
+    [InlineData(false, GameType.Custom, true, false)]
+    [InlineData(true, GameType.Custom, true, false)]
+    public void ACompanionOrFixedLeadersPreventTheFirstHero(bool emulate, GameType gameType, bool fixedLeaders, bool hasCompanion)
+        => Assert.False(HasFirstHeroOffer(emulate, gameType: gameType, fixedLeaders: fixedLeaders, isLeaderListed: true, isLeaderOnMap: true, hasCompanion: hasCompanion, playerType: PlayerType.Human));
+
+    // Another game has removed the leader, and the companion alone counts.
+    [InstalledManifestFact(playedSave: true)]
+    public void ACompanionOfARemovedLeaderPreventsTheFirstHero()
+        => Assert.False(HasFirstHeroOffer(emulate: false, gameType: GameType.Custom, fixedLeaders: false, isLeaderListed: false, isLeaderOnMap: false, hasCompanion: true, playerType: PlayerType.Human));
+
     private static void AssertFirstHeroOffer(bool emulate)
+        => Assert.True(HasFirstHeroOffer(emulate, gameType: GameType.Custom, fixedLeaders: false, isLeaderListed: emulate, isLeaderOnMap: false, hasCompanion: false, playerType: PlayerType.Human));
+
+    private static bool HasFirstHeroOffer(bool emulate, GameType gameType, bool fixedLeaders, bool isLeaderListed, bool isLeaderOnMap, bool hasCompanion, PlayerType playerType, bool isReloaded = false)
     {
         using EmulatedOriginalBugs emulation = new(emulate);
         using InvariantFlowTests.InstalledSession session = new();
         StrategicMap map = session.Map;
         map.Day = 1;
-        map.FixedLeaders = false;
+        map.FixedLeaders = fixedLeaders;
+        typeof(StrategicMap).GetProperty(nameof(StrategicMap.GameType))!.SetValue(map, value: gameType);
         Player player = map.Players[PlayerId.Player1];
+        player.PlayerType = playerType;
         player.SetGems(100_000);
         Leader leader = player.Leader ?? throw new InvalidOperationException("The played save has no leader for player 1.");
         for (int index = player.Heroes.Count - 1; index >= 0; index--)
@@ -123,10 +166,33 @@ public sealed class Day1LeaderRemovalTests
             }
         }
 
-        leader.Owner = null;
-        if (!emulate)
+        if (!isLeaderOnMap)
+        {
+            leader.Owner = null;
+        }
+
+        if (!isLeaderListed)
         {
             _ = player.Heroes.RemoveChild(leader);
+        }
+
+        Assert.Equal(isLeaderListed, actual: player.Heroes.IndexOfChild(leader) != -1);
+        if (hasCompanion)
+        {
+            _ = AddCompanion(player);
+        }
+
+        if (isReloaded)
+        {
+            // The write lands in the user directory of the session.
+            string saved = Path.Combine(InstalledSave.Root, "Save", $"day1{FileBoundary.WriteExtension(DocumentKind.Save)}");
+            session.Engine.SaveHsm(saved, progress: null, profile: GameProfile.WorldMap);
+            session.Engine.LoadHsm(saved, edit: false, progress: null!, profile: GameProfile.WorldMap);
+            map = (StrategicMap)session.Engine.HexSpriteMap!;
+            map.Activate();
+            Assert.Equal((1, gameType), actual: (map.Day, map.GameType));
+            player = map.Players[PlayerId.Player1];
+            Assert.Equal(isLeaderListed, actual: player.Heroes.Any(hero => hero == player.Leader));
         }
 
         FieldInfo lastJoin = typeof(Player).GetField("_lastHeroJoinDay", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -159,7 +225,7 @@ public sealed class Day1LeaderRemovalTests
             }
         }
 
-        Assert.NotNull(offer);
+        return offer is not null;
     }
 
     private static Leader AddLeader(Player player)

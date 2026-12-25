@@ -147,6 +147,7 @@ public sealed partial class CombatChoice(UIContext ui) : UIModule(ui)
 
     internal static void ShowCombatType(CombatChoice dialog, CombatTypeRequestEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._request is not null, finish: dialog.Finish);
         if (dialog.UI.ConfirmationDialog.SkipCombatChoice)
         {
             if (dialog.TacticalCombatCheckBox.Checked)

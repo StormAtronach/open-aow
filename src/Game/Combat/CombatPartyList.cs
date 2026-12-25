@@ -1,5 +1,6 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Formats.Tree;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -19,6 +20,21 @@ public sealed class CombatPartyList(CustomNode? owner) : OwningNode(owner), IChi
 
     // Combat2.pas:70
     public override ControlStyles GetControlStyle() => ControlStyles.SaveLoad | ControlStyles.ArrayMode;
+
+    public override void MainPersist(IPersister persister)
+    {
+        base.MainPersist(persister);
+        if (persister.Loading)
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                if (GetChild(i) is CombatParty party)
+                {
+                    PersistNarrowing.RequireFit(persister, name: $"Children[{i}].Position", value: party.Position, fits: party.Position == i, targetType: $"slot {i}");
+                }
+            }
+        }
+    }
 
     // Combat2.pas:73
     public CombatParty CreateParty(Battle combat, byte position, byte combatPlayerIndex, int x, int y, int mapLevel, Army? army)

@@ -26,7 +26,9 @@ public sealed class GameSwitchTests
     private static JsonObject Player(JsonObject document, long slot)
         => Children((JsonObject)Root(document)["Players"]!).Items.Cast<JsonObject>().Single(p => ((JsonInteger)p["$slot"]!).Value == slot);
 
-    private static JsonObject Level(JsonObject document) => (JsonObject)Children((JsonObject)Children(Root(document)).Items[0]).Items[0];
+    private static JsonObject Container(JsonObject document) => (JsonObject)Children(Root(document)).Items[0];
+
+    private static JsonObject Level(JsonObject document) => (JsonObject)Children(Container(document)).Items[0];
 
     private static void Replace(JsonObject value, string member, JsonValue replacement) => value.Find(member)!.Value = replacement;
 
@@ -43,6 +45,11 @@ public sealed class GameSwitchTests
         { "mistyped-reserved-member", Codes.ReservedMember },
         { "missing-required-child", Codes.Required },
         { "dangling-turn-order", Codes.Reference },
+        { "container-width-zero", Codes.Range },
+        { "container-width-300", Codes.Range },
+        { "container-width-mismatch", Codes.Dimensions },
+        { "level-count-mismatch", Codes.Required },
+        { "level-index-mismatch", Codes.Dimensions },
     };
 
     private static void Edit(JsonObject document, string edit)
@@ -85,6 +92,21 @@ public sealed class GameSwitchTests
                 break;
             case "dangling-turn-order":
                 ((JsonArray)((JsonObject)root["TurnOrder"]!)["items"]!).Items.Add(new JsonInteger(40));
+                break;
+            case "container-width-zero":
+                Replace(Container(document), member: "Width", replacement: new JsonInteger(0));
+                break;
+            case "container-width-300":
+                Replace(Container(document), member: "Width", replacement: new JsonInteger(300));
+                break;
+            case "container-width-mismatch":
+                Replace(Container(document), member: "Width", replacement: new JsonInteger(((JsonInteger)Container(document)["Width"]!).Value + 1));
+                break;
+            case "level-count-mismatch":
+                Replace(Container(document), member: "LevelCount", replacement: new JsonInteger(((JsonInteger)Container(document)["LevelCount"]!).Value + 1));
+                break;
+            case "level-index-mismatch":
+                _ = Level(document).Add("HexLevel", new JsonInteger(1));
                 break;
             default:
                 throw new ArgumentException(edit);
@@ -219,6 +241,20 @@ public sealed class GameSwitchTests
 
     private static GameFileResult Prepare(JsonObject document)
         => GameBoundary.PrepareLoad(GameFiles.Write(document), fileName: "edited.asg", use: GameProfile.WorldMap, FormatMapping.Validators);
+
+    [PlayedSaveTheory]
+    [InlineData("container-width-zero", "root.Children[0].Width")]
+    [InlineData("container-width-mismatch", "root.Children[0].Children[0].Width")]
+    [InlineData("level-count-mismatch", "root.Children[0].LevelCount")]
+    [InlineData("level-index-mismatch", "root.Children[0].Children[0].HexLevel")]
+    public void AMapDimensionRefusalNamesTheMember(string edit, string path)
+    {
+        JsonObject document = ShippedSave();
+        Edit(document, edit);
+        GameFileResult result = Prepare(document);
+        Assert.False(result.Succeeded);
+        Assert.Equal(path, result.Report.Error!.Path);
+    }
 
     // own-formats.md 2.7, allowed class change: the new class's inherited and own fields are
     // validated, and an old field the new class lacks is refused by name, never read again

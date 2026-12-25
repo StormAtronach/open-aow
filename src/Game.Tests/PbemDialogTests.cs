@@ -168,8 +168,8 @@ public sealed class PbemDialogTests : IDisposable
         Assert.False(Directory.Exists(UserPath("EmailIn")));
     }
 
-    // The scan reaches the file, opens it, stages its bytes in EmailIn and validates them. The
-    // validation refuses a file that is no turn file, the staged copy goes, and the file stays.
+    // The scan reaches the file and opens it. The validation refuses a file that is no turn file.
+    // The file stays, and no staged copy is written. The next poll does not open it.
     [Fact]
     public void CheckEmailScansAndRefusesAFileThatIsNoTurnFile()
     {
@@ -186,11 +186,15 @@ public sealed class PbemDialogTests : IDisposable
         Assert.Equal(0, dialog.CheckAttachments());
 
         Assert.Contains(files.Opened, name => name.EndsWith("stranger.asg", comparisonType: StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(files.Opened, name => name.EndsWith("stranger.asg.openaow-incoming", comparisonType: StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(files.Opened, name => name.Contains("openaow-incoming", comparisonType: StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(files.Opened, name => name.Contains("folder.asg", comparisonType: StringComparison.OrdinalIgnoreCase));
         Assert.True(File.Exists(stranger));
         Assert.False(File.Exists(UserPath("EmailIn", "stranger.asg.openaow-incoming")));
         Assert.Equal(0, dialog.FoundEmailGamesList.Items.Count);
+
+        int opened = files.Opened.Count;
+        Assert.Equal(0, dialog.CheckAttachments());
+        Assert.Equal(opened, files.Opened.Count);
     }
 
     [Fact]

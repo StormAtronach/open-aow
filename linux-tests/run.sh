@@ -4,8 +4,50 @@
 # /nuget, and build output at /src/artifacts. A requested game folder is
 # /game and AOW_GAME_ROOT points at it. Without that variable the game-root
 # tests skip.
+# --processes 1, the default, runs every assembly in one process. That order
+# shows a test that passes only because an earlier test left state behind.
+# --processes N with N above 1 runs the game tests in N processes. The same
+# script is what a macOS host starts inside this image. It does not change
+# the one-process launch.
 
 set -u
+
+processes=1
+class_times=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --processes)
+            [ $# -ge 2 ] || {
+                echo "Missing process count." >&2
+                exit 2
+            }
+            processes=$2
+            shift 2
+            ;;
+        --class-times)
+            [ $# -ge 2 ] || {
+                echo "Missing class time file." >&2
+                exit 2
+            }
+            class_times=$2
+            shift 2
+            ;;
+        *)
+            echo "Unknown argument: $1" >&2
+            exit 2
+            ;;
+    esac
+done
+case "$processes" in
+    ""|*[!0-9]*)
+        echo "The process count is a positive integer." >&2
+        exit 2
+        ;;
+esac
+if [ "$processes" -lt 1 ]; then
+    echo "The process count is a positive integer." >&2
+    exit 2
+fi
 
 cd /src || exit 2
 
@@ -69,6 +111,99 @@ if [ "$build_status" -ne 0 ]; then
     exit "$build_status"
 fi
 
+# AOW_GAME_MIRROR names a directory. The copy is opt-in.
+# The macOS launcher does not set it, so that launch keeps the mounted folder.
+# A directory that already holds anything is refused. Nothing in it is removed.
+# The copy is checked by file count and size, then write permission is removed.
+# The mounted game folder stays read only.
+if [ -n "${AOW_GAME_MIRROR:-}" ]; then
+    if [ -z "${AOW_GAME_ROOT:-}" ]; then
+        echo "A game mirror needs a game root." >&2
+        exit 2
+    fi
+    case "$AOW_GAME_MIRROR" in
+        /*) ;;
+        *)
+            echo "The game mirror path is absolute." >&2
+            exit 2
+            ;;
+    esac
+    case "$AOW_GAME_MIRROR" in
+        /|/tmp|/var|/game|/src|/nuget|/src/artifacts)
+            echo "The game mirror path is not a usable directory." >&2
+            exit 2
+            ;;
+    esac
+    case "$AOW_GAME_MIRROR" in
+        "$AOW_GAME_ROOT"|"${AOW_GAME_ROOT}"/*)
+            echo "The game mirror is inside the game root." >&2
+            exit 2
+            ;;
+    esac
+    if [ -L "$AOW_GAME_MIRROR" ]; then
+        echo "The game mirror path is a link: $AOW_GAME_MIRROR" >&2
+        exit 2
+    fi
+    if [ -e "$AOW_GAME_MIRROR" ] && [ ! -d "$AOW_GAME_MIRROR" ]; then
+        echo "The game mirror path is not a directory: $AOW_GAME_MIRROR" >&2
+        exit 2
+    fi
+    if [ -d "$AOW_GAME_MIRROR" ]; then
+        occupied=$(find "$AOW_GAME_MIRROR" -mindepth 1 -maxdepth 1 -print -quit) || exit 1
+        if [ -n "$occupied" ]; then
+            echo "The game mirror is not empty: $AOW_GAME_MIRROR" >&2
+            exit 2
+        fi
+    fi
+    mkdir -p "$AOW_GAME_MIRROR" || exit 2
+    mirror_start=$(date +%s)
+    if ! cp -a "${AOW_GAME_ROOT}/." "$AOW_GAME_MIRROR/"; then
+        echo "GAME_COPY_PRESERVE=failed"
+        echo "Failed to copy the game folder." >&2
+        exit 1
+    fi
+    echo "GAME_COPY_PRESERVE=ok"
+    mirror_end=$(date +%s)
+    echo "GAME_COPY_SECONDS=$((mirror_end - mirror_start))"
+    (cd "$AOW_GAME_ROOT" && find . -type f -printf '%s %p\n' | sort) > /tmp/game-source-files.txt || exit 1
+    (cd "$AOW_GAME_MIRROR" && find . -type f -printf '%s %p\n' | sort) > /tmp/game-mirror-files.txt || exit 1
+    (cd "$AOW_GAME_ROOT" && find . -type d | sort) > /tmp/game-source-dirs.txt || exit 1
+    (cd "$AOW_GAME_MIRROR" && find . -type d | sort) > /tmp/game-mirror-dirs.txt || exit 1
+    source_files=$(wc -l < /tmp/game-source-files.txt | tr -d '[:space:]')
+    mirror_files=$(wc -l < /tmp/game-mirror-files.txt | tr -d '[:space:]')
+    source_bytes=$(awk '{ total += $1 } END { printf "%d\n", total + 0 }' /tmp/game-source-files.txt)
+    mirror_bytes=$(awk '{ total += $1 } END { printf "%d\n", total + 0 }' /tmp/game-mirror-files.txt)
+    echo "GAME_SOURCE_FILES=$source_files"
+    echo "GAME_COPY_FILES=$mirror_files"
+    echo "GAME_SOURCE_BYTES=$source_bytes"
+    echo "GAME_COPY_BYTES=$mirror_bytes"
+    if [ "$source_files" -eq 0 ] || [ "$mirror_files" -eq 0 ]; then
+        echo "The game copy is empty." >&2
+        exit 1
+    fi
+    if [ "$source_files" -ne "$mirror_files" ] || [ "$source_bytes" -ne "$mirror_bytes" ]; then
+        echo "The game copy does not match the game folder." >&2
+        exit 1
+    fi
+    if ! cmp -s /tmp/game-source-files.txt /tmp/game-mirror-files.txt; then
+        echo "The game copy does not match the game folder file sizes." >&2
+        exit 1
+    fi
+    if ! cmp -s /tmp/game-source-dirs.txt /tmp/game-mirror-dirs.txt; then
+        echo "The game copy does not match the game folder directories." >&2
+        exit 1
+    fi
+    echo "GAME_COPY_MATCH=yes"
+    chmod -R a-w "$AOW_GAME_MIRROR" || {
+        echo "Failed to remove write permission from the game copy." >&2
+        exit 1
+    }
+    echo "GAME_COPY_READONLY=yes"
+    AOW_GAME_ROOT=$AOW_GAME_MIRROR
+    export AOW_GAME_ROOT
+    echo "GAME_ROOT=$AOW_GAME_ROOT"
+fi
+
 # The test projects are the solution projects whose evaluated IsTestProject
 # property is true. The file name is not a filter. A header line is not a file.
 dotnet sln OpenAow.slnx list > /tmp/linux-tests-sln.txt || exit 1
@@ -99,6 +234,13 @@ sort -o /tmp/linux-tests-projects.txt /tmp/linux-tests-projects.txt
 
 echo "TEST_PROJECTS"
 cat /tmp/linux-tests-projects.txt
+
+if [ "$processes" -gt 1 ]; then
+    # The sourced file runs the split and returns its status through exit.
+    . /src/linux-tests/shards.sh
+    run_sharded "$processes" "$class_times"
+    exit $?
+fi
 
 any_failed=0
 ran_any=0

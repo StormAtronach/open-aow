@@ -22,6 +22,12 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
     // Storms.pas:429
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
+        // The images are back between the end of the storm and its removal.
+        if (_stormImages is null)
+        {
+            return;
+        }
+
         int frame = FrameCounter % _stormImages.Count;
         if (ImageDraw.OptionalSlot(_stormImages, index: frame) is { } stormImage)
         {
@@ -95,8 +101,14 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
     // Storms.pas:459
     public override void FinalizeStorm()
     {
-        _stormImages.ReleaseDiscardableImageData();
-        GamePack.Current.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "EFFECTS\\LIGHTN.ILB");
+        // A storm that failed at its start has no images yet.
+        if (_stormImages is { } images)
+        {
+            _stormImages = null;
+            images.ReleaseDiscardableImageData();
+            GamePack.Current.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "EFFECTS\\LIGHTN.ILB");
+        }
+
         base.FinalizeStorm();
     }
 

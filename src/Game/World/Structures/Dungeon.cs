@@ -61,6 +61,8 @@ public partial class Dungeon : ExplorationSite
     {
         base.Activate();
         Prisoners.Activate();
+        // The items of a loaded save, as at an item site.
+        Prisoners.Items.RegisterItems();
     }
 
     // Dungeon.pas:243
@@ -96,11 +98,31 @@ public partial class Dungeon : ExplorationSite
     // Dungeon.pas:111
     public override bool Explored => Prisoners.Units.Count == 0;
 
-    // Dungeon.pas:121
+    // Dungeon.pas:121. The original hands the prisoners to the battle, and an item has no place among them.
     public override void SetupCombat(Battle combat, ArmyHexSprite army)
     {
         base.SetupCombat(combat, army);
-        combat.Items = Prisoners;
+        combat.Items = Prisoners.Items;
+    }
+
+    // The items of a won battle lie on the hex of the dungeon, as after a battle in the open
+    // (deviations.md section 171). An item that finds no place stays here.
+    private void PlaceItemsOnMap()
+    {
+        StrategicMap map = GetEngine().StrategicMap;
+        for (int i = Prisoners.Items.Count - 1; i >= 0; i--)
+        {
+            _ = Prisoners.Items[i].PlaceOnMap(map, x: HexX, y: HexY, level: HexLevel);
+        }
+    }
+
+    // A save from before that rule can hold items in a dungeon that nobody can search again.
+    internal void ReleaseItemsOfExploredDungeon()
+    {
+        if (Explored)
+        {
+            PlaceItemsOnMap();
+        }
     }
 
     // Dungeon.pas:127
@@ -108,6 +130,7 @@ public partial class Dungeon : ExplorationSite
     {
         if (combatResult is CombatResult.Victory or CombatResult.NoDefenders)
         {
+            PlaceItemsOnMap();
             // The army that searched the site stands on it.
             ArmyHexSprite armyHexSprite = Owner.GetArmyHexSprite()!;
             PrisonersJoinEventLog log = RefCountedInitialization.Run(

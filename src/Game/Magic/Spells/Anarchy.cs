@@ -80,7 +80,8 @@ public class Anarchy : CityTargetSpell
     public override bool ValidTargetCity(Troop source, City targetCity)
     {
         bool result = base.ValidTargetCity(source, targetCity);
-        return result && targetCity.Player != PlayerId.Independent && !targetCity.Enchantments.Contains(CityEnchantmentIds.AntiMagicShell);
+        // A city without an owner has nobody to rebel against and no logbook (docs/specs/deviations.md section 211).
+        return result && targetCity.Player is not null && targetCity.Player != PlayerId.Independent && !targetCity.Enchantments.Contains(CityEnchantmentIds.AntiMagicShell);
     }
 
     // CitySpells.pas:867

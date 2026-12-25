@@ -556,6 +556,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowHeroUpgrade(HeroUpgradeDialog dialog, HeroUpgradeEventLog eventValue, ExecuteDoneEvent completed)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._referencedHero is not null, finish: dialog.ClearHero);
         _ = eventValue.AddRef();
         dialog._referencedHero = eventValue;
         dialog._close = completed;

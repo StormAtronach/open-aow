@@ -182,6 +182,7 @@ public sealed partial class MessageDialog(UIContext ui) : UIModule(ui)
 
     private static void PresentMessageEvent(MessageDialog dialog, MessageEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         ResetMessageDialog(dialog);
         dialog._done = done;
         _ = eventValue.AddRef();

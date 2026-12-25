@@ -507,7 +507,11 @@ document that holds port-only state is valid. The original export still refuses 
 rules that `ClassRegistry` registers in its third block: `StrategicMap.CurrentPlayer` and
 `StrategicMap.TurnOrder` name stored slots of the `player-slot` domain (`root.Players.Children`), a
 `StrategicMap` needs its `MapContainer` child, and a `MapContainer` holds as many `MapLevel` (Delphi `TMapLevel`)
-children as its `LevelCount`. A nested document, a campaign's `Map`, validates in its own scope.
+children as its `LevelCount`. Container and level dimensions are 1 to 255, each level has the container's
+width and height, and `HexLevel` equals the level's child index. The field-grid codec proves the cell count
+before these content rules run. An ability data id, `PlayerIndex`, `RaceIndex`, and combat-party
+`Position` equal the stored slot. A hero inventory has at most 9 slots, worn items 6, players 13,
+and races 128. An oversized slot refuses the whole file with the member path and slot. A nested document, a campaign's `Map`, validates in its own scope.
 `UnitResource.Level`, `Spell.SpellLevel` and a city `Resource` size are 1 to 4. A value outside that
 range is refused, and the message names the value, the field and the unit, the spell or the city.
 A spell slot names its `$slot`. A unit or a city with no name names its list position at the file
@@ -515,15 +519,17 @@ boundary. Spell slots in a document carry no `$class`, so the `GamePack` rule re
 A game-set file skips these rules, and the same check runs when the object loads. A session saves only after the
 game set loaded the spell levels. An unloaded slot is `SpellLevel` 0 and the save refuses it by
 slot id. `GameSwitchTests` load the played save in `testdata/saves`,
-edited eleven ways (removed referenced child, unknown and incompatible class, duplicate slot,
+edited sixteen ways (removed referenced child, unknown and incompatible class, duplicate slot,
 row length, dimensions, storage range, unknown member, mistyped reserved member, missing
-required child, dangling turn order) and check each refusal's code and location and that the
+required child, dangling turn order, zero and oversized container widths, mismatched container
+and level dimensions, level count and level index) and check each refusal's code and location and that the
 live map and the source file stay as they were. A removed unreferenced child is accepted, and a
 removed `rwData` property keeps the constructor default.
 
-Initial limits are 256 MiB decompressed bytes per file including embedded streams,
-depth 128, 4 million decoded nodes, 1 million items per collection and 16 MiB
-decoded bytes per string. Check arithmetic for sizes, offsets and dimension
+Initial limits are 128 MiB decompressed bytes per import including embedded streams,
+depth 256, 8 million decoded nodes, 8 million decoded values across the import,
+1 million items per collection and 16 MiB decoded bytes per string. An identity-bearing slot is below the
+collection limit, and a bit-list count uses that same limit. Check arithmetic for sizes, offsets and dimension
 products before allocation. 9.7-0 reports maxima. Any required limit adjustment
 is explicit and fixed before 9.7-1 fixtures are accepted. Limit errors are located
 and never yield partial loads.
@@ -1066,7 +1072,7 @@ Strict export refuses it. This is the concrete cost behind X28 and issue #72.
 ### 6.2 Port state and mods
 
 Property ids `0x40000000` to `0x4FFFFFFF` are port features. Mod property ids start
-at `0x50000000`. Unmodded play writes the port range when a dungeon combat leaves an item on
+at `0x50000000`. Unmodded play writes the port range when a lost dungeon combat leaves an item on
 the prisoners. It writes no mod-range id. The `rw*Ex` zero rule omits extension state and
 rules identity when empty. The oracle's scenarios leave the prisoners list empty and need no
 extension mask. Own documents name this state.

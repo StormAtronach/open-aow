@@ -18,16 +18,8 @@ public sealed class TacticalBattleItemHexSprite(CustomNode? owner) : ItemHexSpri
         Items.SetChangedHandler(null);
         if (CombatMap.Current.Combat.ExplorationSite == 1)
         {
-            // An item site's combat returns the items to the site's list. A dungeon's combat holds
-            // its prisoners there, and the items go to the prisoners' own item list.
-            // An item site stores an item list. A dungeon stores a prisoners army.
-            // Another object fails. Null stays null.
-            ItemList? items = CombatMap.Current.Combat.Items switch
-            {
-                null => null,
-                PrisonersArmy prisoners => prisoners.Items,
-                var other => (ItemList)other,
-            };
+            // The items return to the list that the site gave to its combat. Null stays null.
+            ItemList? items = CombatMap.Current.Combat.Items;
             for (int i = Items.GetCount() - 1; i >= 0; i--)
             {
                 Items.GetItem(i).SetOwner(items);

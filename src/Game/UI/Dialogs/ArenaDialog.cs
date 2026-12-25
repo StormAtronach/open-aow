@@ -214,6 +214,7 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowArena(ArenaDialog dialog, EnterArenaEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.ClearEvent);
         Assert(dialog._event is null, message: "", file: "AoWArenaDlg.pas", line: 94);
         ResetArena(dialog);
         dialog._close = done;

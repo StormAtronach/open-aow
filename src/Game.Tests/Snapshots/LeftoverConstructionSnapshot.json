@@ -2892,7 +2892,6 @@
                   "DelphiList\u00601.items": "$ref:$.Battle.CombatData.CombatData.CombatObjects.OwningNode._children.DelphiList\u00601.items"
                 }
               },
-              "CombatLogbook.CombatResult": 0,
               "CombatLogbook.FinalData": {
                 "$type": "Aow.Game.Combat.CombatData",
                 "CombatData.AttackerLocation": {
@@ -3175,7 +3174,6 @@
                   "DelphiList\u00601.items": "$ref:$.Battle.CombatData.CombatData.CombatObjects.OwningNode._children.DelphiList\u00601.items"
                 }
               },
-              "CombatLogbook.CombatResult": 0,
               "CombatLogbook.FinalData": {
                 "$type": "Aow.Game.Combat.CombatData",
                 "CombatData.AttackerLocation": {
@@ -14906,6 +14904,7 @@
             "StrategicMap.VisibilityUpdated": null,
             "StrategicMap._armyUpdateCount": 0,
             "StrategicMap._author": "",
+            "StrategicMap._combatRequest": null,
             "StrategicMap._executeEventLogBuffer": {
               "$type": "Aow.Game.Events.EventLogList",
               "EngineObject.ConstructionHolder": null,
@@ -14926,6 +14925,9 @@
             "StrategicMap._gameOverLockCount": 0,
             "StrategicMap._gameTerminated": null,
             "StrategicMap._independentAIMode": 2,
+            "StrategicMap._isBattleHidingWindows": false,
+            "StrategicMap._isBattleHoldingEventLogs": false,
+            "StrategicMap._isClosing": false,
             "StrategicMap._objectives": {
               "$type": "Aow.Rtl.DelphiStringList",
               "DelphiStringCollection.UpdateCount": 0,
@@ -18124,6 +18126,7 @@
             "StrategicMap.VisibilityUpdated": null,
             "StrategicMap._armyUpdateCount": 0,
             "StrategicMap._author": "",
+            "StrategicMap._combatRequest": null,
             "StrategicMap._executeEventLogBuffer": {
               "$type": "Aow.Game.Events.EventLogList",
               "EngineObject.ConstructionHolder": null,
@@ -18144,6 +18147,9 @@
             "StrategicMap._gameOverLockCount": 0,
             "StrategicMap._gameTerminated": null,
             "StrategicMap._independentAIMode": 2,
+            "StrategicMap._isBattleHidingWindows": false,
+            "StrategicMap._isBattleHoldingEventLogs": false,
+            "StrategicMap._isClosing": false,
             "StrategicMap._objectives": {
               "$type": "Aow.Rtl.DelphiStringList",
               "DelphiStringCollection.UpdateCount": 0,
@@ -18329,12 +18335,16 @@
               "StrategicMap.VisibilityUpdated": null,
               "StrategicMap._armyUpdateCount": 0,
               "StrategicMap._author": "",
+              "StrategicMap._combatRequest": null,
               "StrategicMap._executeEventLogBuffer": null,
               "StrategicMap._executeEventLogCallBacks": null,
               "StrategicMap._executeEventLogDelay": 0,
               "StrategicMap._gameOverLockCount": 0,
               "StrategicMap._gameTerminated": null,
               "StrategicMap._independentAIMode": 0,
+              "StrategicMap._isBattleHidingWindows": false,
+              "StrategicMap._isBattleHoldingEventLogs": false,
+              "StrategicMap._isClosing": false,
               "StrategicMap._objectives": null,
               "StrategicMap._relationsChangedLockCount": 0,
               "StrategicMap._sessionName": "",

@@ -223,14 +223,12 @@ public class StormSpell : Spell
                 selection.Changed -= TargetSelection_Changed;
                 break;
             case TargetSelectionChange.Selected:
-                selection.Changed -= TargetSelection_Changed;
+                // A refused target leaves the choice open, and the next click counts (deviations.md section 181).
                 if (_source.HasLeftGame || ExecuteStormSpell(_source, selection.Target.X, selection.Target.Y, mapLevel: selection.Target.MapLevel))
                 {
                     selection.Deactivate();
                 }
 
-                _targetStorm?.Dispose();
-                _targetStorm = null;
                 break;
             case TargetSelectionChange.None:
             case TargetSelectionChange.Activated:

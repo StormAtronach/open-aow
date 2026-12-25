@@ -586,6 +586,7 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
 
     internal static void ShowCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.MainWindow, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         Assert(dialog._event is null, message: "", file: "FastCombatWin.pas", line: 159);
         dialog.UI.General.Manager.OverlayPriority = 49;
         _ = eventValue.AddRef();

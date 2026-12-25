@@ -1510,8 +1510,10 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
         EmergingHeroId = 0;
         int days = GetIdealHeroEmergeDay() - strategicMap.Day;
-        // Port mode removed the detached leader, so no hero remains (deviations.md section 101).
-        if (strategicMap.Day == 1 && Heroes.Count == (GateSwitches.EmulateOriginalBugs ? 1 : 0) && !strategicMap.FixedLeaders)
+        // The first hero is for a player who has no hero beside the leader. A campaign keeps the leader in
+        // the list. Another game has removed the detached leader (deviations.md sections 101 and 170).
+        bool hasNoCompanion = GateSwitches.EmulateOriginalBugs ? Heroes.Count == 1 : Heroes.All(hero => hero == Leader);
+        if (strategicMap.Day == 1 && hasNoCompanion && !strategicMap.FixedLeaders)
         {
             MakeHeroEmerge(HeroEmergeMode.FirstHero);
             return;

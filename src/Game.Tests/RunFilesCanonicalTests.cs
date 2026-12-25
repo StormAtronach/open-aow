@@ -55,9 +55,17 @@ public sealed class RunFilesCanonicalTests
         }
         else
         {
-            Assert.False(files.FileExists(alias));
-            Assert.NotEqual("input", files.Layer(alias));
+            // Two files. Each name reads its own one, and the one that is not the input file is a file of the host.
+            Assert.True(files.FileExists(alias));
+            Assert.Equal("x", Read(files, path: file));
+            Assert.Equal("y", Read(files, path: alias));
         }
+    }
+
+    private static string Read(RunFiles files, string path)
+    {
+        using StreamReader reader = new(files.Open(path, mode: FileOpenMode.Read));
+        return reader.ReadToEnd();
     }
 
     private sealed class Probe : IDisposable

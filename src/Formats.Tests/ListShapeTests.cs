@@ -110,9 +110,9 @@ public sealed class ListShapeTests : FormatsTest
     [Fact]
     public void EnumListsStoreNames()
     {
-        byte[] relations = [3, 4, 0, 0, 0, 1, 0, 2, 7];
+        byte[] relations = [3, 3, 0, 0, 0, 1, 0, 2];
         JsonValue value = Decode("PlayerDiplomaticRelations", property: "Relations", bytes: relations);
-        Assert.Equal("""{"default":"Unknown","items":["War","Peace","Alliance",7]}""", Compact(value));
+        Assert.Equal("""{"default":"Unknown","items":["War","Peace","Alliance"]}""", Compact(value));
         Assert.Equal(relations, Encode("PlayerDiplomaticRelations", property: "Relations", value));
         byte[] spheres = [0, 3, 0, 0, 0, 3, 7, 0, 1];
         JsonValue picks = Decode("Leader", property: "Spheres", bytes: spheres);

@@ -406,6 +406,7 @@ public sealed class CombatMapControl : Component
         }
         catch (Exception error)
         {
+            e.HasFailed = true;
             ShowMessageLogged("Exception occurred during OnExecuteEventLog event (TAoWCombatMapControl)", error: error);
         }
     }

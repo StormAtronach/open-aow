@@ -11373,6 +11373,21 @@
             "Pop3Dialog.StartExitPanel": null,
             "Pop3Dialog.Window": null,
             "Pop3Dialog._checkDelay": 0,
+            "Pop3Dialog._notTurns": {
+              "$type": "System.Collections.Generic.Dictionary\u00602[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Aow.Game.UI.Dialogs.Pop3Dialog\u002BRejectedAttachment, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+              "Dictionary\u00602._buckets": null,
+              "Dictionary\u00602._comparer": {
+                "$type": "Aow.Rtl.Host.OrdinalTextComparer"
+              },
+              "Dictionary\u00602._count": 0,
+              "Dictionary\u00602._entries": null,
+              "Dictionary\u00602._fastModMultiplier": 0,
+              "Dictionary\u00602._freeCount": 0,
+              "Dictionary\u00602._freeList": 0,
+              "Dictionary\u00602._keys": null,
+              "Dictionary\u00602._values": null,
+              "Dictionary\u00602._version": 0
+            },
             "Pop3Dialog._refusedMoves": {
               "$type": "System.Collections.Generic.Dictionary\u00602[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[Aow.Game.UI.Dialogs.Pop3Dialog\u002BFileStamp, Aow.Game, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
               "Dictionary\u00602._buckets": null,

@@ -165,11 +165,10 @@ public sealed class RandomBattleMapGenerator : IDisposable
             });
             fileName += structure.CombatMapName(site);
             isTerrainRandom = site.RandomTerrain;
-            // Prisoners are an army on the same field. Only an item list is laid out.
             // Only an exploration site has combat items. The previews without a battle show cities and production places.
-            if (site.TakesCombatItems && combat!.Items is ItemList items)
+            if (site.TakesCombatItems)
             {
-                Items = items;
+                Items = combat!.Items;
             }
 
             for (int direction = 1; direction <= 6; direction++)
@@ -901,6 +900,16 @@ public sealed class RandomBattleMapGenerator : IDisposable
         }
         if (Items is not null)
         {
+            // The third group of eight positions is for items. One of the two dungeon maps has none, and
+            // there the items lie at the places of the defenders (deviations.md section 171).
+            int itemPositionGroup = 2;
+            int itemPlaceCount = Math.Min(Creator.GetEngine().CombatMap.UnitPositions.Positions.Count - 16, 8);
+            if (itemPlaceCount <= 0)
+            {
+                itemPositionGroup = 1;
+                itemPlaceCount = 8;
+            }
+
             position = 0;
             for (; position <= 7; position += 1)
             {
@@ -910,18 +919,17 @@ public sealed class RandomBattleMapGenerator : IDisposable
             position = 0;
             while (position < Items.GetCount())
             {
-                i = Random(Creator.GetEngine().CombatMap.UnitPositions.Positions.Count - 16);
+                i = Random(itemPlaceCount);
                 j = i - 1;
                 if (j < 0)
                 {
-                    j = Creator.GetEngine().CombatMap.UnitPositions.Positions.Count - 17;
+                    j = itemPlaceCount - 1;
                 }
 
-                // { Original indexes its eight-slot occupancy array with the position-list index. }
                 while (used[i] && i != j)
                 {
                     i += 1;
-                    if (i > Creator.GetEngine().CombatMap.UnitPositions.Positions.Count - 17)
+                    if (i > itemPlaceCount - 1)
                     {
                         i = 0;
                     }
@@ -929,10 +937,19 @@ public sealed class RandomBattleMapGenerator : IDisposable
 
                 used[i] = true;
                 CombatMap getUnitPositionCombatMap = Creator.GetEngine().CombatMap;
-                j = getUnitPositionCombatMap.UnitPositions.GetUnitPosition(2, index: i).Location.X;
-                temporary = getUnitPositionCombatMap.UnitPositions.GetUnitPosition(2, index: i).Location.Y;
-                TacticalBattleItemHexSprite itemHexSprite = new(null) { Holder = Creator.CreationHolder() };
-                if (getUnitPositionCombatMap.PlaceHex(itemHexSprite, j, temporary, L: 0))
+                j = getUnitPositionCombatMap.UnitPositions.GetUnitPosition(itemPositionGroup, index: i).Location.X;
+                temporary = getUnitPositionCombatMap.UnitPositions.GetUnitPosition(itemPositionGroup, index: i).Location.Y;
+                // More items than places share a hex. A second sprite there replaces the first one, which hands
+                // its items back to the list that this loop empties.
+                ItemHexSprite? itemHexSprite = getUnitPositionCombatMap.MapContainer.GetField(j, temporary, level: 0).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
+                bool isPlaced = itemHexSprite is not null;
+                if (itemHexSprite is null)
+                {
+                    itemHexSprite = new TacticalBattleItemHexSprite(null) { Holder = Creator.CreationHolder() };
+                    isPlaced = getUnitPositionCombatMap.PlaceHex(itemHexSprite, j, temporary, L: 0);
+                }
+
+                if (isPlaced)
                 {
                     // The items that a site hands to the battle have no empty slot.
                     Items.GetItem(position)!.SetOwner(itemHexSprite.Items);

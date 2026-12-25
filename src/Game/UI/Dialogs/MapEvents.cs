@@ -11,6 +11,7 @@ using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 
 using Aow.Game.Session;
+using Aow.Game.UI.Controls;
 using Aow.Game.UI.Grids;
 using Aow.Game.UI.Windows;
 using Aow.Game.Units;
@@ -18,6 +19,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
 using Aow.Graphics;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiTextCompare;
 using static Aow.Rtl.LegacyApplication;
 
@@ -254,10 +256,29 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
             UI.General.HideTransientWindows();
         }
 
-        // None has no renderer: nothing shows and the event is not reported done.
+        // None has no renderer and nothing shows. The original does not report such an event done.
         if (EventRenderers.TryGet(eventValue.View(), out Action<MapEvents, EventLog, bool, ExecuteDoneEvent> render))
         {
-            render(this, eventValue, arg3: mode, done);
+            WindowControl[] openWindows = UI.General.FindTransientWindows();
+            try
+            {
+                render(this, eventValue, arg3: mode, done);
+            }
+            catch when (!GateSwitches.EmulateOriginalBugs)
+            {
+                // A window that is half open cannot draw what it shows, so it closes (docs/specs/deviations.md section 166).
+                // It reports its log when it hides, and a callback that fails there stops neither the loop nor the first failure.
+                foreach (WindowControl window in UI.General.FindTransientWindows().Where(window => !openWindows.Contains(window)))
+                {
+                    TeardownSequence.RunRelease(name: "half open window", release: () => window.Visible = false);
+                }
+
+                throw;
+            }
+        }
+        else if (!GateSwitches.EmulateOriginalBugs)
+        {
+            done?.Invoke(eventValue);
         }
     }
 

@@ -18,7 +18,7 @@ public class MultiLevelAbilityData(CustomNode? owner) : AbilityData(owner)
     {
         base.PersistFields(persister);
         Level = persister.Narrow<byte>("Level", persister.Byte("Level", value: Level));
-        LevelAbilityId = persister.UInt16("LevelAbilityId", value: LevelAbilityId);
+        LevelAbilityId = persister.UInt16("LevelAbilityId", value: LevelAbilityId, allowNaturalWidth: true);
     }
 
     // AoWAb.PAS:243

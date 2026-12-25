@@ -128,20 +128,33 @@ internal static class ImageTree
         int length = end - db;
         List<TableEntry> entries = table.Entries;
         int count = entries.Count;
-        // The entries with their properties, sorted by schema order and then by data order. A map
-        // stores millions of small objects, so this pass allocates one array and no dictionary.
+        HashSet<int>? seen = count >= 32 ? [with(count)] : null;
+        bool Duplicate(int index, int id)
+        {
+            if (seen is not null)
+            {
+                return !seen.Add(id);
+            }
+            for (int k = 0; k < index; k++)
+            {
+                if (entries[k].Id == id)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+        // The entries with their properties, sorted by schema order and then by data order. Small
+        // tables allocate no dictionary. A long table checks ids in constant time per entry.
         Located[] located = new Located[count];
         for (int i = 0; i < count; i++)
         {
             TableEntry entry = entries[i];
             if (classValue.IsSkippedId(entry.Id))
             {
-                for (int k = 0; k < i; k++)
+                if (Duplicate(i, id: entry.Id))
                 {
-                    if (entries[k].Id == entry.Id)
-                    {
-                        throw context.Fail(Codes.Duplicate, message: $"Property {entry.Id} of class {classValue.Name} is stored twice.", offset: start, path);
-                    }
+                    throw context.Fail(Codes.Duplicate, message: $"Property {entry.Id} of class {classValue.Name} is stored twice.", offset: start, path);
                 }
 
                 located[i] = new Located(entry, Property: null, Ordinal: int.MaxValue, Start: db + entry.Offset, End: db + entry.Offset);
@@ -150,12 +163,9 @@ internal static class ImageTree
 
             SchemaProperty prop = classValue.PropertyById(entry.Id)
                 ?? throw context.Fail(Codes.UnknownProperty, message: $"Class {classValue.Name} has no property {entry.Id}.", offset: db + entry.Offset, path, value: entry.Id.ToString(CultureInfo.InvariantCulture));
-            for (int k = 0; k < i; k++)
+            if (Duplicate(i, id: entry.Id))
             {
-                if (entries[k].Id == entry.Id)
-                {
-                    throw context.Fail(Codes.Duplicate, message: $"{(prop.IsDynamic ? "Dynamic id " : "Property ")}{entry.Id} of class {classValue.Name} is stored twice.", offset: start, path);
-                }
+                throw context.Fail(Codes.Duplicate, message: $"{(prop.IsDynamic ? "Dynamic id " : "Property ")}{entry.Id} of class {classValue.Name} is stored twice.", offset: start, path);
             }
 
             located[i] = new Located(entry, Property: prop, Ordinal: classValue.Ordinal(prop), Start: db + entry.Offset, End: db + entry.Offset);
@@ -255,6 +265,10 @@ internal static class ImageTree
             {
                 Located one = located[first];
                 ImageFrame frame = new() { Property = prop, Id = one.Entry.Id, Path = memberPath, Parent = node, OwnerClass = classValue };
+                if (prop.Codec is BitArrayCodec)
+                {
+                    context.CheckItems((one.End - one.Start) * 8L, offset: one.Start, path: memberPath);
+                }
                 node.Add(prop.Name, prop.Codec.ReadImage(context, one.Start, one.End, frame));
             }
             first = last;

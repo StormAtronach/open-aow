@@ -3,6 +3,7 @@ using Aow.Game.Session;
 using Aow.Game.World.Map;
 
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.World.Structures;
 
@@ -50,6 +51,11 @@ public sealed record Upgrade : ProductionOrder
         control.Settings.TurnsLeft = control.Settings.TurnsTotal;
         control.Settings.Player = control.GetPlayer();
         control.Settings.Gold = city.UpgradeCost();
+        // An upgrade pays gold and no mana, so it writes 0 mana. The original leaves the stored mana.
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            control.Settings.Mana = 0;
+        }
         StrategicMap strategicMap = control.GetEngine().StrategicMap;
         Player player = strategicMap.Players.GetPlayers(control.GetPlayer());
         strategicMap.Players.GetPlayers(control.GetPlayer()).SetGems(player.Gems - control.Settings.Gold);

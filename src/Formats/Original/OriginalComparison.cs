@@ -1008,7 +1008,12 @@ internal static class OriginalComparison
                 return;
             }
 
-            int next = origBounds[Array.BinarySearch(origBounds, value: entry.Offset) + 1];
+            int next = PropertyTable.FollowingBoundary(origBounds, offset: entry.Offset);
+            if (next < 0)
+            {
+                state.FailLeaf(originalStart, originalEnd, exportedStart, exportedEnd, detail: $"Child {entry.Id} starts at the end of its data.");
+                return;
+            }
             origOrdered.Add(new EntrySlice(entry, Property: property, Start: origBase + entry.Offset, End: origBase + next));
             cursor = next;
         }
@@ -1022,11 +1027,17 @@ internal static class OriginalComparison
         int expBase = expTable.DataBase;
         int expLen = exportedEnd - expBase;
         int[] expBounds = [.. expTable.Entries.Select(e => e.Offset).Append(expLen).Distinct().Order()];
-        List<EntrySlice> expOrdered = [.. expTable.Entries.OrderBy(static entry => entry.Offset).ThenBy(static entry => entry.Index).Select(entry =>
+        List<EntrySlice> expOrdered = [with(expTable.Entries.Count)];
+        foreach (TableEntry entry in expTable.Entries.OrderBy(static entry => entry.Offset).ThenBy(static entry => entry.Index))
         {
-            int next = expBounds[Array.BinarySearch(expBounds, value: entry.Offset) + 1];
-            return new EntrySlice(entry, Property: property, Start: expBase + entry.Offset, End: expBase + next);
-        })];
+            int next = PropertyTable.FollowingBoundary(expBounds, offset: entry.Offset);
+            if (next < 0)
+            {
+                state.FailLeaf(originalStart, originalEnd, exportedStart, exportedEnd, detail: $"Child {entry.Id} starts at the end of its data.");
+                return;
+            }
+            expOrdered.Add(new EntrySlice(entry, Property: property, Start: expBase + entry.Offset, End: expBase + next));
+        }
 
         for (int i = 0; i < origOrdered.Count; i++)
         {

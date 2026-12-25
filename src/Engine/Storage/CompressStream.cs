@@ -11,9 +11,17 @@ namespace Aow.Engine.Storage;
 public sealed class CompressStream : MemoryStream
 {
 
+    public const long DefaultLoadLimit = 128L * 1024 * 1024;
+
     // Engine.pas:1715
-    public void LoadFromStream(Stream stream)
+    public void LoadFromStream(Stream stream) => LoadFromStream(stream, byteLimit: DefaultLoadLimit);
+
+    public void LoadFromStream(Stream stream, long byteLimit)
     {
+        if (byteLimit < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(byteLimit));
+        }
         bool compressed = default;
         Span<byte> magic = stackalloc byte[4];
         _ = stream.ReadAtLeast(magic, minimumBytes: magic.Length, throwOnEndOfStream: false);
@@ -37,6 +45,10 @@ public sealed class CompressStream : MemoryStream
                     count = d.Read(buffer.AsSpan(0, length: 8_096));
                     if (count != 0)
                     {
+                        if (Length + count > byteLimit)
+                        {
+                            throw new InvalidDataException($"The decompressed stream exceeds {byteLimit} bytes.");
+                        }
                         this.WriteBuffer(buffer.AsSpan(0, length: count));
                     }
                 }
@@ -49,6 +61,10 @@ public sealed class CompressStream : MemoryStream
         }
         else
         {
+            if (stream.Length - stream.Position > byteLimit)
+            {
+                throw new InvalidDataException($"The stream exceeds {byteLimit} bytes.");
+            }
             _ = this.CopyFrom(stream, count: (int)(stream.Length - stream.Position));
         }
 

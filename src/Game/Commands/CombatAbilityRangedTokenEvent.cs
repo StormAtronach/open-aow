@@ -53,6 +53,20 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
         SourceY = persister.UInt16("SourceY", value: SourceY);
     }
 
+    // The battle closes while the effect plays: the looped sound ends with the event (deviations.md section 182).
+    public override void Dispose()
+    {
+        StopSound();
+        base.Dispose();
+    }
+
+    private void StopSound()
+    {
+        IDisposable? sound = _sound as IDisposable;
+        _sound = null;
+        sound?.Dispose();
+    }
+
     // CombatTE.pas:931
     public override ExecuteResult Execute(TokenExecutor executor)
     {
@@ -946,7 +960,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
 
         void FinishDone(bool failureEnd)
         {
-            RunStep(failureEnd, isDone: ref soundDisposed, body: () => (_sound as IDisposable)?.Dispose());
+            RunStep(failureEnd, isDone: ref soundDisposed, body: StopSound);
             RunStep(failureEnd, isDone: ref selectionCleared, body: () =>
             {
                 if (TacticalArithmetic.ReadEnabled(_unit!, failureEnd))

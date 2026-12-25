@@ -122,7 +122,7 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
             && shotValue > 0
             && target is TacticalBattleUnit targetUnit
             && targetUnit.Side != unit.Side
-            && (!isApproach || Creator.GetEngine().CombatMap.Round <= SiegeApproachRounds)
+            && (!isApproach || Creator.GetEngine().CombatMap.Combat.CombatData.Round <= SiegeApproachRounds)
             && !_siegeShooters.Contains(unit))
         {
             _siegeShooters.Add(unit);
@@ -2235,7 +2235,9 @@ public sealed class BattleAI(EngineObject creator) : IDisposable
                         Creator.GetEngine().OutputDebugString($"AI found {_enemies.Count.ToString(CultureInfo.InvariantCulture)} Enemy units.");
                         if (_side == CombatSideIndex.Attacker)
                         {
-                            CountSiegeRound(Creator.GetEngine().CombatMap.Round);
+                            // The counter of the map stops when the attacking player has no unit left and an ally
+                            // fights on. The counter of the battle runs (deviations.md section 222).
+                            CountSiegeRound(Creator.GetEngine().CombatMap.Combat.CombatData.Round);
                         }
 
                         _ignoreWalls = _side == CombatSideIndex.Attacker;

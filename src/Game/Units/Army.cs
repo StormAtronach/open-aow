@@ -1,6 +1,7 @@
 // Translated from AoWE.pas.
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -356,6 +357,23 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         return this == troop.Owner;
     }
 
+    /// <summary>Ends a unit that this army refused after its old army gave it up. Nobody holds it any more, so the log names it.</summary>
+    internal void RetireRefused(Troop troop, [CallerMemberName] string location = "")
+    {
+        HostLog.UnitRefused(
+            RtlHost.LoggerFor("OpenAoW.Engine"),
+            location: location,
+            unitCount: Units.Count,
+            units: string.Join(", ", values: Units.Select(static unit => string.Create(CultureInfo.InvariantCulture, handler: $"#{unit.UnitId}"))),
+            player: PlayerIdExtensions.ToOriginal(Player),
+            x: Location.X,
+            y: Location.Y,
+            mapLevel: Location.MapLevel,
+            unitName: troop.GetName(),
+            unit: troop.ToString());
+        troop.RetireForLeavePlay();
+    }
+
     // Army.PAS:1770
     public bool AddUnits(UnitCollection units)
     {
@@ -371,7 +389,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                     Troop troop = units.GetUnit(i);
                     if (!AddUnit(troop))
                     {
-                        troop.RetireForLeavePlay();
+                        RetireRefused(troop);
                     }
                 }
             }
@@ -1056,7 +1074,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                         // leaks a refusal. A leak is not game state, so a refusal ends the replacement.
                         if (!AddUnit(newUnit))
                         {
-                            newUnit.RetireForLeavePlay();
+                            RetireRefused(newUnit);
                         }
                     }
                     else
@@ -2065,7 +2083,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                             // already cleared the old owner, so the troop ends here.
                             if (!AddUnit(troop))
                             {
-                                troop.RetireForLeavePlay();
+                                RetireRefused(troop);
                             }
                         }
                         else
@@ -2082,7 +2100,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
                     Troop troop = list.GetUnit(i);
                     if (!AddUnit(troop))
                     {
-                        troop.RetireForLeavePlay();
+                        RetireRefused(troop);
                     }
                 }
             }
@@ -2930,16 +2948,16 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             initialize: built =>
             {
                 built.ArmyText = AbilityRules.TranslateResourceString(GetEngine(), S: s_fireDamageText);
-                // A fire burns a field, and this army stands on it.
-                built.Player = GetArmyHexSprite()!.Army.Player;
+                // The original asks the hex for its army. While this one crosses the hex of an ally, that can be the
+                // other one (deviations.md section 220).
+                built.Player = Player;
             });
         RefCountedInitialization.HandOffAndRelease(log, handOff: releaseLog =>
         {
             string fireDamage = AbilityRules.TranslateResourceString(GetEngine(), S: s_fireDamageText);
             _ = log.ArmyMessages.Add(fireDamage);
             log.ArmyIcon = 0;
-            ArmyHexSprite armyHexSprite = GetArmyHexSprite()!;
-            log.ArmyView.Setup(armyHexSprite.Army, selection: 255);
+            log.ArmyView.Setup(this, selection: 255);
             using (BeginUpdate())
             {
                 bool isDamaged = false;

@@ -150,6 +150,7 @@ internal partial class StringsCodec
     {
         ValueSite site = frame.Value(context);
         (string? text, int after) = Block(context, start, end, site);
+        context.CheckItems(LineCount(text), offset: start, site.Path);
         return after != end ? throw Mismatch(context, start, site, message: "Bytes follow the text block.") : (TreeValue)LinesNode.FromText(text);
     }
 }
@@ -193,6 +194,8 @@ internal sealed partial class StringsWithValuesCodec
         {
             throw Mismatch(context, start, site, message: $"The text has {LineCount(text)} lines and {count} object values.");
         }
+        context.CheckItems(count, offset: after, site.Path);
+        context.CheckValues(count, offset: after, path: site.Path);
 
         int[] ids = new int[count];
         for (int i = 0; i < count; i++)
@@ -260,9 +263,12 @@ internal sealed partial class EnumCodec
 
     internal override TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
     {
-        return end - start != Width
-            ? throw Mismatch(context, start, site: frame.Value(context), message: $"An enum of {Width} bytes is stored in {end - start} bytes.")
-            : (TreeValue)new EnumNode(TypeName, Width, Signed, value: Read(context.Data.AsSpan(start, length: Width)));
+        if (end - start != Width)
+        {
+            throw Mismatch(context, start, site: frame.Value(context), message: $"An enum of {Width} bytes is stored in {end - start} bytes.");
+        }
+        long number = RequireDeclared(Read(context.Data.AsSpan(start, length: Width)), context, offset: start, path: frame.Path);
+        return new EnumNode(TypeName, Width, Signed, value: number);
     }
 }
 
@@ -326,6 +332,7 @@ internal sealed partial class FixedArrayCodec
             throw Mismatch(context, start, site: frame.Value(context), message: $"An array of {Count} integers is stored in {end - start} bytes.");
         }
 
+        context.CheckItems(Count, offset: start, frame.Path);
         ListNode node = new();
         for (int i = 0; i < Count; i++)
         {

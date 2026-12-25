@@ -356,10 +356,11 @@ public class CombatMap : GameMap
         while (index != 0 && x == -1)
         {
             index -= 1;
-            if (Combat.CombatData.GetObjects(index) is TacticalBattleUnit unit && unit.Troop == hero)
+            // A hero below deck has no sprite on the map.
+            if (Combat.CombatData.GetObjects(index) is TacticalBattleUnit { UnitHexSpriteOrNull: { } sprite } unit && unit.Troop == hero)
             {
-                x = unit.UnitHexSprite.HexX;
-                y = unit.UnitHexSprite.HexY;
+                x = sprite.HexX;
+                y = sprite.HexY;
                 mapLevel = 0;
             }
         }

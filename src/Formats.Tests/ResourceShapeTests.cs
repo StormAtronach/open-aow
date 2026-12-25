@@ -288,9 +288,9 @@ public sealed class ResourceShapeTests : FormatsTest
     }
 
     // The first entry chains a FrameTable layer to a plain layer, the second is nil, and the third
-    // holds a layer of the undeclared mode 9.
+    // holds a Random layer.
     private const string SequencesText =
-        """[[{"Library":"Units","Layer":1,"Speed":2,"Mode":"FrameTable","ImageIndex":7,"OffsetX":-3,"OffsetY":5,"Frames":{"default":0,"items":[3,5,7]}},{}],null,[{"Library":"fx","Layer":2,"Mode":9,"ImageIndex":-1}]]""";
+        """[[{"Library":"Units","Layer":1,"Speed":2,"Mode":"FrameTable","ImageIndex":7,"OffsetX":-3,"OffsetY":5,"Frames":{"default":0,"items":[3,5,7]}},{}],null,[{"Library":"fx","Layer":2,"Mode":"Random","ImageIndex":-1}]]""";
 
     private static byte[] Sequences(byte nil, byte next)
     {
@@ -308,7 +308,7 @@ public sealed class ResourceShapeTests : FormatsTest
         data.Byte(0);
         data.Byte(nil);
         data.Byte(0);
-        Layer(data, library: "fx", layer: 2, speed: 0, mode: 9, imageIndex: -1, offsetX: 0, offsetY: 0);
+        Layer(data, library: "fx", layer: 2, speed: 0, mode: 3, imageIndex: -1, offsetX: 0, offsetY: 0);
         data.Byte(0);
         return data.ToArray();
     }

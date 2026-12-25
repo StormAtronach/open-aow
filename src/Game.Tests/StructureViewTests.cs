@@ -241,7 +241,8 @@ public sealed class StructureViewTests(ITestOutputHelper output)
             case 131982: fileName += Site("eZigg00", variants: 2, items: true, out takesItems, ref fixedTags); break;
             case 131850: fileName += Site("eCrpt00", variants: 2, items: true, out takesItems, ref fixedTags); break;
             case 131994: fileName += Site("eRuin00", variants: 2, items: true, out takesItems, ref fixedTags); break;
-            case 131882: fileName += Site("eDung00", variants: 2, items: false, out takesItems, ref fixedTags); break;
+            // The original lays out no items here (deviations.md section 171).
+            case 131882: fileName += Site("eDung00", variants: 2, items: true, out takesItems, ref fixedTags); break;
             default: fileName += "Blank000"; break;
         }
         return fileName["TCMaps\\".Length..];

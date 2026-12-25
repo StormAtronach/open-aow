@@ -26,8 +26,36 @@ public class StormSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         Location = persister.Coordinate(name: "Location", value: Location, width: CoordinateWidth.Byte);
     }
 
+    // The storm of an event that leaves before the last frame ends with the event.
+    public override void Dispose()
+    {
+        EndStorm();
+        base.Dispose();
+    }
+
     // Storms.pas:743
+    // The game catches a failure of the event and goes on, so the storm ends first (deviations.md section 180).
     public override bool Process(Troop source, int executeCount)
+    {
+        try
+        {
+            return ProcessStorm(source, executeCount: executeCount);
+        }
+        catch
+        {
+            EndStorm();
+            throw;
+        }
+    }
+
+    private void EndStorm()
+    {
+        Storm? storm = _storm;
+        _storm = null;
+        storm?.Dispose();
+    }
+
+    private bool ProcessStorm(Troop source, int executeCount)
     {
         _ = base.Process(source, executeCount);
         if (executeCount == 0)
@@ -40,8 +68,7 @@ public class StormSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(owner)
         if (!_storm!.UpdateStorm())
         {
             _storm.FinalizeStorm();
-            _storm.Dispose();
-            _storm = null;
+            EndStorm();
             return false;
         }
         else
