@@ -7,8 +7,6 @@ menus and the on-screen keyboard work by touch. What is missing or not tested:
 
 - The sound is not tested on a device. The silent switch is meant to mute it, and a call to pause it.
 - A tactical battle by touch is not tested.
-- Saves are in the app's `Library` folder, which the Files app does not show. They move to
-  `Documents` (issue 667).
 - On an iPhone some windows are cut off at the bottom, because the original made them for 480 rows.
 
 This project is not in `OpenAow.slnx`, because it needs the `ios` workload.
@@ -66,7 +64,12 @@ rsync -a --exclude '*.exe' --exclude '*.dll' --exclude '*.dpl' --exclude '*.DPL'
 xcrun simctl launch --console-pty booted org.int19h.OpenAoW
 ```
 
-Saves, settings and the log go to `Library/Application Support/OpenAoW` in the container.
+## The player's files
+
+Saves and e-mail games are in the app's `Documents` folder. The Files app shows it as "On My iPhone",
+"OpenAoW", and a computer shows it over USB. A save that goes into its `Save` folder is in the game's
+load window. The settings and the log are in `Library/Application Support/OpenAoW`, which neither of
+them shows. An earlier version kept the saves there too, and the app moves them at its first start.
 
 ## Touch
 
