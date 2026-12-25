@@ -11,7 +11,7 @@ namespace Aow.Game.Session;
 
 public class RaceList : ControlStyleNode, IChildList<Race>, IChildSlotLimit
 {
-    public int MaximumSlot => 11;
+    public int MaximumSlot => 127;
 
     public override void MainPersist(IPersister persister)
     {

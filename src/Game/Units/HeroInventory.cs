@@ -10,7 +10,7 @@ namespace Aow.Game.Units;
 // its node children and reads them through Items. FOwner is the hero.
 public sealed partial class HeroInventory : ObservableNode, IChildList<Item>, IItemHolder, IChildSlotLimit
 {
-    public int MaximumSlot => 7;
+    public int MaximumSlot => 8;
 
     /// <summary>The items in this inventory, in their stored order.</summary>
     public ItemCollection Items => new(this);

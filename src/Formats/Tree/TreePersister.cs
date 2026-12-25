@@ -33,7 +33,7 @@ internal sealed class LoadErrorPolicy(LoadErrorHandler? handler, ICollection<Dro
             return false;
         }
 
-        if (error is ConversionException { Diagnostic.Code: Codes.Range } range && range.Data[TreeErrors.NarrowModelDataKey] is true)
+        if (error is ConversionException range && range.Data[TreeErrors.NarrowModelDataKey] is true)
         {
             _stopped = true;
             if (range.Data[nameof(LoadErrorPolicy)] is true)
@@ -1041,7 +1041,9 @@ internal sealed class MemberPersister : IPersister
                 }
                 if (children.MaximumSlot is int maximumSlot && slot > maximumSlot)
                 {
-                    throw TreeErrors.Fail(Codes.Limit, message: "A collection has too many items.", path: _path.Member(name).Item(slot).Member("$slot"), value: slot.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"a slot of at most {maximumSlot}");
+                    ConversionException error = TreeErrors.Fail(Codes.Limit, message: "A collection has too many items.", path: _path.Member(name).Item(slot).Member("$slot"), value: slot.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"a slot of at most {maximumSlot}");
+                    error.Data[TreeErrors.NarrowModelDataKey] = true;
+                    throw error;
                 }
 
                 IPersistable? created = null;

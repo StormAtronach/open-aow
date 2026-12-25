@@ -84,17 +84,54 @@ public sealed class SlotIdentityTests
     }
 
     [Fact]
-    public void AHeroInventoryHasOnlyEightSlots()
+    public void AHeroInventoryHasNineSlots()
+    {
+        using Hero hero = new(null) { Holder = EngineFixture.Engine };
+        using Item item = new(null) { Holder = EngineFixture.Engine };
+        item.SetArrayOwner(hero.Inventory, index: 8);
+        ObjectNode root = TreeWriter.Write(hero, Factory);
+        List<DroppedObject> dropped = [];
+        using Hero loaded = new(null) { Holder = EngineFixture.Engine };
+
+        TreeReader.Read(root, objectValue: loaded, factory: Factory, dropped: dropped);
+        ObjectNode saved = TreeWriter.Write(loaded, Factory);
+
+        Assert.Empty(dropped);
+        ObjectNode inventory = (ObjectNode)saved.Find("Inventory")!;
+        ObjectNode itemNode = Assert.Single(((ChildListNode)inventory.Find("Children")!).Children);
+        Assert.Equal(8, itemNode.Slot);
+    }
+
+    [Fact]
+    public void AnOversizedInventorySlotRefusesTheWholeFile()
     {
         using HeroInventory inventory = new(null) { Holder = EngineFixture.Engine };
         using Item item = new(null) { Holder = EngineFixture.Engine };
-        ObjectNode root = Root(item, slot: 8);
+        ObjectNode root = Root(item, slot: 999_999);
+        List<DroppedObject> dropped = [];
 
-        ConversionException error = Assert.Throws<ConversionException>(() => TreeReader.Read(root, objectValue: inventory, factory: Factory));
+        ConversionException error = Assert.Throws<ConversionException>(() => TreeReader.Read(root, objectValue: inventory, factory: Factory, dropped: dropped));
 
+        Assert.Empty(dropped);
         Assert.Equal(Codes.Limit, error.Diagnostic.Code);
-        Assert.Equal("root.Children[8].$slot", error.Diagnostic.Path);
-        Assert.Equal("8", error.Diagnostic.Value);
+        Assert.Equal("root.Children[999999].$slot", error.Diagnostic.Path);
+        Assert.Equal("999999", error.Diagnostic.Value);
+    }
+
+    [Fact]
+    public void AnOversizedRaceSlotRefusesTheWholeFile()
+    {
+        using RaceList races = new(null) { Holder = EngineFixture.Engine };
+        using Race race = new(null) { Holder = EngineFixture.Engine, RaceIndex = 127 };
+        ObjectNode root = Root(race, slot: 999_999);
+        List<DroppedObject> dropped = [];
+
+        ConversionException error = Assert.Throws<ConversionException>(() => TreeReader.Read(root, objectValue: races, factory: Factory, dropped: dropped));
+
+        Assert.Empty(dropped);
+        Assert.Equal(Codes.Limit, error.Diagnostic.Code);
+        Assert.Equal("root.Children[999999].$slot", error.Diagnostic.Path);
+        Assert.Equal("999999", error.Diagnostic.Value);
     }
 
     [Fact]
