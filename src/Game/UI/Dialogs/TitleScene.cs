@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTitleScene.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -17,12 +16,13 @@ namespace Aow.Game.UI.Dialogs;
 // redraw/credits, credits, credit page/frame, intro flag/frame, font
 public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
 {
-    public ImageLibrary TitleSceneImages { get; private set; }
-    public UserWindow Window { get; private set; }
-    public Memo LegalNoticeMemo { get; private set; }
-    public Label DemoNoticeLabel { get; private set; }
-    public Label NameLabel { get; private set; }
-    public Label VersionLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public ImageLibrary TitleSceneImages { get; private set; } = null!;
+    public UserWindow Window { get; private set; } = null!;
+    public Memo LegalNoticeMemo { get; private set; } = null!;
+    public Label DemoNoticeLabel { get; private set; } = null!;
+    public Label NameLabel { get; private set; } = null!;
+    public Label VersionLabel { get; private set; } = null!;
 
     private int _frame;
     private int _totalFrame;
@@ -35,14 +35,16 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
     private Rect _sceneRectangle;
     private bool _redrawBackground;
     private bool _showCredits;
-    private List<DelphiStringList> _credits;
+    // TitleSceneCreate sets it.
+    private List<DelphiStringList> _credits = null!;
     private int _creditPage;
     private int _creditFrame;
     private bool _showIntro;
 
     private int _introFrame;
-    private ImageLibraryFont _font;
-    private ImageLibraryFont _creditsFont;
+    // Startup sets the two fonts before the scene draws.
+    private ImageLibraryFont _font = null!;
+    private ImageLibraryFont _creditsFont = null!;
 
     // AoWTitleScene.pas:103
     public void DrawCredits(ref readonly LockedSurface surface)
@@ -371,7 +373,8 @@ public sealed partial class TitleScene(UIContext ui) : UIModule(ui)
         try
         {
             LockedSurface lockedSurface = default;
-            if (surface.Lock(ref lockedSurface).IsSuccess())
+            // The window passes the display's surface.
+            if (surface!.Lock(ref lockedSurface).IsSuccess())
             {
                 DrawScene(in lockedSurface);
                 if (UI.Engine.RegisteredVersion() && !_showCredits)

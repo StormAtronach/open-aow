@@ -1,5 +1,4 @@
 // Layout translated from recovered Delphi forms.
-#nullable disable warnings
 using Aow.Rtl;
 using Aow.Rtl.Localize;
 

@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWBaseWin.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.UI.Controls;
@@ -16,13 +16,18 @@ namespace Aow.Game.UI.Windows;
 // OnShow, OnHide
 public class BaseWindow(Component? owner) : WindowControl(owner)
 {
-    public object Buffer { get; }
+    // Nothing sets it. The original freed it with the window.
+    public object? Buffer { get; }
 
     [Published]
     public bool FreeSurfaceOnHide { get; set; }
 
+    // The manager that shows the window. A window has none until its form gives it one.
     [Published]
-    public virtual WindowManager? WindowManager { get; set; }
+    [AllowNull]
+    public virtual WindowManager WindowManager { get => field!; set; }
+
+    public WindowManager? WindowManagerOrNull => WindowManager;
 
     [Published]
     public event EventHandler? Shown;
@@ -72,7 +77,8 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
             for (int i = index, last = Children.Count - 1; i <= last; i++)
             {
                 UIComponent? c = Children[i];
-                if (c.Valid && c.Visible && rectangle.Right >= c.WinLeft && c.WinLeft + c.WinWidth >= rectangle.Left && rectangle.Bottom >= c.WinTop && c.WinTop + c.WinHeight >= rectangle.Top && c != sender)
+                // No slot of the child list is empty.
+                if (c!.Valid && c.Visible && rectangle.Right >= c.WinLeft && c.WinLeft + c.WinWidth >= rectangle.Left && rectangle.Bottom >= c.WinTop && c.WinTop + c.WinHeight >= rectangle.Top && c != sender)
                 {
                     if (c is BaseWindow)
                     {
@@ -177,11 +183,12 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                         IsDrawn = !VerifyBackSurface(surface) && IsDrawn;
                         SetWinLeftWithoutInvalidate(0);
                         SetWinTopWithoutInvalidate(0);
-                        locked = BackSurface.Lock(ref lockedSurface) == 0;
+                        // VerifyBackSurface has made the back surface, and the caller passes the display's surface.
+                        locked = BackSurface!.Lock(ref lockedSurface) == 0;
                     }
                     else
                     {
-                        locked = surface.Lock(ref lockedSurface) == 0;
+                        locked = surface!.Lock(ref lockedSurface) == 0;
                     }
                 }
                 catch (Exception error)
@@ -257,7 +264,8 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                             for (int i = 0, lastI = Children.Count - 1; i <= lastI; i++)
                             {
                                 c = Children[i];
-                                if (c.Valid && c.Visible && (!IsDrawn || !c.IsDrawn))
+                                // No slot of the child list is empty.
+                                if (c!.Valid && c.Visible && (!IsDrawn || !c.IsDrawn))
                                 {
                                     if (!IsDrawn && c is BaseWindow)
                                     {
@@ -308,7 +316,7 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
 
                         if (locked)
                         {
-                            _ = BackSurface.Unlock();
+                            _ = BackSurface!.Unlock();
                         }
 
                         SetWinLeftWithoutInvalidate(oldLeft);
@@ -327,12 +335,12 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                                         r = new Rect(d.Rectangle.Left, d.Rectangle.Top, d.Rectangle.Right + 1, d.Rectangle.Bottom + 1);
                                         if (!Masked)
                                         {
-                                            _ = BackSurface.BlitAreaClipped(surface, area: r, d.Rectangle.Left + oldLeft, d.Rectangle.Top + oldTop);
+                                            _ = BackSurface!.BlitAreaClipped(surface!, area: r, d.Rectangle.Left + oldLeft, d.Rectangle.Top + oldTop);
                                         }
                                         else
                                         {
-                                            int color2PixelInfo = PixelFormats.Color2PixelInfo(pixelFormatId: BackSurface.GetPixelFormatId(), color: MaskColor, palette: null);
-                                            _ = BackSurface.BlitAreaColorKeyClipped(surface, area: r, d.Rectangle.Left + oldLeft, d.Rectangle.Top + oldTop, colorKey: color2PixelInfo);
+                                            int color2PixelInfo = PixelFormats.Color2PixelInfo(pixelFormatId: BackSurface!.GetPixelFormatId(), color: MaskColor, palette: null);
+                                            _ = BackSurface.BlitAreaColorKeyClipped(surface!, area: r, d.Rectangle.Left + oldLeft, d.Rectangle.Top + oldTop, colorKey: color2PixelInfo);
                                         }
 
                                         r = new Rect(d.Rectangle.Left + oldLeft, d.Rectangle.Top + oldTop, d.Rectangle.Right + oldLeft, d.Rectangle.Bottom + oldTop);
@@ -360,21 +368,21 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                         for (int i = 0, last = Children.Count - 1; i <= last; i++)
                         {
                             c = Children[i];
-                            if (!IsDrawn || !c.IsDrawn || c is BaseWindow)
+                            if (!IsDrawn || !c!.IsDrawn || c is BaseWindow)
                             {
                                 try
                                 {
-                                    c.Draw(lockedSurface);
+                                    c!.Draw(lockedSurface);
                                 }
                                 catch (Exception error)
                                 {
-                                    if (!DrawFault.Record(error, itemKind: c.GetType().Name))
+                                    if (!DrawFault.Record(error, itemKind: c!.GetType().Name))
                                     {
                                         throw;
                                     }
                                 }
 
-                                c.IsDrawn = true;
+                                c!.IsDrawn = true;
                             }
                         }
 
@@ -382,7 +390,7 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
 
                         if (locked)
                         {
-                            _ = surface.Unlock();
+                            _ = surface!.Unlock();
                         }
 
                         try
@@ -470,7 +478,8 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                 for (int i = 0, last = Children.Count - 1; i <= last; i++)
                 {
                     UIComponent? c = Children[i];
-                    if (c.Valid && c.Visible && (!IsDrawn || !c.IsDrawn))
+                    // No slot of the child list is empty.
+                    if (c!.Valid && c.Visible && (!IsDrawn || !c.IsDrawn))
                     {
                         c.Draw(lockedSurface);
                         c.IsDrawn = true;
@@ -497,7 +506,8 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
                         HostLog.DebugFallback(Logger, error: error, location: "BaseWindow.DrawTo");
                     }
 
-                    _ = BackSurface.Unlock();
+                    // A double buffered window locked its back surface above.
+                    _ = BackSurface!.Unlock();
                 }
             }
         }

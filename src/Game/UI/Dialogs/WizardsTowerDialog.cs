@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWWizardsTowerDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Game.Draw;
 
@@ -18,25 +18,32 @@ namespace Aow.Game.UI.Dialogs;
 // completion callback. tower-entry event
 public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label SpellNameLabel { get; private set; }
-    public Label SpellClassLabel { get; private set; }
-    public Label SpellCostLabel { get; private set; }
-    public Memo ResearchMemo { get; private set; }
-    public Label PriceLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label SpellNameLabel { get; private set; } = null!;
+    public Label SpellClassLabel { get; private set; } = null!;
+    public Label SpellCostLabel { get; private set; } = null!;
+    public Memo ResearchMemo { get; private set; } = null!;
+    public Label PriceLabel { get; private set; } = null!;
 
     private ExecuteDoneEvent? _close;
-    private EnterWizardsTowerEventLog? _event;
+
+    // The log that the open window shows. ShowTower sets it and the hide clears it.
+    [AllowNull]
+    private EnterWizardsTowerEventLog Event { get => field!; set; }
+
+    private EnterWizardsTowerEventLog? EventOrNull => Event;
 
     // AoWWizardsTowerDlg.pas:54
     public void ClearEvent()
     {
         Window.Visible = false;
         ExecuteDoneEvent? notify = _close;
-        EnterWizardsTowerEventLog? eventValue = _event;
+        EnterWizardsTowerEventLog? eventValue = EventOrNull;
         _close = null;
-        _event = null;
-        notify?.Invoke(eventValue);
+        Event = null;
+        // The dialog stores the callback and its event together.
+        notify?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
 
@@ -54,7 +61,7 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
     public void BuyBtnClick()
     {
         UI.General.PlayButtonSound(0);
-        if (!_event.Tower.Buy(UI.Engine.StrategicMap.SeatedPlayer, out string reason))
+        if (!Event.Tower.Buy(UI.Engine.StrategicMap.SeatedPlayer, out string reason))
         {
             UI.Engine.StrategicMap.ShowWarning(reason);
         }
@@ -70,10 +77,10 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
     // AoWWizardsTowerDlg.pas:87
     public void SpellIcnDraw(Image sender, LockedSurface lockedSurface)
     {
-        WizardsTower wizardsTower = _event.Tower;
+        WizardsTower wizardsTower = Event.Tower;
         if (wizardsTower.SpellId is not null)
         {
-            Spell? s = UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(wizardsTower.SpellId))];
+            Spell? s = UI.Engine.GamePack.SpellControl.FindSpell(SpellId.FromInt32(SpellIdExtensions.ToOriginal(wizardsTower.SpellId)));
             if (s is not null)
             {
                 if (s.CastImages.GetImageSequence(10) is not null)
@@ -95,17 +102,17 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowTower(WizardsTowerDialog dialog, EnterWizardsTowerEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowTower(WizardsTowerDialog dialog, EnterWizardsTowerEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.ClearEvent);
-        _ = (dialog._event?.Release());
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog.EventOrNull is not null, finish: dialog.ClearEvent);
+        _ = (dialog.EventOrNull?.Release());
         dialog._close = done;
         _ = eventValue.AddRef();
-        dialog._event = eventValue;
-        WizardsTower tower = dialog._event.Tower;
+        dialog.Event = eventValue;
+        WizardsTower tower = dialog.Event.Tower;
         if (tower.SpellId is not null)
         {
-            int buyCost = dialog._event.Tower.BuyCost();
+            int buyCost = dialog.Event.Tower.BuyCost();
             string format = AbilityRules.Format(dialog.UI.Engine.TranslateResourceString(GameText.ForGoldFormat), arguments: [buyCost.ToString(CultureInfo.InvariantCulture)]);
             // The shipped game ends this price with a comma. That is a slip. The port uses a full stop unless the original-bug switch is on (deviations.md section 117).
             dialog.PriceLabel.Text = GateSwitches.EmulateOriginalBugs ? $"{format}," : $"{format}.";

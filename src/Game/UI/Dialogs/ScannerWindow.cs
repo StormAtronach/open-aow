@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Grids;
 using Aow.Game.UI.Windows;
@@ -9,18 +8,19 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class ScannerWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; private set; }
-    public TabPanel ScannerTabs { get; private set; }
-    public CheckBox BuildingCheckBox { get; private set; }
-    public CheckBox ArmyCheckBox { get; private set; }
-    public CheckBox NaturalCheckBox { get; private set; }
-    public Scanner Scanner { get; private set; }
-    public Label TitleLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; private set; } = null!;
+    public TabPanel ScannerTabs { get; private set; } = null!;
+    public CheckBox BuildingCheckBox { get; private set; } = null!;
+    public CheckBox ArmyCheckBox { get; private set; } = null!;
+    public CheckBox NaturalCheckBox { get; private set; } = null!;
+    public Scanner Scanner { get; private set; } = null!;
+    public Label TitleLabel { get; private set; } = null!;
 
     // AoWSWindow.pas:51
     public void ScannerTabChange()
     {
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             switch (ScannerTabs.Selected)

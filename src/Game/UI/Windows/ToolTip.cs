@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWToolTip.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -51,7 +50,7 @@ public sealed class ToolTip : GenericWindow
             ImageLibraryTexture = ImageLibraryTexture.CheckImageLibrary(ImageLibraryIndexTexture, count: 1, sender: this);
         }
 
-        if (OwnerComponent is not null && ImageLibraryFrame is not null && ImageLibraryTexture is not null && Font is not null)
+        if (OwnerComponent is not null && ImageLibraryFrame is not null && ImageLibraryTexture is not null && FontOrNull is not null)
         {
             Valid = true;
         }
@@ -263,13 +262,14 @@ public sealed class ToolTip : GenericWindow
             if (Valid && Visible)
             {
                 SizedRectangle rectangle = new(WinLeft, WinTop, WinWidth, WinHeight);
-                ImageLibraryFrame.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
+                // Validate accepts the control, and picks its style, by the libraries that it has.
+                ImageLibraryFrame!.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
                 LibraryImage topEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 1);
                 LibraryImage bottomEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 6);
                 LibraryImage leftEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 3);
                 LibraryImage rightEdge = ImageDraw.Required(ImageLibraryFrame, index: ImageLibraryIndexFrame + 4);
                 SizedRectangle rectangle2 = new(WinLeft + leftEdge.Width, WinTop + topEdge.Height, WinWidth - leftEdge.Width - rightEdge.Width, WinHeight - topEdge.Height - bottomEdge.Height);
-                ImageLibraryTexture.DrawTiled(ImageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
+                ImageLibraryTexture!.DrawTiled(ImageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
                 Font.Color = Color;
                 Rect oldClip = lockedSurface.ClipRectangle;
                 if (_lines.Count > 0)

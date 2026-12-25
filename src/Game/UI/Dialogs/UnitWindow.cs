@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWUnitWindow.pas.
 using System.Collections.Immutable;
 
@@ -23,74 +22,75 @@ namespace Aow.Game.UI.Dialogs;
 // offset/count. show info
 public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; private set; }
-    public TabPanel UnitTabs { get; private set; }
-    public Button BottomCloseButton { get; private set; }
-    public Memo InfoMemo { get; private set; }
-    public Image ManaIcon { get; private set; }
-    public Label ManaLabel { get; private set; }
-    public ListBox AbilityAbilityList { get; private set; }
-    public Button AbilityUseButton { get; private set; }
-    public ListBox AbilityTypeList { get; private set; }
-    public ListBox AbilitySourceList { get; private set; }
-    public VerticalScrollBar AbilityScrollBar { get; private set; }
-    public VerticalScrollBar InfoScrollBar { get; private set; }
-    public Panel InfoTextPanel { get; private set; }
-    public Panel InfoLeaderPanel { get; private set; }
-    public Button Sphere4Button { get; private set; }
-    public Panel SpherePanel { get; private set; }
-    public Button Sphere3Button { get; private set; }
-    public Button Sphere2Button { get; private set; }
-    public Button Sphere1Button { get; private set; }
-    public Button Sphere5Button { get; private set; }
-    public Button Sphere6Button { get; private set; }
-    public Button Sphere7Button { get; private set; }
-    public Image AlignmentImage { get; private set; }
-    public Label AlignmentLabel { get; private set; }
-    public Image TypeIcon { get; private set; }
-    public Label TypeValueLabel { get; private set; }
-    public Label SphereLabel { get; private set; }
-    public Panel InventoryPanel { get; private set; }
-    public CheckBox Backpack1CheckBox { get; private set; }
-    public CheckBox Backpack2CheckBox { get; private set; }
-    public CheckBox Backpack3CheckBox { get; private set; }
-    public CheckBox Backpack4CheckBox { get; private set; }
-    public CheckBox Backpack5CheckBox { get; private set; }
-    public CheckBox Backpack6CheckBox { get; private set; }
-    public CheckBox Backpack7CheckBox { get; private set; }
-    public CheckBox Backpack8CheckBox { get; private set; }
-    public CheckBox HeadSlotCheckBox { get; private set; }
-    public CheckBox TorsoSlotCheckBox { get; private set; }
-    public CheckBox AttackSlotCheckBox { get; private set; }
-    public CheckBox DefendSlotCheckBox { get; private set; }
-    public CheckBox LeftRingCheckBox { get; private set; }
-    public CheckBox RightRingCheckBox { get; private set; }
-    public CheckBox Ground3CheckBox { get; private set; }
-    public CheckBox Ground2CheckBox { get; private set; }
-    public CheckBox Ground1CheckBox { get; private set; }
-    public CheckBox Ground4CheckBox { get; private set; }
-    public CheckBox Ground5CheckBox { get; private set; }
-    public Button DisbandButton { get; private set; }
-    public Button ItemUseButton { get; private set; }
-    public Label UnitNameLabel { get; private set; }
-    public Image UnitMovesIcon { get; private set; }
-    public Label UnitAttackLabel { get; private set; }
-    public Label UnitDefenseLabel { get; private set; }
-    public Label UnitMovesLabel { get; private set; }
-    public Label UnitDamageLabel { get; private set; }
-    public Label UnitResistanceLabel { get; private set; }
-    public Label UnitHitsLabel { get; private set; }
-    public Label LevelLabel { get; private set; }
-    public Label MoraleLabel { get; private set; }
-    public Image UpkeepIcon { get; private set; }
-    public Label UpkeepLabel { get; private set; }
-    public Button GroundPreviousButton { get; private set; }
-    public Button GroundNextButton { get; private set; }
-    public Image RelationIcon { get; private set; }
-    public Label RelationValueLabel { get; private set; }
-    public Label ExperienceLabel { get; private set; }
-    public Button NextUnitButton { get; private set; }
-    public Button PreviousUnitButton { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; private set; } = null!;
+    public TabPanel UnitTabs { get; private set; } = null!;
+    public Button BottomCloseButton { get; private set; } = null!;
+    public Memo InfoMemo { get; private set; } = null!;
+    public Image ManaIcon { get; private set; } = null!;
+    public Label ManaLabel { get; private set; } = null!;
+    public ListBox AbilityAbilityList { get; private set; } = null!;
+    public Button AbilityUseButton { get; private set; } = null!;
+    public ListBox AbilityTypeList { get; private set; } = null!;
+    public ListBox AbilitySourceList { get; private set; } = null!;
+    public VerticalScrollBar AbilityScrollBar { get; private set; } = null!;
+    public VerticalScrollBar InfoScrollBar { get; private set; } = null!;
+    public Panel InfoTextPanel { get; private set; } = null!;
+    public Panel InfoLeaderPanel { get; private set; } = null!;
+    public Button Sphere4Button { get; private set; } = null!;
+    public Panel SpherePanel { get; private set; } = null!;
+    public Button Sphere3Button { get; private set; } = null!;
+    public Button Sphere2Button { get; private set; } = null!;
+    public Button Sphere1Button { get; private set; } = null!;
+    public Button Sphere5Button { get; private set; } = null!;
+    public Button Sphere6Button { get; private set; } = null!;
+    public Button Sphere7Button { get; private set; } = null!;
+    public Image AlignmentImage { get; private set; } = null!;
+    public Label AlignmentLabel { get; private set; } = null!;
+    public Image TypeIcon { get; private set; } = null!;
+    public Label TypeValueLabel { get; private set; } = null!;
+    public Label SphereLabel { get; private set; } = null!;
+    public Panel InventoryPanel { get; private set; } = null!;
+    public CheckBox Backpack1CheckBox { get; private set; } = null!;
+    public CheckBox Backpack2CheckBox { get; private set; } = null!;
+    public CheckBox Backpack3CheckBox { get; private set; } = null!;
+    public CheckBox Backpack4CheckBox { get; private set; } = null!;
+    public CheckBox Backpack5CheckBox { get; private set; } = null!;
+    public CheckBox Backpack6CheckBox { get; private set; } = null!;
+    public CheckBox Backpack7CheckBox { get; private set; } = null!;
+    public CheckBox Backpack8CheckBox { get; private set; } = null!;
+    public CheckBox HeadSlotCheckBox { get; private set; } = null!;
+    public CheckBox TorsoSlotCheckBox { get; private set; } = null!;
+    public CheckBox AttackSlotCheckBox { get; private set; } = null!;
+    public CheckBox DefendSlotCheckBox { get; private set; } = null!;
+    public CheckBox LeftRingCheckBox { get; private set; } = null!;
+    public CheckBox RightRingCheckBox { get; private set; } = null!;
+    public CheckBox Ground3CheckBox { get; private set; } = null!;
+    public CheckBox Ground2CheckBox { get; private set; } = null!;
+    public CheckBox Ground1CheckBox { get; private set; } = null!;
+    public CheckBox Ground4CheckBox { get; private set; } = null!;
+    public CheckBox Ground5CheckBox { get; private set; } = null!;
+    public Button DisbandButton { get; private set; } = null!;
+    public Button ItemUseButton { get; private set; } = null!;
+    public Label UnitNameLabel { get; private set; } = null!;
+    public Image UnitMovesIcon { get; private set; } = null!;
+    public Label UnitAttackLabel { get; private set; } = null!;
+    public Label UnitDefenseLabel { get; private set; } = null!;
+    public Label UnitMovesLabel { get; private set; } = null!;
+    public Label UnitDamageLabel { get; private set; } = null!;
+    public Label UnitResistanceLabel { get; private set; } = null!;
+    public Label UnitHitsLabel { get; private set; } = null!;
+    public Label LevelLabel { get; private set; } = null!;
+    public Label MoraleLabel { get; private set; } = null!;
+    public Image UpkeepIcon { get; private set; } = null!;
+    public Label UpkeepLabel { get; private set; } = null!;
+    public Button GroundPreviousButton { get; private set; } = null!;
+    public Button GroundNextButton { get; private set; } = null!;
+    public Image RelationIcon { get; private set; } = null!;
+    public Label RelationValueLabel { get; private set; } = null!;
+    public Label ExperienceLabel { get; private set; } = null!;
+    public Button NextUnitButton { get; private set; } = null!;
+    public Button PreviousUnitButton { get; private set; } = null!;
 
     private int _highlight;
     private ItemType _itemType;
@@ -122,7 +122,8 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
             {
                 if (hero.GetItemsOnGround() is not null)
                 {
-                    _groundCount = hero.GetItemsOnGround().Count;
+                    // The hero stands on the ground that the test above read, and each index is below its count.
+                    _groundCount = hero.GetItemsOnGround()!.Count;
                     _groundOffset = offset;
                     // { Original last-page clamp leaves only four items visible. }
                     if (_groundCount < offset + 5)
@@ -137,38 +138,38 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
 
                     GroundPreviousButton.Visible = _groundOffset > 0;
                     GroundNextButton.Visible = _groundOffset + 5 <= _groundCount;
-                    int count = hero.GetItemsOnGround().Count;
+                    int count = hero.GetItemsOnGround()!.Count;
                     if (_groundOffset < count)
                     {
-                        Item? item = hero.GetItemsOnGround().GetItem(_groundOffset);
+                        Item item = hero.GetItemsOnGround()!.GetItem(_groundOffset)!;
                         Ground1CheckBox.Tag = item.ItemId;
                     }
 
-                    int count2 = hero.GetItemsOnGround().Count;
+                    int count2 = hero.GetItemsOnGround()!.Count;
                     if (_groundOffset + 1 < count2)
                     {
-                        Item? item = hero.GetItemsOnGround().GetItem(_groundOffset + 1);
+                        Item item = hero.GetItemsOnGround()!.GetItem(_groundOffset + 1)!;
                         Ground2CheckBox.Tag = item.ItemId;
                     }
 
-                    int count3 = hero.GetItemsOnGround().Count;
+                    int count3 = hero.GetItemsOnGround()!.Count;
                     if (_groundOffset + 2 < count3)
                     {
-                        Item? item = hero.GetItemsOnGround().GetItem(_groundOffset + 2);
+                        Item item = hero.GetItemsOnGround()!.GetItem(_groundOffset + 2)!;
                         Ground3CheckBox.Tag = item.ItemId;
                     }
 
-                    int count4 = hero.GetItemsOnGround().Count;
+                    int count4 = hero.GetItemsOnGround()!.Count;
                     if (_groundOffset + 3 < count4)
                     {
-                        Item? item = hero.GetItemsOnGround().GetItem(_groundOffset + 3);
+                        Item item = hero.GetItemsOnGround()!.GetItem(_groundOffset + 3)!;
                         Ground4CheckBox.Tag = item.ItemId;
                     }
 
-                    int count5 = hero.GetItemsOnGround().Count;
+                    int count5 = hero.GetItemsOnGround()!.Count;
                     if (_groundOffset + 4 < count5)
                     {
-                        Item? item = hero.GetItemsOnGround().GetItem(_groundOffset + 4);
+                        Item item = hero.GetItemsOnGround()!.GetItem(_groundOffset + 4)!;
                         Ground5CheckBox.Tag = item.ItemId;
                     }
                 }
@@ -180,7 +181,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
     public void PreDrawAbilityItem(UIComponent sender, in Rect drawRectangle, int drawItem, ref LockedSurface lockedSurface)
     {
         object? objectValue = AbilityAbilityList.Items.Objects[drawItem];
-        Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
+        Ability? a = UI.Engine.GamePack.AbilityControl.FindAbility(AbilityId.FromInt32(ObjectToInt(objectValue)));
         bool enabled;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         if (strategicMap.CombatMap is null)
@@ -193,14 +194,15 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
             if (condition)
             {
                 object? objectValue2 = AbilityAbilityList.Items.Objects[drawItem];
-                condition = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue2))].GetControlType(UI.General.CombatUnit.Unit.Troop).Contains(AbilityControlTypes.CombatAction);
+                condition = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue2))].GetControlType(UI.General.CombatUnit!.Unit.Troop).Contains(AbilityControlTypes.CombatAction);
             }
 
-            bool test = condition && UI.General.CombatUnit.Unit.GetPlayer() == UI.Engine.CombatMap.SeatedPlayer && UI.General.CombatUnit.Unit.MovePoints > 0;
+            // The condition holds only with a combat unit.
+            bool test = condition && UI.General.CombatUnit!.Unit.GetPlayer() == UI.Engine.CombatMap.SeatedPlayer && UI.General.CombatUnit.Unit.MovePoints > 0;
             if (test)
             {
                 object? objectValue2 = AbilityAbilityList.Items.Objects[drawItem];
-                CombatMode combatMode = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue2))].GetCombatMode(UI.General.CombatUnit.Unit.Troop);
+                CombatMode combatMode = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue2))].GetCombatMode(UI.General.CombatUnit!.Unit.Troop);
                 test = !(combatMode is >= CombatMode.ShortRange and <= CombatMode.LongRange || ObjectToInt(AbilityAbilityList.Items.Objects[drawItem]) == 52) || UI.General.CombatUnit.Unit.Troop.Moves == UI.General.CombatUnit.Unit.MovePoints;
             }
 
@@ -229,10 +231,11 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         if (strategicMap.CombatMap is null)
         {
-            if (UI.General.SelectedUnit.Player == strategicMap.SeatedPlayer && AbilityAbilityList.Selected > -1)
+            // ValidateSubject tested the unit.
+            if (UI.General.SelectedUnit!.Player == strategicMap.SeatedPlayer && AbilityAbilityList.Selected > -1)
             {
                 object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
-                Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
+                Ability? a = UI.Engine.GamePack.AbilityControl.FindAbility(AbilityId.FromInt32(ObjectToInt(objectValue)));
                 if (a is not null && a.GetEnabled(UI.General.SelectedUnit))
                 {
                     if (UI.Engine.StrategicMap.CombatMap is null)
@@ -276,14 +279,15 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
             if (condition)
             {
                 object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
-                condition = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))].GetControlType(UI.General.CombatUnit.Unit.Troop).Contains(AbilityControlTypes.CombatAction);
+                condition = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))].GetControlType(UI.General.CombatUnit!.Unit.Troop).Contains(AbilityControlTypes.CombatAction);
             }
 
-            bool test = condition && UI.General.CombatUnit.Unit.GetPlayer() == UI.Engine.CombatMap.SeatedPlayer && UI.General.CombatUnit.Unit.MovePoints > 0;
+            // The condition holds only with a combat unit.
+            bool test = condition && UI.General.CombatUnit!.Unit.GetPlayer() == UI.Engine.CombatMap.SeatedPlayer && UI.General.CombatUnit.Unit.MovePoints > 0;
             if (test)
             {
                 object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
-                CombatMode combatMode = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))].GetCombatMode(UI.General.CombatUnit.Unit.Troop);
+                CombatMode combatMode = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))].GetCombatMode(UI.General.CombatUnit!.Unit.Troop);
                 test = !(combatMode is >= CombatMode.ShortRange and <= CombatMode.LongRange || ObjectToInt(AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected]) == 52) || UI.General.CombatUnit.Unit.Troop.Moves == UI.General.CombatUnit.Unit.MovePoints;
             }
 
@@ -291,7 +295,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
             {
                 AbilityUseButton.Visible = true;
                 object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
-                string name = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))].GetName(UI.General.CombatUnit.Unit.Troop);
+                string name = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))].GetName(UI.General.CombatUnit!.Unit.Troop);
                 string format = AbilityRules.Format(UI.Engine.TranslateResourceString(s_useFormat), arguments: [name]);
                 AbilityUseButton.Text = format;
             }
@@ -427,13 +431,14 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
 
         UI.General.PlayButtonSound(0);
         object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
-        Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
-        if (a is not null && a.GetEnabled(UI.General.SelectedUnit))
+        Ability? a = UI.Engine.GamePack.AbilityControl.FindAbility(AbilityId.FromInt32(ObjectToInt(objectValue)));
+        // ValidateSubject tested the unit.
+        if (a is not null && a.GetEnabled(UI.General.SelectedUnit!))
         {
             StrategicMap strategicMap = UI.Engine.StrategicMap;
             if (strategicMap.CombatMap is null)
             {
-                if (UI.General.SelectedUnit.Player == strategicMap.SeatedPlayer)
+                if (UI.General.SelectedUnit!.Player == strategicMap.SeatedPlayer)
                 {
                     string reason = "";
                     if (a.Activate(UI.General.SelectedUnit, ref reason))
@@ -518,7 +523,8 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
             {
                 if (u.GetItemsOnGround() is not null)
                 {
-                    item = u.GetItemsOnGround().FindItem(component.Tag);
+                    // The test above read the ground.
+                    item = u.GetItemsOnGround()!.FindItem(component.Tag);
                 }
             }
 
@@ -674,7 +680,7 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         if (button == MouseButton.Right && UI.General.SelectedUnit is not null && AbilityAbilityList.Selected != -1)
         {
             object? objectValue = AbilityAbilityList.Items.Objects[AbilityAbilityList.Selected];
-            Ability? a = UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(objectValue))];
+            Ability? a = UI.Engine.GamePack.AbilityControl.FindAbility(AbilityId.FromInt32(ObjectToInt(objectValue)));
             if (a is not null)
             {
                 UI.InfoBanner.ShowInfo(a.GetName(null), description: a.Description);
@@ -768,8 +774,9 @@ public sealed partial class UnitWindow(UIContext ui) : UIModule(ui)
         GamePack gamePack = UI.Engine.GamePack;
         Ability? ability = gamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(o1))];
         Ability? ability2 = gamePack.AbilityControl[AbilityId.FromInt32(ObjectToInt(o2))];
-        int number = (ability.GetEnabled(UI.General.SelectedUnit) && ability.GetControlType(UI.General.SelectedUnit).Contains(AbilityControlTypes.Action)) ? 10 : 0;
-        int number2 = (ability2.GetEnabled(UI.General.SelectedUnit) && ability2.GetControlType(UI.General.SelectedUnit).Contains(AbilityControlTypes.Action)) ? 10 : 0;
+        // The window sorts the abilities of the unit that it shows.
+        int number = (ability.GetEnabled(UI.General.SelectedUnit!) && ability.GetControlType(UI.General.SelectedUnit!).Contains(AbilityControlTypes.Action)) ? 10 : 0;
+        int number2 = (ability2.GetEnabled(UI.General.SelectedUnit!) && ability2.GetControlType(UI.General.SelectedUnit!).Contains(AbilityControlTypes.Action)) ? 10 : 0;
         int number3 = number2 - number;
         if (number3 == 0)
         {

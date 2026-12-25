@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWGauge.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -113,7 +112,8 @@ public sealed partial class Gauge(Component owner) : Control(owner)
                         LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: ImageLibraryIndexFrame + 6);
                         p = (WinWidth - leftEdge.Width - rightEdge.Width) * _position / (Max - Min);
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                        _imageLibraryFrame.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
+                        // Validate accepts the control, and picks its style, by the libraries that it has.
+                        _imageLibraryFrame!.DrawFrame(ImageLibraryIndexFrame, area: rectangle, ref lockedSurface);
                         if (Window.AbsoluteLeft + p + WinLeft + leftEdge.Width > lockedSurface.ClipRectangle.Left)
                         {
                             Rect clipRectangle = lockedSurface.ClipRectangle;
@@ -122,10 +122,10 @@ public sealed partial class Gauge(Component owner) : Control(owner)
                         }
 
                         SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + leftEdge.Width, Window.AbsoluteTop + WinTop + topEdge.Height, WinWidth - leftEdge.Width - rightEdge.Width, WinHeight - topEdge.Height - bottomEdge.Height);
-                        _imageLibraryTextureNormal.DrawTiled(_imageLibraryIndexTNormal, area: rectangle2, ref lockedSurface);
+                        _imageLibraryTextureNormal!.DrawTiled(_imageLibraryIndexTNormal, area: rectangle2, ref lockedSurface);
                         lockedSurface.ClipRectangle = oldClip;
                         SizedRectangle rectangle3 = new(Window.AbsoluteLeft + WinLeft + leftEdge.Width, Window.AbsoluteTop + WinTop + topEdge.Height, p, WinHeight - topEdge.Height - bottomEdge.Height);
-                        _imageLibraryTextureSelected.DrawTiled(_imageLibraryIndexTSelected, area: rectangle3, ref lockedSurface);
+                        _imageLibraryTextureSelected!.DrawTiled(_imageLibraryIndexTSelected, area: rectangle3, ref lockedSurface);
                         break;
                     case GaugeType.Borderless:
                         p = _position * WinWidth / (Max - Min);
@@ -137,10 +137,10 @@ public sealed partial class Gauge(Component owner) : Control(owner)
                         }
 
                         SizedRectangle rectangle4 = new(Window.AbsoluteLeft + p + WinLeft, Window.AbsoluteTop + WinTop, WinWidth - p, WinHeight);
-                        _imageLibraryTextureNormal.DrawTiled(_imageLibraryIndexTNormal, area: rectangle4, ref lockedSurface);
+                        _imageLibraryTextureNormal!.DrawTiled(_imageLibraryIndexTNormal, area: rectangle4, ref lockedSurface);
                         lockedSurface.ClipRectangle = oldClip;
                         SizedRectangle rectangle5 = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, p, WinHeight);
-                        _imageLibraryTextureSelected.DrawTiled(_imageLibraryIndexTSelected, area: rectangle5, ref lockedSurface);
+                        _imageLibraryTextureSelected!.DrawTiled(_imageLibraryIndexTSelected, area: rectangle5, ref lockedSurface);
                         break;
                     default:
                         break;

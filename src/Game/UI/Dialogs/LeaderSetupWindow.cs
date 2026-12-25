@@ -455,8 +455,8 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     {
         for (int i = 0; i <= 6; i++)
         {
-            // The loop runs over the seven buttons.
-            Button? button = i switch
+            // The loop runs over the seven buttons, so the last arm is index 6.
+            Button button = i switch
             {
                 0 => SelectedSphere1Button,
                 1 => SelectedSphere2Button,
@@ -464,12 +464,11 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
                 3 => SelectedSphere4Button,
                 4 => SelectedSphere5Button,
                 5 => SelectedSphere6Button,
-                6 => SelectedSphere7Button,
-                _ => null,
+                _ => SelectedSphere7Button,
             };
             if (i < Leader.SphereCount)
             {
-                button!.Visible = true;
+                button.Visible = true;
                 switch ((int)Leader.GetSpheres(i) & 0b0111_1111)
                 {
                     case 1:
@@ -508,7 +507,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
             }
             else
             {
-                button!.Visible = false;
+                button.Visible = false;
             }
 
             if (i < _fixedSpheres)

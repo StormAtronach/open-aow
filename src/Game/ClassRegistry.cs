@@ -1024,7 +1024,8 @@ internal static class ClassRegistry
         MapEvents.AddSpellScreen<UnitSpellCaster>(SpellCasterView.UnitTargets, open: static (events, caster) => MapEvents.ShowUnitSpellCaster(events.UI.CastUnitSpellDialog, caster: caster));
         MapEvents.AddSpellScreen<DisjunctionSpellCaster>(SpellCasterView.Disjunction, open: static (events, caster) => events.UI.DisjunctionDialog.Execute(caster));
         MapEvents.AddSpellScreen<CosmagicSurgerySpellCaster>(SpellCasterView.CosmagicSurgery, open: static (events, caster) => events.UI.CosmagicSurgeryDialog.Execute(caster));
-        _ = MapEvents.EventRenderers.Add(EventView.Acknowledge, static (events, log, mode, done) => done(log));
+        // The battle that shows a user event waits for it.
+        _ = MapEvents.EventRenderers.Add(EventView.Acknowledge, static (events, log, mode, done) => done!(log));
         MapEvents.AddRenderer<CombatEventLog>(EventView.Combat, render: static (events, log, mode, done) => FastBattleWindow.ShowCombatEvent(events.UI.FastBattleWindow, eventValue: log, done));
         MapEvents.AddRenderer<ArmyEventLog>(EventView.ArmyEvent, render: static (events, log, mode, done) => ArmyEventDialog.ShowArmyEvent(events.UI.ArmyEventDialog, eventValue: log, done));
         MapEvents.AddRenderer<CityRebellionEventLog>(EventView.CityRebellion, render: static (events, log, mode, done) => CityRebelDialog.ShowRebellion(events.UI.CityRebelDialog, eventValue: log, done));

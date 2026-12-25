@@ -57,7 +57,7 @@ public sealed class DoubledManaTests(ITestOutputHelper output)
                 SpellBook book = LoadBook(ui);
                 try
                 {
-                    MemberNames.Field(typeof(SpellBook), name: "_hero")!.SetValue(book, value: caster);
+                    MemberNames.Field(typeof(SpellBook), name: "Hero")!.SetValue(book, value: caster);
                     book.Mode = 1;
                     book.ShowSpellEntry(spell, panel: book.Spell1Panel, button: book.Spell1Button, name: book.Spell1SpellLabel, spellClass: book.Spell1ClassLabel, cost: book.Spell1CostLabel, memo: book.Spell1Memo, icon: book.Spell1Icon);
                     isActive = book.Spell1Button.Visible;
@@ -68,9 +68,9 @@ public sealed class DoubledManaTests(ITestOutputHelper output)
                 }
                 finally
                 {
-                    ui.SpellBook?.Dispose();
-                    ui.MagicWindow?.Dispose();
-                    ui.General?.Dispose();
+                    ui.Find<SpellBook>()?.Dispose();
+                    ui.Find<MagicWindow>()?.Dispose();
+                    ui.Find<General>()?.Dispose();
                 }
             },
         };

@@ -15,7 +15,7 @@ public sealed partial class Memo
             return false;
         }
 
-        VerticalScrollBar bar = WheelScrollBar ?? _verticalScrollBar;
+        VerticalScrollBar? bar = WheelScrollBar ?? _verticalScrollBar;
         if (bar is null || !bar.HasWheelRange())
         {
             return false;

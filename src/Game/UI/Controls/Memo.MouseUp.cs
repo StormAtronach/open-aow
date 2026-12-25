@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Draw.Images;
 using Aow.Rtl;
 
@@ -47,7 +46,7 @@ public sealed partial class Memo
                     _blinkCount = 0;
                     Handled = true;
                     IsDrawn = false;
-                    if (NoFrame && Window is not null)
+                    if (NoFrame && WindowOrNull is not null)
                     {
                         Window.IsDrawn = false;
                     }

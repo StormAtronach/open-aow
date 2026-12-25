@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWPowerDlg.pas.
 using System.Globalization;
 using Aow.Game.Draw;
@@ -16,14 +15,15 @@ namespace Aow.Game.UI.Dialogs;
 // all fields are form components, power allocation slider
 public sealed partial class PowerDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label NetManaLabel { get; private set; }
-    public Label ResearchLeftLabel { get; private set; }
-    public Label SpellNameLabel { get; private set; }
-    public Label PowerLabel { get; private set; }
-    public Label ManaLabel { get; private set; }
-    public Label ResearchLabel { get; private set; }
-    public HorizontalScrollBar PowerSlider { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label NetManaLabel { get; private set; } = null!;
+    public Label ResearchLeftLabel { get; private set; } = null!;
+    public Label SpellNameLabel { get; private set; } = null!;
+    public Label PowerLabel { get; private set; } = null!;
+    public Label ManaLabel { get; private set; } = null!;
+    public Label ResearchLabel { get; private set; } = null!;
+    public HorizontalScrollBar PowerSlider { get; private set; } = null!;
 
     // AoWPowerDlg.pas:70
     public void Execute()

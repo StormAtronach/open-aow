@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWMagic.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -24,28 +23,29 @@ namespace Aow.Game.UI.Dialogs;
 // enchantment sort, global sort, power sort
 public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label ResearchPointsLabel { get; private set; }
-    public ListBox<Enchantment> EnchantmentList { get; private set; }
-    public ListBox UpkeepList { get; private set; }
-    public ListBox BindingList { get; private set; }
-    public Label NetManaLabel { get; private set; }
-    public ListBox<GlobalEnchantment> GlobalEnchantmentList { get; private set; }
-    public ListBox GlobalUpkeepList { get; private set; }
-    public ListBox GlobalNameList { get; private set; }
-    public Label SpellNameLabel { get; private set; }
-    public Button GlobalDispelButton { get; private set; }
-    public Button DispelButton { get; private set; }
-    public Label ResearchTurnsLeftLabel { get; private set; }
-    public Label SpellClassLabel { get; private set; }
-    public Panel SpellPanel { get; private set; }
-    public Label SpellCostLabel { get; private set; }
-    public Label PowerLabel { get; private set; }
-    public ListBox PowerValueList { get; private set; }
-    public ListBox<PowerSource> PowerSourceList { get; private set; }
-    public VerticalScrollBar EnchantmentScrollBar { get; private set; }
-    public VerticalScrollBar GlobalEnchantmentScrollBar { get; private set; }
-    public VerticalScrollBar PowerScrollBar { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label ResearchPointsLabel { get; private set; } = null!;
+    public ListBox<Enchantment> EnchantmentList { get; private set; } = null!;
+    public ListBox UpkeepList { get; private set; } = null!;
+    public ListBox BindingList { get; private set; } = null!;
+    public Label NetManaLabel { get; private set; } = null!;
+    public ListBox<GlobalEnchantment> GlobalEnchantmentList { get; private set; } = null!;
+    public ListBox GlobalUpkeepList { get; private set; } = null!;
+    public ListBox GlobalNameList { get; private set; } = null!;
+    public Label SpellNameLabel { get; private set; } = null!;
+    public Button GlobalDispelButton { get; private set; } = null!;
+    public Button DispelButton { get; private set; } = null!;
+    public Label ResearchTurnsLeftLabel { get; private set; } = null!;
+    public Label SpellClassLabel { get; private set; } = null!;
+    public Panel SpellPanel { get; private set; } = null!;
+    public Label SpellCostLabel { get; private set; } = null!;
+    public Label PowerLabel { get; private set; } = null!;
+    public ListBox PowerValueList { get; private set; } = null!;
+    public ListBox<PowerSource> PowerSourceList { get; private set; } = null!;
+    public VerticalScrollBar EnchantmentScrollBar { get; private set; } = null!;
+    public VerticalScrollBar GlobalEnchantmentScrollBar { get; private set; } = null!;
+    public VerticalScrollBar PowerScrollBar { get; private set; } = null!;
 
     private int _enchantmentSort;
     private int _globalEnchantmentSort;
@@ -78,9 +78,9 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         GlobalUpkeepList.Selected = index;
         if (index != -1)
         {
-            GlobalEnchantment enchantment = GlobalEnchantmentList.Items.Objects[index];
+            GlobalEnchantment? enchantment = GlobalEnchantmentList.Items.Objects[index];
             string reason = "";
-            StrategicMap map = UI.Engine.StrategicMapOrNull;
+            StrategicMap? map = UI.Engine.StrategicMapOrNull;
             // No map or no enchantment means the dispel action is not possible.
             bool canRemove = enchantment is not null && map is not null && enchantment.CanRemove(map.SeatedPlayer, reason: ref reason);
             GlobalDispelButton.Visible = canRemove;
@@ -182,19 +182,19 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
     }
 
     // The row stays with its enchantment across a sort and a rebuild (deviations.md section 160).
-    private Enchantment HeldEnchantment()
+    private Enchantment? HeldEnchantment()
     {
         int selected = EnchantmentList.Selected;
         return (uint)selected >= (uint)EnchantmentList.Items.Count ? null : EnchantmentList.Items.Objects[selected];
     }
 
-    private GlobalEnchantment HeldGlobalEnchantment()
+    private GlobalEnchantment? HeldGlobalEnchantment()
     {
         int selected = GlobalEnchantmentList.Selected;
         return (uint)selected >= (uint)GlobalEnchantmentList.Items.Count ? null : GlobalEnchantmentList.Items.Objects[selected];
     }
 
-    private PowerSource HeldPowerSource()
+    private PowerSource? HeldPowerSource()
     {
         int selected = PowerSourceList.Selected;
         return (uint)selected >= (uint)PowerSourceList.Items.Count ? null : PowerSourceList.Items.Objects[selected];
@@ -202,26 +202,26 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
 
     private void FinishEnchantmentSort()
     {
-        Enchantment held = HeldEnchantment();
+        Enchantment? held = HeldEnchantment();
         SortEnchantments();
         KeepEnchantment(held, rebuilt: false, intoView: true);
     }
 
     private void FinishGlobalSort()
     {
-        GlobalEnchantment held = HeldGlobalEnchantment();
+        GlobalEnchantment? held = HeldGlobalEnchantment();
         SortGlobalEnchantments();
         KeepGlobalEnchantment(held, rebuilt: false, intoView: true);
     }
 
     private void FinishPowerSort()
     {
-        PowerSource held = HeldPowerSource();
+        PowerSource? held = HeldPowerSource();
         SortPowerSources();
         KeepPowerSource(held, intoView: true);
     }
 
-    private void KeepEnchantment(Enchantment held, bool rebuilt, bool intoView)
+    private void KeepEnchantment(Enchantment? held, bool rebuilt, bool intoView)
     {
         if (GateSwitches.EmulateOriginalBugs)
         {
@@ -238,7 +238,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         HeldRow.Show(index, bar: EnchantmentScrollBar, list: EnchantmentList, intoView: intoView, linked: [BindingList, UpkeepList]);
     }
 
-    private void KeepGlobalEnchantment(GlobalEnchantment held, bool rebuilt, bool intoView)
+    private void KeepGlobalEnchantment(GlobalEnchantment? held, bool rebuilt, bool intoView)
     {
         if (GateSwitches.EmulateOriginalBugs)
         {
@@ -255,7 +255,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         HeldRow.Show(index, bar: GlobalEnchantmentScrollBar, list: GlobalEnchantmentList, intoView: intoView, linked: [GlobalNameList, GlobalUpkeepList]);
     }
 
-    private void KeepPowerSource(PowerSource held, bool intoView)
+    private void KeepPowerSource(PowerSource? held, bool intoView)
     {
         if (GateSwitches.EmulateOriginalBugs)
         {
@@ -279,7 +279,8 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
 
         if (condition)
         {
-            EnchantmentList.Items.Objects[EnchantmentList.Selected].Select();
+            // Each row keeps the object that it shows.
+            EnchantmentList.Items.Objects[EnchantmentList.Selected]!.Select();
         }
     }
 
@@ -297,7 +298,8 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
 
             if (condition)
             {
-                _ = EnchantmentList.Items.Objects[EnchantmentList.Selected].CenterToLocation();
+                // Each row keeps the object that it shows.
+                _ = EnchantmentList.Items.Objects[EnchantmentList.Selected]!.CenterToLocation();
             }
         }
     }
@@ -343,7 +345,8 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
 
         if (condition)
         {
-            GlobalEnchantment? globalEnchantment = GlobalEnchantmentList.Items.Objects[GlobalEnchantmentList.Selected];
+            // Each row keeps the object that it shows.
+            GlobalEnchantment globalEnchantment = GlobalEnchantmentList.Items.Objects[GlobalEnchantmentList.Selected]!;
             StrategicMap strategicMap = UI.Engine.StrategicMap;
             _ = strategicMap.GlobalMagicControl.RemoveEnchantment(strategicMap.SeatedPlayer, enchantment: globalEnchantment);
         }
@@ -390,7 +393,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         PlayerMagicControl magic = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl;
         if (magic.ResearchSpellId is not null)
         {
-            Spell? spell = UI.Engine.GamePack.SpellControl[SpellId.FromInt32(SpellIdExtensions.ToOriginal(magic.ResearchSpellId))];
+            Spell? spell = UI.Engine.GamePack.SpellControl.FindSpell(SpellId.FromInt32(SpellIdExtensions.ToOriginal(magic.ResearchSpellId)));
             if (spell is not null)
             {
                 if (spell.CastImages.GetImageSequence(10) is not null)
@@ -415,7 +418,8 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
 
         if (condition)
         {
-            PowerSourceList.Items.Objects[PowerSourceList.Selected].Select();
+            // Each row keeps the object that it shows.
+            PowerSourceList.Items.Objects[PowerSourceList.Selected]!.Select();
         }
     }
 
@@ -429,7 +433,8 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
                 int count = PowerSourceList.Items.Count;
                 if (PowerSourceList.Selected < count)
                 {
-                    PowerSourceList.Items.Objects[PowerSourceList.Selected].CenterToLocation();
+                    // Each row keeps the object that it shows.
+                    PowerSourceList.Items.Objects[PowerSourceList.Selected]!.CenterToLocation();
                 }
             }
         }
@@ -572,14 +577,15 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
 
             if (condition)
             {
-                GlobalEnchantmentList.Items.Objects[GlobalEnchantmentList.Selected].CenterToLocation();
+                // Each row keeps the object that it shows.
+                GlobalEnchantmentList.Items.Objects[GlobalEnchantmentList.Selected]!.CenterToLocation();
             }
         }
     }
 
     internal static void RestoreMagic(MagicWindow window, bool visible)
     {
-        if (visible && window.UI.Engine.StrategicMap is not null && window.UI.Engine.StrategicMap.GlobalMagicControl is not null)
+        if (visible && window.UI.Engine.StrategicMapOrNull is not null && window.UI.Engine.StrategicMap.GlobalMagicControlOrNull is not null)
         {
             RefreshMagicWindow(window);
             RefreshGlobalMagic(window);
@@ -602,8 +608,8 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         if (strategicMap.SeatedPlayer is not null)
         {
             PlayerMagicControl control = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).MagicControl;
-            Enchantment heldEnchantment = window.HeldEnchantment();
-            PowerSource heldPower = window.HeldPowerSource();
+            Enchantment? heldEnchantment = window.HeldEnchantment();
+            PowerSource? heldPower = window.HeldPowerSource();
             bool enchantmentInView = HeldRow.IsInView(index: window.EnchantmentList.Selected, list: window.EnchantmentList);
             bool powerInView = HeldRow.IsInView(index: window.PowerSourceList.Selected, list: window.PowerSourceList);
             window.EnchantmentList.Items.Clear();
@@ -684,7 +690,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
     internal static void RefreshGlobalMagic(MagicWindow window)
     {
         GlobalMagicControl? control = window.UI.Engine.StrategicMap.GlobalMagicControl;
-        GlobalEnchantment held = window.HeldGlobalEnchantment();
+        GlobalEnchantment? held = window.HeldGlobalEnchantment();
         bool inView = HeldRow.IsInView(index: window.GlobalEnchantmentList.Selected, list: window.GlobalEnchantmentList);
         window.GlobalEnchantmentList.Items.Clear();
         window.GlobalNameList.Items.Clear();
@@ -698,7 +704,8 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
                 _ = window.GlobalEnchantmentList.Items.AddObject(name, item: enchantment);
                 GlobalEnchantment enchantmentPlayerIndex = control.Enchantments.GetEnchantments(i);
                 Player? player = window.UI.Engine.StrategicMap.Players.GetPlayers(enchantmentPlayerIndex.PlayerIndex);
-                _ = window.GlobalNameList.Items.Add(player.Leader.HeroName);
+                // Every player above the independents has a leader, and a leader that fell stays with his player.
+                _ = window.GlobalNameList.Items.Add(player.Leader!.HeroName);
                 int upkeep = control.Enchantments.GetEnchantments(i).GetUpkeep();
                 _ = window.GlobalUpkeepList.Items.Add(upkeep.ToString(CultureInfo.InvariantCulture));
             }
@@ -709,7 +716,7 @@ public sealed partial class MagicWindow(UIContext ui) : UIModule(ui)
         window.Window.IsDrawn = false;
     }
 
-    internal static void ShowMagicEvent(MagicWindow window, PlayerMagicEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowMagicEvent(MagicWindow window, PlayerMagicEventLog eventValue, ExecuteDoneEvent? done)
     {
         TaskBar.ShowMagicWindow(window);
         done?.Invoke(eventValue);

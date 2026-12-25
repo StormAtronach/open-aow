@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWMemo.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -29,7 +28,7 @@ public sealed partial class Memo : Control
 
     public List<ColorChange> ColorList { get; }
 
-    private VerticalScrollBar _verticalScrollBar;
+    private VerticalScrollBar? _verticalScrollBar;
     private int _numberVisible;
     private int _topItem;
     private bool _scrollSet;
@@ -71,19 +70,19 @@ public sealed partial class Memo : Control
     // AoWMemo.pas:138
     public override void Dispose()
     {
-        _items?.Dispose();
+        _items.Dispose();
         for (int i = 0, last = ColorList.Count - 1; i <= last; i++)
         {
         }
 
-        ColorList?.Clear();
+        ColorList.Clear();
         base.Dispose();
     }
 
     // AoWMemo.pas:150
     public override void Validate()
     {
-        if (Font is not null)
+        if (FontOrNull is not null)
         {
             if (_imageLibraryFrame is not null)
             {
@@ -289,7 +288,7 @@ public sealed partial class Memo : Control
                     IsDrawn = false;
                     if (NoFrame)
                     {
-                        Window?.IsDrawn = false;
+                        WindowOrNull?.IsDrawn = false;
                     }
                 }
             }
@@ -302,7 +301,7 @@ public sealed partial class Memo : Control
                     IsDrawn = false;
                     if (NoFrame)
                     {
-                        Window?.IsDrawn = false;
+                        WindowOrNull?.IsDrawn = false;
                     }
 
                     _blinkCount = 0;
@@ -340,12 +339,13 @@ public sealed partial class Memo : Control
                 {
                     case false:
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                        _imageLibraryFrame.DrawFrame(_imageLibraryIndexFrame, area: rectangle, ref lockedSurface);
+                        // Validate accepts the control, and picks its style, by the libraries that it has.
+                        _imageLibraryFrame!.DrawFrame(_imageLibraryIndexFrame, area: rectangle, ref lockedSurface);
                         LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
                         LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 6);
                         LibraryImage leftEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 3);
                         SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + leftEdge.Width, Window.AbsoluteTop + WinTop + topEdge.Height, WinWidth - leftEdge.Width - _scrollWidth, WinHeight - topEdge.Height - bottomEdge.Height);
-                        _imageLibraryTexture.DrawTiled(_imageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
+                        _imageLibraryTexture!.DrawTiled(_imageLibraryIndexTexture, area: rectangle2, ref lockedSurface);
                         x = Window.AbsoluteLeft + WinLeft + leftEdge.Width;
                         y = Window.AbsoluteTop + WinTop + topEdge.Height;
                         h = WinHeight - topEdge.Height - bottomEdge.Height;
@@ -763,7 +763,7 @@ public sealed partial class Memo : Control
     }
 
     // AoWMemo.pas:325
-    public void SetVScroll(VerticalScrollBar value)
+    public void SetVScroll(VerticalScrollBar? value)
     {
         _verticalScrollBar = value;
         value?.Priority = Priority;
@@ -871,7 +871,7 @@ public sealed partial class Memo : Control
         IsDrawn = false;
         if (NoFrame)
         {
-            Window?.IsDrawn = false;
+            WindowOrNull?.IsDrawn = false;
         }
     }
 
@@ -881,7 +881,7 @@ public sealed partial class Memo : Control
     public DelphiStringList Items { get => _items; set => SetFStrings(value); }
 
     [Published]
-    public VerticalScrollBar VerticalScrollBar { get => _verticalScrollBar; set => SetVScroll(value); }
+    public VerticalScrollBar? VerticalScrollBar { get => _verticalScrollBar; set => SetVScroll(value); }
 
     internal void SetVerticalScrollBarWithoutLayout(VerticalScrollBar value) => _verticalScrollBar = value;
 

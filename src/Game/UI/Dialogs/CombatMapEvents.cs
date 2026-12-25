@@ -25,8 +25,7 @@ public sealed partial class CombatMapEvents(UIContext ui) : UIModule(ui)
     public void CombatMapDeactivateMap()
     {
         _ = StopSong();
-        // The host makes the song player at startup.
-        _ = AudioHost.SongPlayer!.Resume();
+        _ = AudioHost.SongPlayer.Resume();
         UI.MapWindow.MapViewer.HexSpriteMap = UI.Engine.StrategicMap;
         UI.ScannerWindow.Scanner.SetMap(UI.Engine.StrategicMap);
         UI.ScannerWindow.Scanner.PreviousWidth = 0;

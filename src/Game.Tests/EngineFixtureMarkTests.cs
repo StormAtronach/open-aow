@@ -71,7 +71,7 @@ public sealed class EngineFixtureMarkTests
             }
 
             Assert.Null(AudioHost.SoundSystems);
-            Assert.Null(AudioHost.SongPlayer);
+            Assert.Null(AudioHost.SongPlayerOrNull);
             Assert.Null(AudioHost.SampleList);
             Assert.Null(Classes());
             Assert.Same(savedSampleData, AudioHost.SampleDataList);

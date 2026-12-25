@@ -194,8 +194,7 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
             _ = PlayModeComboBox.Items.AddObject(classic, item: IntToObject(1));
         }
 
-        // The host makes the song player at startup.
-        bool condition = AudioHost.SongPlayer!.CurrentIndex == -1;
+        bool condition = AudioHost.SongPlayer.CurrentIndex == -1;
         if (!condition)
         {
             int count = AudioHost.SongPlayer.Songs.Count;
@@ -259,8 +258,7 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
             CloseSetup();
             if (UI.SetupEvents.LobbyGame)
             {
-                // A game from a lobby runs in the main window.
-                _ = GameHost.MainForm!.CloseRequested();
+                _ = GameHost.MainForm.CloseRequested();
             }
             else
             {

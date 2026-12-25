@@ -1,5 +1,4 @@
 // Layout translated from recovered Delphi forms.
-#nullable disable warnings
 using Aow.Game.Layout;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;

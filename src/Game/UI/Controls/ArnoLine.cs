@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWArnoLine.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -18,6 +17,7 @@ public sealed class ArnoLine : Control
     // AoWArnoLine.pas:47
     public override void Dispose()
     {
+        // A constructor that fails leaves the control with its owner before it has set the member.
         _lineLibrary?.Dispose();
         base.Dispose();
     }
@@ -46,7 +46,8 @@ public sealed class ArnoLine : Control
     // AoWArnoLine.pas:93
     public override void SetSize()
     {
-        SetWinWidthWithoutInvalidate(_imageTop.Width);
+        // Validate accepts the line only with its three images.
+        SetWinWidthWithoutInvalidate(_imageTop!.Width);
         base.SetSize();
     }
 

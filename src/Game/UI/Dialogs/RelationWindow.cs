@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWRelations.pas.
 using System.Globalization;
 using Aow.Game.Draw;
@@ -16,115 +15,118 @@ namespace Aow.Game.UI.Dialogs;
 // diplomatic actions, player indices, race indices, controls
 public partial class RelationWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; set; }
-    public Image RightShield { get; private set; }
-    public Image LeftShield { get; private set; }
-    public Panel RelationPanel { get; set; }
-    public Panel IncomingPanel { get; set; }
-    public Image Player1Image { get; set; }
-    public Image Player2Image { get; set; }
-    public Image Player3Image { get; set; }
-    public Image Player4Image { get; set; }
-    public Image Player5Image { get; set; }
-    public Image Player6Image { get; set; }
-    public Image Player7Image { get; set; }
-    public Image Player8Image { get; set; }
-    public Image Player9Image { get; set; }
-    public Image Player10Image { get; set; }
-    public Image Player11Image { get; set; }
-    public Image Player12Image { get; set; }
-    public Image Race1Image { get; set; }
-    public Image Race2Image { get; set; }
-    public Image Race3Image { get; set; }
-    public Image Race4Image { get; set; }
-    public Image Race5Image { get; set; }
-    public Image Race6Image { get; set; }
-    public Image Race7Image { get; set; }
-    public Image Race8Image { get; set; }
-    public Image Race9Image { get; set; }
-    public Image Race10Image { get; set; }
-    public Image Race11Image { get; set; }
-    public Image Race12Image { get; set; }
-    public Image FaceShadow { get; private set; }
-    public Memo IncomingMemo { get; set; }
-    public Image IncomingIcon { get; private set; }
-    public Panel MessageEditPanel { get; set; }
-    public Panel SendBribePanel { get; set; }
-    public Memo SendMessageMemo { get; set; }
-    public HorizontalScrollBar BribeGoldSlider { get; set; }
-    public Panel ActionPanel { get; private set; }
-    public Panel PlayerInfoPanel { get; private set; }
-    public Panel NewActionPanel { get; set; }
-    public Label PlayerNameLabel { get; private set; }
-    public Panel RaceInfoPanel { get; private set; }
-    public Label RaceNameLabel { get; private set; }
-    public Image AlignmentImage { get; private set; }
-    public Label AlignmentLabel { get; private set; }
-    public CheckBox Player1CheckBox { get; set; }
-    public CheckBox Player2CheckBox { get; set; }
-    public CheckBox Player3CheckBox { get; set; }
-    public CheckBox Player4CheckBox { get; set; }
-    public CheckBox Player5CheckBox { get; set; }
-    public CheckBox Player6CheckBox { get; set; }
-    public CheckBox Player7CheckBox { get; set; }
-    public CheckBox Player8CheckBox { get; set; }
-    public CheckBox Player9CheckBox { get; set; }
-    public CheckBox Player10CheckBox { get; set; }
-    public CheckBox Player11CheckBox { get; set; }
-    public CheckBox Player12CheckBox { get; set; }
-    public Image FaceFrame { get; private set; }
-    public CheckBox Race1CheckBox { get; set; }
-    public CheckBox Race2CheckBox { get; set; }
-    public CheckBox Race3CheckBox { get; set; }
-    public CheckBox Race4CheckBox { get; set; }
-    public CheckBox Race5CheckBox { get; set; }
-    public CheckBox Race6CheckBox { get; set; }
-    public CheckBox Race7CheckBox { get; set; }
-    public CheckBox Race8CheckBox { get; set; }
-    public CheckBox Race9CheckBox { get; set; }
-    public CheckBox Race10CheckBox { get; set; }
-    public CheckBox Race11CheckBox { get; set; }
-    public CheckBox Race12CheckBox { get; set; }
-    public Image PlayerGlow { get; set; }
-    public Label NoContactLabel { get; private set; }
-    public Button SelectActionButton { get; set; }
-    public ListBox<DiplomaticAction> ActionsList { get; set; }
-    public Image PlayerTypeIcon { get; private set; }
-    public Label PlayerTypeLabel { get; private set; }
-    public Image PlayerStatusIcon { get; private set; }
-    public Label PlayerStatusLabel { get; private set; }
-    public Label PlayerStatusValueLabel { get; private set; }
-    public Image RaceRelationIcon { get; private set; }
-    public Label RaceRelationValueLabel { get; private set; }
-    public Label ReceivedGoldLabel { get; private set; }
-    public Label ReceivedManaLabel { get; private set; }
-    public Label BribeGoldValueLabel { get; set; }
-    public Label BribeManaValueLabel { get; private set; }
-    public HorizontalScrollBar BribeManaSlider { get; private set; }
-    public Image SendBribeIcon { get; private set; }
-    public Label BribeHeaderLabel { get; private set; }
-    public Panel ReceivedMessagePanel { get; set; }
-    public Memo ReceivedMessageMemo { get; private set; }
-    public Label ReceivedMessageHeaderLabel { get; private set; }
-    public Panel IncomingInfoPanel { get; set; }
-    public Memo IncomingInfoMemo { get; private set; }
-    public Image IncomingInfoIcon { get; private set; }
-    public Label OfTheLabel { get; private set; }
-    public Label PlayerRaceLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; set; } = null!;
+    public Image RightShield { get; private set; } = null!;
+    public Image LeftShield { get; private set; } = null!;
+    public Panel RelationPanel { get; set; } = null!;
+    public Panel IncomingPanel { get; set; } = null!;
+    public Image Player1Image { get; set; } = null!;
+    public Image Player2Image { get; set; } = null!;
+    public Image Player3Image { get; set; } = null!;
+    public Image Player4Image { get; set; } = null!;
+    public Image Player5Image { get; set; } = null!;
+    public Image Player6Image { get; set; } = null!;
+    public Image Player7Image { get; set; } = null!;
+    public Image Player8Image { get; set; } = null!;
+    public Image Player9Image { get; set; } = null!;
+    public Image Player10Image { get; set; } = null!;
+    public Image Player11Image { get; set; } = null!;
+    public Image Player12Image { get; set; } = null!;
+    public Image Race1Image { get; set; } = null!;
+    public Image Race2Image { get; set; } = null!;
+    public Image Race3Image { get; set; } = null!;
+    public Image Race4Image { get; set; } = null!;
+    public Image Race5Image { get; set; } = null!;
+    public Image Race6Image { get; set; } = null!;
+    public Image Race7Image { get; set; } = null!;
+    public Image Race8Image { get; set; } = null!;
+    public Image Race9Image { get; set; } = null!;
+    public Image Race10Image { get; set; } = null!;
+    public Image Race11Image { get; set; } = null!;
+    public Image Race12Image { get; set; } = null!;
+    public Image FaceShadow { get; private set; } = null!;
+    public Memo IncomingMemo { get; set; } = null!;
+    public Image IncomingIcon { get; private set; } = null!;
+    public Panel MessageEditPanel { get; set; } = null!;
+    public Panel SendBribePanel { get; set; } = null!;
+    public Memo SendMessageMemo { get; set; } = null!;
+    public HorizontalScrollBar BribeGoldSlider { get; set; } = null!;
+    public Panel ActionPanel { get; private set; } = null!;
+    public Panel PlayerInfoPanel { get; private set; } = null!;
+    public Panel NewActionPanel { get; set; } = null!;
+    public Label PlayerNameLabel { get; private set; } = null!;
+    public Panel RaceInfoPanel { get; private set; } = null!;
+    public Label RaceNameLabel { get; private set; } = null!;
+    public Image AlignmentImage { get; private set; } = null!;
+    public Label AlignmentLabel { get; private set; } = null!;
+    public CheckBox Player1CheckBox { get; set; } = null!;
+    public CheckBox Player2CheckBox { get; set; } = null!;
+    public CheckBox Player3CheckBox { get; set; } = null!;
+    public CheckBox Player4CheckBox { get; set; } = null!;
+    public CheckBox Player5CheckBox { get; set; } = null!;
+    public CheckBox Player6CheckBox { get; set; } = null!;
+    public CheckBox Player7CheckBox { get; set; } = null!;
+    public CheckBox Player8CheckBox { get; set; } = null!;
+    public CheckBox Player9CheckBox { get; set; } = null!;
+    public CheckBox Player10CheckBox { get; set; } = null!;
+    public CheckBox Player11CheckBox { get; set; } = null!;
+    public CheckBox Player12CheckBox { get; set; } = null!;
+    public Image FaceFrame { get; private set; } = null!;
+    public CheckBox Race1CheckBox { get; set; } = null!;
+    public CheckBox Race2CheckBox { get; set; } = null!;
+    public CheckBox Race3CheckBox { get; set; } = null!;
+    public CheckBox Race4CheckBox { get; set; } = null!;
+    public CheckBox Race5CheckBox { get; set; } = null!;
+    public CheckBox Race6CheckBox { get; set; } = null!;
+    public CheckBox Race7CheckBox { get; set; } = null!;
+    public CheckBox Race8CheckBox { get; set; } = null!;
+    public CheckBox Race9CheckBox { get; set; } = null!;
+    public CheckBox Race10CheckBox { get; set; } = null!;
+    public CheckBox Race11CheckBox { get; set; } = null!;
+    public CheckBox Race12CheckBox { get; set; } = null!;
+    public Image PlayerGlow { get; set; } = null!;
+    public Label NoContactLabel { get; private set; } = null!;
+    public Button SelectActionButton { get; set; } = null!;
+    public ListBox<DiplomaticAction> ActionsList { get; set; } = null!;
+    public Image PlayerTypeIcon { get; private set; } = null!;
+    public Label PlayerTypeLabel { get; private set; } = null!;
+    public Image PlayerStatusIcon { get; private set; } = null!;
+    public Label PlayerStatusLabel { get; private set; } = null!;
+    public Label PlayerStatusValueLabel { get; private set; } = null!;
+    public Image RaceRelationIcon { get; private set; } = null!;
+    public Label RaceRelationValueLabel { get; private set; } = null!;
+    public Label ReceivedGoldLabel { get; private set; } = null!;
+    public Label ReceivedManaLabel { get; private set; } = null!;
+    public Label BribeGoldValueLabel { get; set; } = null!;
+    public Label BribeManaValueLabel { get; private set; } = null!;
+    public HorizontalScrollBar BribeManaSlider { get; private set; } = null!;
+    public Image SendBribeIcon { get; private set; } = null!;
+    public Label BribeHeaderLabel { get; private set; } = null!;
+    public Panel ReceivedMessagePanel { get; set; } = null!;
+    public Memo ReceivedMessageMemo { get; private set; } = null!;
+    public Label ReceivedMessageHeaderLabel { get; private set; } = null!;
+    public Panel IncomingInfoPanel { get; set; } = null!;
+    public Memo IncomingInfoMemo { get; private set; } = null!;
+    public Image IncomingInfoIcon { get; private set; } = null!;
+    public Label OfTheLabel { get; private set; } = null!;
+    public Label PlayerRaceLabel { get; private set; } = null!;
 
     public int SelectedIndex { get; private set; }
 
     private DiplomaticAction? _action;
-    private DiplomaticActionList _actions;
+    // RelationWindowCreate sets it.
+    private DiplomaticActionList _actions = null!;
 
     public PlayerId? InfoPlayer { get; private set; } = PlayerId.Independent;
     public int InfoRace { get; private set; }
     public PlayerId? SelectedPlayer { get; private set; } = PlayerId.Independent;
     public int SelectedRace { get; private set; }
-    public List<int> Players { get; private set; }
-    public List<int> Races { get; private set; }
-    public List<Image> FImages { get; private set; }
-    public List<CheckBox> FChecks { get; private set; }
+    // RelationWindowCreate sets the four lists.
+    public List<int> Players { get; private set; } = null!;
+    public List<int> Races { get; private set; } = null!;
+    public List<Image> FImages { get; private set; } = null!;
+    public List<CheckBox> FChecks { get; private set; } = null!;
 
     private ExecuteDoneEvent? _done;
     private DiplomaticActionEventLog? _event;
@@ -557,7 +559,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
             _event = null;
             done?.Invoke(eventValue);
 
-            _ = (eventValue?.Release());
+            _ = eventValue.Release();
         }
     }
 
@@ -707,7 +709,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
         {
             int race = Races[slot - 20].TruncateToSByte();
             Rect r = new(control.WinLeft + 1, control.WinTop + 1, control.WinLeft + control.WinWidth - 1, control.WinTop + control.WinHeight - 1);
-            UI.Engine.GamePack.RaceResources.GetRaceResource(race).GetFace().ShowStretched(r, lockedSurface: surface);
+            // Every race of the game set has a face.
+            UI.Engine.GamePack.RaceResources.GetRaceResource(race).GetFace()!.ShowStretched(r, lockedSurface: surface);
             DiplomaticAction? action = _action;
             if (action is null && NewActionPanel.Visible && ActionsList.Selected != -1)
             {
@@ -788,7 +791,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
             if (action.Accept(reason))
             {
                 FinishEvent();
-                ShowPlayerActions(_action.Source);
+                // The test above found the action, and FinishEvent leaves an action in the window.
+                ShowPlayerActions(_action!.Source);
             }
             else
             {
@@ -808,7 +812,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
             if (action.Reject(reason))
             {
                 FinishEvent();
-                ShowPlayerActions(_action.Source);
+                // The test above found the action, and FinishEvent leaves an action in the window.
+                ShowPlayerActions(_action!.Source);
             }
             else
             {
@@ -858,36 +863,42 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
                 StrategicMap strategicMap = UI.Engine.StrategicMap;
                 if (strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).GetFirstDaySeen(SelectedPlayer) != -1)
                 {
-                    strategicMap.Players.GetPlayers(SelectedPlayer).Leader.ShowFace(r, lockedSurface: surface);
+                    // Every player above the independents has a leader, and a leader that fell stays with his player.
+                    strategicMap.Players.GetPlayers(SelectedPlayer).Leader!.ShowFace(r, lockedSurface: surface);
                 }
             }
             else
             {
-                UI.Engine.GamePack.RaceResources.GetRaceResource(SelectedRace).GetFace().Show(FaceFrame.WinLeft + 1, FaceFrame.WinTop + 3, lockedSurface: surface);
+                // Every race of the game set has a face.
+                UI.Engine.GamePack.RaceResources.GetRaceResource(SelectedRace).GetFace()!.Show(FaceFrame.WinLeft + 1, FaceFrame.WinTop + 3, lockedSurface: surface);
             }
         }
         else
         {
             if (_event is not null && _event.Action.Proposal.SignedAsOtherPlayer)
             {
-                UI.Engine.StrategicMap.Players.GetPlayers(_event.Action.OtherPlayer).Leader.ShowFace(r, lockedSurface: surface);
+                // Every player above the independents has a leader, and a leader that fell stays with his player.
+                UI.Engine.StrategicMap.Players.GetPlayers(_event.Action.OtherPlayer).Leader!.ShowFace(r, lockedSurface: surface);
             }
             else
             {
                 StrategicMap engineStrategicMap = UI.Engine.StrategicMap;
                 if (_action.Source == engineStrategicMap.SeatedPlayer)
                 {
-                    engineStrategicMap.Players.GetPlayers(_action.Target).Leader.ShowFace(r, lockedSurface: surface);
+                    // Every player above the independents has a leader, and a leader that fell stays with his player.
+                    engineStrategicMap.Players.GetPlayers(_action.Target).Leader!.ShowFace(r, lockedSurface: surface);
                 }
                 else
                 {
                     if (_action.Reaction == DiplomaticActionReaction.None)
                     {
-                        UI.Engine.StrategicMap.Players.GetPlayers(_action.Source).Leader.ShowFace(r, lockedSurface: surface);
+                        // Every player above the independents has a leader, and a leader that fell stays with his player.
+                        UI.Engine.StrategicMap.Players.GetPlayers(_action.Source).Leader!.ShowFace(r, lockedSurface: surface);
                     }
                     else
                     {
-                        UI.Engine.StrategicMap.Players.GetPlayers(_action.Target).Leader.ShowFace(r, lockedSurface: surface);
+                        // Every player above the independents has a leader, and a leader that fell stays with his player.
+                        UI.Engine.StrategicMap.Players.GetPlayers(_action.Target).Leader!.ShowFace(r, lockedSurface: surface);
                     }
                 }
             }
@@ -909,7 +920,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
         if (ActionsList.Selected != -1)
         {
             SetAction(ActionsList.Items.Objects[ActionsList.Selected]);
-            ProposalView view = _action.Proposal.View;
+            // The selected row keeps its action.
+            ProposalView view = _action!.Proposal.View;
             if (view == ProposalView.Notice || view == ProposalView.Threat)
             {
                 string reason = "";
@@ -977,7 +989,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
             FinishEvent();
         }
 
-        ShowPlayerActions(_action.Target);
+        // The panel is open for an action. ReplyButtonClick can open it without one (#636).
+        ShowPlayerActions(_action!.Target);
         NewActionPanel.Visible = true;
         SendBribePanel.Visible = false;
         MessageEditPanel.Visible = false;
@@ -1003,7 +1016,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
             string reason = "";
             if (action.Send(ref reason))
             {
-                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(_action.Target);
+                // Send keeps the action of the dialog.
+                sbyte player = (sbyte)PlayerIdExtensions.ToOriginal(_action!.Target);
                 if (_event is not null && _event.Action.Proposal.SignedAsOtherPlayer)
                 {
                     player = (sbyte)PlayerIdExtensions.ToOriginal(_event.Action.OtherPlayer);
@@ -1022,7 +1036,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
     // AoWRelations.pas:901
     public void ReplyButtonClick()
     {
-        DiplomaticAction? action = UI.Engine.StrategicMap.Players.GetPlayers(_action.Target).CreateDiplomaticAction(new SendMessage(), target: _action.Source, other: null);
+        // The panel shows the message of an action.
+        DiplomaticAction? action = UI.Engine.StrategicMap.Players.GetPlayers(_action!.Target).CreateDiplomaticAction(new SendMessage(), target: _action.Source, other: null);
         ClearActions();
         SetAction(action);
         NewActionPanel.Visible = false;
@@ -1037,14 +1052,16 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
             FinishEvent();
         }
 
-        ShowPlayerActions(_action.Source);
+        // The panel shows the message of an action.
+        ShowPlayerActions(_action!.Source);
     }
 
     // AoWRelations.pas:918
     public void IIOkBtnClick()
     {
         FinishEvent();
-        if (_action.Source == UI.Engine.StrategicMap.SeatedPlayer)
+        // The panel shows the message of an action.
+        if (_action!.Source == UI.Engine.StrategicMap.SeatedPlayer)
         {
             ShowPlayerActions(_action.Target);
         }
@@ -1065,7 +1082,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
 
     private static readonly string s_noContactText = "No Contact";
 
-    internal static void ShowDiplomaticEvent(RelationWindow dialog, DiplomaticActionEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowDiplomaticEvent(RelationWindow dialog, DiplomaticActionEventLog eventValue, ExecuteDoneEvent? done)
     {
         EventWindows.CloseForNextLog(dialog.MainWindow, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         dialog.ClearActions();
@@ -1085,7 +1102,8 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
         {
             dialog.ShowRelations(eventValue.Action.Target);
             dialog.SetAction(eventValue.Action);
-            DiplomaticProposal proposal = dialog._action.Proposal;
+            // SetAction stored it.
+            DiplomaticProposal proposal = dialog._action!.Proposal;
             ProposalView view = proposal.View;
             if (view == ProposalView.Message)
             {

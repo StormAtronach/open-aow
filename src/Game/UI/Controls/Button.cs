@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWButton.pas.
 using Aow.Rtl;
 

@@ -76,7 +76,7 @@ public static class AudioPlayback
         if (AudioHost.SoundSystem is not null)
         {
             TeardownSequence teardown = new();
-            teardown.Step("song", step: static () => _ = AudioHost.SongPlayer?.Stop(true));
+            teardown.Step("song", step: static () => _ = AudioHost.SongPlayerOrNull?.Stop(true));
             teardown.Step("samples", step: static () => AudioHost.SampleList?.Clear());
             teardown.Step("sound system", step: AudioHost.SoundSystem.Dispose);
             AudioHost.SoundSystem = null;
@@ -145,7 +145,7 @@ public static class AudioPlayback
             }
         }
 
-        AudioHost.SongPlayer?.Update();
+        AudioHost.SongPlayerOrNull?.Update();
 
         AudioHost.SoundSystem?.Process();
     }

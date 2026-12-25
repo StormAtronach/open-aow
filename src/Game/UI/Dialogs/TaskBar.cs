@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTBWindow.pas.
 using System.Globalization;
 using Aow.Game.Combat;
@@ -17,40 +16,41 @@ namespace Aow.Game.UI.Dialogs;
 // indicator frame/step, world/combat clock delays, chat flash countdown
 public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
 {
-    public Window TaskWindow { get; private set; }
-    public MenuBar WorldStartMenuBar { get; private set; }
-    public Edit WorldMessageEdit { get; set; }
-    public Label WorldGoldIncomeLabel { get; private set; }
-    public Label WorldGoldTotalLabel { get; private set; }
-    public TurnButton WorldTurnButton { get; set; }
-    public Button PartyButton { get; private set; }
-    public Button StructureButton { get; private set; }
-    public Button ChatButton { get; private set; }
-    public Label WorldTimeLabel { get; private set; }
-    public Frame PlayerIndicatorFrame { get; set; }
-    public Image CurrentPlayerImage { get; private set; }
-    public Panel WorldPanel { get; private set; }
-    public MenuBar CombatStartMenuBar { get; private set; }
-    public Edit CombatMessageEdit { get; private set; }
-    public TurnButton CombatTurnButton { get; private set; }
-    public Button CombatScannerButton { get; private set; }
-    public Button CombatUnitButton { get; private set; }
-    public Label CombatTimeLabel { get; private set; }
-    public Frame CombatPlayerIndicatorFrame { get; private set; }
-    public Image CombatCurrentPlayerImage { get; private set; }
-    public Panel CombatPanel { get; private set; }
-    public Button CombatChatButton { get; private set; }
-    public Label WorldGoldSignLabel { get; private set; }
-    public Label WorldManaIncomeLabel { get; private set; }
-    public Label WorldManaTotalLabel { get; private set; }
-    public Label WorldManaSignLabel { get; private set; }
-    public Label CombatGoldIncomeLabel { get; private set; }
-    public Label CombatGoldTotalLabel { get; private set; }
-    public Label CombatGoldSignLabel { get; private set; }
-    public Label CombatManaIncomeLabel { get; private set; }
-    public Label CombatManaTotalLabel { get; private set; }
-    public Label CombatManaSignLabel { get; private set; }
-    public CheckBox AutoCombatCheckBox { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window TaskWindow { get; private set; } = null!;
+    public MenuBar WorldStartMenuBar { get; private set; } = null!;
+    public Edit WorldMessageEdit { get; set; } = null!;
+    public Label WorldGoldIncomeLabel { get; private set; } = null!;
+    public Label WorldGoldTotalLabel { get; private set; } = null!;
+    public TurnButton WorldTurnButton { get; set; } = null!;
+    public Button PartyButton { get; private set; } = null!;
+    public Button StructureButton { get; private set; } = null!;
+    public Button ChatButton { get; private set; } = null!;
+    public Label WorldTimeLabel { get; private set; } = null!;
+    public Frame PlayerIndicatorFrame { get; set; } = null!;
+    public Image CurrentPlayerImage { get; private set; } = null!;
+    public Panel WorldPanel { get; private set; } = null!;
+    public MenuBar CombatStartMenuBar { get; private set; } = null!;
+    public Edit CombatMessageEdit { get; private set; } = null!;
+    public TurnButton CombatTurnButton { get; private set; } = null!;
+    public Button CombatScannerButton { get; private set; } = null!;
+    public Button CombatUnitButton { get; private set; } = null!;
+    public Label CombatTimeLabel { get; private set; } = null!;
+    public Frame CombatPlayerIndicatorFrame { get; private set; } = null!;
+    public Image CombatCurrentPlayerImage { get; private set; } = null!;
+    public Panel CombatPanel { get; private set; } = null!;
+    public Button CombatChatButton { get; private set; } = null!;
+    public Label WorldGoldSignLabel { get; private set; } = null!;
+    public Label WorldManaIncomeLabel { get; private set; } = null!;
+    public Label WorldManaTotalLabel { get; private set; } = null!;
+    public Label WorldManaSignLabel { get; private set; } = null!;
+    public Label CombatGoldIncomeLabel { get; private set; } = null!;
+    public Label CombatGoldTotalLabel { get; private set; } = null!;
+    public Label CombatGoldSignLabel { get; private set; } = null!;
+    public Label CombatManaIncomeLabel { get; private set; } = null!;
+    public Label CombatManaTotalLabel { get; private set; } = null!;
+    public Label CombatManaSignLabel { get; private set; } = null!;
+    public CheckBox AutoCombatCheckBox { get; private set; } = null!;
 
     private int _indicatorFrame;
     private int _indicatorStep;
@@ -65,7 +65,7 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
     public void WorldTurnButtonAnimationDone()
     {
         WorldTurnButton.Checked = false;
-        UI.Engine.CombatMap?.EndTurnPending = true;
+        UI.Engine.CombatMapOrNull?.EndTurnPending = true;
     }
 
     // AoWTBWindow.pas:128
@@ -171,7 +171,7 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
     // AoWTBWindow.pas:195
     public void PIndDraw(LockedSurface surface)
     {
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             int position = 0;
@@ -307,7 +307,7 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
     // AoWTBWindow.pas:285
     public void TBWorldUpdate()
     {
-        if (WorldPanel.Visible && UI.Engine.StrategicMap is not null)
+        if (WorldPanel.Visible && UI.Engine.StrategicMapOrNull is not null)
         {
             WorldClockDelay = (WorldClockDelay - 1).TruncateToInt16();
             if (WorldClockDelay < 0)
@@ -360,7 +360,7 @@ public sealed partial class TaskBar(UIContext ui) : UIModule(ui)
     // AoWTBWindow.pas:317
     public void TBCombatUpdate()
     {
-        if (CombatPanel.Visible && UI.Engine.CombatMap is not null)
+        if (CombatPanel.Visible && UI.Engine.CombatMapOrNull is not null)
         {
             _combatClockDelay = (_combatClockDelay - 1).TruncateToInt16();
             if (_combatClockDelay < 0)

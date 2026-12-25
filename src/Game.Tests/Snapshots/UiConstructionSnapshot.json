@@ -11205,6 +11205,7 @@
             "Component.freeNotifies": null,
             "NewTurnDialog.ClickMessageLabel": null,
             "NewTurnDialog.LeftShield": null,
+            "NewTurnDialog.NewTurn": null,
             "NewTurnDialog.PlayerNameLabel": null,
             "NewTurnDialog.PlayerRaceLabel": null,
             "NewTurnDialog.RightShield": null,
@@ -11212,7 +11213,6 @@
             "NewTurnDialog.TurnMessageLabel": null,
             "NewTurnDialog.Window": null,
             "NewTurnDialog._done": null,
-            "NewTurnDialog._newTurn": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -11245,6 +11245,7 @@
             "Component.children": [],
             "Component.freeNotifies": null,
             "PartyJoinDialog.FaceFrame": null,
+            "PartyJoinDialog.JoinEvent": null,
             "PartyJoinDialog.JoinMemo": null,
             "PartyJoinDialog.LeftButton": null,
             "PartyJoinDialog.MiddleButton": null,
@@ -11256,7 +11257,6 @@
             "PartyJoinDialog._done": null,
             "PartyJoinDialog._faceUnit": null,
             "PartyJoinDialog._hasLayout": false,
-            "PartyJoinDialog._joinEvent": null,
             "PartyJoinDialog._selection": 0,
             "PartyJoinDialog._units": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
@@ -11291,11 +11291,11 @@
             "Component.children": [],
             "Component.freeNotifies": null,
             "PasswordDialog.PasswordEdit": null,
+            "PasswordDialog.PasswordEvent": null,
             "PasswordDialog.PasswordLabel": null,
             "PasswordDialog.TitleLabel": null,
             "PasswordDialog.Window": null,
             "PasswordDialog._done": null,
-            "PasswordDialog._passwordEvent": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -12168,9 +12168,9 @@
             "SendEmailGameDialog.EmailAddressEdit": null,
             "SendEmailGameDialog.ManualCheckBox": null,
             "SendEmailGameDialog.RecipientNameLabel": null,
+            "SendEmailGameDialog.SendEvent": null,
             "SendEmailGameDialog.Window": null,
             "SendEmailGameDialog._done": null,
-            "SendEmailGameDialog._sendEvent": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }
@@ -12236,6 +12236,7 @@
             "Component.Tag": 0,
             "Component.children": [],
             "Component.freeNotifies": null,
+            "SmtpDialog.Event": null,
             "SmtpDialog.ExitButton": null,
             "SmtpDialog.FailedPanel": null,
             "SmtpDialog.MailMessage": null,
@@ -12246,7 +12247,6 @@
             "SmtpDialog.SmtpSender": null,
             "SmtpDialog.Window": null,
             "SmtpDialog._done": null,
-            "SmtpDialog._event": null,
             "SmtpDialog._finished": false,
             "SmtpDialog._progress": 0,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
@@ -12358,6 +12358,7 @@
             "SpellBook.CombatButton": null,
             "SpellBook.CurrentPointsLabel": null,
             "SpellBook.GlobalButton": null,
+            "SpellBook.Hero": null,
             "SpellBook.InfoButton": null,
             "SpellBook.LeftHeaderLabel": null,
             "SpellBook.LeftInfoPage": null,
@@ -12455,7 +12456,6 @@
             "SpellBook._done": null,
             "SpellBook._event": null,
             "SpellBook._hasLayout": false,
-            "SpellBook._hero": null,
             "SpellBook._playerPages": null,
             "SpellBook._researchedSpell": 0,
             "SpellBook._spellType": 0,
@@ -13135,14 +13135,14 @@
             "Component.children": [],
             "Component.freeNotifies": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext",
+            "WizardsTowerDialog.Event": null,
             "WizardsTowerDialog.PriceLabel": null,
             "WizardsTowerDialog.ResearchMemo": null,
             "WizardsTowerDialog.SpellClassLabel": null,
             "WizardsTowerDialog.SpellCostLabel": null,
             "WizardsTowerDialog.SpellNameLabel": null,
             "WizardsTowerDialog.Window": null,
-            "WizardsTowerDialog._close": null,
-            "WizardsTowerDialog._event": null
+            "WizardsTowerDialog._close": null
           }
         }
       },

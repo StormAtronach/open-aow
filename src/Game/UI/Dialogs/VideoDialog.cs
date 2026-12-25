@@ -78,7 +78,7 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
             UpdateModes();
         }
 
-        if (GameHost.MainForm is { } form && form.Display.Host.Fullscreen && _fullScreen != ScreenMode.Windowed)
+        if (GameHost.MainFormOrNull is { } form && form.Display.Host.Fullscreen && _fullScreen != ScreenMode.Windowed)
         {
             (int width, int height) = FullscreenApplySize();
             if (width != form.Display.BackSurfaceWidth || height != form.Display.BackSurfaceHeight)
@@ -149,7 +149,7 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
     // AoWVideoDlg.pas:212. A click or a double click chooses the selected entry, the live mode included.
     public void ApplyBtnClick()
     {
-        if (DisplayModesList.Selected != -1 && GameHost.MainForm is { } form)
+        if (DisplayModesList.Selected != -1 && GameHost.MainFormOrNull is { } form)
         {
             form.Display.Host.NoteDisplayModeChosenByPlayer();
         }
@@ -291,7 +291,7 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
     }
 
     private static (int Width, int Height) BackSurfaceSize()
-        => GameHost.MainForm is { } form ? (form.Display.BackSurfaceWidth, form.Display.BackSurfaceHeight) : default;
+        => GameHost.MainFormOrNull is { } form ? (form.Display.BackSurfaceWidth, form.Display.BackSurfaceHeight) : default;
 
     internal static void SetVideoMode(VideoDialog dialog, ScreenMode fullScreen)
     {

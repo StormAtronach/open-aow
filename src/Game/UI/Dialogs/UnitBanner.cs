@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWUnitBanner.pas.
 using System.Globalization;
 using Aow.Game.Combat;
@@ -12,16 +11,17 @@ namespace Aow.Game.UI.Dialogs;
 // published labels, popup and ability-list controls
 public sealed partial class UnitBanner(UIContext ui) : UIModule(ui)
 {
-    public Label UnitNameLabel { get; private set; }
-    public Image MovesIcon { get; private set; }
-    public Label AttackLabel { get; private set; }
-    public Label DefenseLabel { get; private set; }
-    public Label MovesLabel { get; private set; }
-    public Label DamageLabel { get; private set; }
-    public Label ResistanceLabel { get; private set; }
-    public Label HitsLabel { get; private set; }
-    public Menu BannerMenu { get; private set; }
-    public ListBox AbilityList { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Label UnitNameLabel { get; private set; } = null!;
+    public Image MovesIcon { get; private set; } = null!;
+    public Label AttackLabel { get; private set; } = null!;
+    public Label DefenseLabel { get; private set; } = null!;
+    public Label MovesLabel { get; private set; } = null!;
+    public Label DamageLabel { get; private set; } = null!;
+    public Label ResistanceLabel { get; private set; } = null!;
+    public Label HitsLabel { get; private set; } = null!;
+    public Menu BannerMenu { get; private set; } = null!;
+    public ListBox AbilityList { get; private set; } = null!;
 
     // AoWUnitBanner.pas:53
     public void BannerPopupShow()

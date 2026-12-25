@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWTitleWindow.pas.
 using Aow.Game.Audio;
 using Aow.Game.Draw;
@@ -11,10 +10,11 @@ namespace Aow.Game.UI.Dialogs;
 // splash timer, splash stage
 public sealed partial class TitleWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; private set; }
-    public Panel TitlePanel { get; private set; }
-    public Panel SplashPanel { get; private set; }
-    public InterfaceImageLibrary DemoImages { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; private set; } = null!;
+    public Panel TitlePanel { get; private set; } = null!;
+    public Panel SplashPanel { get; private set; } = null!;
+    public InterfaceImageLibrary DemoImages { get; private set; } = null!;
 
     private int _splashTimer;
 
@@ -65,12 +65,13 @@ public sealed partial class TitleWindow(UIContext ui) : UIModule(ui)
     }
 
     // AOWTitleWindow.pas:42
-    public void TitleWinDrawSurface(Surface surface, int X, int Y)
+    public void TitleWinDrawSurface(Surface? surface, int X, int Y)
     {
         if (UI.FactionSelectionWindow.FactionPanel.Visible && UI.FactionSelectionWindow.Fade >= 0)
         {
             LockedSurface lockedSurface = default;
-            _ = surface.Lock(ref lockedSurface);
+            // The window passes the display's surface.
+            _ = surface!.Lock(ref lockedSurface);
             if (UI.FactionSelectionWindow.FadeDirection == 0)
             {
                 ImageDraw.Required(UI.Graphics.FactionWindow, index: UI.FactionSelectionWindow.FadeImage).ShowBlended(UI.FactionSelectionWindow.FactionPanel.AbsoluteLeft, UI.FactionSelectionWindow.FactionPanel.AbsoluteTop, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[100 - UI.FactionSelectionWindow.Fade]);

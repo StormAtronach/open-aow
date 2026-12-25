@@ -41,8 +41,7 @@ public sealed partial class ChatWindow(UIContext ui) : UIModule(ui)
     {
         Alignment alignment = MainWindow.Alignment;
         alignment.LeftOffset = MainWindow.WinLeft;
-        // Only a window on the screen moves, and its manager holds it.
-        alignment.BottomOffset = MainWindow.WindowManager!.WinHeight - MainWindow.WinTop - MainWindow.WinHeight;
+        alignment.BottomOffset = MainWindow.WindowManager.WinHeight - MainWindow.WinTop - MainWindow.WinHeight;
         alignment.AlignWidth = AlignWidth.Left;
 
         ScrollPending = true;

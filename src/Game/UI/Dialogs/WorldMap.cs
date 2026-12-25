@@ -150,7 +150,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                         if (IsEmpty(GetCampaignPage(campaignScenario5.OutroPages, index: campaign12.Page).ImageLibrary))
                         {
                             // Without a library the picture shows nothing.
-                            LeftPagePicture.ImageLibrary = null!;
+                            LeftPagePicture.ImageLibrary = null;
                         }
                         else
                         {
@@ -176,7 +176,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
                         if (IsEmpty(GetCampaignPage(campaignScenario8.OutroPages, index: campaign18.Page + 1).ImageLibrary))
                         {
                             // Without a library the picture shows nothing.
-                            RightPagePicture.ImageLibrary = null!;
+                            RightPagePicture.ImageLibrary = null;
                         }
                         else
                         {
@@ -506,7 +506,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         if (IsEmpty(GetCampaignPage(campaignScenario5.IntroPages, index: campaign5.Page).ImageLibrary))
         {
             // Without a library the picture shows nothing.
-            LeftPagePicture.ImageLibrary = null!;
+            LeftPagePicture.ImageLibrary = null;
         }
         else
         {
@@ -529,7 +529,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         if (IsEmpty(GetCampaignPage(campaignScenario8.IntroPages, index: campaign8.Page + 1).ImageLibrary))
         {
             // Without a library the picture shows nothing.
-            RightPagePicture.ImageLibrary = null!;
+            RightPagePicture.ImageLibrary = null;
         }
         else
         {
@@ -1291,8 +1291,7 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         dialog._pathDelay = 5;
         dialog.DescriptionLabel.Text = "";
         dialog.UI.General.Manager.OverlayPriority = 249;
-        // The host makes the song player at startup.
-        _ = AudioHost.SongPlayer!.Stop(false);
+        _ = AudioHost.SongPlayer.Stop(false);
         _ = RtlHost.Files.SetCurrentDirectory(dialog.UI.Engine.StartupDirectory);
         dialog.PlayCampaignSong();
         WorldMapCampaign campaign2 = dialog.Campaign;

@@ -1,5 +1,5 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWLabel.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 
@@ -16,7 +16,7 @@ public sealed partial class Label(Component owner) : Control(owner)
     // AoWLabel.pas:38
     public override void Validate()
     {
-        if (base.Font is not null)
+        if (FontOrNull is not null)
         {
             Valid = true;
         }
@@ -95,7 +95,7 @@ public sealed partial class Label(Component owner) : Control(owner)
     public override void CheckKeyPress(ref byte key) => Handled = false;
 
     // AoWLabel.pas:53
-    public void SetGFont(ImageLibraryFont value)
+    public void SetGFont(ImageLibraryFont? value)
     {
         if (value != base.Font)
         {
@@ -116,6 +116,7 @@ public sealed partial class Label(Component owner) : Control(owner)
     }
 
     [Published]
+    [AllowNull]
     public override ImageLibraryFont Font { get => base.Font; set => SetGFont(value); }
 
     [Published]

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWFrame.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -119,25 +118,26 @@ public sealed class Frame(Component? owner) : Control(owner)
                 {
                     case FrameType.VertLine:
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                        _imageLibraryLine.DrawVerticalStrip(_imageLibraryIndexLine, area: rectangle, ref lockedSurface);
+                        // Validate accepts the control, and picks its style, by the libraries that it has.
+                        _imageLibraryLine!.DrawVerticalStrip(_imageLibraryIndexLine, area: rectangle, ref lockedSurface);
                         break;
                     case FrameType.HorizontalLine:
                         SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                        _imageLibraryLine.DrawHorizontalStrip(_imageLibraryIndexLine, area: rectangle2, ref lockedSurface);
+                        _imageLibraryLine!.DrawHorizontalStrip(_imageLibraryIndexLine, area: rectangle2, ref lockedSurface);
                         break;
                     case FrameType.HollowBox:
                         SizedRectangle rectangle3 = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                        _imageLibraryFrame.DrawFrame(_imageLibraryIndexFrame, area: rectangle3, ref lockedSurface);
+                        _imageLibraryFrame!.DrawFrame(_imageLibraryIndexFrame, area: rectangle3, ref lockedSurface);
                         break;
                     case FrameType.FilledBox:
                         SizedRectangle rectangle4 = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, WinWidth, WinHeight);
-                        _imageLibraryFrame.DrawFrame(_imageLibraryIndexFrame, area: rectangle4, ref lockedSurface);
+                        _imageLibraryFrame!.DrawFrame(_imageLibraryIndexFrame, area: rectangle4, ref lockedSurface);
                         LibraryImage topEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 1);
                         LibraryImage bottomEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 6);
                         LibraryImage leftEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 3);
                         LibraryImage rightEdge = ImageDraw.Required(_imageLibraryFrame, index: _imageLibraryIndexFrame + 4);
                         SizedRectangle rectangle5 = new(Window.AbsoluteLeft + WinLeft + leftEdge.Width, Window.AbsoluteTop + WinTop + topEdge.Height, WinWidth - leftEdge.Width - rightEdge.Width, WinHeight - topEdge.Height - bottomEdge.Height);
-                        _imageLibraryTexture.DrawTiled(_imageLibraryIndexTexture, area: rectangle5, ref lockedSurface);
+                        _imageLibraryTexture!.DrawTiled(_imageLibraryIndexTexture, area: rectangle5, ref lockedSurface);
                         break;
                     default:
                         break;
@@ -170,7 +170,7 @@ public sealed class Frame(Component? owner) : Control(owner)
                 PopupMenu.SetPopupOwner(this);
                 PopupMenu.WinLeft = X;
                 PopupMenu.WinTop = Y;
-                if (PopupMenu.WindowManager is not null)
+                if (PopupMenu.WindowManagerOrNull is not null)
                 {
                     if (PopupMenu.IsHidden)
                     {
@@ -308,5 +308,5 @@ public sealed class Frame(Component? owner) : Control(owner)
     public InterfaceImageLibrary? ImageLibraryTexture { get => _imageLibraryTexture; set => SetImageLibraryTexture(value); }
 
     [Published]
-    public Menu PopupMenu { get; set; }
+    public Menu? PopupMenu { get; set; }
 }

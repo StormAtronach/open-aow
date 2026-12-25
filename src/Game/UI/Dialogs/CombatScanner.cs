@@ -27,8 +27,7 @@ public sealed partial class CombatScanner(UIContext ui) : UIModule(ui)
     // AoWTCScanner.pas:51
     public void TCScannerWinDrag()
     {
-        // Only a window on the screen moves, and its manager holds it.
-        CombatScannerWindow.Alignment.RightOffset = CombatScannerWindow.WindowManager!.WinWidth - CombatScannerWindow.WinLeft - CombatScannerWindow.WinWidth;
+        CombatScannerWindow.Alignment.RightOffset = CombatScannerWindow.WindowManager.WinWidth - CombatScannerWindow.WinLeft - CombatScannerWindow.WinWidth;
         CombatScannerWindow.Alignment.TopOffset = CombatScannerWindow.WinTop;
     }
 

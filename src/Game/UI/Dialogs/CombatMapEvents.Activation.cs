@@ -10,8 +10,7 @@ public sealed partial class CombatMapEvents
 {
     public void CombatMapActivateMap()
     {
-        // The host makes the song player at startup.
-        _ = AudioHost.SongPlayer!.Pause(false);
+        _ = AudioHost.SongPlayer.Pause(false);
         if (UI.Engine.Demo)
         {
             _ = AudioPlayback.PlaySong("Songs\\Combat\\Defend.IT", fadeOut: 2, fadeIn: 0, loop: true);

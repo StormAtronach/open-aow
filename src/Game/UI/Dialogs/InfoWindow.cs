@@ -94,8 +94,7 @@ public sealed partial class InfoWindow(UIContext ui) : UIModule(ui)
     // AoWInfoWin.pas:137
     public void InfoWinResize()
     {
-        // Only a window on the screen moves, and its manager holds it.
-        MainWindow.Alignment.RightOffset = MainWindow.WindowManager!.WinWidth - MainWindow.WinLeft - MainWindow.WinWidth;
+        MainWindow.Alignment.RightOffset = MainWindow.WindowManager.WinWidth - MainWindow.WinLeft - MainWindow.WinWidth;
         MainWindow.Alignment.TopOffset = MainWindow.WinTop;
     }
 

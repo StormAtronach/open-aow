@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Rtl;
 
 namespace Aow.Game.UI.Controls;
@@ -27,7 +25,8 @@ public sealed partial class WindowManager
         for (int i = Children.Count - 1; i >= 0; i--)
         {
             UIComponent? c = Children[i];
-            if (c.Priority < _overlayPriority || !c.Visible)
+            // No slot of the child list is empty.
+            if (c!.Priority < _overlayPriority || !c.Visible)
             {
                 continue;
             }

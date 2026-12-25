@@ -62,10 +62,10 @@ public sealed partial class MapEvents(UIContext ui) : UIModule(ui)
     // immediate mode and the done callback. The original renderers ignore the mode (the three that
     // take it name it Unused), it is there for a renderer that wants it. ClassRegistry adds the
     // original renderers.
-    public static Catalog<EventView, Action<MapEvents, EventLog, bool, ExecuteDoneEvent>> EventRenderers { get; } = new("map event view");
+    public static Catalog<EventView, Action<MapEvents, EventLog, bool, ExecuteDoneEvent?>> EventRenderers { get; } = new("map event view");
 
     // The view key names the kind. Another kind throws.
-    internal static void AddRenderer<TLog>(EventView view, Action<MapEvents, TLog, bool, ExecuteDoneEvent> render)
+    internal static void AddRenderer<TLog>(EventView view, Action<MapEvents, TLog, bool, ExecuteDoneEvent?> render)
         where TLog : EventLog
         => EventRenderers.Add(view, value: (events, log, mode, done) => render(events, (TLog)log, arg3: mode, done));
 
@@ -256,7 +256,7 @@ public sealed partial class MapEvents(UIContext ui) : UIModule(ui)
         }
 
         // None has no renderer and nothing shows. The original does not report such an event done.
-        if (EventRenderers.TryGet(eventValue.View(), out Action<MapEvents, EventLog, bool, ExecuteDoneEvent>? render))
+        if (EventRenderers.TryGet(eventValue.View(), out Action<MapEvents, EventLog, bool, ExecuteDoneEvent?>? render))
         {
             WindowControl[] openWindows = UI.General.FindTransientWindows();
             WindowManager manager = UI.General.Manager;
@@ -264,8 +264,7 @@ public sealed partial class MapEvents(UIContext ui) : UIModule(ui)
             int pendingOverlay = manager.PendingOverlayPriority;
             try
             {
-                // The windows accept a log that nobody waits for.
-                render(this, eventValue, arg3: mode, done!);
+                render(this, eventValue, arg3: mode, done);
             }
             catch when (!GateSwitches.EmulateOriginalBugs)
             {
@@ -728,8 +727,7 @@ public sealed partial class MapEvents(UIContext ui) : UIModule(ui)
             UI.MapWindow.MapViewer.HexSpriteMap = null;
             if (UI.SetupEvents.LobbyGame)
             {
-                // A game from a lobby runs in the main window.
-                _ = GameHost.MainForm!.CloseRequested();
+                _ = GameHost.MainForm.CloseRequested();
             }
         }
         catch (Exception error)

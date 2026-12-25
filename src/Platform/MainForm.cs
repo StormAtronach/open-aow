@@ -222,7 +222,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
     private void FormShow(string argument)
     {
         // The startup has installed the sound host.
-        AudioHost.SongPlayer!.SetSongChangeHandler(_ => UI.SoundDialog.SongChange());
+        AudioHost.SongPlayer.SetSongChangeHandler(_ => UI.SoundDialog.SongChange());
         UI.Engine.OutputDebugString($"ParamStr: {argument}");
         if (argument.Length != 0 && RtlHost.Files.FileExists(argument) && IsSaveName(argument))
         {

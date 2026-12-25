@@ -112,8 +112,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
             ("combat scanner", () => UI.CombatScanner.Scanner.SetMap(null)),
             ("music", () =>
             {
-                // The host makes the song player at startup.
-                _ = AudioHost.SongPlayer!.Stop(false);
+                _ = AudioHost.SongPlayer.Stop(false);
                 AudioHost.SongPlayer.Songs.Clear();
             }),
             ("directory", () => _ = RtlHost.Files.SetCurrentDirectory(UI.Engine.StartupDirectory)),
@@ -805,8 +804,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
             return false;
         }
 
-        // The host makes the song player at startup.
-        _ = AudioHost.SongPlayer!.Stop(false);
+        _ = AudioHost.SongPlayer.Stop(false);
         AudioHost.SongPlayer.Songs.Clear();
         _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
         engine.InstallReadMap(map);
@@ -926,8 +924,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
     {
         controller.UI.Find<SpellBook>()?.ForgetPages();
         controller.WindowsHidden = false;
-        // The host makes the song player at startup.
-        AudioHost.SongPlayer!.Songs.Clear();
+        AudioHost.SongPlayer.Songs.Clear();
         StrategicMap strategicMap = controller.UI.Engine.StrategicMap;
         if (strategicMap.GameSongs.Songs.Count != 0)
         {

@@ -49,8 +49,7 @@ public sealed partial class CombatUnitInfo(UIContext ui) : UIModule(ui)
     // AoWTCUnit.pas:106
     public void TCUnitWinResize()
     {
-        // Only a window on the screen moves, and its manager holds it.
-        MainWindow.Alignment.RightOffset = MainWindow.WindowManager!.WinWidth - MainWindow.WinLeft - MainWindow.WinWidth;
+        MainWindow.Alignment.RightOffset = MainWindow.WindowManager.WinWidth - MainWindow.WinLeft - MainWindow.WinWidth;
         MainWindow.Alignment.BottomOffset = MainWindow.WindowManager.WinHeight - MainWindow.WinTop - MainWindow.WinHeight;
     }
 

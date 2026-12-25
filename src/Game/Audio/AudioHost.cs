@@ -1,5 +1,6 @@
 #nullable disable warnings
 
+using System.Diagnostics.CodeAnalysis;
 using static Aow.Rtl.DelphiPaths;
 using static Aow.Rtl.LegacyApplication;
 
@@ -9,7 +10,11 @@ public static class AudioHost
 {
     internal static string BaseSoundEnginePath { get; set; } = "";
 
-    public static SongPlayer? SongPlayer { get; set; }
+    // Initialize makes it and Finalize drops it.
+    [AllowNull]
+    public static SongPlayer SongPlayer { get => field!; set; }
+
+    public static SongPlayer? SongPlayerOrNull => SongPlayer;
 
     public static SoundSystem? SoundSystem { get; set; } = default;
 

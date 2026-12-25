@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWSendEmailGameDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
@@ -15,41 +15,48 @@ namespace Aow.Game.UI.Dialogs;
 // callback, send event
 public sealed partial class SendEmailGameDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Edit EmailAddressEdit { get; private set; }
-    public CheckBox ManualCheckBox { get; private set; }
-    public CheckBox AutomatedCheckBox { get; private set; }
-    public Label RecipientNameLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Edit EmailAddressEdit { get; private set; } = null!;
+    public CheckBox ManualCheckBox { get; private set; } = null!;
+    public CheckBox AutomatedCheckBox { get; private set; } = null!;
+    public Label RecipientNameLabel { get; private set; } = null!;
 
     private ExecuteDoneEvent? _done;
-    private SendEmailGameEventLog? _sendEvent;
+
+    // The log that the open window shows. ShowSendDialog sets it and the hide clears it.
+    [AllowNull]
+    private SendEmailGameEventLog SendEvent { get => field!; set; }
+
+    private SendEmailGameEventLog? SendEventOrNull => SendEvent;
 
     // AoWSendEmailGameDlg.pas:63
     public void FinishDialog()
     {
         Window.Visible = false;
         ExecuteDoneEvent? done = _done;
-        EventLog? eventValue = _sendEvent;
+        EventLog? eventValue = SendEventOrNull;
         _done = null;
-        _sendEvent = null;
-        done?.Invoke(eventValue);
+        SendEvent = null;
+        // The dialog stores the callback and its event together.
+        done?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
 
     // AoWSendEmailGameDlg.pas:77
-    public void ShowSendDialog(SendEmailGameEventLog eventValue, ExecuteDoneEvent done)
+    public void ShowSendDialog(SendEmailGameEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(Window, holdsLog: () => _sendEvent is not null, finish: FinishDialog);
+        EventWindows.CloseForNextLog(Window, holdsLog: () => SendEventOrNull is not null, finish: FinishDialog);
         _done = done;
         _ = eventValue.AddRef();
-        _sendEvent = eventValue;
-        SendEmailGameEventLog sendEmailGameEventLog = _sendEvent;
+        SendEvent = eventValue;
+        SendEmailGameEventLog sendEmailGameEventLog = SendEvent;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
-        Player? player = strategicMap.Players.GetPlayers(_sendEvent.SendPlayer);
+        Player? player = strategicMap.Players.GetPlayers(SendEvent.SendPlayer);
         EmailAddressEdit.Text = player.PbemSettings.EmailGame.EmailAddress;
         // { Original reuses the resource-string temporary for the formatted text. }
-        string nameEx = strategicMap.Players.GetPlayers(_sendEvent.SendPlayer).GetNameWithRace();
+        string nameEx = strategicMap.Players.GetPlayers(SendEvent.SendPlayer).GetNameWithRace();
         string format = AbilityRules.Format(UI.Engine.TranslateResourceString(s_nextPlayerFormat), arguments: [nameEx]);
         RecipientNameLabel.Text = format;
         if (sendEmailGameEventLog.Mode == 2)
@@ -76,12 +83,12 @@ public sealed partial class SendEmailGameDialog(UIContext ui) : UIModule(ui)
     {
         if (AutomatedCheckBox.Checked)
         {
-            _sendEvent.Mode = 0;
+            SendEvent.Mode = 0;
         }
 
         if (ManualCheckBox.Checked)
         {
-            _sendEvent.Mode = 1;
+            SendEvent.Mode = 1;
         }
 
         Window.Visible = false;
@@ -90,12 +97,13 @@ public sealed partial class SendEmailGameDialog(UIContext ui) : UIModule(ui)
     // AoWSendEmailGameDlg.pas:114
     public void ExitBtnClick()
     {
-        _sendEvent.Mode = 2;
+        // The window is open only while it holds its event.
+        SendEvent.Mode = 2;
         Window.Visible = false;
     }
 
-    // AoWSendEmailGameDlg.pas:120
-    public void EmailAddressEditChange() => UI.Engine.StrategicMap.Players.GetPlayers(_sendEvent.SendPlayer).PbemSettings.EmailGame.EmailAddress = EmailAddressEdit.Text;
+    // AoWSendEmailGameDlg.pas:120. The window is open only while it holds its event.
+    public void EmailAddressEditChange() => UI.Engine.StrategicMap.Players.GetPlayers(SendEvent.SendPlayer).PbemSettings.EmailGame.EmailAddress = EmailAddressEdit.Text;
 
     // AoWSendEmailGameDlg.pas:125
     public void DlgKeyDown(in int key, ShiftStates shift)

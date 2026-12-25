@@ -200,7 +200,7 @@ public sealed class MissingSubject636Tests
         SetProperty<UnitSelector>(selector, name: nameof(UnitSelector.Selection), value: 1);
 
         ClosesWhenGone(dialog.Window, endSubject: () => EndUnit(scope, troop: caster, staysListed: staysListed), click: clicks ? dialog.SelectBtnClick : null);
-        Assert.Null(dialog.Event);
+        Assert.Null(dialog.EventOrNull);
     }
 
     private static void ClosesWhenGone(BaseWindow window, Action endSubject, Action? click)

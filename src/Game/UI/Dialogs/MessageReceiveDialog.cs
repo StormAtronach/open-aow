@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWMsgReceiveDlg.pas.
 using Aow.Game.Events;
 using Aow.Game.Session;
@@ -10,11 +9,12 @@ namespace Aow.Game.UI.Dialogs;
 // done callback, retained event
 public sealed partial class MessageReceiveDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Memo MessageMemo { get; private set; }
-    public Image LeftShield { get; private set; }
-    public Image RightShield { get; private set; }
-    public Memo HeaderMemo { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Memo MessageMemo { get; private set; } = null!;
+    public Image LeftShield { get; private set; } = null!;
+    public Image RightShield { get; private set; } = null!;
+    public Memo HeaderMemo { get; private set; } = null!;
 
     private ExecuteDoneEvent? _done;
     private EventLog? _event;
@@ -26,7 +26,8 @@ public sealed partial class MessageReceiveDialog(UIContext ui) : UIModule(ui)
         EventLog? log = _event;
         _done = null;
         _event = null;
-        done?.Invoke(log);
+        // The dialog stores the callback and its event together.
+        done?.Invoke(log!);
 
         _ = (log?.Release());
     }
@@ -41,7 +42,7 @@ public sealed partial class MessageReceiveDialog(UIContext ui) : UIModule(ui)
     // AoWMsgReceiveDlg.pas:47
     public void MsgReceiveWinHide() => FinishDialog();
 
-    internal static void ShowReceivedMessage(MessageReceiveDialog dialog, GameOverEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowReceivedMessage(MessageReceiveDialog dialog, GameOverEventLog eventValue, ExecuteDoneEvent? done)
     {
         EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         _ = eventValue.AddRef();

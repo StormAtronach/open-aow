@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Scanner.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -17,10 +16,10 @@ public sealed class Scanner(Component owner) : Control(owner)
 {
 
     private int _halfRowInset;
-    private ImageLibrary _tilesImageLibrary;
-    private ImageLibrary _highlightImageLibrary;
-    private ImageLibrary _fogImageLibrary;
-    private ImageLibrary _objectsImageLibrary;
+    private ImageLibrary? _tilesImageLibrary;
+    private ImageLibrary? _highlightImageLibrary;
+    private ImageLibrary? _fogImageLibrary;
+    private ImageLibrary? _objectsImageLibrary;
 
     public int TTop { get; private set; } = -1;
 
@@ -41,7 +40,8 @@ public sealed class Scanner(Component owner) : Control(owner)
     private int _mapWidth;
     private int _mapHeight;
 
-    public MapLevel Level { get; private set; }
+    // SetMap and SetLevel set it before the window shows the scanner.
+    public MapLevel Level { get; private set; } = null!;
 
     private bool _objectsDrawn;
 
@@ -50,7 +50,7 @@ public sealed class Scanner(Component owner) : Control(owner)
     private int _previousHeight;
     private int _drawableHeight;
     private Surface? _mapSurface;
-    private Surface _objectSurface;
+    private Surface? _objectSurface;
 
     public int UpdateStep { get; set; }
     public bool Incremental { get; set; }
@@ -84,7 +84,8 @@ public sealed class Scanner(Component owner) : Control(owner)
             _drawableHeight = WinHeight - _halfRowInset;
             if (_mapSurface is not null)
             {
-                _ = _objectSurface.Resize(WinWidth, WinHeight);
+                // Draw makes the two surfaces together.
+                _ = _objectSurface!.Resize(WinWidth, WinHeight);
                 _ = _objectSurface.Clear(Color.Lime);
                 _ = _mapSurface.Resize(WinWidth, WinHeight);
                 LockedSurface lockedSurface = default;
@@ -206,13 +207,15 @@ public sealed class Scanner(Component owner) : Control(owner)
                     _ = _mapSurface.Lock(ref lockedSurface);
                     _ = LockedSurface.BlitSurfaceDescriptionRectangleClipped(lockedSurface, sourceRectangle: r, destination: surfaceDescription, Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop);
                     _ = _mapSurface.Unlock();
-                    _ = _objectSurface.Lock(ref lockedSurface);
+                    // Draw makes the two surfaces together.
+                    _ = _objectSurface!.Lock(ref lockedSurface);
                     _ = LockedSurface.BlitSpriteClipped16(lockedSurface, sourceRectangle: r, destination: surfaceDescription, Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, colorKey: Color.Lime);
                     _ = _objectSurface.Unlock();
                     if (_mapWidth > 0 && _mapHeight > 0)
                     {
                         SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + (TLeft * WinWidth / _mapWidth), Window.AbsoluteTop + WinTop + (TTop * WinHeight / _mapHeight), _tWidth * WinWidth / _mapWidth, (_tHeight + 2) * WinHeight / _mapHeight);
-                        _imageLibraryFrame.DrawFrame(_imageLibraryIndexFrame, area: rectangle2, lockedSurface: ref surfaceDescription);
+                        // Validate accepts the control, and picks its style, by the libraries that it has.
+                        _imageLibraryFrame!.DrawFrame(_imageLibraryIndexFrame, area: rectangle2, lockedSurface: ref surfaceDescription);
                     }
 
                     RaiseDraw(surfDesc: surfaceDescription);
@@ -309,7 +312,7 @@ public sealed class Scanner(Component owner) : Control(owner)
     }
 
     // Scanner.pas:151
-    public void SetObjectImageLibrary(ImageLibrary value)
+    public void SetObjectImageLibrary(ImageLibrary? value)
     {
         if (value != _objectsImageLibrary)
         {
@@ -368,12 +371,14 @@ public sealed class Scanner(Component owner) : Control(owner)
     }
 
     // Scanner.pas:205
-    public void SetMapWidth(int value) => _mapWidth = StrategicMap.Current.CombatMap is not null ? value - 16 : value - 12;
+    // The scanner shows a map of the running game.
+    public void SetMapWidth(int value) => _mapWidth = StrategicMap.Current!.CombatMap is not null ? value - 16 : value - 12;
 
     // Scanner.pas:211
     public void SetMapHeight(int value)
     {
-        if (StrategicMap.Current.CombatMap is not null)
+        // The scanner shows a map of the running game.
+        if (StrategicMap.Current!.CombatMap is not null)
         {
             _mapHeight = value - 12;
         }
@@ -387,7 +392,8 @@ public sealed class Scanner(Component owner) : Control(owner)
     // Scanner.pas:217
     public int GetTerrain(int X, int Y)
     {
-        return StrategicMap.Current.CombatMap is not null
+        // The scanner shows a map of the running game.
+        return StrategicMap.Current!.CombatMap is not null
             ? Level.GetField(X + 8, Y + 6).TerrainNumber.TruncateToByte() : Level.GetField(X + 6, Y + 6).TerrainNumber.TruncateToByte();
     }
 
@@ -399,7 +405,8 @@ public sealed class Scanner(Component owner) : Control(owner)
     // Scanner.pas:226
     public int GetOverlay(int X, int Y)
     {
-        return StrategicMap.Current.CombatMap is not null
+        // The scanner shows a map of the running game.
+        return StrategicMap.Current!.CombatMap is not null
             ? Level.GetField(X + 8, Y + 6).GetDecorationType() switch
             {
                 1 or 2 or 3 or 9 => 1,
@@ -421,11 +428,13 @@ public sealed class Scanner(Component owner) : Control(owner)
     // Scanner.pas:246
     public int GetExplored(int X, int Y)
     {
-        _ = Level.GetField(StrategicMap.Current.CombatMap is not null ? X + 8 : X + 6, Y + 6);
+        // The scanner shows a map of the running game.
+        _ = Level.GetField(StrategicMap.Current!.CombatMap is not null ? X + 8 : X + 6, Y + 6);
 
-        MapField field = StrategicMap.Current.CombatMap is not null ? Level.GetField(X + 8, Y + 6) : Level.GetField(X + 6, Y + 6);
+        MapField field = StrategicMap.Current!.CombatMap is not null ? Level.GetField(X + 8, Y + 6) : Level.GetField(X + 6, Y + 6);
 
-        return _map.ExplorationEnabled
+        // Validate accepts the scanner only with a map.
+        return _map!.ExplorationEnabled
             ? field.GetExplored(_map.SeatedPlayer) ? _map.FogEnabled ? field.FogCount == 0 ? 2 : 1 : 1 : 0
             : _map.FogEnabled ? field.FogCount == 0 ? 2 : 1 : 1;
     }
@@ -438,7 +447,8 @@ public sealed class Scanner(Component owner) : Control(owner)
     // Scanner.pas:280
     public int GetObject(int X, int Y)
     {
-        return StrategicMap.Current.CombatMap is not null
+        // The scanner shows a map of the running game.
+        return StrategicMap.Current!.CombatMap is not null
             ? Level.GetField(X + 8, Y + 6).GetScannerIcon()
             : Level.GetField(X + 6, Y + 6).GetScannerIcon();
     }
@@ -452,21 +462,21 @@ public sealed class Scanner(Component owner) : Control(owner)
     }
 
     // Scanner.pas:295
-    public void SetImageLibrary(ImageLibrary value)
+    public void SetImageLibrary(ImageLibrary? value)
     {
         _tilesImageLibrary = value;
         Valid = false;
     }
 
     // Scanner.pas:301
-    public void SetHimgLibrary(ImageLibrary value)
+    public void SetHimgLibrary(ImageLibrary? value)
     {
         _highlightImageLibrary = value;
         Valid = false;
     }
 
     // Scanner.pas:307
-    public void SetFogimgLibrary(ImageLibrary value)
+    public void SetFogimgLibrary(ImageLibrary? value)
     {
         _fogImageLibrary = value;
         Valid = false;
@@ -539,7 +549,8 @@ public sealed class Scanner(Component owner) : Control(owner)
         if (_map is not null)
         {
             Level = _map.MapContainer.GetMapLevel(0);
-            if (value.GetEngine().StrategicMap.CombatMap is not null)
+            // The map that the line above reads.
+            if (value!.GetEngine().StrategicMap.CombatMap is not null)
             {
                 _mapWidth = Level.Width - 16;
                 _mapHeight = Level.Height - 12;
@@ -631,7 +642,8 @@ public sealed class Scanner(Component owner) : Control(owner)
                                 }
                                 else
                                 {
-                                    if (imageIndex < _tilesImageLibrary.Count && ImageDraw.OptionalSlot(_tilesImageLibrary, index: imageIndex) is { } tileImage)
+                                    // Validate accepts the scanner only with its four libraries.
+                                    if (imageIndex < _tilesImageLibrary!.Count && ImageDraw.OptionalSlot(_tilesImageLibrary, index: imageIndex) is { } tileImage)
                                     {
                                         for (int tileX = WinWidth * mapX / _mapWidth / tileImage.Width, last = (mapX + 1) * WinWidth / _mapWidth / tileImage.Width; tileX <= last; tileX++)
                                         {
@@ -713,7 +725,8 @@ public sealed class Scanner(Component owner) : Control(owner)
                                 if (building > 0 && _buildings)
                                 {
                                     imageIndex = 7 - ((building >>> 22) & 0b0011) + (((building >>> 16) & 0b0011_1111) * 6);
-                                    if (imageIndex < _objectsImageLibrary.Count && imageIndex > -1 && ImageDraw.OptionalSlot(_objectsImageLibrary, index: imageIndex) is { } objectImage)
+                                    // Validate accepts the scanner only with its four libraries.
+                                    if (imageIndex < _objectsImageLibrary!.Count && imageIndex > -1 && ImageDraw.OptionalSlot(_objectsImageLibrary, index: imageIndex) is { } objectImage)
                                     {
                                         objectImage.ShowClipped((WinWidth / (_mapWidth * 2)) + (x * WinWidth / _mapWidth) - (objectImage.Width / 2), (WinHeight / (_mapHeight * 2)) + (y * WinHeight / _mapHeight) - (objectImage.Height / 2) + yOffset, lockedSurface);
                                     }
@@ -723,7 +736,7 @@ public sealed class Scanner(Component owner) : Control(owner)
                                     if (natural > 0 && _naturals)
                                     {
                                         imageIndex = ((natural >>> 8) * 6) + 9;
-                                        if (imageIndex < _objectsImageLibrary.Count && imageIndex > -1 && ImageDraw.OptionalSlot(_objectsImageLibrary, index: imageIndex) is { } objectImage)
+                                        if (imageIndex < _objectsImageLibrary!.Count && imageIndex > -1 && ImageDraw.OptionalSlot(_objectsImageLibrary, index: imageIndex) is { } objectImage)
                                         {
                                             objectImage.ShowClipped((WinWidth / (_mapWidth * 2)) + (x * WinWidth / _mapWidth) - (objectImage.Width / 2), (WinHeight / (_mapHeight * 2)) + (y * WinHeight / _mapHeight) - (objectImage.Height / 2) + yOffset, lockedSurface);
                                         }
@@ -733,7 +746,7 @@ public sealed class Scanner(Component owner) : Control(owner)
                                 if (army > 0 && _armies)
                                 {
                                     imageIndex = (army * 6) + 8;
-                                    if (imageIndex < _objectsImageLibrary.Count && imageIndex > -1 && ImageDraw.OptionalSlot(_objectsImageLibrary, index: imageIndex) is { } objectImage)
+                                    if (imageIndex < _objectsImageLibrary!.Count && imageIndex > -1 && ImageDraw.OptionalSlot(_objectsImageLibrary, index: imageIndex) is { } objectImage)
                                     {
                                         objectImage.ShowClipped((WinWidth / (_mapWidth * 2)) + (x * WinWidth / _mapWidth) - (objectImage.Width / 2), (WinHeight / (_mapHeight * 2)) + (y * WinHeight / _mapHeight) - (objectImage.Height / 2) + yOffset, lockedSurface);
                                     }
@@ -753,16 +766,16 @@ public sealed class Scanner(Component owner) : Control(owner)
     }
 
     [Published]
-    public ImageLibrary TilesImageLibrary { get => _tilesImageLibrary; set => SetImageLibrary(value); }
+    public ImageLibrary? TilesImageLibrary { get => _tilesImageLibrary; set => SetImageLibrary(value); }
 
     [Published]
-    public ImageLibrary HighlightsImageLibrary { get => _highlightImageLibrary; set => SetHimgLibrary(value); }
+    public ImageLibrary? HighlightsImageLibrary { get => _highlightImageLibrary; set => SetHimgLibrary(value); }
 
     [Published]
-    public ImageLibrary FogImageLibrary { get => _fogImageLibrary; set => SetFogimgLibrary(value); }
+    public ImageLibrary? FogImageLibrary { get => _fogImageLibrary; set => SetFogimgLibrary(value); }
 
     [Published]
-    public ImageLibrary ImageLibraryObjects { get => _objectsImageLibrary; set => SetObjectImageLibrary(value); }
+    public ImageLibrary? ImageLibraryObjects { get => _objectsImageLibrary; set => SetObjectImageLibrary(value); }
 
     [Published]
     public int TileBoxTop { get => TTop; set => SetTTop(value); }

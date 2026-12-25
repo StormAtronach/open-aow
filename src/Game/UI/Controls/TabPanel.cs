@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTabPanel.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -57,7 +56,7 @@ public sealed partial class TabPanel : Control
             _imageLibraryButton = _imageLibraryButton.CheckImageLibrary(_imageLibraryIndexDown, count: 3, sender: this);
         }
 
-        if (_imageLibraryButton is not null && Font is not null)
+        if (_imageLibraryButton is not null && FontOrNull is not null)
         {
             Valid = true;
         }
@@ -105,8 +104,9 @@ public sealed partial class TabPanel : Control
                         int count = Items.Count;
                         int fItemsCount = Items.Count;
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft + (WinWidth * i / fItemsCount), Window.AbsoluteTop + WinTop, WinWidth / count, WinHeight);
-                        _imageLibraryButton.DrawHorizontalStrip(_imageLibraryIndexUp, area: rectangle, ref lockedSurface);
-                        if (Font is not null)
+                        // Validate accepts the control, and picks its style, by the libraries that it has.
+                        _imageLibraryButton!.DrawHorizontalStrip(_imageLibraryIndexUp, area: rectangle, ref lockedSurface);
+                        if (FontOrNull is not null)
                         {
                             Font.Color = SelectedColor;
                             string item = Items[i];
@@ -121,8 +121,8 @@ public sealed partial class TabPanel : Control
                         int count = Items.Count;
                         int fItemsCount = Items.Count;
                         SizedRectangle rectangle = new(Window.AbsoluteLeft + WinLeft + (WinWidth * i / fItemsCount), Window.AbsoluteTop + WinTop, WinWidth / count, WinHeight);
-                        _imageLibraryButton.DrawHorizontalStrip(_imageLibraryIndexDown, area: rectangle, ref lockedSurface);
-                        if (Font is not null)
+                        _imageLibraryButton!.DrawHorizontalStrip(_imageLibraryIndexDown, area: rectangle, ref lockedSurface);
+                        if (FontOrNull is not null)
                         {
                             Font.Color = Color;
                             string item = Items[i];

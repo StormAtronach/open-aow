@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWRealm.pas.
 using System.Globalization;
 using Aow.Game.Draw;
@@ -17,53 +16,54 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public TabPanel HeaderTabs { get; private set; }
-    public Panel CityPanel { get; private set; }
-    public Panel CityListPanel { get; private set; }
-    public Panel PartyPanel { get; private set; }
-    public Panel PartyListPanel { get; private set; }
-    public ListBox<City> CityNameList { get; private set; }
-    public ListBox CityRaceList { get; private set; }
-    public ListBox CityIncomeList { get; private set; }
-    public ListBox CityLevelList { get; private set; }
-    public ListBox CityWallList { get; private set; }
-    public ListBox CitySizeList { get; private set; }
-    public ListBox CityEnchantmentList { get; private set; }
-    public ListBox CityActionList { get; private set; }
-    public ListBox CityRelationList { get; private set; }
-    public ListBox CityMoraleList { get; private set; }
-    public VerticalScrollBar CityScrollBar { get; private set; }
-    public ListBox<PlayerStructure> PlaceNameList { get; private set; }
-    public ListBox PlaceActionList { get; private set; }
-    public VerticalScrollBar PlaceScrollBar { get; private set; }
-    public Gauge UnitGauge { get; private set; }
-    public ListBox Unit1List { get; private set; }
-    public ListBox Unit2List { get; private set; }
-    public ListBox Unit3List { get; private set; }
-    public ListBox Unit4List { get; private set; }
-    public ListBox Unit5List { get; private set; }
-    public ListBox Unit6List { get; private set; }
-    public ListBox Unit7List { get; private set; }
-    public ListBox Unit8List { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public TabPanel HeaderTabs { get; private set; } = null!;
+    public Panel CityPanel { get; private set; } = null!;
+    public Panel CityListPanel { get; private set; } = null!;
+    public Panel PartyPanel { get; private set; } = null!;
+    public Panel PartyListPanel { get; private set; } = null!;
+    public ListBox<City> CityNameList { get; private set; } = null!;
+    public ListBox CityRaceList { get; private set; } = null!;
+    public ListBox CityIncomeList { get; private set; } = null!;
+    public ListBox CityLevelList { get; private set; } = null!;
+    public ListBox CityWallList { get; private set; } = null!;
+    public ListBox CitySizeList { get; private set; } = null!;
+    public ListBox CityEnchantmentList { get; private set; } = null!;
+    public ListBox CityActionList { get; private set; } = null!;
+    public ListBox CityRelationList { get; private set; } = null!;
+    public ListBox CityMoraleList { get; private set; } = null!;
+    public VerticalScrollBar CityScrollBar { get; private set; } = null!;
+    public ListBox<PlayerStructure> PlaceNameList { get; private set; } = null!;
+    public ListBox PlaceActionList { get; private set; } = null!;
+    public VerticalScrollBar PlaceScrollBar { get; private set; } = null!;
+    public Gauge UnitGauge { get; private set; } = null!;
+    public ListBox Unit1List { get; private set; } = null!;
+    public ListBox Unit2List { get; private set; } = null!;
+    public ListBox Unit3List { get; private set; } = null!;
+    public ListBox Unit4List { get; private set; } = null!;
+    public ListBox Unit5List { get; private set; } = null!;
+    public ListBox Unit6List { get; private set; } = null!;
+    public ListBox Unit7List { get; private set; } = null!;
+    public ListBox Unit8List { get; private set; } = null!;
 
-    private ListBox[] _partyLists;
+    private ListBox[]? _partyLists;
 
-    public VerticalScrollBar PartyScrollBar { get; private set; }
-    public ListBox<Army> HeroNameList { get; private set; }
-    public ListBox<Hero> HeroHealthList { get; private set; }
-    public ListBox HeroLevelList { get; private set; }
-    public Panel HeroHeroInfoPanel { get; private set; }
-    public VerticalScrollBar HeroScrollBar { get; private set; }
-    public Memo IncomeMemo { get; private set; }
-    public VerticalScrollBar IncomeScrollBar { get; private set; }
-    public Label IncomeLabel { get; private set; }
-    public VerticalScrollBar UpkeepScrollBar { get; private set; }
-    public Label UpkeepLabel { get; private set; }
-    public Label NetIncomeLabel { get; private set; }
-    public Label TreasuryLabel { get; private set; }
-    public Memo IncomeValueMemo { get; private set; }
-    public Memo UpkeepValueMemo { get; private set; }
+    public VerticalScrollBar PartyScrollBar { get; private set; } = null!;
+    public ListBox<Army> HeroNameList { get; private set; } = null!;
+    public ListBox<Hero> HeroHealthList { get; private set; } = null!;
+    public ListBox HeroLevelList { get; private set; } = null!;
+    public Panel HeroHeroInfoPanel { get; private set; } = null!;
+    public VerticalScrollBar HeroScrollBar { get; private set; } = null!;
+    public Memo IncomeMemo { get; private set; } = null!;
+    public VerticalScrollBar IncomeScrollBar { get; private set; } = null!;
+    public Label IncomeLabel { get; private set; } = null!;
+    public VerticalScrollBar UpkeepScrollBar { get; private set; } = null!;
+    public Label UpkeepLabel { get; private set; } = null!;
+    public Label NetIncomeLabel { get; private set; } = null!;
+    public Label TreasuryLabel { get; private set; } = null!;
+    public Memo IncomeValueMemo { get; private set; } = null!;
+    public Memo UpkeepValueMemo { get; private set; } = null!;
 
     // AoWRealm.pas:238
     public void UpdateIncome()
@@ -282,7 +282,7 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     internal static void RestoreOverview(RealmWindow window, bool visible)
     {
         window.Window.Visible = visible;
-        if (visible && window.UI.Engine.StrategicMap is not null)
+        if (visible && window.UI.Engine.StrategicMapOrNull is not null)
         {
             window.UpdateOverview();
         }
@@ -310,8 +310,9 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
                 unitBackground.ShowClipped(drawRectangle.Left - ((unitBackground.Width - (drawRectangle.Right - drawRectangle.Left)) / 2), drawRectangle.Top - ((unitBackground.Height - (drawRectangle.Bottom - drawRectangle.Top - 10)) / 2), lockedSurface);
             }
 
-            LibraryImage? previewImage = u.GetPreviewImage();
-            LibraryImage? uPreviewImage = u.GetPreviewImage();
+            // Every unit of the game set has a preview picture.
+            LibraryImage previewImage = u.GetPreviewImage()!;
+            LibraryImage uPreviewImage = u.GetPreviewImage()!;
             _ = u.Show(drawRectangle.Left - ((uPreviewImage.Width - (drawRectangle.Right - drawRectangle.Left)) / 2), drawRectangle.Top - ((previewImage.Height - (Unit1List.ItemHeight - 10)) / 2), lockedSurface, info: UI.General.UnitShowInfo);
             Gauge gauge = UnitGauge;
             gauge.Visible = true;
@@ -391,7 +392,8 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
             listBox.PopupMenu = UI.UnitBanner.BannerMenu;
             Troop? troop = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Armies.GetArmy(listBox.Selected).Units.GetUnit(slot);
             UI.General.SelectedUnit = troop;
-            ArmyHexSprite? armyHexSprite = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Armies.GetArmy(listBox.Selected).GetArmyHexSprite();
+            // An army of the list stands on the map.
+            ArmyHexSprite armyHexSprite = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Armies.GetArmy(listBox.Selected).GetArmyHexSprite()!;
             strategicMap.Select(armyHexSprite, center: true);
             Window.Priority = Window.Priority;
         }
@@ -425,7 +427,8 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     {
         if (button == MouseButton.Right && sender.Selected != -1)
         {
-            HexSprite? sprite = CityNameList.Items.Objects[sender.Selected];
+            // Each row keeps the object that it shows.
+            HexSprite sprite = CityNameList.Items.Objects[sender.Selected]!;
             int hexLevel = sprite.HexLevel;
             int hexY = sprite.HexY;
             int hexX = sprite.HexX;
@@ -458,7 +461,8 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     {
         if (sender.Selected != -1)
         {
-            City? city = CityNameList.Items.Objects[sender.Selected];
+            // Each row keeps the object that it shows.
+            City city = CityNameList.Items.Objects[sender.Selected]!;
             UI.CityScreen.ShowCity(city);
         }
     }
@@ -474,7 +478,8 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
             }
             else
             {
-                PlayerStructure? hexSprite = PlaceNameList.Items.Objects[sender.Selected];
+                // Each row keeps the object that it shows.
+                PlayerStructure hexSprite = PlaceNameList.Items.Objects[sender.Selected]!;
                 UI.Engine.StrategicMap.Select(hexSprite, center: true);
             }
         }
@@ -485,7 +490,8 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     {
         if (button == MouseButton.Right && sender.Selected != -1)
         {
-            HexSprite? sprite = PlaceNameList.Items.Objects[sender.Selected];
+            // Each row keeps the object that it shows.
+            HexSprite sprite = PlaceNameList.Items.Objects[sender.Selected]!;
             int hexLevel = sprite.HexLevel;
             int hexY = sprite.HexY;
             int hexX = sprite.HexX;
@@ -497,9 +503,10 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
         }
     }
 
-    // The list keeps a hero who dies while it is open. The hero and maybe the army are on no hex then.
+    // The list keeps a hero who dies while it is open. The hero and maybe the army are on no hex then. Both
+    // lists keep the hero in each row.
     private ArmyHexSprite? FindHeroArmy(int index)
-        => HeroHealthList.Items.Objects[index] is { HasLeftGame: false } ? HeroNameList.Items.Objects[index].GetArmyHexSprite() : null;
+        => HeroHealthList.Items.Objects[index] is { HasLeftGame: false } ? HeroNameList.Items.Objects[index]!.GetArmyHexSprite() : null;
 
     // AoWRealm.pas:513
     public void HeroListDoubleClick(ListBox sender)
@@ -546,7 +553,8 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
         if (index != -1)
         {
             // { evaluate the index before the receiver chain }
-            Hero? hero = HeroHealthList.Items.Objects[index << 0];
+            // Each row keeps the object that it shows.
+            Hero hero = HeroHealthList.Items.Objects[index << 0]!;
             UI.General.SelectedUnit = hero;
             UI.UnitWindow.ShowUnit();
         }
@@ -848,7 +856,8 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
         int index = HeroNameList.Selected;
         if (index > -1)
         {
-            Hero? hero = HeroHealthList.Items.Objects[index << 0];
+            // Each row keeps the object that it shows.
+            Hero hero = HeroHealthList.Items.Objects[index << 0]!;
             Rect r = new(HeroHeroInfoPanel.AbsoluteLeft + 1, HeroHeroInfoPanel.AbsoluteTop + 1, HeroHeroInfoPanel.AbsoluteLeft + HeroHeroInfoPanel.WinWidth - 1, HeroHeroInfoPanel.AbsoluteTop + HeroHeroInfoPanel.WinHeight - 1);
             if (hero.GetFace() is not null)
             {
@@ -985,7 +994,7 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     private int BuildersGuildIncome(PlayerId? player)
     {
         int number;
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             Player? players = strategicMap.Players.GetPlayers(player);
@@ -1010,7 +1019,7 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     private int CityIncome(PlayerId? player)
     {
         int number;
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             Player? players = strategicMap.Players.GetPlayers(player);
@@ -1035,7 +1044,7 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     private int FarmIncome(PlayerId? player)
     {
         int number;
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             Player? players = strategicMap.Players.GetPlayers(player);
@@ -1060,7 +1069,7 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
     private int MineIncome(PlayerId? player)
     {
         int number;
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             Player? players = strategicMap.Players.GetPlayers(player);

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWMWindow.pas.
 using Aow.Game.Combat;
 using Aow.Game.Draw;
@@ -15,8 +14,9 @@ namespace Aow.Game.UI.Dialogs;
 // saved map rectangle, saved alignment
 public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; set; }
-    public HexSpriteMapViewer MapViewer { get; set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; set; } = null!;
+    public HexSpriteMapViewer MapViewer { get; set; } = null!;
 
     public Rect WorldRectangle { get; internal set; }
     public Rect MapRectangle { get; internal set; }
@@ -150,22 +150,24 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
     }
 
     // AOWMWindow.pas:136
-    public void MapWindowExit() => UI.Engine.StrategicMap?.Mouse.Move(ShiftStates.None, -1, -1);
+    public void MapWindowExit() => UI.Engine.StrategicMapOrNull?.Mouse.Move(ShiftStates.None, -1, -1);
 
     // AOWMWindow.pas:150
-    public void MapWindowPreDrawSurface(Surface surface, int X, int Y)
+    public void MapWindowPreDrawSurface(Surface? surface, int X, int Y)
     {
-        if (UI.Engine.StrategicMap is not null)
+        if (UI.Engine.StrategicMapOrNull is not null)
         {
             MapViewer.SceneWidth = MainWindow.WinWidth - 24;
             MapViewer.SceneHeight = MainWindow.WinHeight - 24;
             if (MainWindow.DoubleBuffered)
             {
-                MapViewer.ShowScene(12, 12, surface: MainWindow.BackSurface);
+                // The window makes its back surface before it draws.
+                MapViewer.ShowScene(12, 12, surface: MainWindow.BackSurface!);
             }
             else
             {
-                MapViewer.ShowScene(X + 12, Y + 12, surface);
+                // The window passes the display's surface.
+                MapViewer.ShowScene(X + 12, Y + 12, surface: surface!);
             }
         }
     }
@@ -173,8 +175,8 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
     // AOWMWindow.pas:163
     public void MapWindowKeyDown(UIComponent sender, ref ushort key, ShiftStates shift)
     {
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
-        if (strategicMap is not null && UI.Engine.CombatMap is null)
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
+        if (strategicMap is not null && UI.Engine.CombatMapOrNull is null)
         {
             strategicMap.Keyboard.KeyDown(key, shift);
             PressEndTurnShortcut(key, shift);
@@ -209,7 +211,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
                 break;
         }
 
-        if (MapViewer is not null && UI.Engine.StrategicMap is not null)
+        if (MapViewer is not null && UI.Engine.StrategicMapOrNull is not null)
         {
             switch (k)
             {
@@ -236,23 +238,23 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
                     UI.MapWindow.MapViewer.SceneL = UI.MapWindow.MapViewer.SceneL + 1;
                     break;
                 case 77:
-                    UI.Engine.CombatMap?.UnitSelection.MoveUnits();
+                    UI.Engine.CombatMapOrNull?.UnitSelection.MoveUnits();
 
                     sender.Handled = true;
                     break;
                 case 78:
-                    UI.Engine.CombatMap?.SelectNextUnit(true);
+                    UI.Engine.CombatMapOrNull?.SelectNextUnit(true);
 
                     sender.Handled = true;
                     break;
                 case 80:
-                    UI.Engine.CombatMap?.SelectNextUnit(false);
+                    UI.Engine.CombatMapOrNull?.SelectNextUnit(false);
 
                     sender.Handled = true;
                     break;
                 case 69:
                 case 13:
-                    if (shift.Contains(ShiftStates.Ctrl) && UI.Engine.CombatMap is not null)
+                    if (shift.Contains(ShiftStates.Ctrl) && UI.Engine.CombatMapOrNull is not null)
                     {
                         _ = UI.Engine.CombatMap.EndTurn(false);
                         sender.Handled = true;
@@ -261,7 +263,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
                     break;
                 case 79:
                 case 114:
-                    if (UI.Engine.CombatMap is null && (k == 114 || shift.Contains(ShiftStates.Ctrl)))
+                    if (UI.Engine.CombatMapOrNull is null && (k == 114 || shift.Contains(ShiftStates.Ctrl)))
                     {
                         UI.FileDialogWindow.Mode = 0;
                         UI.FileDialogWindow.Window.Visible = true;
@@ -270,7 +272,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
                     break;
                 case 83:
                 case 115:
-                    if (UI.Engine.CombatMap is null && (k == 115 || shift.Contains(ShiftStates.Ctrl)))
+                    if (UI.Engine.CombatMapOrNull is null && (k == 115 || shift.Contains(ShiftStates.Ctrl)))
                     {
                         UI.FileDialogWindow.Mode = 1;
                         UI.FileDialogWindow.Window.Visible = true;
@@ -278,7 +280,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
 
                     break;
                 case 116:
-                    if (UI.Engine.CombatMap is not null)
+                    if (UI.Engine.CombatMapOrNull is not null)
                     {
                         CombatMap combatMap = UI.Engine.CombatMap;
                         combatMap.ShowGrid = !combatMap.ShowGrid;
@@ -293,7 +295,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
                 case 117:
                     if (UI.Engine.Debug && UI.Engine.StrategicMap.ConnectionType != PlayerConnectionType.Network)
                     {
-                        CombatMap engineCombatMap = UI.Engine.CombatMap;
+                        CombatMap? engineCombatMap = UI.Engine.CombatMapOrNull;
                         if (engineCombatMap is not null)
                         {
                             engineCombatMap.SetFogEnabled(!engineCombatMap.FogEnabled);
@@ -309,7 +311,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
                         }
                         else
                         {
-                            StrategicMap setFogEnabledStrategicMap = UI.Engine.StrategicMap;
+                            StrategicMap? setFogEnabledStrategicMap = UI.Engine.StrategicMapOrNull;
                             if (setFogEnabledStrategicMap is not null)
                             {
                                 setFogEnabledStrategicMap.SetFogEnabled(!setFogEnabledStrategicMap.FogEnabled);
@@ -330,7 +332,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
                 case 118:
                     if (UI.Engine.Debug && UI.Engine.StrategicMap.ConnectionType != PlayerConnectionType.Network)
                     {
-                        CombatMap setExplorationEnabledCombatMap = UI.Engine.CombatMap;
+                        CombatMap? setExplorationEnabledCombatMap = UI.Engine.CombatMapOrNull;
                         if (setExplorationEnabledCombatMap is not null)
                         {
                             setExplorationEnabledCombatMap.SetExplorationEnabled(!setExplorationEnabledCombatMap.ExplorationEnabled);
@@ -346,7 +348,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
                         }
                         else
                         {
-                            StrategicMap setExplorationEnabledStrategicMap = UI.Engine.StrategicMap;
+                            StrategicMap? setExplorationEnabledStrategicMap = UI.Engine.StrategicMapOrNull;
                             if (setExplorationEnabledStrategicMap is not null)
                             {
                                 setExplorationEnabledStrategicMap.SetExplorationEnabled(!setExplorationEnabledStrategicMap.ExplorationEnabled);
@@ -383,7 +385,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
     // AOWMWindow.pas:141. Frame invalidation and measured FPS use the active host.
     public void MapWindowUpdate()
     {
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is null)
         {
             return;

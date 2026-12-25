@@ -1,5 +1,4 @@
-#nullable disable warnings
-
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.UI.Controls;
 using Aow.Rtl;
 
@@ -55,7 +54,8 @@ public class GenericWindow(Component? owner) : BaseWindow(owner)
     }
 
     [Published]
-    public override WindowManager? WindowManager { get => base.WindowManager; set => SetManager(value); }
+    [AllowNull]
+    public override WindowManager WindowManager { get => base.WindowManager; set => SetManager(value); }
 
     [Published]
     public override int Cursor { get => base.Cursor; set => SetCursor(value); }

@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Aow.Game.Magic.Abilities;
@@ -15,12 +14,13 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public ListBox FoundEmailGamesList { get; private set; }
-    public Panel ExitPanel { get; private set; }
-    public Panel StartExitPanel { get; private set; }
-    public Edit LocalEmailAddressEdit { get; private set; }
-    public Label AttachmentDirectoryLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public ListBox FoundEmailGamesList { get; private set; } = null!;
+    public Panel ExitPanel { get; private set; } = null!;
+    public Panel StartExitPanel { get; private set; } = null!;
+    public Edit LocalEmailAddressEdit { get; private set; } = null!;
+    public Label AttachmentDirectoryLabel { get; private set; } = null!;
 
     private int _checkDelay;
     private readonly HashSet<string> _reportedStaged = [with(HostNameComparer.OrdinalIgnoreCase)];
@@ -482,7 +482,7 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
         {
             string item = FoundEmailGamesList.Items[FoundEmailGamesList.Selected];
             string name = $"{UI.Engine.StartupDirectory}EmailIn\\{item}";
-            FileLogRecord previousFailure = FileBoundary.LastFailure;
+            FileLogRecord? previousFailure = FileBoundary.LastFailure;
             if (General.LoadGame(UI.General, name))
             {
                 General.StartGame(UI.General);

@@ -372,7 +372,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         int top = EditBand(scenario, strip: strip);
         int height = strip is not null && strip.WinHeight > top ? strip.WinHeight - top : InlineStripHeight - top;
         int limit = Math.Max(1, width - 4);
-        ImageLibraryFont? font = source?.Font;
+        ImageLibraryFont? font = source?.FontOrNull;
         string[] lines = WrapInline(fileName, codeLine: codeLine, message: message, font: font, width: limit, height: height);
         List<Label> rows = EnsureRows(scenario, count: lines.Length, source: source, strip: strip, width: width);
         int rowHeight = RowHeight(font);
@@ -382,7 +382,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             bool used = i < lines.Length && lines[i].Length > 0;
             row.Text = used ? lines[i] : "";
             row.Visible = used;
-            row.Font = font!;
+            row.Font = font;
             if (source is not null)
             {
                 row.TextColor = source.TextColor;
@@ -446,14 +446,14 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             label.Visible = visible;
         }
 
-        if (label.Window is { } cell && cell.Visible != visible)
+        if (label.WindowOrNull is { } cell && cell.Visible != visible)
         {
             cell.Visible = visible;
         }
     }
 
     private static BaseWindow? StripOf(Label? stat)
-        => stat?.Window is Panel { Window: { WinWidth: > 0 } strip } ? strip : null;
+        => stat?.WindowOrNull is Panel { WindowOrNull: { WinWidth: > 0 } strip } ? strip : null;
 
     private int EditBand(bool scenario, BaseWindow? strip)
     {
@@ -487,7 +487,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                 Visible = false,
                 WinWidth = width,
             };
-            if (source?.Font is not null)
+            if (source?.FontOrNull is not null)
             {
                 row.Font = source.Font;
             }
@@ -1243,6 +1243,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     private static readonly string s_selectText = "Select";
 
+    // FileDialogWindowCreate sets these three lists.
     internal DelphiStringList Drives { get; set; } = null!;
 
     internal DelphiStringList Directories { get; set; } = null!;
@@ -1539,8 +1540,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         UI.Engine.InstallReadCampaign(name, campaign: campaign);
         if (campaign.ScenarioStarted && started is not null)
         {
-            // The host makes the song player at startup.
-            _ = AudioHost.SongPlayer!.Stop(false);
+            _ = AudioHost.SongPlayer.Stop(false);
             AudioHost.SongPlayer.Songs.Clear();
             _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
             UI.Engine.InstallReadMap(started);

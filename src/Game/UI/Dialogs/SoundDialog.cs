@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWSoundDlg.pas.
 using Aow.Game.Audio;
 using Aow.Game.Draw;
@@ -15,25 +14,26 @@ namespace Aow.Game.UI.Dialogs;
 // sound quality, sound settings (rate, music, DirectSound, window, Sfx, voices)
 public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public ListBox SongList { get; private set; }
-    public Panel PlayListPanel { get; private set; }
-    public ListBox PlayList { get; private set; }
-    public Button AddButton { get; private set; }
-    public Button RemoveButton { get; private set; }
-    public Button PlayButton { get; private set; }
-    public Label CurrentSongLabel { get; private set; }
-    public Panel MainPanel { get; private set; }
-    public CheckBox SoundQualityNoneCheckBox { get; private set; }
-    public CheckBox SoundQualityLowCheckBox { get; private set; }
-    public CheckBox SoundQualityMediumCheckBox { get; private set; }
-    public CheckBox SoundQualityHighCheckBox { get; private set; }
-    public CheckBox MusicEnabledCheckBox { get; private set; }
-    public CheckBox EffectsEnabledCheckBox { get; private set; }
-    public HorizontalScrollBar MusicVolumeSlider { get; private set; }
-    public HorizontalScrollBar EffectsVolumeSlider { get; private set; }
-    public VerticalScrollBar SongScrollBar { get; private set; }
-    public CheckBox DirectSoundEnabledCheckBox { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public ListBox SongList { get; private set; } = null!;
+    public Panel PlayListPanel { get; private set; } = null!;
+    public ListBox PlayList { get; private set; } = null!;
+    public Button AddButton { get; private set; } = null!;
+    public Button RemoveButton { get; private set; } = null!;
+    public Button PlayButton { get; private set; } = null!;
+    public Label CurrentSongLabel { get; private set; } = null!;
+    public Panel MainPanel { get; private set; } = null!;
+    public CheckBox SoundQualityNoneCheckBox { get; private set; } = null!;
+    public CheckBox SoundQualityLowCheckBox { get; private set; } = null!;
+    public CheckBox SoundQualityMediumCheckBox { get; private set; } = null!;
+    public CheckBox SoundQualityHighCheckBox { get; private set; } = null!;
+    public CheckBox MusicEnabledCheckBox { get; private set; } = null!;
+    public CheckBox EffectsEnabledCheckBox { get; private set; } = null!;
+    public HorizontalScrollBar MusicVolumeSlider { get; private set; } = null!;
+    public HorizontalScrollBar EffectsVolumeSlider { get; private set; } = null!;
+    public VerticalScrollBar SongScrollBar { get; private set; } = null!;
+    public CheckBox DirectSoundEnabledCheckBox { get; private set; } = null!;
 
     public int SoundQuality { get; set; }
 
@@ -423,7 +423,8 @@ public sealed partial class SoundDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    private DelphiStringList _songFiles;
+    // SoundDialogCreate sets it.
+    private DelphiStringList _songFiles = null!;
 
     // A new sound system starts at full volume and without a song. The original left both so
     // (deviations.md section 163).

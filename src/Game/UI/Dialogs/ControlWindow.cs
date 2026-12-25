@@ -125,8 +125,7 @@ public sealed partial class ControlWindow(UIContext ui) : UIModule(ui)
     // AOWControlWin.pas:324
     public void ControlWindowResize()
     {
-        // Only a window on the screen moves, and its manager holds it.
-        MainWindow.Alignment.RightOffset = MainWindow.WindowManager!.WinWidth - MainWindow.WinLeft - MainWindow.WinWidth;
+        MainWindow.Alignment.RightOffset = MainWindow.WindowManager.WinWidth - MainWindow.WinLeft - MainWindow.WinWidth;
         MainWindow.Alignment.TopOffset = MainWindow.WinTop;
     }
 

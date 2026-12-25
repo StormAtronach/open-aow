@@ -638,7 +638,8 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
         dialog._animationFrame = 0;
         for (int i = 0; i <= 7; i++)
         {
-            Image? image = i switch
+            // The loop counts to 7, so the last arm is index 7.
+            Image image = i switch
             {
                 0 => dialog.Party1Background,
                 1 => dialog.Party2Background,
@@ -647,24 +648,21 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
                 4 => dialog.Party5Background,
                 5 => dialog.Party6Background,
                 6 => dialog.Party7Background,
-                7 => dialog.Party2Background, // Parties 1 and 7 share this panel and never occur together.
-                _ => null,
+                _ => dialog.Party2Background, // Parties 1 and 7 share this panel and never occur together.
             };
             CombatParty? party = combat.CombatData.Parties.GetParty((byte)i);
             if (party is not null)
             {
                 sbyte playerIndex = combat.CombatData.Players.GetPlayers((sbyte)party.PlayerIndex).Player;
                 int partyRace = playerIndex != 0 ? dialog.UI.Engine.StrategicMap.Players.GetPlayers(playerIndex).PlayerRace : 12;
-
-                // The loop counts to 7, and each of those parties has its image.
-                image!.CurrentImage = partyRace + 21;
+                image.CurrentImage = partyRace + 21;
                 image.Visible = true;
             }
             else
             {
                 if (i != 7)
                 {
-                    image!.Visible = false;
+                    image.Visible = false;
                 }
             }
 

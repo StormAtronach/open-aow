@@ -540,7 +540,7 @@ internal sealed class FrameFixture
                         c.WinHeight,
                         FVisible = c.Visible,
                         owner = c.OwnerComponent?.Name,
-                        window = c.Window?.Name
+                        window = c.WindowOrNull?.Name
                     }),
                 options: new JsonSerializerOptions { WriteIndented = true }) + "\n");
             File.WriteAllText(Path.Combine(output, "fixture.json"), contents: JsonSerializer.Serialize(new
