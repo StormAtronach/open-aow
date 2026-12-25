@@ -1010,6 +1010,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     break;
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                 case SDL_EVENT_MOUSE_BUTTON_UP:
+                    _touch.MouseUsed();
                     _input.SetModifiers((int)SDL_GetModState());
                     (float pressX, float pressY) = ToOutput(sdlEvent.button.x, sdlEvent.button.y);
                     byte button = sdlEvent.button.button;
@@ -1018,6 +1019,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     CallHandler(() => _input.Button(button, down: down, milliseconds: milliseconds, pressX, pressY, Viewport, sink));
                     break;
                 case SDL_EVENT_MOUSE_WHEEL:
+                    _touch.MouseUsed();
                     _input.SetModifiers((int)SDL_GetModState());
                     (float wheelX, float wheelY) = ToOutput(sdlEvent.wheel.mouse_x, sdlEvent.wheel.mouse_y);
                     float wheelSteps = sdlEvent.wheel.y;
