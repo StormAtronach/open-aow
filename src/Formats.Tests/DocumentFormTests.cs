@@ -51,6 +51,42 @@ public sealed class DocumentFormTests
         Assert.Equal((stored, stored), actual: (unit.Find("AbilityDataIds") is not null, unit.Find("LegacyGroup") is not null));
     }
 
+    // A raw integer, a child, a created child, a fixed array, a list and a bit array. The original
+    // stores each of them at its default.
+    [Theory]
+    [InlineData("PassiveAIGroup", "IndependentRelation", """{"IndependentRelation":0NOTE}""")]
+    [InlineData("Hero", "HeroItems", """{"Worn":{}NOTE}""")]
+    [InlineData("CombatUnit", "Troop", """{"Troop":nullNOTE}""")]
+    [InlineData("ArmyView", "MoraleValues", """{"MoraleValues":[]NOTE}""")]
+    [InlineData("ArmyId", "UnitIds", """{"UnitIds":[]NOTE}""")]
+    [InlineData("CustomAbilityList", "AbilityBits", """{"AbilityCount":9,"AbilityBits":[]NOTE}""")]
+    public void AMemberThatTheDocumentStatesIsNotAbsent(string className, string member, string json)
+    {
+        string note = $$"""
+            ,"$original":{"$absent":["{{member}}"]}
+            """;
+        ObjectNode stated = Read(className, json: json.Replace("NOTE", note));
+        Assert.NotNull(stated.Find(member));
+        Assert.DoesNotContain("$absent", Write(className, node: stated), comparisonType: StringComparison.Ordinal);
+
+        string documentName = className == "CustomAbilityList" ? member : json.Split('"')[1];
+        JsonObject left = (JsonObject)JsonReader.Parse(json.Replace("NOTE", note));
+        _ = left.Remove(documentName);
+        ObjectNode absent = Read(className, json: JsonWriter.ToMinimalText(left));
+        Assert.Null(absent.Find(member));
+        Assert.Equal(JsonWriter.ToMinimalText(left), Write(className, node: absent));
+    }
+
+    // The original stores no empty list of these members, and a tree that holds one with another
+    // value for a missing item keeps that value.
+    [Fact]
+    public void AnUnusualDefaultOfAnEmptyListThatTheOriginalLeavesOutIsKept()
+    {
+        const string Json = """{"$original":{"AbilityDataIds":{"default":7}}}""";
+        Assert.Equal(Json, Again("Unit", Json));
+        Assert.Equal(7, ((DefaultListNode)Read("Unit", Json).Find("AbilityDataIds")!).Default);
+    }
+
     [Fact]
     public void TheResidueOfAPlaceThatAPersonMovedIsLeft()
         => Assert.Equal("""{"TargetLocation":[1,2,"Surface"]}""", Again("PassiveAIGroup", json: """{"TargetLocation":[1,2],"$original":{"TargetLocation":-1}}"""));

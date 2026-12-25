@@ -1,10 +1,11 @@
+using System.Text;
 using Aow.Formats.Json;
 
 namespace Aow.Formats.Tests;
 
 /// <summary>
 /// Own formats are not stable yet (own-formats.md 2.6): only the current version reads. A document
-/// of another version fails with both numbers, and an older one asks for a new conversion.
+/// of another version fails with both numbers, and an older one says where the file comes from.
 /// </summary>
 public sealed class VersionTests : FormatsTest
 {
@@ -35,11 +36,31 @@ public sealed class VersionTests : FormatsTest
     [Theory]
     [InlineData(1)]
     [InlineData(OwnFormat.CurrentVersion - 1)]
-    public void AnOlderVersionFailsAndAsksForANewConversion(long version)
+    public void AnOlderVersionFailsWithBothNumbers(long version)
     {
         ConversionException error = Assert.Throws<ConversionException>(() => GameFiles.Read(HeroList(version), fileName: "old.json"));
         Assert.Equal(Codes.Version, error.Diagnostic.Code);
-        Assert.Contains($"version {version}, older than the supported version {OwnFormat.CurrentVersion}. Convert the original file again.", error.Diagnostic.Message);
+        Assert.Contains($"version {version}, older than the supported version {OwnFormat.CurrentVersion}.", error.Diagnostic.Message);
         Assert.Equal(DetectedFormat.UnsupportedVersion, GameFiles.Classify(HeroList(version), extension: ".ahl").Format);
+    }
+
+    // The game writes the saves, and a save has no original file. A list comes from the game or
+    // from a conversion. The other kinds, and a document without a kind, come from a conversion.
+    [Theory]
+    [InlineData("save", true, false)]
+    [InlineData("campaign-save", true, false)]
+    [InlineData("hero-list", true, true)]
+    [InlineData("item-list", true, true)]
+    [InlineData("map", false, true)]
+    [InlineData("campaign-map", false, true)]
+    [InlineData("campaign", false, true)]
+    [InlineData("scenario-set", false, true)]
+    [InlineData("other", false, true)]
+    public void AnOlderVersionSaysWhereTheFileComesFrom(string kind, bool fromTheGame, bool fromAnOriginal)
+    {
+        byte[] document = Encoding.UTF8.GetBytes($$"""{"$format":"OpenAoW","$version":{{OwnFormat.CurrentVersion - 1}},"$kind":"{{kind}}"}""");
+        string message = Assert.Throws<ConversionException>(() => GameFiles.Read(document)).Diagnostic.Message;
+        Assert.Equal(fromTheGame, actual: message.Contains("An older version of the game wrote this file", comparisonType: StringComparison.Ordinal));
+        Assert.Equal(fromAnOriginal, actual: message.Contains("original file", comparisonType: StringComparison.Ordinal));
     }
 }

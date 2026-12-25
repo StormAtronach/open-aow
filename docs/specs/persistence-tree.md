@@ -406,7 +406,7 @@ public static class DocumentBackend
 }
 ```
 
-`Write` and `Read` use `FormatSchema` for names, order and codecs. There is no engine image and no property table on this path. Member order is schema order. Reserved members keep the order in `own-formats.md` 2.4. `$class` is written for a created object and a child, and refused on a fixed object. `$original` is the last member of an object. It keeps what the document form does not say, and a document without it loads the same game. `$slot` and `$absent` are its two reserved members, and `$slot` is refused elsewhere. `$layout` is refused as an unknown reserved member and is never written. Duplicate JSON members are refused.
+`Write` and `Read` use `FormatSchema` for names, order and codecs. There is no engine image and no property table on this path. Member order is schema order. Reserved members keep the order in `own-formats.md` 2.4. `$class` is written for a created object and a child, and refused on a fixed object. `$original` is the last member of an object. It keeps what the document form does not say. Four kinds of it are state that the game reads (`own-formats.md` 2.3). `$slot` and `$absent` are its two reserved members, and `$slot` is refused elsewhere. `$layout` is refused as an unknown reserved member and is never written. Duplicate JSON members are refused.
 
 The backend refuses a class or member the schema does not name, a value whose type does not fit the member's codec, and a list or record the version does not store. On binary image read (`ImageTree.ReadBody`), any property id declared in `skippedIds` on the schema class (`StrategicMap` id 57) is ignored, while every other undeclared id stays refused (`Codes.UnknownProperty`). Since PE-3-c a mapped class is stored on its case mapping: the tree holds the stored members, the write names the case the stored discriminator selects with `$case` and its fields (refusing nonzero values on unused members listed in `refuse` and ignoring other unused members), and the read turns the case back into the stored members with the converter's checks (`CaseCodec`). `$residue` is refused as an unknown reserved member.
 
@@ -587,7 +587,8 @@ campaigns and campaign saves, the scenario set, hero lists and item lists) load 
   root goes through `OriginalBackend.Read`. A network host sends an image only, because a map with
   no image is refused before anything is sent.
 - A campaign holds its map as the tree of a nested document. `SaveCampaign` writes the tree of the
-  live map into `Campaign.Map`, and `LoadCampaignMap` reads the live map from it. The campaign file
+  live map into `Campaign.Map`, and `LoadCampaignMap` reads the live map from it. A save that fails
+  puts the tree back that the campaign held before. The campaign file
   nests it as `Map` (`$container` and `root`), and the root keeps the port-only members.
 
 `GameBoundary` (`src/Formats/GameBoundary.cs`) does the conversion: `PrepareLoad` returns the

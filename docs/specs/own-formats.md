@@ -311,7 +311,7 @@ These rules hold since version 13. The table below them names the value of each 
   with the same rule as `optional`: a scenario set without the `SystemLibrary` of its hero or item
   libraries takes them from `Heroes.PFS` and `ITEMS.PFS`.
 - **Lists of values.** A list of numbers, names or bits is an array. The value that a read past
-  the end returns is a fact of the member (`fill`), and no document states it.
+  the end returns is a fact of the member (`fill`). A file with another value has it in `$original`.
 - **Children.** The children of a node stand in the member that `list` of the class names, such
   as `Units`, `Levels`, `Groups`, `Races` or `Heroes`, and in `Items` where the class names
   none. A member whose object holds only children is the list itself, so a map has
@@ -337,11 +337,30 @@ These rules hold since version 13. The table below them names the value of each 
   states: a target, `null` for a target that was dropped, and left out for a group that never
   had one. `Player.View` is left out at the corner of the first level.
 - **Residue.** `$original` is the last member of an object. It holds what an exact original
-  image needs and the game does not: `$slot`, a slot that the rule of the list does not give,
+  image needs beside the values: `$slot`, a slot that the rule of the list does not give,
   `$absent`, the names of the members that the original file did not store, and under the name of
-  a member a stored form that differs from the usual one. A document without any `$original`
-  loads as the same game. A document that a person edits keeps working, because the residue of a
-  value that no longer fits is ignored.
+  a member a stored form that differs from the usual one. A document that a person edits keeps
+  working, because the residue of a value that no longer fits is ignored, and a member that the
+  document states is not absent. Most residue has no effect on the game. **Four kinds are state
+  that the game reads**, so a document without them can load as another game, and a person who
+  edits a file leaves them in place:
+  - `default` under a list of numbers, bits or groups: what the game reads past the end of the
+    list, where the file has another value than the usual one. Every such list can have it. Among
+    the original files only `WorldMapCampaignScenario.Paths` has it.
+  - `count` under a list of bits or of groups: how many entries the list has. The document ends at
+    the last entry that is set. The members are `Player.AIValidAttackPlayers`,
+    `PlayerStructure.VictoryLocations`, `Sign.TextSeen`, and in the resources of structures
+    `Defenders`, `DefenderCollections` and `PrisonerCollections`.
+  - `$slot`: the number under which the game finds the object, such as the slot of a hero in
+    `HeroControl.Heroes`.
+  - `$absent` with a member whose value in a new object is not its default. The object keeps that
+    value. These members are the `SelectionTypes` of an ability, `AIGroup.IndependentRelation`,
+    the `Path` of a move token, `SummonSpellTokenEvent.UnitIndices`, `NegotiateTokenEvent.Mode`,
+    `CombatLogbook.InitialData` and `FinalData`, `SetupSettings.PlayMode` and
+    `TacticalBattleAvailability`, the `ControlStyle` of a list in the editor, and in the classes
+    of structures and resources `DefenderLevel`, `DefendersMode`, `PrisonersMode`, `ItemCount`,
+    `Size`, `Mode`, `Entrance`, `GenerateMode`, `MagicSpheres`, `Enchantment` and `ImageLibrary`.
+    No original file names one of them in `$absent`.
 
 The table names each operation by its Delphi method, the codec name the schema keeps. The C#
 storage streams name the same operations by CLR type (`persistence-tree.md` 1): `rwData` is
@@ -512,8 +531,10 @@ outside declared regions. `RecordShapeTests` proves declared padding on
 `$version` is a positive integer. Writers emit the current one. Own formats are not stable yet
 (the user's decision, 2026-11-12): readers accept the current version only, there are no
 migrations and no back-compatibility. A newer version fails with both numbers. An older version
-fails with both numbers and asks for the original file to be converted again (`Codes.Version`,
-classified `UnsupportedVersion`). Opening never rewrites an input file. The playtest saves the
+fails with both numbers and says where the file comes from (`Codes.Version`, classified
+`UnsupportedVersion`): an older version of the game wrote a save, and an original map, campaign or
+scenario set is converted again. A list of heroes or items can be either, and the text says both.
+Opening never rewrites an input file. The playtest saves the
 driver keeps are converted from their originals again after a format change.
 
 Changes to schema meaning, names, order or mapping behavior bump the version. Cosmetic source

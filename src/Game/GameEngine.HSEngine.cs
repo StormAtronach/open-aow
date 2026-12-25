@@ -402,13 +402,21 @@ public partial class GameEngine : OwningNode
         if (GamePackOrNull is not null)
         {
             header.Name = GamePack.Name;
-            // The name is read through the Delphi path routines, so it keeps the Delphi form
-            // on every platform, as the startup directory does.
+            string previousName = HssFileName;
+            // The set refers to its files by the name of its own file, so the write needs the new
+            // name. A save that fails puts the old one back. The name is read through the Delphi
+            // path routines, so it keeps the Delphi form on every platform, as the startup
+            // directory does.
             HssFileName = ExpandFileName(fileName).Replace('/', '\\');
             Status |= HexSpriteEngineStatuses.SavingHss;
             try
             {
                 FileBoundary.Save(HssFileName, profile: profile, root: GamePack, progress: progress, headerName: header.Name);
+            }
+            catch
+            {
+                HssFileName = previousName;
+                throw;
             }
             finally
             {

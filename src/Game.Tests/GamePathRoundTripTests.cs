@@ -106,6 +106,28 @@ public sealed class GamePathRoundTripTests : IDisposable
         SavesTheSameDocumentAgain(file, () => Engine.SaveHss(file, progress: null, profile: GameProfile.ScenarioSet));
     }
 
+    // The set is written under its new name, and a write that fails keeps the name of the set
+    // that is loaded.
+    [Fact]
+    public void AScenarioSetThatIsNotWrittenKeepsItsName()
+    {
+        UseLayers();
+        string file = Path.Combine(Folder, "Release.ohss");
+        Engine.SaveHss(file, progress: null, profile: GameProfile.ScenarioSet);
+        string stored = Engine.HssFileName;
+        string refused = Path.Combine(Folder, "Refused.ohss");
+        RtlHost.Files = new RefusingFiles(RtlHost.Files, refusedName: "Refused.ohss");
+        _ = Assert.Throws<GameFileErrorException>(() => Engine.SaveHss(refused, progress: null, profile: GameProfile.ScenarioSet));
+        Assert.Equal(stored, Engine.HssFileName);
+    }
+
+    private sealed class RefusingFiles(IFileSystem inner, string refusedName) : DelegatingFileSystem(inner)
+    {
+        public override bool ReplaceFile(string source, string target) => !target.EndsWith(refusedName, comparisonType: StringComparison.OrdinalIgnoreCase) && base.ReplaceFile(source, target: target);
+
+        public override bool RenameFile(string source, string target) => !target.EndsWith(refusedName, comparisonType: StringComparison.OrdinalIgnoreCase) && base.RenameFile(source, target: target);
+    }
+
     // The set a map names takes the candidate in the form of the host root, while the
     // stored set name holds the expanded form of the file system in use. On a layered
     // host on a non-Windows platform the expanded form names the virtual drive, and

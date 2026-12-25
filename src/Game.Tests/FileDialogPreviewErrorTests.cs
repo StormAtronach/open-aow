@@ -1886,6 +1886,38 @@ public sealed class FileDialogPreviewErrorTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACampaignSaveThatFailsPutsTheHeldMapBack(bool hasMap)
+    {
+        using DialogRun run = new();
+        LoadOwnScenario(run);
+        EngineFixture.Engine.NewCampaign(WorldMapCampaign.ClassId);
+        WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
+        NestedDocumentNode held = NestedMaps.Unknown();
+        campaign.Map = held;
+        EngineFixture.Engine.StrategicMap!.SetModified();
+        // A directory with the name of the file refuses the store after the map is written.
+        string path = Path.Combine(run.User, "Save", $"refused{FileBoundary.WriteExtension(DocumentKind.CampaignSave)}");
+        _ = Directory.CreateDirectory(path);
+        if (!hasMap)
+        {
+            EngineFixture.SetMap(null);
+        }
+
+        _ = Assert.Throws<GameFileErrorException>(() => EngineFixture.Engine.SaveCampaign(path));
+        Assert.Same(held, campaign.Map);
+        if (hasMap)
+        {
+            Assert.True(EngineFixture.Engine.StrategicMap!.Status.Contains(HexSpriteMapStatuses.Modified));
+            Directory.Delete(path);
+            EngineFixture.Engine.SaveCampaign(path);
+            Assert.NotSame(held, campaign.Map);
+            Assert.NotNull(FileBoundary.Open(path, profile: GameProfile.Campaign));
+        }
+    }
+
     [Fact]
     public void ACampaignPostmortemLeavesTheModifiedFlagAndTheHeldMap()
     {

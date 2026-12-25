@@ -280,8 +280,8 @@ public static class GameFiles
     /// <summary>
     /// Reads an own document: bounded gunzip when gzip magic is present, strict parsing and the
     /// envelope check. Own formats are not stable yet, so only the current version reads. A
-    /// document of another version fails with both numbers, and an older one asks for the
-    /// original file to be converted again. Nothing here falls back to the original formats.
+    /// document of another version fails with both numbers, and an older one says where it comes
+    /// from (<see cref="DocumentKind.OlderAdvice"/>). Nothing here falls back to the original formats.
     /// </summary>
     public static ReadResult Read(byte[] bytes, string? fileName = null, FormatLimits? limits = null)
     {
@@ -304,7 +304,7 @@ public static class GameFiles
             : versionValue.Value != OwnFormat.CurrentVersion
             ? throw new ConversionException(new FormatDiagnostic(Codes.Version, Message: versionValue.Value > OwnFormat.CurrentVersion
                 ? $"The document has version {versionValue.Value}, newer than the supported version {OwnFormat.CurrentVersion}."
-                : $"The document has version {versionValue.Value}, older than the supported version {OwnFormat.CurrentVersion}. Convert the original file again.")
+                : $"The document has version {versionValue.Value}, older than the supported version {OwnFormat.CurrentVersion}. {(DocumentKind.Find((document["$kind"] as JsonString)?.Value ?? "") ?? DocumentKind.Map).OlderAdvice}")
             { File = fileName, Span = versionValue.Span, Path = "$version", Value = versionValue.Value.ToString(CultureInfo.InvariantCulture), Decompressed = gzip })
             : new ReadResult { Document = document, DeclaredVersion = (int)versionValue.Value, Gzip = gzip };
     }

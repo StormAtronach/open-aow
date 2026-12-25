@@ -9,9 +9,14 @@ namespace Aow.Formats;
 /// </summary>
 public sealed class DocumentKind
 {
-    private DocumentKind(string name, string originalExtension)
+    private const string ConvertAgain = "Convert the original file again.";
+    private const string WrittenByTheGame = "An older version of the game wrote this file, and this version cannot read it.";
+    private const string WrittenOrConverted = $"{WrittenByTheGame} If it comes from an original file, convert that file again.";
+
+    private DocumentKind(string name, string originalExtension, string olderAdvice = ConvertAgain)
     {
         Name = name;
+        OlderAdvice = olderAdvice;
         OriginalExtension = originalExtension;
         OwnExtension = $".o{originalExtension[1..]}";
     }
@@ -19,20 +24,27 @@ public sealed class DocumentKind
     /// <summary>The $kind name.</summary>
     public string Name { get; }
 
+    /// <summary>
+    /// What a player reads about a file of an older version. The game writes the saves, so a save
+    /// has no original file. A list comes from the game or from a conversion, and the document
+    /// does not say from which. The other kinds come from a conversion.
+    /// </summary>
+    internal string OlderAdvice { get; }
+
     /// <summary>The extension of the original files, with its dot, in lower case.</summary>
     public string OriginalExtension { get; }
 
     /// <summary>The extension the port gives its own documents of this kind.</summary>
     public string OwnExtension { get; }
 
-    public static DocumentKind Save { get; } = new("save", originalExtension: ".asg");
+    public static DocumentKind Save { get; } = new("save", originalExtension: ".asg", olderAdvice: WrittenByTheGame);
     public static DocumentKind Map { get; } = new("map", originalExtension: ".hsm");
     public static DocumentKind CampaignMap { get; } = new("campaign-map", originalExtension: ".csm");
     public static DocumentKind Campaign { get; } = new("campaign", originalExtension: ".cam");
-    public static DocumentKind CampaignSave { get; } = new("campaign-save", originalExtension: ".acg");
+    public static DocumentKind CampaignSave { get; } = new("campaign-save", originalExtension: ".acg", olderAdvice: WrittenByTheGame);
     public static DocumentKind ScenarioSet { get; } = new("scenario-set", originalExtension: ".hss");
-    public static DocumentKind HeroList { get; } = new("hero-list", originalExtension: ".ahl");
-    public static DocumentKind ItemList { get; } = new("item-list", originalExtension: ".ail");
+    public static DocumentKind HeroList { get; } = new("hero-list", originalExtension: ".ahl", olderAdvice: WrittenOrConverted);
+    public static DocumentKind ItemList { get; } = new("item-list", originalExtension: ".ail", olderAdvice: WrittenOrConverted);
 
     public static IReadOnlyList<DocumentKind> All { get; } = [Save, Map, CampaignMap, Campaign, CampaignSave, ScenarioSet, HeroList, ItemList];
 

@@ -136,6 +136,35 @@ public sealed class Issue677EmailTests
         Assert.False(turn.Map.ExitPending);
     }
 
+    // The game writes a file of an original name under a name of its own. The map takes that name
+    // when the file stands, so a save that fails keeps the name of the file that was loaded.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFailedGameFileSaveKeepsTheNameOfTheMap(bool endsTurn)
+    {
+        string loaded = Path.Combine(EngineFixture.Root, "kept-email-game.asg");
+        string written = FileBoundary.WriteName(loaded);
+        Assert.NotEqual(loaded, actual: written);
+        _ = Directory.CreateDirectory(written);
+        using EmailTurn turn = EmailTurn.Open(fileName: loaded);
+        List<string> warnings = [];
+        turn.Map.ShowingMessage += (_, args) => warnings.Add(args.Info.Text);
+
+        if (endsTurn)
+        {
+            turn.Control.EndTurn(PlayerId.Player1);
+        }
+        else
+        {
+            turn.Control.ExitGame(ExitGameMode.Exit, done: null);
+        }
+
+        Assert.Equal(loaded, actual: turn.Map.FileName);
+        Assert.False(turn.Map.ExitPending);
+        Assert.Contains("kept-email-game", Assert.Single(warnings), comparisonType: StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AGameFileEndTurnWritesTurnDone()
     {

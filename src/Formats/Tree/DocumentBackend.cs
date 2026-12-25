@@ -152,7 +152,8 @@ public static class DocumentBackend
         if (isDefault && !prop.StoresDefault(site))
         {
             // The original stores no such value, so only a file that another tool wrote holds one.
-            original = written;
+            // A list at its default can have residue of its own, and that says the same.
+            original ??= written;
         }
         else if (prop.IsClassFact)
         {
@@ -274,10 +275,11 @@ public static class DocumentBackend
         value = prop.IsClassFact ? site.Original : value;
         if (defaultValue is not null && (value is null || JsonComparison.Same(value, defaultValue)))
         {
-            // The residue says how the original stores a default. A value that is not the default replaces it.
+            // The residue says how the original stores a default. A value that is not the default
+            // replaces it, and a member that the document states is not absent.
             value = prop.StoresDefault(site)
-                ? residue.IsAbsent(prop.Name) ? null : value ?? defaultValue
-                : site.Original;
+                ? value is null && residue.IsAbsent(prop.Name) ? null : defaultValue
+                : site.Original is null ? null : defaultValue;
         }
 
         return value is null ? null

@@ -551,11 +551,13 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     }
 
     // Army.PAS:6076
+    // A save that fails puts the held map back, so the campaign still holds what its last file holds.
     public void SaveCampaign(string fileName)
     {
         if (Campaign is not null)
         {
             GameMap? map = StrategicMapOrNull;
+            NestedDocumentNode? held = Campaign.Map;
             bool isModified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
             try
             {
@@ -564,6 +566,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             }
             catch
             {
+                Campaign.Map = held;
                 map?.RestoreModified(isModified);
                 throw;
             }

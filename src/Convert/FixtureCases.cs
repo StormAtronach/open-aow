@@ -356,7 +356,7 @@ public static partial class Fixtures
 
         int older = OwnFormat.CurrentVersion - 1;
         yield return new("diagnostics", Name: "an older version fails and asks for a new conversion", () => Expect(Codes.Version,
-            action: () => GameFiles.Read(System.Text.Encoding.UTF8.GetBytes($"{{\"$format\": \"OpenAoW\", \"$version\": {older}}}")),
+            action: () => GameFiles.Read(System.Text.Encoding.UTF8.GetBytes($"{{\"$format\": \"OpenAoW\", \"$version\": {older}, \"$kind\": \"map\"}}")),
             d => d.Message.Contains($"version {older}", comparisonType: StringComparison.Ordinal)
                 && d.Message.Contains($"supported version {OwnFormat.CurrentVersion}", comparisonType: StringComparison.Ordinal)
                 && d.Message.Contains("Convert the original file again", comparisonType: StringComparison.Ordinal)
