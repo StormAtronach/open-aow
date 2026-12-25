@@ -9,7 +9,8 @@ menus and the on-screen keyboard work by touch. What is missing or not tested:
 - A tactical battle by touch is not tested.
 - On an iPhone some windows are cut off at the bottom, because the original made them for 480 rows.
 
-This project is not in `OpenAow.slnx`, because it needs the `ios` workload.
+This project is not in `OpenAow.slnx`, because it needs Xcode and the `ios` workload, which
+`dotnet workload install ios` adds.
 
 Build the music library once, for devices and the simulator. It needs Xcode, and the game has no music
 without it:
