@@ -42,6 +42,18 @@ public class AbilityOwner(CustomNode? owner) : CustomAbilityList(owner), ITurnCy
             for (int i = 0; i < ids.Count; i++)
             {
                 AbilityData? data = persister.CreatedSlot<AbilityData>("AbilityData", slot: ids[i], objectValue: null);
+                if (data is not null)
+                {
+                    int abilityId = AbilityIdExtensions.ToOriginal(data.GetAbilityId());
+                    string member = data switch
+                    {
+                        MultiLevelAbilityData => "LevelAbilityId",
+                        DurationAbilityData => "AbilityId",
+                        UnitEnchantmentAbilityData => "EnchantmentAbilityId",
+                        _ => "AbilityId",
+                    };
+                    PersistNarrowing.RequireFit(persister, name: $"AbilityData[{ids[i]}].{member}", value: abilityId, fits: abilityId == ids[i], targetType: $"slot {ids[i]}");
+                }
                 previous?.Next = data;
 
                 previous = data;

@@ -27,7 +27,7 @@ public sealed class ArmyView(CustomNode? owner) : Army(owner)
     {
         base.PersistFields(persister);
         persister.UInt16Array(name: "UnitConcealment", values: UnitConcealment);
-        ConcealedForPlayers = persister.UInt16("ConcealedForPlayers", ConcealedForPlayers);
+        ConcealedForPlayers = persister.UInt16("ConcealedForPlayers", ConcealedForPlayers, allowNaturalWidth: true);
         persister.Int32Array(name: "MoraleValues", values: MoraleValues);
     }
 

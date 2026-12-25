@@ -29,6 +29,8 @@ public sealed class ReferenceChildren(ReferenceNode list) : IChildCollection
 
     public bool KeepIndex => _placement.KeepIndex;
 
+    public int? MaximumSlot => _placement.MaximumSlot;
+
     public void Attach(IPersistable child) => _placement.Attach(child);
 
     public void Place(int slot, IPersistable child) => _placement.Place(slot: slot, child: child);

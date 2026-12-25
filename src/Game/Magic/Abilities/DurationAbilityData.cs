@@ -29,7 +29,7 @@ public class DurationAbilityData(CustomNode? owner) : AbilityData(owner)
             minimum: CountDomain.ByteMinimum,
             maximum: CountDomain.ByteMaximum,
             objectName: "DurationAbilityData");
-        AbilityId = persister.UInt16("AbilityId", value: AbilityId);
+        AbilityId = persister.UInt16("AbilityId", value: AbilityId, allowNaturalWidth: true);
         PlayerIndex = persister.Player("PlayerIndex", value: PlayerIndex, width: IdWidth.Byte, fallback: 0);
         Source = persister.Int32("Source", value: Source);
     }

@@ -1,5 +1,6 @@
 using System.Text;
 using Aow.Formats.Json;
+using Aow.Formats.Original;
 
 using Aow.Formats.Schema;
 using Aow.Formats.Tree;
@@ -194,6 +195,7 @@ public sealed class ListAndSlotTests : FormatsTest
     [Theory]
     [InlineData("{\"Parts\":[{\"$class\":\"TPart\",\"$slot\":1},{\"$class\":\"TPart\",\"$slot\":1}]}", Codes.Slot, "root.Parts[1]")]
     [InlineData("{\"Parts\":[{\"$class\":\"TPart\",\"$slot\":-1}]}", Codes.Range, "root.Parts[0].$slot")]
+    [InlineData("{\"Parts\":[{\"$class\":\"TPart\",\"$slot\":150000000}]}", Codes.Limit, "root.Parts[0].$slot")]
     [InlineData("{\"Parts\":[{\"$class\":\"TPart\"}]}", Codes.MissingMember, "root.Parts[0]")]
     [InlineData("{\"Parts\":[{\"$class\":null,\"$slot\":0,\"Value\":1}]}", Codes.UnknownMember, "root.Parts[0].Value")]
     [InlineData("{\"Parts\":[{\"$class\":\"TSlotted\",\"$slot\":0}]}", Codes.ClassFamily, "root.Parts[0]")]
@@ -204,6 +206,32 @@ public sealed class ListAndSlotTests : FormatsTest
         ConversionException error = Assert.Throws<ConversionException>(() => DocumentBackend.Read(document, classValue: Sample.Get("TSlotted"), schema: Sample, engine: "game"));
         Assert.Equal(code, error.Diagnostic.Code);
         Assert.Equal(path, error.Diagnostic.Path);
+    }
+
+    [Theory]
+    [InlineData("TSlotted", true)]
+    [InlineData("TFixedSlots", false)]
+    public void AnOriginalImageSlotAboveTheCollectionLimitIsRefused(string className, bool storedNull)
+    {
+        ByteBuffer image = new();
+        image.Byte(0x80);
+        image.Int32(1);
+        image.Int32(150_000_010);
+        image.Int32(0);
+        if (storedNull)
+        {
+            image.Int32(0);
+        }
+        else
+        {
+            image.Byte(0);
+        }
+
+        ConversionException error = Assert.Throws<ConversionException>(() => OriginalBackend.Read(
+            image.ToArray(), classValue: Sample.Get(className), schema: Sample, engine: "game"));
+        Assert.Equal(Codes.Limit, error.Diagnostic.Code);
+        Assert.EndsWith("[0].$slot", error.Diagnostic.Path, comparisonType: StringComparison.Ordinal);
+        Assert.Equal("150000000", error.Diagnostic.Value);
     }
 
     [Fact]
@@ -232,6 +260,38 @@ public sealed class ListAndSlotTests : FormatsTest
         ConversionException image = Assert.Throws<ConversionException>(() => OriginalBackend.Write(tree, classValue, schema, engine: "game"));
         Assert.Equal("An item of Fixed is a fixed object at its slot.", image.Diagnostic.Message);
         Assert.Equal("root.Fixed[0]", image.Diagnostic.Path);
+    }
+
+    [Theory]
+    [InlineData(1_000)]
+    [InlineData(100_000)]
+    [InlineData(200_000)]
+    public void LongSlotListsUseHashBasedLookups(int slots)
+    {
+        SlotListNode list = new();
+        for (int i = 0; i < slots; i++)
+        {
+            list.Add(i, value: NullNode.Instance);
+        }
+        for (int i = 0; i < slots; i++)
+        {
+            Assert.Same(NullNode.Instance, list.Find(i));
+        }
+        Assert.Null(list.Find(slots));
+    }
+
+    [Fact]
+    public void ALongSlotListKeepsTheFirstEntryOfADuplicateSlot()
+    {
+        SlotListNode list = new();
+        IntegerNode first = new(4, signed: true, value: 1);
+        for (int i = 0; i < 32; i++)
+        {
+            list.Add(i, value: i == 5 ? first : NullNode.Instance);
+        }
+        Assert.Same(first, list.Find(5));
+        list.Add(5, value: new IntegerNode(4, signed: true, value: 2));
+        Assert.Same(first, list.Find(5));
     }
 
     private static string Compact(JsonValue value) => Encoding.UTF8.GetString(JsonWriter.ToUtf8(value)).Replace(" ", "").Replace("\n", "");

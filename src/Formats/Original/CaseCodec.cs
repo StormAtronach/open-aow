@@ -178,6 +178,10 @@ internal static class CaseCodec
     /// </summary>
     public static JsonObject FromDocument(EncodeContext context, SchemaClass classValue, SchemaMapping mapping, JsonObject objectValue, DocumentNodePath path)
     {
+        long NumberField(string field, JsonValue value) => value is not JsonString text || HexText.IsLowerHex(text.Value)
+            ? Number(value)
+            : throw context.Fail(Codes.Type, message: $"{field} is an integer or lowercase hexadecimal bytes.", at: value, path: path.Member(field), value: text.Value, constraint: "an integer or lowercase hexadecimal bytes");
+
         ICaseUnit unit = CaseMappings.Find(classValue.Name)
             ?? throw context.Fail(Codes.Mapping, message: $"Class {classValue.Name} needs its unit mapping {mapping.Name}, which Aow.Game registers.", at: objectValue, path);
         if (objectValue["$case"] is not JsonString caseName)
@@ -190,10 +194,14 @@ internal static class CaseCodec
                 constraint: string.Join(", ", values: mapping.Cases.Select(c => c.Name).Append(mapping.Unknown.Name)));
         // The unknown case keeps only keys no case registers, so its export reads back the same.
         string keyField = mapping.Unknown.Fields.First(f => f.Member == mapping.Discriminator).Field;
-        if (chosen.Key is null && objectValue[keyField] is JsonValue kind && mapping.Cases.FirstOrDefault(c => c.Key == Number(kind)) is { } known)
+        if (chosen.Key is null && objectValue[keyField] is JsonValue kind)
         {
-            throw context.Fail(Codes.Case, message: $"Key {Number(kind).ToString(CultureInfo.InvariantCulture)} has the case {known.Name}, not {chosen.Name}.",
-                at: kind, path: path.Member(keyField), value: Number(kind).ToString(CultureInfo.InvariantCulture), constraint: known.Name);
+            long unknownKey = NumberField(keyField, value: kind);
+            if (mapping.Cases.FirstOrDefault(c => c.Key == unknownKey) is { } known)
+            {
+                throw context.Fail(Codes.Case, message: $"Key {unknownKey.ToString(CultureInfo.InvariantCulture)} has the case {known.Name}, not {chosen.Name}.",
+                    at: kind, path: path.Member(keyField), value: unknownKey.ToString(CultureInfo.InvariantCulture), constraint: known.Name);
+            }
         }
 
         JsonObject flat = new() { Span = objectValue.Span };
@@ -209,7 +217,7 @@ internal static class CaseCodec
             if (fieldMembers.TryGetValue(m.Name, out string? member))
             {
                 flat.Members.Add(new JsonMember(member, m.Value) { NameSpan = m.NameSpan });
-                numbers[member] = Number(m.Value);
+                numbers[member] = NumberField(m.Name, value: m.Value);
                 continue;
             }
             if (mapping.StoredMembers.Contains(m.Name))

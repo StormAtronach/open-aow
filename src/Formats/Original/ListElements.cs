@@ -33,6 +33,9 @@ internal sealed class EnumListElement(string typeName, int width) : ListElement
 
     internal override long Read(JsonValue value, EncodeContext context, DocumentNodePath path)
         => _codec.Parse(context, value, path, name: "A list value");
+
+    internal void RequireDeclared(long value, DecodeContext context, int offset, DocumentNodePath path)
+        => _codec.RequireDeclared(value, context, offset, path);
 }
 
 /// <summary>

@@ -496,6 +496,7 @@ internal partial class StringsCodec : PropertyCodec
     internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
     {
         (string? text, int after) = Block(context, start, end, site);
+        context.CheckItems(LineCount(text), offset: start, site.Path);
         return after != end ? throw Mismatch(context, start, site, message: "Bytes follow the text block.") : TextValue(text);
     }
 
@@ -541,6 +542,8 @@ internal sealed partial class StringsWithValuesCodec : StringsCodec
         {
             throw Mismatch(context, start, site, message: $"The text has {LineCount(text)} lines and {count} object values.");
         }
+        context.CheckItems(count, offset: after, site.Path);
+        context.CheckValues(count, offset: after, path: site.Path);
 
         JsonArray objects = new();
         for (int i = 0; i < count; i++)
