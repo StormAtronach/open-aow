@@ -27,18 +27,18 @@ public sealed class PortProjectionTests : FormatsTest
     public void TheOrderMembersDropAndThePrisonersListDoesNot()
     {
         AssertDrop("AIGroup", member: "Status", id: 1_073_741_825);
-        AssertDrop("AIGroup", member: "UnitOrder", id: 1_073_741_828);
-        AssertDrop("HeroControl", member: "HeroOrder", id: 1_073_741_826);
-        AssertDrop("Player", member: "StructureOrder", id: 1_073_741_827);
-        AssertDrop("Player", member: "HeroesOrder", id: 1_073_741_829);
-        AssertDrop("Player", member: "GroupOrder", id: 1_073_741_832);
-        AssertDrop("Player", member: "ArmyOrder", id: 1_073_741_833);
-        AssertDrop("PlayerMagicControl", member: "EnchantmentOrder", id: 1_073_741_830);
-        AssertDrop("UnitControl", member: "UnitOrder", id: 1_073_741_831);
-        JsonObject prisoners = new JsonObject().Add("Items", new JsonArray());
+        AssertDrop("AIGroup", member: "UnitOrder", id: 1_073_741_828, documentValue: EmptyOrder());
+        AssertDrop("HeroControl", member: "HeroOrder", id: 1_073_741_826, documentValue: EmptyOrder());
+        AssertDrop("Player", member: "StructureOrder", id: 1_073_741_827, documentValue: EmptyOrder());
+        AssertDrop("Player", member: "HeroesOrder", id: 1_073_741_829, documentValue: EmptyOrder());
+        AssertDrop("Player", member: "GroupOrder", id: 1_073_741_832, documentValue: EmptyOrder());
+        AssertDrop("Player", member: "ArmyOrder", id: 1_073_741_833, documentValue: EmptyOrder());
+        AssertDrop("PlayerMagicControl", member: "EnchantmentOrder", id: 1_073_741_830, documentValue: EmptyOrder());
+        AssertDrop("UnitControl", member: "UnitOrder", id: 1_073_741_831, documentValue: EmptyOrder());
+        JsonObject prisoners = new JsonObject().Add("Items", new JsonObject());
         List<string> losses = [];
         EncodeContext lossy = Lossy(losses);
-        ConversionException error = Assert.Throws<ConversionException>(() => ObjectImage.Encode(lossy, objectValue: prisoners, classValue: Schema.Get("PrisonersArmy"), output: new ByteBuffer(), path: DocumentNodePath.Root));
+        ConversionException error = Assert.Throws<ConversionException>(() => Export(lossy, document: prisoners, className: "PrisonersArmy"));
         Assert.Contains("PrisonersArmy.Items", error.Diagnostic.Message);
         Assert.Empty(losses);
     }
@@ -57,10 +57,10 @@ public sealed class PortProjectionTests : FormatsTest
         Assert.Equal(id, property.Id);
         Assert.Equal("drop", property.Projection);
         JsonObject document = new JsonObject().Add(member, documentValue ?? new JsonArray());
-        ConversionException refused = Assert.Throws<ConversionException>(() => ObjectImage.Encode(Strict(), objectValue: document, classValue: Schema.Get(className), output: new ByteBuffer(), path: DocumentNodePath.Root));
+        ConversionException refused = Assert.Throws<ConversionException>(() => Export(Strict(), document, className));
         Assert.Contains($"{className}.{member}", refused.Diagnostic.Message);
         List<string> losses = [];
-        ObjectImage.Encode(Lossy(losses), objectValue: document, classValue: Schema.Get(className), output: new ByteBuffer(), path: DocumentNodePath.Root);
+        Export(Lossy(losses), document, className);
         Assert.Contains($"{className}.{member}", collection: losses);
         ObjectNode node = new(null, slot: null);
         node.Add(member, imageValue ?? new SetNode(typeName: "AIGroupStatusElement", width: 1, mask: 0));
@@ -71,6 +71,16 @@ public sealed class PortProjectionTests : FormatsTest
         ImageTree.WriteBody(node, classValue: Schema.Get(className), context: Lossy(imageLosses), data: output, path: DocumentNodePath.Root, allowIdentity: false);
         Assert.Contains($"{className}.{member}", collection: imageLosses);
     }
+
+    // The document to the image, as an export does it.
+    private static void Export(EncodeContext context, JsonObject document, string className)
+    {
+        SchemaClass classValue = Schema.Get(className);
+        ObjectNode node = DocumentBackend.Read(document, classValue, Schema, engine: "game");
+        ImageTree.WriteBody(node, classValue, context, data: new ByteBuffer(), path: DocumentNodePath.Root, allowIdentity: false);
+    }
+
+    private static JsonObject EmptyOrder() => new JsonObject().Add("default", new JsonInteger(0)).Add("items", new JsonArray());
 
     private static EncodeContext Strict()
         => new(Schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);

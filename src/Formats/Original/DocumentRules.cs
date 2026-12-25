@@ -5,7 +5,7 @@ using Aow.Formats.Tree;
 
 namespace Aow.Formats.Original;
 
-/// <summary>Lowercase hexadecimal, shared by the converter and the document backend.</summary>
+/// <summary>Lowercase hexadecimal, the document form of raw bytes.</summary>
 internal static class HexText
 {
     public static bool IsLowerHex(string text)
@@ -168,8 +168,8 @@ internal sealed partial class StringsWithValuesCodec
         site.RequireText(text);
         JsonArray objects = new();
         objects.Items.AddRange(node.Objects.Select(static item => new JsonInteger(item)));
-        // The converter stores an array only when the block rule reproduces the bytes. A line that
-        // holds CR, LF or NUL stays $text, the same choice Decode makes for the engine image.
+        // The document stores an array only when the block rule reproduces the bytes. A line that
+        // holds CR, LF or NUL stays $text, the same choice ReadImage makes for the engine image.
         List<string>? canonical = node.RawText is null ? Lines(text) : null;
         if (canonical is null)
         {
@@ -654,7 +654,7 @@ internal sealed partial class CreatedObjectCodec
         }
     }
 
-    // The entries in data order, the order the converter lists them. A stored id that is not the
+    // The entries in data order, the order the document lists them. A stored id that is not the
     // writer's is accepted and not kept, as the direct path keeps no layout.
     private TreeValue ReadSequenceImage(DecodeContext context, IReadOnlyList<SlotImage> entries, ImageFrame frame)
     {
@@ -1001,12 +1001,6 @@ internal sealed class ListCodec(PropertyCodec element, bool storesList) : Proper
 
     internal override bool AcceptsList(int version) => storesList;
 
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-        => throw new InvalidOperationException("A list has no image.");
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-        => throw new InvalidOperationException("A list has no image.");
-
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         if (site.Schema.Version == 1)
@@ -1070,12 +1064,6 @@ internal sealed class RecordCodec(JsonObject source, FormatSchema schema, string
             string name = ((JsonString)f["name"]!).Value;
             return (name, Create(f, schema, path: $"{path}.{name}"));
         })];
-
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-        => throw new InvalidOperationException("A record has no image.");
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-        => throw new InvalidOperationException("A record has no image.");
 
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {

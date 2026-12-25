@@ -11,14 +11,10 @@ namespace Aow.Formats.Original;
 internal abstract class ListElement
 {
     /// <summary>The document value of a stored number.</summary>
-    internal abstract JsonValue Write(long value, DecodeContext context, DocumentNodePath path);
+    internal abstract JsonValue Write(long value, EncodeContext context, DocumentNodePath path);
 
     /// <summary>The stored number of a document value.</summary>
     internal abstract long Read(JsonValue value, EncodeContext context, DocumentNodePath path);
-
-    /// <summary>A context for <see cref="Write"/> where only an encode context exists.</summary>
-    internal static DecodeContext Decoding(EncodeContext context)
-        => new([], context.Schema, context.Engine, context.Profile, context.File, context.Limits);
 }
 
 /// <summary>An enum byte: the C# member name, or the integer when the enum declares no such member.</summary>
@@ -28,7 +24,7 @@ internal sealed class EnumListElement(string typeName, int width) : ListElement
 
     public string TypeName { get; } = typeName;
 
-    internal override JsonValue Write(long value, DecodeContext context, DocumentNodePath path)
+    internal override JsonValue Write(long value, EncodeContext context, DocumentNodePath path)
         => _codec.MemberText(value, context.File, path: path.ToString());
 
     internal override long Read(JsonValue value, EncodeContext context, DocumentNodePath path)
@@ -53,19 +49,27 @@ internal sealed class RecordListElement : ListElement
 
     public string TypeName => _codec.TypeName;
 
-    internal override JsonValue Write(long value, DecodeContext context, DocumentNodePath path)
+    internal override JsonValue Write(long value, EncodeContext context, DocumentNodePath path)
     {
         byte[] bytes = IntegerBytes.Bytes(value, width: 4);
-        DecodeContext nested = new(bytes, context.Schema, context.Engine, context.Profile, context.File, context.Limits);
-        return _codec.Decode(nested, start: 0, end: bytes.Length, site: Site(path));
+        DecodeContext stored = new(bytes, context.Schema, context.Engine, context.Profile, context.File, context.Limits);
+        ImageFrame frame = Frame(path);
+        DocumentSite site = frame.Document(context);
+        return _codec.WriteTree(_codec.ReadImage(stored, start: 0, end: bytes.Length, frame), site) ?? throw Empty(site, at: null);
     }
 
     internal override long Read(JsonValue value, EncodeContext context, DocumentNodePath path)
     {
+        ImageFrame frame = Frame(path);
+        DocumentSite site = frame.Document(context);
         ByteBuffer buffer = new(4);
-        _codec.Encode(context, value, data: buffer, site: Site(path));
+        _codec.WriteImage(_codec.ReadTree(value, site) ?? throw Empty(site, at: value), context, data: buffer, frame);
         return IntegerBytes.Read(buffer.Span, width: 4, signed: true);
     }
 
-    private static ValueSite Site(DocumentNodePath path) => new() { Property = null!, Id = 0, Path = path, Owner = new JsonObject() };
+    private static ConversionException Empty(DocumentSite site, JsonValue? at)
+        => site.Fail(Codes.MissingMember, message: "A list item stores one value.", at);
+
+    // A list item is no property of its own.
+    private static ImageFrame Frame(DocumentNodePath path) => new() { Property = null!, Id = 0, Path = path };
 }

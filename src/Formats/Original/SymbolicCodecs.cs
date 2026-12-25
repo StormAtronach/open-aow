@@ -45,18 +45,6 @@ internal sealed partial class EnumCodec(string typeName, int width, bool signed)
 
     private EnumTypeInfo? _known;
 
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        if (end - start != Width)
-        {
-            throw Mismatch(context, start, site, message: $"An enum of {Width} bytes is stored in {end - start} bytes.");
-        }
-        long number = RequireDeclared(Read(context.Data.AsSpan(start, length: Width)), context, offset: start, path: site.Path);
-        return MemberText(number, context.File, path: site.Path.ToString());
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site) => IntegerBytes.Write(value: Parse(context, value, site.Path, site.Property.Name), data: data, width: Width);
-
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         return value is not EnumNode node || node.TypeName != TypeName || node.Width != Width || node.Signed != Signed
@@ -142,15 +130,6 @@ internal sealed partial class SetCodec(string typeName, int width) : PropertyCod
     private EnumTypeInfo? _known;
 
     internal override bool AcceptsDocumentArray(int version) => true;
-
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        return end - start != Width
-            ? throw Mismatch(context, start, site, message: $"A set of {Width} bytes is stored in {end - start} bytes.")
-            : (JsonValue)Members(Mask(context.Data.AsSpan(start, length: Width)), context.File, path: site.Path.ToString());
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site) => IntegerBytes.Write(data, value: (long)Parse(context, value, site.Path, site.Property.Name), Width);
 
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
@@ -259,34 +238,6 @@ internal sealed partial class FixedArrayCodec(int width, bool signed, int count)
 
     internal override bool AcceptsList(int version) => version >= 2;
 
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        int bytes = Count * Width;
-        if (end - start != bytes)
-        {
-            throw Mismatch(context, start, site, message: $"An array of {Count} integers is stored in {end - start} bytes.");
-        }
-
-        context.CheckItems(Count, offset: start, site.Path);
-        JsonArray array = new();
-        for (int i = 0; i < Count; i++)
-        {
-            _ = array.Add(new JsonInteger(IntegerBytes.Read(context.Data.AsSpan(start + (i * Width), length: Width), Width, Signed)));
-        }
-
-        return array;
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-    {
-        List<long> numbers = Values(context, value, site.Path, site.Property.Name, refuseLong: true);
-        for (int i = 0; i < Count; i++)
-        {
-            long stored = i < numbers.Count ? OriginalWidth.Require(context, site.Property, path: site.Path.Item(i), value: numbers[i], Width, Signed) : 0;
-            IntegerBytes.Write(data, value: stored, Width);
-        }
-    }
-
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         if (site.Schema.Version < 2)
@@ -320,14 +271,14 @@ internal sealed partial class FixedArrayCodec(int width, bool signed, int count)
             throw site.Fail(Codes.Type, message: $"Version {site.Schema.Version} does not store a list.", at: value);
         }
 
-        List<long> numbers = Values(site.Context, value, site.Path, name: site.Property?.Name ?? "The value", refuseLong: false);
+        List<long> numbers = Values(site.Context, value, site.Path, name: site.Property?.Name ?? "The value");
         ListNode node = new();
         node.Items.AddRange(numbers.Select(number => new IntegerNode(Width, signed: Signed, value: number)));
 
         return node;
     }
 
-    private List<long> Values(EncodeContext context, JsonValue value, DocumentNodePath path, string name, bool refuseLong)
+    private List<long> Values(EncodeContext context, JsonValue value, DocumentNodePath path, string name)
     {
         if (value is not JsonArray array)
         {
@@ -337,12 +288,6 @@ internal sealed partial class FixedArrayCodec(int width, bool signed, int count)
         if (array.Items.Count > context.Limits.CollectionItems)
         {
             throw context.Fail(Codes.Limit, message: "A collection has too many items.", at: array, path, value: null, constraint: $"at most {context.Limits.CollectionItems} items");
-        }
-
-        if (refuseLong && array.Items.Count > Count)
-        {
-            throw context.Fail(Codes.Range, message: $"{name} holds at most {Count} values. Export does not truncate.", at: array, path,
-                value: array.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"{Count} values");
         }
 
         List<long> numbers = [with(array.Items.Count)];

@@ -60,19 +60,7 @@ internal static class CaseCodec
         objectValue.Members.Insert(at, item: member);
     }
 
-    /// <summary>Turns the decoded stored members of a mapped object into its case.</summary>
-    public static void ToDocument(DecodeContext context, SchemaClass classValue, SchemaMapping mapping, JsonObject target, DocumentNodePath path, int offset)
-    {
-        if (CaseMappings.Find(classValue.Name) is null)
-        {
-            throw Missing(classValue, mapping, context.File, offset, path);
-        }
-
-        Choose(mapping, target, (chosen, member, value) => context.Fail(Codes.Range,
-            message: $"Case {chosen.Name} does not accept a nonzero {member}.", offset, path: path.Member(member), value: Number(value).ToString(CultureInfo.InvariantCulture), constraint: "0"));
-    }
-
-    /// <summary>The same case for a tree's stored members, which the direct document backend writes.</summary>
+    /// <summary>Turns the stored members of a mapped object into its case.</summary>
     public static void ToDocument(SchemaClass classValue, SchemaMapping mapping, JsonObject target, DocumentSite site)
     {
         if (CaseMappings.Find(classValue.Name) is null)

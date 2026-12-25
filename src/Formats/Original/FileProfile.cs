@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using Aow.Formats.Json;
 using Aow.Formats.Schema;
+using Aow.Formats.Tree;
 
 namespace Aow.Formats.Original;
 
@@ -41,15 +42,18 @@ public abstract class FileProfile
     /// <summary>Imports a whole original file into its $container and root.</summary>
     internal abstract (JsonObject Container, JsonObject Root) Import(byte[] file, ImportSession session);
 
-    /// <summary>Exports a document's $container and root to the original file.</summary>
-    internal abstract byte[] Export(JsonObject container, JsonValue root, EncodeContext context);
+    /// <summary>
+    /// Exports a document's $container and root to the original file. <paramref name="tree"/> is
+    /// the tree of the root when the caller read it already. Null reads it here.
+    /// </summary>
+    internal abstract byte[] Export(JsonObject container, JsonValue root, EncodeContext context, ObjectNode? tree = null);
 
     /// <summary>
     /// The engine image of a document (own-formats.md 3.1 and 4.1): the bytes the engine's stream
     /// code reads once the container is undone. It is a separate operation from the original
     /// export. For an unwrapped profile the image is the original file.
     /// </summary>
-    internal virtual byte[] ExportImage(JsonObject container, JsonValue root, EncodeContext context) => Export(container, root, context);
+    internal virtual byte[] ExportImage(JsonObject container, JsonValue root, EncodeContext context, ObjectNode? tree = null) => Export(container, root, context, tree);
 
     /// <summary>Imports an engine-written image. The game writes new images in the profile's game container.</summary>
     internal virtual (JsonObject Container, JsonObject Root) ImportImage(byte[] image, ImportSession session) => Import(image, session);
@@ -109,37 +113,83 @@ public abstract class FileProfile
         ObjectImage.Place(context, writer: writer, path: DocumentNodePath.Envelope, output: output);
     }
 
-    /// <summary>Decodes the root object, with $class when the image stores it.</summary>
+    /// <summary>
+    /// The document of the root object of an image. The original backend reads the tree, and the
+    /// document backend writes it.
+    /// </summary>
     internal JsonObject DecodeRoot(DecodeContext context, int start, int end, SchemaClass classValue)
     {
-        JsonObject root = new();
+        ObjectNode tree = ImageTree.Read(context, start, end, classValue);
+        EncodeContext writing = new(context.Schema, Engine, profile: Name, context.File, context.Limits) { Import = context };
+        return WriteRoot(tree, classValue, context: writing);
+    }
+
+    /// <summary>
+    /// The image of a document's root object. The document backend reads the tree, unless the
+    /// caller holds it, and the original backend writes it.
+    /// </summary>
+    private protected byte[] EncodeRoot(EncodeContext context, JsonObject root, SchemaClass classValue, DocumentNodePath path, ObjectNode? tree)
+    {
+        ByteBuffer output = new(1 << 16);
+        ImageTree.WriteBody(node: tree ?? ReadRoot(root, classValue, context, path), classValue, context, data: output, path, allowIdentity: false);
+        return output.ToArray();
+    }
+
+    /// <summary>The document root of a tree, with $class first when the profile stores the class.</summary>
+    internal JsonObject WriteRoot(ObjectNode tree, SchemaClass classValue, EncodeContext context)
+    {
+        JsonObject root = DocumentBackend.WriteObject(tree, classValue, site: RootSite(context, path: DocumentNodePath.Root), created: false, slotted: false);
         if (RootHasClass)
         {
-            _ = root.Add("$class", new JsonString(classValue.Name));
+            root.Members.Insert(0, item: new JsonMember("$class", new JsonString(classValue.Name)));
         }
 
-        ObjectImage.Decode(context, start, end, classValue, path: DocumentNodePath.Root, target: root);
         return root;
     }
 
-    internal SchemaClass RootClass(EncodeContext context, JsonObject root)
+    /// <summary>The tree of a document root whose class <see cref="RootClass"/> checked.</summary>
+    internal ObjectNode ReadRoot(JsonObject root, SchemaClass classValue, EncodeContext context, DocumentNodePath path)
     {
+        JsonObject body = root;
+        if (RootHasClass)
+        {
+            // The copy drops $class, which is not a member of the class. The member objects stay,
+            // so a refusal of a root member still names the line and column.
+            body = new JsonObject { Span = root.Span };
+            body.Members.AddRange(root.Members.Where(static member => member.Name != "$class"));
+        }
+
+        return DocumentBackend.ReadObject(body, classValue, site: RootSite(context, path), created: false, slotted: false);
+    }
+
+    private DocumentSite RootSite(EncodeContext context, DocumentNodePath path) => new()
+    {
+        Path = path,
+        Schema = context.Schema,
+        Engine = Engine,
+        Context = context,
+    };
+
+    internal SchemaClass RootClass(EncodeContext context, JsonObject root, DocumentNodePath? path = null)
+    {
+        path ??= DocumentNodePath.Root;
+        DocumentNodePath classPath = path.Member("$class");
         if (!RootHasClass)
         {
             return root.Find("$class") is { } m
-                ? throw context.Fail(Codes.ReservedMember, message: $"The {Name} root has a fixed class and no $class.", at: m.Value, path: DocumentNodePath.Root.Member("$class"))
+                ? throw context.Fail(Codes.ReservedMember, message: $"The {Name} root has a fixed class and no $class.", at: m.Value, path: classPath)
                 : context.Schema.Get(RootFamily);
         }
         if (root["$class"] is not JsonString name)
         {
-            throw context.Fail(Codes.MissingMember, message: "The root needs $class.", at: root, path: DocumentNodePath.Root);
+            throw context.Fail(Codes.MissingMember, message: "The root needs $class.", at: root, path);
         }
 
-        SchemaClass classValue = context.Schema.Find(name.Value) ?? throw context.Fail(Codes.UnknownClass, message: $"Unknown class {name.Value}.", at: name, path: DocumentNodePath.Root.Member("$class"), name.Value);
+        SchemaClass classValue = context.Schema.Find(name.Value) ?? throw context.Fail(Codes.UnknownClass, message: $"Unknown class {name.Value}.", at: name, path: classPath, name.Value);
         return classValue.Id is not int id || context.Schema.Resolve(Engine, classId: id) != classValue
-            ? throw context.Fail(Codes.UnknownClass, message: $"Class {classValue.Name} is not in the {Engine} engine table.", at: name, path: DocumentNodePath.Root.Member("$class"), value: classValue.Name)
+            ? throw context.Fail(Codes.UnknownClass, message: $"Class {classValue.Name} is not in the {Engine} engine table.", at: name, path: classPath, value: classValue.Name)
             : !classValue.InheritsFrom(RootFamily)
-            ? throw context.Fail(Codes.ClassFamily, message: $"Class {classValue.Name} is not a {RootFamily} root for profile {Name}.", at: name, path: DocumentNodePath.Root.Member("$class"), value: classValue.Name, constraint: RootFamily)
+            ? throw context.Fail(Codes.ClassFamily, message: $"Class {classValue.Name} is not a {RootFamily} root for profile {Name}.", at: name, path: classPath, value: classValue.Name, constraint: RootFamily)
             : classValue;
     }
 
@@ -314,7 +364,8 @@ public sealed class HsmProfile(string name, string engine, string[] kinds, strin
         return result;
     }
 
-    internal override byte[] ExportImage(JsonObject container, JsonValue root, EncodeContext context) => ExportPayload(container, root, context, compression: out _, level: out _);
+    internal override byte[] ExportImage(JsonObject container, JsonValue root, EncodeContext context, ObjectNode? tree = null)
+        => ExportPayload(container, root, context, path: DocumentNodePath.Root, tree, compression: out _, level: out _);
 
     internal override (SchemaClass Class, int Start, int End) RootImage(DecodeContext context)
     {
@@ -389,31 +440,29 @@ public sealed class HsmProfile(string name, string engine, string[] kinds, strin
         return (container, root);
     }
 
-    internal byte[] ExportPayload(JsonObject container, JsonValue root, EncodeContext context, out string compression, out int level)
+    internal byte[] ExportPayload(JsonObject container, JsonValue root, EncodeContext context, DocumentNodePath path, ObjectNode? tree, out string compression, out int level)
     {
         CheckContainer(context, container, "profile", "compression", "level");
         compression = CompressionOf(context, container, out level);
         if (root is not JsonObject rootObject)
         {
-            throw context.Fail(Codes.Type, message: "root is an object.", at: root, path: DocumentNodePath.Root);
+            throw context.Fail(Codes.Type, message: "root is an object.", at: root, path);
         }
 
-        SchemaClass classValue = RootClass(context, root: rootObject);
-        ByteBuffer output = new(1 << 16);
+        SchemaClass classValue = RootClass(context, root: rootObject, path);
+        byte[] body = EncodeRoot(context, root: rootObject, classValue, path, tree);
+        ByteBuffer output = new(body.Length + 64);
         output.Int32(16);
         output.Bytes(Magic);
         output.Int32(0);
         output.Int32(classValue.Id!.Value);
-
-        ByteBuffer body = new(1 << 16);
-        ObjectImage.Encode(context, objectValue: rootObject, classValue, output: body, path: DocumentNodePath.Root, "$class");
-        WriteTop(context, root: body.ToArray(), output: output);
+        WriteTop(context, root: body, output: output);
         return output.ToArray();
     }
 
-    internal override byte[] Export(JsonObject container, JsonValue root, EncodeContext context)
+    internal override byte[] Export(JsonObject container, JsonValue root, EncodeContext context, ObjectNode? tree = null)
     {
-        byte[] payload = ExportPayload(container, root, context, out string compression, out int level);
+        byte[] payload = ExportPayload(container, root, context, path: DocumentNodePath.Root, tree, out string compression, out int level);
         return compression == "cfs" ? Cfs.Wrap(payload, level) : payload;
     }
 }
@@ -487,7 +536,7 @@ public sealed class ScenarioSetProfile : FileProfile
             : ((SchemaClass Class, int Start, int End))(context.Schema.Get(RootFamily), ReadTop(context, start: size, end: context.Data.Length - 4), context.Data.Length - 4);
     }
 
-    internal override byte[] Export(JsonObject container, JsonValue root, EncodeContext context)
+    internal override byte[] Export(JsonObject container, JsonValue root, EncodeContext context, ObjectNode? tree = null)
     {
         CheckContainer(context, container, "profile", "compression", "header");
         if (CompressionOf(context, container, level: out _) != "none")
@@ -529,9 +578,7 @@ public sealed class ScenarioSetProfile : FileProfile
 
         ByteBuffer output = new(1 << 20);
         output.Bytes(head);
-        ByteBuffer body = new(1 << 20);
-        ObjectImage.Encode(context, objectValue: rootObject, classValue, output: body, path: DocumentNodePath.Root);
-        WriteTop(context, root: body.ToArray(), output: output);
+        WriteTop(context, root: EncodeRoot(context, root: rootObject, classValue, path: DocumentNodePath.Root, tree), output: output);
         output.Int32((int)Crc32.Compute(output.Span));
         return output.ToArray();
     }
@@ -574,7 +621,7 @@ public sealed class StoredObjectProfile : FileProfile
         return (classValue, start + 4, context.Data.Length);
     }
 
-    internal override byte[] Export(JsonObject container, JsonValue root, EncodeContext context)
+    internal override byte[] Export(JsonObject container, JsonValue root, EncodeContext context, ObjectNode? tree = null)
     {
         CheckContainer(context, container, "profile", "compression");
         if (CompressionOf(context, container, level: out _) != "none")
@@ -590,7 +637,7 @@ public sealed class StoredObjectProfile : FileProfile
         SchemaClass classValue = RootClass(context, root: rootObject);
         ByteBuffer body = new(1 << 16);
         body.Int32(classValue.Id!.Value);
-        ObjectImage.Encode(context, objectValue: rootObject, classValue, output: body, path: DocumentNodePath.Root, "$class");
+        body.Bytes(EncodeRoot(context, root: rootObject, classValue, path: DocumentNodePath.Root, tree));
         ByteBuffer output = new(1 << 16);
         WriteTop(context, root: body.ToArray(), output: output);
         return output.ToArray();
@@ -628,7 +675,7 @@ public sealed class WrittenObjectProfile(string name, string[] kinds, string roo
         return output.ToArray();
     }
 
-    internal override byte[] Export(JsonObject container, JsonValue root, EncodeContext context)
+    internal override byte[] Export(JsonObject container, JsonValue root, EncodeContext context, ObjectNode? tree = null)
     {
         CheckContainer(context, container, "profile", "compression");
         if (CompressionOf(context, container, level: out _) != "none")
@@ -642,10 +689,8 @@ public sealed class WrittenObjectProfile(string name, string[] kinds, string roo
         }
 
         SchemaClass classValue = RootClass(context, root: rootObject);
-        ByteBuffer body = new(1 << 12);
-        ObjectImage.Encode(context, objectValue: rootObject, classValue, output: body, path: DocumentNodePath.Root);
         ByteBuffer output = new(1 << 12);
-        WriteTop(context, root: body.ToArray(), output: output);
+        WriteTop(context, root: EncodeRoot(context, root: rootObject, classValue, path: DocumentNodePath.Root, tree), output: output);
         return output.ToArray();
     }
 }

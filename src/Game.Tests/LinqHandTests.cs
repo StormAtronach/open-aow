@@ -5,6 +5,7 @@ using Aow.Engine.Nodes;
 using Aow.Formats;
 using Aow.Formats.Original;
 using Aow.Formats.Schema;
+using Aow.Formats.Tree;
 using Aow.Game.AI;
 using Aow.Game.AI.Groups;
 using Aow.Game.Magic.Abilities;
@@ -38,8 +39,9 @@ public sealed class LinqHandTests
     {
         // Canonical runs of default 0, then 4, a run of two defaults, and 4. An empty list stores the default and a count of 0.
         RunListCodec codec = new(4);
+        EncodeContext context = new(s_schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
         ByteBuffer buffer = new();
-        codec.EncodeRuns(0, items: [4, 0, 0, 4], data: buffer);
+        codec.WriteImage(new DefaultListNode(4, defaultValue: 0, items: [4, 0, 0, 4]), context, data: buffer, frame: Frame());
         byte[] bytes = buffer.ToArray();
         byte[] expected =
         [
@@ -51,19 +53,19 @@ public sealed class LinqHandTests
             4, 0, 0, 0,
         ];
         Assert.Equal(expected, bytes);
-        (List<long> items, long defaultValue) = codec.Parse(Context(bytes), start: 0, end: bytes.Length, site: Site());
-        Assert.Equal(0L, defaultValue);
+        DefaultListNode stored = (DefaultListNode)codec.ReadImage(Context(bytes), start: 0, end: bytes.Length, frame: Frame());
+        Assert.Equal(0L, stored.Default);
         long[] expectedItems = [4L, 0L, 0L, 4L];
-        Assert.Equal(expectedItems, items);
+        Assert.Equal(expectedItems, stored.Items);
 
         ByteBuffer emptyBuffer = new();
-        codec.EncodeRuns(0, items: [], data: emptyBuffer);
+        codec.WriteImage(new DefaultListNode(4, defaultValue: 0, items: []), context, data: emptyBuffer, frame: Frame());
         byte[] emptyBytes = emptyBuffer.ToArray();
         byte[] emptyExpected = [0, 0, 0, 0, 0, 0, 0, 0];
         Assert.Equal(emptyExpected, emptyBytes);
-        (List<long> emptyItems, long emptyDefault) = codec.Parse(Context(emptyBytes), start: 0, end: emptyBytes.Length, site: Site());
-        Assert.Equal(0L, emptyDefault);
-        Assert.Empty(emptyItems);
+        DefaultListNode empty = (DefaultListNode)codec.ReadImage(Context(emptyBytes), start: 0, end: emptyBytes.Length, frame: Frame());
+        Assert.Equal(0L, empty.Default);
+        Assert.Empty(empty.Items);
     }
 
     private const string IntegerListSchema = """
@@ -76,7 +78,7 @@ public sealed class LinqHandTests
 
     private static readonly FormatSchema s_schema = FormatSchema.Load(Encoding.UTF8.GetBytes(IntegerListSchema), file: "integer-list.json");
 
-    private static ValueSite Site()
+    private static ImageFrame Frame()
     {
         SchemaProperty property = s_schema.Get("Holder").PropertyByName("Items")!;
         return new()
@@ -84,7 +86,6 @@ public sealed class LinqHandTests
             Property = property,
             Id = property.Id ?? 0,
             Path = DocumentNodePath.Root.Member("Items"),
-            Owner = new(),
         };
     }
 
