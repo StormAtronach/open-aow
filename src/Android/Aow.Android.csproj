@@ -42,6 +42,10 @@
   </ItemGroup>
   <!-- The pictures come from assets/icon through the icon tool, as the desktop's icons do. -->
   <Import Project="../IconTool/AowIcons.targets" />
+  <!-- A warning and not an error, because the game also runs with no music. -->
+  <Target Name="WarnAboutMissingMusic" BeforeTargets="CoreCompile" Condition="!Exists('$(OpenMptLibrary)')">
+    <Warning Code="AOWMUSIC" Text="The application has no music. Run src/Android/build-openmpt.sh with the NDK folder first." />
+  </Target>
   <Target Name="AddAppIcon" BeforeTargets="_ComputeAndroidResourcePaths" DependsOnTargets="GenerateAowIcons">
     <ItemGroup>
       <AndroidResource Include="$(AowIconDir)/icon_background.png" Link="Resources/drawable-nodpi/icon_background.png" />

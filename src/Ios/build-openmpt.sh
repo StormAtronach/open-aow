@@ -7,13 +7,21 @@ commit=11363ff11ba021b1cf1533da17d9fdf20c8d883c
 minimum=17.0
 root=$(cd "$(dirname "$0")/../.." && pwd)
 output=$root/artifacts/openmpt
+if [ -e "$output/openmpt.xcframework" ]; then
+  echo "Delete $output/openmpt.xcframework first. This script replaces no result." >&2
+  exit 1
+fi
 # The source stays in artifacts, so that a second run needs no download.
 source=$output/source
 if [ ! -d "$source" ]; then
   git clone --quiet --depth 1 --branch "$version" https://github.com/OpenMPT/openmpt "$source"
 fi
+# A clone that was stopped leaves a part of the source.
+if [ "$(git -C "$source" rev-parse HEAD)" != "$commit" ] || ! git -C "$source" diff --quiet HEAD; then
+  echo "The source is not complete or not $version. Delete $source and run this again." >&2
+  exit 1
+fi
 cd "$source"
-test "$(git rev-parse HEAD)" = "$commit"
 
 frameworks=()
 for sdk in iphoneos iphonesimulator; do
@@ -59,9 +67,5 @@ PLIST
   frameworks+=(-framework "$framework")
 done
 
-if [ -e "$output/openmpt.xcframework" ]; then
-  echo "Delete $output/openmpt.xcframework first. This script replaces no result." >&2
-  exit 1
-fi
 xcodebuild -create-xcframework "${frameworks[@]}" -output "$output/openmpt.xcframework"
 cp LICENSE "$output/"
