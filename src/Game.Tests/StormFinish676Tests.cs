@@ -23,6 +23,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
+using Aow.Game.World.Terrain;
 using Aow.Platform;
 using Xunit.Abstractions;
 
@@ -475,6 +476,52 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
         Assert.Equal(before, actual: after);
     });
 
+    // The way back passes a fire. The army goes on to the hex behind it. Only a way with nothing but fire ends in one.
+    [InstalledCreateFact]
+    public Task AWayBackAvoidsFire() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId human = map.SeatedPlayer!.Value;
+        PlayerId ally = OtherPlayer(map);
+        map.Players.SetDiplomaticRelation(human, otherPlayer: ally, relation: DiplomaticRelation.Alliance);
+        (int x, int y) = FindFreeGrass(map);
+        MapCoordinate center = new((sbyte)x, (sbyte)y, 0);
+        MapCoordinate[] way = [center with { X = (sbyte)(x - 1) }, center, center with { X = (sbyte)(x + 1) }, center with { X = (sbyte)(x + 2) }];
+        ArmyHexSprite army = PlaceArmyAt(map, player: human, place: way[0]);
+        Troop walker = army.Army.Units.GetUnit(0);
+        _ = PlaceArmyAt(map, player: ally, place: way[2]);
+        List<string> results = [];
+        foreach (MapCoordinate[] burning in new[] { new[] { way[1] }, [way[0], way[1]] })
+        {
+            int hitPoints = walker.GetHitPoints();
+            CrossingMove failing = new()
+            {
+                Holder = map,
+                OnTheWay = () =>
+                {
+                    foreach (MapCoordinate place in burning)
+                    {
+                        Assert.NotNull(map.GetEngine().GamePack.FireControl.PlaceFire(place.X, place.Y, L: place.MapLevel, fireType: FireType.Large));
+                    }
+
+                    throw new InvalidOperationException("no move");
+                },
+            };
+            Cross(map, army, move: failing, way: way);
+            Run(form, count: 150);
+            Assert.Equal(1, actual: failing.StopCount);
+            results.Add($"{burning.Length} fires: {string.Join(", ", values: way.Select(place => $"[{Describe(map, location: place)}]"))}");
+            _ = report.AppendLine($"{results[^1]}, hit points {hitPoints} to {walker.GetHitPoints()}");
+            if (burning.Length == 1)
+            {
+                Assert.Equal(hitPoints, actual: walker.GetHitPoints());
+                map.MapContainer.GetField(center.X, center.Y, center.MapLevel).HexSpriteList.OfType<Fire>().First().Dispose();
+            }
+        }
+
+        Assert.Equal([$"1 fires: [{human}/1/None], [], [{ally}/1/None], []", $"2 fires: [], [{human}/1/None], [{ally}/1/None], []"], actual: results);
+    });
+
     // The hex that the army left has another army by now, so it takes the nearest free one.
     [InstalledCreateFact]
     public Task AMoveThatFailsWithoutAWayBackTakesAFreeHex() => RunAlone(static (form, report) =>
@@ -507,11 +554,11 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
         Assert.Equal(1, actual: HexGeometry.DeltaHexToRadius(middle.X, middle.Y, place.X, place.Y));
     });
 
-    // Nothing fails here. An enemy takes the free hex behind the ally, and the move ends early.
+    // A guard. The test puts an enemy on the free hex behind the ally, and the move ends early without an error.
     [InstalledCreateFact]
     public Task AMoveThatIsBlockedOnTheHexOfAnAllyTakesNoArmy() => RunAlone(static (form, report) => PlayBlocked(form, report, isCombat: false));
 
-    // The same with a move that can fight. The units of the ally do not join the attacker.
+    // The same guard for a move that can fight. No path of the game attacks from the hex of an ally.
     [InstalledCreateFact]
     public Task ABattleFromTheHexOfAnAllyTakesNoArmy() => RunAlone(static (form, report) => PlayBlocked(form, report, isCombat: true));
 
@@ -562,16 +609,29 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
     }
 
     private static void Cross(StrategicMap map, ArmyHexSprite army, MoveArmyTokenEvent move, MapCoordinate start, MapCoordinate middle, MapCoordinate target, int selection = 255)
+        => Cross(map, army, move: move, way: [start, middle, target], selection: selection);
+
+    // The way has the hexes from the start to the target.
+    private static void Cross(StrategicMap map, ArmyHexSprite army, MoveArmyTokenEvent move, MapCoordinate[] way, int selection = 255)
     {
         // The event refuses a path whose first steps have another price than the map gives them.
         MoveControlSettings settings = new(null) { Holder = map, MovePointsMax = 100 };
         settings.SetupArmy(army, selection);
         settings.Mode |= MoveModes.AI;
         map.MoveControl.ProcessMove(settings);
-        int middleCost = settings.GetMovePoints(middle.X, middle.Y, middle.MapLevel);
-        Assert.True(move.Setup(army, selection: selection, path: [new PathStep(Location: target, MoveCost: 0), new PathStep(Location: middle, MoveCost: (sbyte)middleCost), new PathStep(Location: start, MoveCost: 0)], mode: ArmyMoveModes.None));
+        MovePath path = [];
+        for (int i = way.Length - 1; i >= 0; i--)
+        {
+            bool isBetween = i > 0 && i < way.Length - 1;
+            int moveCost = isBetween ? CountPoints(way[i]) - (i == 1 ? 0 : CountPoints(way[i - 1])) : 0;
+            _ = path.Add(new PathStep(Location: way[i], MoveCost: (sbyte)moveCost));
+        }
+
+        Assert.True(move.Setup(army, selection: selection, path: path, mode: ArmyMoveModes.None));
         // The player of the army does not have to be the one whose turn it is.
         map.TokenManager.TokenExecutor.AddSystemEvent(move);
+
+        int CountPoints(MapCoordinate place) => settings.GetMovePoints(place.X, place.Y, place.MapLevel);
     }
 
     // Player, number of units and mode of every army on the hex.

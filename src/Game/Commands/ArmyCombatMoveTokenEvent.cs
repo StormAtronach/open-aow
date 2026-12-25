@@ -120,8 +120,8 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
             sbyte defenderPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(GetMapField(Path[0].Location).GetPlayer());
             if (PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player) != defenderPlayerNumber)
             {
-                // ExecuteCombat takes the units of the army on the hex into the battle. On the start hex these are the
-                // units that stay behind. After that hex they can belong to an ally (deviations.md section 182).
+                // A guard. ExecuteCombat takes the units of the army on the hex into the battle. On the start hex these
+                // are the units that stay behind. No path attacks from the hex of an ally (deviations.md section 220).
                 bool canFight = GateSwitches.EmulateOriginalBugs || defenderPlayerNumber == -1 || Path.Count == 2 || GetNoneMovingArmyHexSprite(GetMapField(Path[1].Location)) is not { } restingArmyHexSprite || CanJoin(restingArmyHexSprite);
                 return canFight && GetEngine().StrategicMap.Players.GetPlayers(ArmyHexSprite.Army.Player).GameOverStatus == GameOverStatus.None;
             }
@@ -790,6 +790,11 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                         if (field.GetPlayer() == armyHexSprite.Army.Player)
                         {
                             move = CreateArmyMoveMapCoordinateTokenEvent(armyHexSprite, selection, combat.CombatData.Location.X, combat.CombatData.Location.Y, mapLevel: combat.CombatData.Location.MapLevel, action: MoveAction.Normal);
+                        }
+                        else if (!GateSwitches.EmulateOriginalBugs && field.GetArmyHexSprite() is not null)
+                        {
+                            // A unit that an ally took stands there, and the winners stay (deviations.md section 220).
+                            move = null;
                         }
                         else
                         {

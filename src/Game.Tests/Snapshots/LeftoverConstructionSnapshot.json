@@ -2892,7 +2892,6 @@
                   "DelphiList\u00601.items": "$ref:$.Battle.CombatData.CombatData.CombatObjects.OwningNode._children.DelphiList\u00601.items"
                 }
               },
-              "CombatLogbook.CombatResult": 0,
               "CombatLogbook.FinalData": {
                 "$type": "Aow.Game.Combat.CombatData",
                 "CombatData.AttackerLocation": {
@@ -3175,7 +3174,6 @@
                   "DelphiList\u00601.items": "$ref:$.Battle.CombatData.CombatData.CombatObjects.OwningNode._children.DelphiList\u00601.items"
                 }
               },
-              "CombatLogbook.CombatResult": 0,
               "CombatLogbook.FinalData": {
                 "$type": "Aow.Game.Combat.CombatData",
                 "CombatData.AttackerLocation": {

@@ -52,7 +52,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     public override void Dispose() => base.Dispose();
 
     // The game catches a failure of the move and goes on, so the army stops first. FinishMove then joins it with an
-    // army of its player on the hex, or takes it from the hex of another player (deviations.md section 182).
+    // army of its player on the hex, or takes it from the hex of another army (deviations.md sections 182 and 220).
     public override ExecuteResult Execute(TokenExecutor executor)
     {
         try
@@ -216,7 +216,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         {
             bool isSelected = ArmyHexSprite.GetSelected();
             ArmyHexSprite? armyHexSprite = FindRestingArmy();
-            // The original does not ask for the player or the room of the army (deviations.md section 182).
+            // The original does not ask for the player or the room of the army (deviations.md section 220).
             if (!GateSwitches.EmulateOriginalBugs && armyHexSprite is not null && !CanJoin(armyHexSprite))
             {
                 LeaveSharedHex();
@@ -280,12 +280,13 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         => restingArmyHexSprite.Army.Player == ArmyHexSprite.Army.Player
             && restingArmyHexSprite.Army.CanAddUnitSelection(ArmyHexSprite.Army.Units, selection: 255) == AddUnitsResult.Ok;
 
-    // A hex has room for one army. An order finds only the first one, and a load drops every other one. The army goes
-    // back along its path to the last hex where it can stand, or else to the nearest free hex. A hex of the path can
-    // kill it.
+    // The one rule for an army that arrives on the hex of an army that it cannot join (deviations.md section 220).
+    // It goes back along its path to the last hex where it can stand, if possible one that does not hurt it, or
+    // else to the nearest free hex. A hex of the path that hurts it can kill it.
     private void LeaveSharedHex()
     {
         ArmyHexSprite armyHexSprite = ArmyHexSprite;
+        List<MapField> wayBack = [];
         for (int stepIndex = MoveIndex + 1; stepIndex < Path.Count; stepIndex++)
         {
             MapField field = GetMapField(Path[stepIndex].Location);
@@ -294,17 +295,22 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 : field.GetPlayer() is null || field.GetPlayer() == armyHexSprite.Army.Player;
             if (canStand)
             {
-                _ = armyHexSprite.MoveTo(field, moveCost: 0);
-                if (field.FindChildIndex(armyHexSprite) == -1)
-                {
-                    ArmyHexSprite = null;
-                }
-
-                return;
+                wayBack.Add(field);
             }
         }
 
-        _ = armyHexSprite.Place(armyHexSprite.HexX, armyHexSprite.HexY, mapLevel: armyHexSprite.HexLevel, mode: ArmyPlaceModes.Safe | ArmyPlaceModes.ScanArea | ArmyPlaceModes.EnableOwnPlayerLocation);
+        MapField? backField = wayBack.Find(field => !armyHexSprite.IsEndangeredOn(field)) ?? wayBack.FirstOrDefault();
+        if (backField is null)
+        {
+            _ = armyHexSprite.Place(armyHexSprite.HexX, armyHexSprite.HexY, mapLevel: armyHexSprite.HexLevel, mode: ArmyPlaceModes.ScanArea | ArmyPlaceModes.EnableOwnPlayerLocation);
+            return;
+        }
+
+        _ = armyHexSprite.MoveTo(backField, moveCost: 0);
+        if (backField.FindChildIndex(armyHexSprite) == -1)
+        {
+            ArmyHexSprite = null;
+        }
     }
 
     // MoveT.PAS:2368

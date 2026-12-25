@@ -33,7 +33,6 @@ public sealed class CombatLogbook : EngineObject, IRefCounted
     public CombatData InitialData { get; }
     public CombatData FinalData { get; }
     public CombatActionList Actions { get; }
-    public CombatResult CombatResult { get; }
 
     public bool PlayerEliminated { get; set; }
 
