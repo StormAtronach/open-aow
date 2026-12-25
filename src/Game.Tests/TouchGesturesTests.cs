@@ -120,6 +120,43 @@ public sealed class TouchGesturesTests
         Assert.Equal("move 200,100|at 200,100|move -1,-1|wheel -1 200,100|wheel -1 200,100|wheel 3 200,100", _recorder.Take());
     }
 
+    // Another application takes the screen in the middle of a gesture, so the finger never lifts for this one.
+    [Theory]
+    [InlineData(true, "up Left -1,-1")]
+    [InlineData(false, "up Right -1,-1")]
+    public void TheLossOfTheFocusReleasesTheHeldButtonOnce(bool drags, string released)
+    {
+        InputMapper input = new();
+        TouchGestures touch = new(input, isPhone: true);
+        touch.Down(finger: 7, milliseconds: 1000, x: 401, y: 261, s_viewport, sink: _recorder);
+        if (drags)
+        {
+            touch.Move(finger: 7, x: 601, y: 361, s_viewport, sink: _recorder);
+        }
+
+        touch.Advance(2000, s_viewport, sink: _recorder);
+        _ = _recorder.Take();
+        input.ReleaseButtons(_recorder);
+        input.Reset();
+        touch.Reset();
+        Assert.Equal(released, _recorder.Take());
+        input.ReleaseButtons(_recorder);
+        touch.Up(finger: 7, milliseconds: 2100, s_viewport, sink: _recorder);
+        touch.Advance(2130, s_viewport, sink: _recorder);
+        Assert.Equal("", _recorder.Take());
+    }
+
+    [Fact]
+    public void TheLossOfTheFocusReleasesBothButtonsOfTheMouse()
+    {
+        InputMapper input = new();
+        input.Button(1, down: true, milliseconds: 1000, 401, 261, s_viewport, sink: _recorder);
+        input.Button(3, down: true, milliseconds: 1010, 401, 261, s_viewport, sink: _recorder);
+        _ = _recorder.Take();
+        input.ReleaseButtons(_recorder);
+        Assert.Equal("up Left -1,-1|up Right -1,-1", _recorder.Take());
+    }
+
     [Fact]
     public void ASecondFingerTurnsAScrollIntoAPinch()
     {

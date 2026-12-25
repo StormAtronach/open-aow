@@ -959,6 +959,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 case SDL_EVENT_WINDOW_FOCUS_LOST:
                     Check(SDL_StopTextInput(_window));
                     CallHandler(() => _input.Leave(sink));
+                    CallHandler(() => _input.ReleaseButtons(sink));
                     _input.Reset();
                     _touch.Reset();
                     _view.ReleaseFingers();

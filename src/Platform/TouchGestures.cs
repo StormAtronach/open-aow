@@ -41,7 +41,7 @@ public sealed class TouchGestures(InputMapper input, bool isPhone = false)
     /// <summary>How much larger than the image the glass shows it. The finger's tolerance shrinks with it.</summary>
     public float Magnification { get; set; } = 1;
 
-    /// <summary>True while no button is down, so a second finger may start a pinch.</summary>
+    /// <summary>True while no button is down, so a second finger can start a pinch.</summary>
     public bool CanYield => _phase is Phase.Idle or Phase.Undecided or Phase.Scrolling;
 
     /// <summary>True after a finger was the last pointer. A mouse event ends it.</summary>
@@ -50,6 +50,7 @@ public sealed class TouchGestures(InputMapper input, bool isPhone = false)
     /// <summary>The finger's place, or null when it left the image's edge, where the map scrolls.</summary>
     public (float X, float Y)? Pointer { get; private set; }
 
+    /// <summary>Forgets the finger. The owner releases a held button first, with <see cref="InputMapper.ReleaseButtons"/>.</summary>
     public void Reset()
     {
         _phase = Phase.Idle;
