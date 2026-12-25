@@ -902,7 +902,7 @@ internal sealed class ImageSequencesCodec : PropertyCodec
             do
             {
                 DocumentNodePath layerPath = path.Item(i).Item(layers.Count);
-                context.CheckItems(layers.Count + 1, offset: at, path);
+                context.CheckItems(1, offset: at, path);
                 context.Need(at, count: 4, end, path: layerPath, what: "library name length");
                 int length = context.Int32(at);
                 at += 4;

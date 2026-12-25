@@ -1,5 +1,6 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
+using Aow.Formats.Tree;
 using Aow.Game.Magic;
 
 using Aow.Game.World.Map;
@@ -9,8 +10,10 @@ using Aow.Rtl.Host;
 namespace Aow.Game.Session;
 
 // active, local, human, local human lists
-public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
+public partial class PlayerCollection : ControlStyleNode, IChildList<Player>, IChildSlotLimit
 {
+    public int MaximumSlot => 12;
+
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only a Player, so the cast never fails.
     public Player this[int index] => GetChild<Player>(index);
@@ -67,6 +70,22 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     public PlayerId? FirstLocalHuman() => LocalHumanPlayers.Count > 0
         ? PlayerId.FromOriginal((sbyte)LocalHumanPlayers[0])
         : GateSwitches.EmulateOriginalBugs ? PlayerId.Independent : null;
+
+    public override void MainPersist(IPersister persister)
+    {
+        base.MainPersist(persister);
+        if (persister.Loading)
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                if (GetChild(i) is Player player)
+                {
+                    int playerIndex = PlayerIdExtensions.ToOriginal(player.PlayerIndex);
+                    PersistNarrowing.RequireFit(persister, name: $"Children[{i}].PlayerIndex", value: playerIndex, fits: playerIndex == i, targetType: $"slot {i}");
+                }
+            }
+        }
+    }
 
     // Player.PAS:1543
     public override void Assign(EngineObject source, GameEngine? engine)

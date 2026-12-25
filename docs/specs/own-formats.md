@@ -509,7 +509,9 @@ rules that `ClassRegistry` registers in its third block: `StrategicMap.CurrentPl
 `StrategicMap` needs its `MapContainer` child, and a `MapContainer` holds as many `MapLevel` (Delphi `TMapLevel`)
 children as its `LevelCount`. Container and level dimensions are 1 to 255, each level has the container's
 width and height, and `HexLevel` equals the level's child index. The field-grid codec proves the cell count
-before these content rules run. A nested document, a campaign's `Map`, validates in its own scope.
+before these content rules run. An ability data id, `PlayerIndex`, `RaceIndex`, and combat-party
+`Position` equal the stored slot. A hero inventory has at most 8 slots, worn items 6, players 13,
+and races 12. A nested document, a campaign's `Map`, validates in its own scope.
 `UnitResource.Level`, `Spell.SpellLevel` and a city `Resource` size are 1 to 4. A value outside that
 range is refused, and the message names the value, the field and the unit, the spell or the city.
 A spell slot names its `$slot`. A unit or a city with no name names its list position at the file

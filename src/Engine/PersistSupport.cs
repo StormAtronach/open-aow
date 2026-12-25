@@ -105,7 +105,7 @@ public static class PersistSupport
     private static int TransferRaw(IPersister persister, string name, int value, IdWidth width) => width switch
     {
         IdWidth.Byte => persister.RawByte(name, value),
-        IdWidth.SByte => persister.RawSByte(name, value),
+        IdWidth.SByte => persister.RawSByte(name, value, allowNaturalWidth: true),
         IdWidth.Int32 => persister.RawInt32(name, value: value),
         IdWidth.UnsignedByte or IdWidth.UInt16 or _ => throw new ArgumentOutOfRangeException(nameof(width)),
     };

@@ -194,6 +194,29 @@ public sealed class HostileOriginalTests : FormatsTest
         Assert.Equal(9, ((EnumNode)own.Find("Behavior")!).Value);
     }
 
+    [Fact]
+    public void ImageSequenceLayersCountOnceEachAgainstTheValueBudget()
+    {
+        const int layers = 20;
+        ByteBuffer data = new();
+        data.Int32(1);
+        data.Byte(0);
+        for (int i = 0; i < layers; i++)
+        {
+            data.Int32(0);
+            data.Byte(0);
+            data.Byte(0);
+            data.Byte(0);
+            data.Int32(0);
+            data.Int32(0);
+            data.Int32(0);
+            data.Byte(i + 1 < layers ? (byte)1 : (byte)0);
+        }
+
+        JsonValue decoded = Decode("Ability", propertyName: "ImageSequences", bytes: data.ToArray(), limits: new FormatLimits { DecodedValues = 100 });
+        Assert.NotNull(decoded);
+    }
+
     private static JsonValue Decode(string className, string propertyName, byte[] bytes, FormatLimits? limits = null, JsonObject? owner = null)
     {
         SchemaProperty property = FormatSchema.Current.Get(className).PropertyByName(propertyName)!;

@@ -220,7 +220,7 @@ public sealed class RecoveredConstantCorrectionsTests
 
         public int RawByte(string name, int value) => value;
 
-        public int RawSByte(string name, int value) => value;
+        public int RawSByte(string name, int value, bool allowNaturalWidth = false) => value;
 
         public int UnsignedByte(string name, int value, int fallback = 0) => value;
 

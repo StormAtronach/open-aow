@@ -9,8 +9,25 @@ using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Session;
 
-public class RaceList : ControlStyleNode, IChildList<Race>
+public class RaceList : ControlStyleNode, IChildList<Race>, IChildSlotLimit
 {
+    public int MaximumSlot => 11;
+
+    public override void MainPersist(IPersister persister)
+    {
+        base.MainPersist(persister);
+        if (persister.Loading)
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                if (GetChild(i) is Race race)
+                {
+                    PersistNarrowing.RequireFit(persister, name: $"Children[{i}].RaceIndex", value: race.RaceIndex, fits: race.RaceIndex == i, targetType: $"slot {i}");
+                }
+            }
+        }
+    }
+
     // The child in slot index, read as the original reads the list, without a range check.
     // AcceptsChild admits only a Race, so the cast never fails.
     public Race this[int index] => GetChild<Race>(index);

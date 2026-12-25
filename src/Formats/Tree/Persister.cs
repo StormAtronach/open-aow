@@ -46,6 +46,12 @@ public sealed record DroppedObject(string ClassName, string Path, string Message
         => throw new NotSupportedException("DroppedObject does not support identity hashing on the game thread (issue 417).");
 }
 
+/// <summary>The largest slot a fixed-size child collection can hold.</summary>
+public interface IChildSlotLimit
+{
+    int MaximumSlot { get; }
+}
+
 /// <summary>
 /// The children of one node, in stored order. A stored child has its owner, is not shared and
 /// is marked stored. The slot is the child's index. <see cref="Place"/> puts a loaded child
@@ -62,6 +68,8 @@ public interface IChildCollection
     int Slot(int index);
 
     bool KeepIndex { get; }
+
+    int? MaximumSlot => null;
 
     /// <summary>Sets the owner for the load of <paramref name="child"/> before <see cref="Place"/>.</summary>
     void Attach(IPersistable child);
@@ -161,7 +169,7 @@ public interface IPersister
     int RawByte(string name, int value);
 
     /// <summary>An rwData signed byte. The value is stored even when it is zero. An absent member on load returns the caller's value.</summary>
-    int RawSByte(string name, int value);
+    int RawSByte(string name, int value, bool allowNaturalWidth = false);
 
     /// <summary>A logical signed byte stored as an unsigned original byte.</summary>
     int UnsignedByte(string name, int value, int fallback = 0);
