@@ -18,6 +18,12 @@
          the framework alone. The game finds some of its own members by reflection, and keeps them all. -->
     <PublishTrimmed Condition="'$(Configuration)' == 'Release'">true</PublishTrimmed>
     <TrimMode>partial</TrimMode>
+    <!-- vcpkg_installed holds the music libraries of the desktop. Every project of the build gets this
+         property, because a project with it and one without it are two builds that write the same files
+         at the same time. -->
+    <AowPhoneProperties>AowVcpkgTriplet=none</AowPhoneProperties>
+    <AowIconToolProperties>$(AowPhoneProperties)</AowIconToolProperties>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <!-- The folder that build-openmpt.sh fills. Without it the game runs with no music. -->
     <OpenMptLibrary>$(MSBuildThisFileDirectory)../../artifacts/openmpt/arm64-v8a/libopenmpt.so</OpenMptLibrary>
   </PropertyGroup>
@@ -26,8 +32,9 @@
     <AndroidAsset Include="$(MSBuildThisFileDirectory)../../artifacts/openmpt/LICENSE" LogicalName="licenses/libopenmpt.txt" />
   </ItemGroup>
   <ItemGroup>
-    <!-- vcpkg_installed holds the music libraries of the desktop. -->
-    <ProjectReference Include="../Platform/Aow.Platform.csproj" AdditionalProperties="AowVcpkgTriplet=none" />
+    <ProjectReference Include="../Platform/Aow.Platform.csproj" AdditionalProperties="$(AowPhoneProperties)" />
+    <ProjectReference Include="../Game/Aow.Game.csproj" AdditionalProperties="$(AowPhoneProperties)" />
+    <ProjectReference Include="../Rtl/Aow.Rtl.csproj" AdditionalProperties="$(AowPhoneProperties)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Named here too, so that this project takes the package's android build with SDL's Java classes. -->
