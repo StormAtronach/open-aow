@@ -14906,6 +14906,7 @@
             "StrategicMap.VisibilityUpdated": null,
             "StrategicMap._armyUpdateCount": 0,
             "StrategicMap._author": "",
+            "StrategicMap._combatRequest": null,
             "StrategicMap._executeEventLogBuffer": {
               "$type": "Aow.Game.Events.EventLogList",
               "EngineObject.ConstructionHolder": null,
@@ -18124,6 +18125,7 @@
             "StrategicMap.VisibilityUpdated": null,
             "StrategicMap._armyUpdateCount": 0,
             "StrategicMap._author": "",
+            "StrategicMap._combatRequest": null,
             "StrategicMap._executeEventLogBuffer": {
               "$type": "Aow.Game.Events.EventLogList",
               "EngineObject.ConstructionHolder": null,
@@ -18329,6 +18331,7 @@
               "StrategicMap.VisibilityUpdated": null,
               "StrategicMap._armyUpdateCount": 0,
               "StrategicMap._author": "",
+              "StrategicMap._combatRequest": null,
               "StrategicMap._executeEventLogBuffer": null,
               "StrategicMap._executeEventLogCallBacks": null,
               "StrategicMap._executeEventLogDelay": 0,

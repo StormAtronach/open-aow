@@ -446,6 +446,27 @@ public sealed class MapSlotTeardownTests : IDisposable
         Assert.StartsWith("site ", log.Logbook.FinalData.Header, comparisonType: StringComparison.Ordinal);
     }
 
+    // Issue 624 (deviations.md section 213).
+    [Theory]
+    [InlineData(CombatType.Fast)]
+    [InlineData(CombatType.Tactical)]
+    public void ASiteBattleThatFailsLeavesNoBattleAndTheNextSearchRuns(CombatType combatType)
+    {
+        using BattleBoard board = new();
+        EngineClass[] tactical = [EngineClass.Of<TacticalBattle>()];
+        Engine.RegisterEngineClasses(tactical);
+        using Cleanup unregister = new(() => Engine.UnregisterEngineClasses(tactical));
+        OpenSite site = board.PlaceSite(x: 0, y: 0);
+        site.IsFailing = true;
+        Assert.Equal("setup failed", Assert.Throws<InvalidOperationException>(() => site.ExecuteSearch(combatType)).Message);
+        Assert.Null(board.Map.Combat);
+        _ = Assert.Single(site.GetDefenders().Units);
+
+        site.IsFailing = false;
+        Assert.True(site.ExecuteSearch(combatType));
+        Assert.Null(board.Map.Combat);
+    }
+
     [Fact]
     public void AHotSeatCallbackThatComesTwiceReleasesTheLocksOnce()
     {
@@ -708,6 +729,8 @@ public sealed class MapSlotTeardownTests : IDisposable
     // Explored stays false so the search runs. The name does not read a resource.
     private sealed class OpenSite(CustomNode owner) : ExplorationSite(owner)
     {
+        internal bool IsFailing { get; set; }
+
         public override bool Explored => false;
 
         public override string GetName() => "site";
@@ -727,6 +750,10 @@ public sealed class MapSlotTeardownTests : IDisposable
                 HexY,
                 L: HexLevel,
                 logActions: true);
+            if (IsFailing)
+            {
+                throw new InvalidOperationException("setup failed");
+            }
         }
     }
 

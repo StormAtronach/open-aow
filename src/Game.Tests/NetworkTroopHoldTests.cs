@@ -1068,7 +1068,7 @@ public sealed class NetworkTroopHoldTests
         internal RangeFreeUnitSpell(CustomNode? owner, EngineObject holder, SpellId spellId) : base(owner, holder: holder, spellId: spellId) => TargetRange = -1;
     }
 
-    private sealed class WalkingTestUnit(CustomNode? owner) : Unit(owner)
+    internal sealed class WalkingTestUnit(CustomNode? owner) : Unit(owner)
     {
         public override int Moves => 40;
 
@@ -1127,7 +1127,7 @@ public sealed class NetworkTroopHoldTests
         public bool SendData(ReadOnlyMemory<byte> data, PlayerId recipient) => true;
     }
 
-    private sealed class NetworkWorld : IDisposable
+    internal sealed class NetworkWorld : IDisposable
     {
         internal const int LocalSystemId = 10;
         internal const int RemoteSystemId = 20;

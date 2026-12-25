@@ -75,102 +75,112 @@ public partial class ArmyCombatMoveTokenEvent
         {
             Battle combat = _combatType == CombatType.Fast ? strategicMap.CreateCombat(FastBattle.ClassId) : GetEngine().StrategicMap.CreateCombat(TacticalBattle.ClassId);
 
-            int hexY = ArmyHexSprite.HexY;
-            int hexLevel = ArmyHexSprite.HexLevel;
-            sbyte defenderPlayerNumberForSetup = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
-            int independentRelation = field.GetIndependentRelation();
-            PathStep battleStepForX = Path[0];
-            PathStep battleStepForY = Path[0];
-            PathStep battleStepForLevel = Path[0];
-            int hexX = ArmyHexSprite.HexX;
-            _ = combat.Setup((byte)PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player), attackerRelation: ((sbyte)ArmyHexSprite.Army.IndependentRelation).TruncateToByte(), hexX, hexY, attackerL: hexLevel, defenderPlayer: (byte)defenderPlayerNumberForSetup, defenderRelation: independentRelation, battleStepForX.Location.X, battleStepForY.Location.Y, L: battleStepForLevel.Location.MapLevel, logActions: _combatType == CombatType.Fast);
-            combat.SetExecutedHandler(CombatExecuted);
-            if (field.Ask<City, bool>((city, visit) => city.InitializeCombat(combat, attacker: ArmyHexSprite, visit: visit)) is null)
+            try
             {
-                int armyHexLevel = ArmyHexSprite.HexLevel;
-                int armyHexY = ArmyHexSprite.HexY;
-                int armyHexX = ArmyHexSprite.HexX;
-                combat.InitializeDefaultArmies(ArmyHexSprite.Army, armyHexX, armyHexY, L: armyHexLevel);
-            }
-
-            combat.Initialize();
-            combat.Activate();
-            combatResult = combat.Execute();
-            _combatMode = ArmyCombatMoveTokenEventMode.CombatExecuted;
-            if (combatResult != CombatResult.Busy)
-            {
-                combat.Deactivate();
-                combat.Finalize();
-                if (combat is FastBattle)
+                int hexY = ArmyHexSprite.HexY;
+                int hexLevel = ArmyHexSprite.HexLevel;
+                sbyte defenderPlayerNumberForSetup = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
+                int independentRelation = field.GetIndependentRelation();
+                PathStep battleStepForX = Path[0];
+                PathStep battleStepForY = Path[0];
+                PathStep battleStepForLevel = Path[0];
+                int hexX = ArmyHexSprite.HexX;
+                _ = combat.Setup((byte)PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player), attackerRelation: ((sbyte)ArmyHexSprite.Army.IndependentRelation).TruncateToByte(), hexX, hexY, attackerL: hexLevel, defenderPlayer: (byte)defenderPlayerNumberForSetup, defenderRelation: independentRelation, battleStepForX.Location.X, battleStepForY.Location.Y, L: battleStepForLevel.Location.MapLevel, logActions: _combatType == CombatType.Fast);
+                combat.SetExecutedHandler(CombatExecuted);
+                if (field.Ask<City, bool>((city, visit) => city.InitializeCombat(combat, attacker: ArmyHexSprite, visit: visit)) is null)
                 {
-                    // The battle creates its logbook in its constructor.
-                    DistributeCombatEvent(combat.Logbook!, execute: true);
-                    StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                    if (engineStrategicMap.RequestCombatType && PlayerIdExtensions.ToOriginal(engineStrategicMap.SeatedPlayer) == defenderPlayerNumber)
+                    int armyHexLevel = ArmyHexSprite.HexLevel;
+                    int armyHexY = ArmyHexSprite.HexY;
+                    int armyHexX = ArmyHexSprite.HexX;
+                    combat.InitializeDefaultArmies(ArmyHexSprite.Army, armyHexX, armyHexY, L: armyHexLevel);
+                }
+
+                combat.Initialize();
+                combat.Activate();
+                combatResult = combat.Execute();
+                _combatMode = ArmyCombatMoveTokenEventMode.CombatExecuted;
+                if (combatResult != CombatResult.Busy)
+                {
+                    combat.Deactivate();
+                    combat.Finalize();
+                    if (combat is FastBattle)
                     {
-                        UserEventLog log = RefCountedInitialization.Run(
-                            () => new UserEventLog(null, holder: CreationHolder()),
-                            initialize: built =>
-                            {
-                                built.Data = this;
-                            });
-                        // MoveT.PAS:2939 does these three after the trigger. deviations.md section 88.
-                        StrategicMap lockStrategicMap = GetEngine().StrategicMap;
-                        lockStrategicMap.AIExecutor.Lock();
-                        _hotSeatGameOverLock = lockStrategicMap.LockGameOverEvent();
-                        _combatMode = ArmyCombatMoveTokenEventMode.RestoringHotSeat;
-                        try
+                        // The battle creates its logbook in its constructor.
+                        DistributeCombatEvent(combat.Logbook!, execute: true);
+                        StrategicMap engineStrategicMap = GetEngine().StrategicMap;
+                        if (engineStrategicMap.RequestCombatType && PlayerIdExtensions.ToOriginal(engineStrategicMap.SeatedPlayer) == defenderPlayerNumber)
                         {
-                            RefCountedInitialization.HandOffAndRelease(log, handOff: () => engineStrategicMap.TriggerExecuteEventLog(log, immediate: false, done: RestoreHotSeatModeCallback));
-                        }
-                        catch (Exception)
-                        {
-                            GameOverEventLock? held = _hotSeatGameOverLock;
-                            if (held is not null)
-                            {
-                                _hotSeatGameOverLock = null;
-                                try
+                            UserEventLog log = RefCountedInitialization.Run(
+                                () => new UserEventLog(null, holder: CreationHolder()),
+                                initialize: built =>
                                 {
-                                    lockStrategicMap.AIExecutor.Unlock();
+                                    built.Data = this;
+                                });
+                            // MoveT.PAS:2939 does these three after the trigger. deviations.md section 88.
+                            StrategicMap lockStrategicMap = GetEngine().StrategicMap;
+                            lockStrategicMap.AIExecutor.Lock();
+                            _hotSeatGameOverLock = lockStrategicMap.LockGameOverEvent();
+                            _combatMode = ArmyCombatMoveTokenEventMode.RestoringHotSeat;
+                            try
+                            {
+                                RefCountedInitialization.HandOffAndRelease(log, handOff: () => engineStrategicMap.TriggerExecuteEventLog(log, immediate: false, done: RestoreHotSeatModeCallback));
+                            }
+                            catch (Exception)
+                            {
+                                GameOverEventLock? held = _hotSeatGameOverLock;
+                                if (held is not null)
+                                {
+                                    _hotSeatGameOverLock = null;
+                                    try
+                                    {
+                                        lockStrategicMap.AIExecutor.Unlock();
+                                    }
+                                    finally
+                                    {
+                                        held.Dispose();
+                                    }
+
+                                    _combatMode = ArmyCombatMoveTokenEventMode.CombatExecuted;
                                 }
-                                finally
+                                else if (_combatMode == ArmyCombatMoveTokenEventMode.RestoringHotSeat)
                                 {
-                                    held.Dispose();
+                                    _combatMode = ArmyCombatMoveTokenEventMode.CombatExecuted;
                                 }
 
-                                _combatMode = ArmyCombatMoveTokenEventMode.CombatExecuted;
+                                throw;
                             }
-                            else if (_combatMode == ArmyCombatMoveTokenEventMode.RestoringHotSeat)
-                            {
-                                _combatMode = ArmyCombatMoveTokenEventMode.CombatExecuted;
-                            }
-
-                            throw;
                         }
                     }
-                }
 
-                bool isVisible = combatResult != CombatResult.NoDefenders;
-                if (isVisible)
-                {
-                    PathStep stepForLevel = Path[0];
-                    PathStep stepForY = Path[0];
-                    PathStep stepForX = Path[0];
-                    StrategicMap visibleForPlayerStrategicMap = GetEngine().StrategicMap;
-                    isVisible = visibleForPlayerStrategicMap.VisibleForPlayer(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel, player: visibleForPlayerStrategicMap.SeatedPlayer);
-                }
+                    bool isVisible = combatResult != CombatResult.NoDefenders;
+                    if (isVisible)
+                    {
+                        PathStep stepForLevel = Path[0];
+                        PathStep stepForY = Path[0];
+                        PathStep stepForX = Path[0];
+                        StrategicMap visibleForPlayerStrategicMap = GetEngine().StrategicMap;
+                        isVisible = visibleForPlayerStrategicMap.VisibleForPlayer(stepForX.Location.X, stepForY.Location.Y, stepForLevel.Location.MapLevel, player: visibleForPlayerStrategicMap.SeatedPlayer);
+                    }
 
-                if (isVisible)
-                {
-                    ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
-                    animation.SetImageSequence(GetEngine().GamePack.ImageSequences.ImageSequences[22]);
-                    PathStep stepForLevel = Path[0];
-                    PathStep stepForY = Path[0];
-                    PathStep stepForX = Path[0];
-                    _ = GetEngine().StrategicMap.PlaceHex(animation, stepForX.Location.X, stepForY.Location.Y, L: stepForLevel.Location.MapLevel);
-                }
+                    if (isVisible)
+                    {
+                        ImageSequenceAnimation animation = new(null) { Holder = CreationHolder() };
+                        animation.SetImageSequence(GetEngine().GamePack.ImageSequences.ImageSequences[22]);
+                        PathStep stepForLevel = Path[0];
+                        PathStep stepForY = Path[0];
+                        PathStep stepForX = Path[0];
+                        _ = GetEngine().StrategicMap.PlaceHex(animation, stepForX.Location.X, stepForY.Location.Y, L: stepForLevel.Location.MapLevel);
+                    }
 
-                GetEngine().StrategicMap.DestroyCombat();
+                    GetEngine().StrategicMap.DestroyCombat();
+                }
+            }
+            catch
+            {
+                // The next battle starts, and the armies are free (docs/specs/deviations.md section 213).
+                strategicMap.EndFailedCombat();
+                TeardownSequence.RunRelease(name: "failed battle move", release: StopAfterFailedCombat);
+                throw;
             }
         }
 
@@ -257,6 +267,19 @@ public partial class ArmyCombatMoveTokenEvent
         {
             ArmyHexSprite = null;
             FinishMove();
+        }
+    }
+
+    private void StopAfterFailedCombat()
+    {
+        try
+        {
+            ArmyHexSprite = GetMapField(Path[MoveIndex].Location).GetArmyHexSprite();
+            FinishMove();
+        }
+        finally
+        {
+            ArmyHexSprite = null;
         }
     }
 

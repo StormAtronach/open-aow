@@ -38,6 +38,7 @@ public class TerminatePlayerTokenEvent(CustomNode? owner) : TokenEvent(owner)
         RemotePlayerCommunicationControl remotePlayerCommunicationControl = (RemotePlayerCommunicationControl)strategicMap.PlayerCommunicator.PlayerCommunicationControl!;
         remotePlayerCommunicationControl.SetConnectionMode(PlayerIdExtensions.ToOriginal(Player), mode: ConnectionMode.Global);
         remotePlayerCommunicationControl.SetSystemId(PlayerIdExtensions.ToOriginal(Player), systemId: 0);
+        strategicMap.CancelCombatRequestOf(Player);
 
         if (!strategicMap.Players.GetPlayers(Player).SingleProcessCycle)
         {

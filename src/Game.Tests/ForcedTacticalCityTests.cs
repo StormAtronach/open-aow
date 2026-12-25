@@ -276,6 +276,31 @@ public sealed class ForcedTacticalCityTests
         }
     }
 
+    // What the battle held right after its start. A failed battle leaves the map (deviations.md section 213).
+    private sealed record StartedBattle(CombatResult Result, WallType Wall, WallType PartyWall);
+
+    private static (Exception Error, StartedBattle Battle) ExecuteToTheFailure(Board board, ArmyCombatMoveTokenEvent move)
+    {
+        StartedBattle? started = null;
+        Action? previous = FrameFixtureInputs.TacticalInitialized;
+        FrameFixtureInputs.TacticalInitialized = () =>
+        {
+            Battle combat = board.Map.Combat ?? throw new InvalidOperationException("The battle is missing.");
+            started = new StartedBattle(combat.CombatResult, Wall: (WallType)combat.CombatData.WallType, PartyWall: (WallType)combat.CombatData.Parties.GetParty(0)!.Wall);
+        };
+        try
+        {
+            Exception error = Assert.Throws<NullReferenceException>(move.ExecuteCombat);
+            Assert.Null(board.Map.Combat);
+            Assert.NotNull(started);
+            return (error, started);
+        }
+        finally
+        {
+            FrameFixtureInputs.TacticalInitialized = previous;
+        }
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
@@ -306,14 +331,14 @@ public sealed class ForcedTacticalCityTests
         // The fixture has no tactical map. Execute starts, the load refuses, and the hold stays clear.
         // Teardown then stops in the strategic selection. The result is not CannotBreachWall, so the
         // defended city took the tactical path far enough to ask for a map.
-        Exception error = Assert.Throws<NullReferenceException>(move.ExecuteCombat);
+        (Exception error, StartedBattle battle) = ExecuteToTheFailure(board, move: move);
 
         Assert.DoesNotContain("RandomBattleMapGenerator", error.ToString(), comparisonType: StringComparison.Ordinal);
         Assert.Contains("SelectedArmy", error.ToString(), comparisonType: StringComparison.Ordinal);
         Assert.Equal(1, HeadlessHooks.TacticalSelections);
         Assert.Equal(1, HeadlessHooks.TacticalExecutions);
         Assert.Equal(PlayerId.Player2, board.City.Player);
-        Assert.True(board.Map.Combat?.CombatResult != CombatResult.CannotBreachWall, userMessage: $"{board.Map.Combat?.CombatResult} {error}");
+        Assert.NotEqual(CombatResult.CannotBreachWall, battle.Result);
         TokenManager tokens = board.Map.TokenManager ?? throw new InvalidOperationException("The token manager is missing.");
         Assert.False(tokens.TokenExecutor.HoldTokenControl);
     }
@@ -369,18 +394,17 @@ public sealed class ForcedTacticalCityTests
         using Board board = Board.Open(defender: true, tactical: true, fixtureTactical: false, attacker: attacker);
         ArmyCombatMoveTokenEvent move = board.Attack();
 
-        Exception error = Assert.Throws<NullReferenceException>(move.ExecuteCombat);
+        (Exception error, StartedBattle battle) = ExecuteToTheFailure(board, move: move);
 
         Assert.DoesNotContain("RandomBattleMapGenerator", error.ToString(), comparisonType: StringComparison.Ordinal);
         Assert.Contains("SelectedArmy", error.ToString(), comparisonType: StringComparison.Ordinal);
-        Assert.True(board.Map.Combat?.CombatResult != CombatResult.CannotBreachWall, userMessage: $"{board.Map.Combat?.CombatResult} {error}");
+        Assert.NotEqual(CombatResult.CannotBreachWall, battle.Result);
         Assert.Equal(1, HeadlessHooks.TacticalExecutions);
         TokenManager tokens = board.Map.TokenManager ?? throw new InvalidOperationException("The token manager is missing.");
         Assert.False(tokens.TokenExecutor.HoldTokenControl);
         Assert.Equal(PlayerId.Player2, board.City.Player);
-        Battle combat = board.Map.Combat ?? throw new InvalidOperationException("The battle is missing.");
-        Assert.Equal((int)WallType.Wood, combat.CombatData.WallType);
-        Assert.Equal(WallType.Wood, (WallType)combat.CombatData.Parties.GetParty(0)!.Wall);
+        Assert.Equal(WallType.Wood, battle.Wall);
+        Assert.Equal(WallType.Wood, battle.PartyWall);
     }
 
     // Under the gate's emulation switch the original refuses the battle with CannotBreachWall. The board's
@@ -392,10 +416,10 @@ public sealed class ForcedTacticalCityTests
         using EmulatedOriginalBugs emulation = new(isOn: true);
         ArmyCombatMoveTokenEvent move = board.Attack();
 
-        Exception error = Assert.Throws<NullReferenceException>(move.ExecuteCombat);
+        (Exception error, StartedBattle battle) = ExecuteToTheFailure(board, move: move);
 
         Assert.DoesNotContain("RandomBattleMapGenerator", error.ToString(), comparisonType: StringComparison.Ordinal);
-        Assert.Equal(CombatResult.CannotBreachWall, board.Map.Combat?.CombatResult);
+        Assert.Equal(CombatResult.CannotBreachWall, battle.Result);
         Assert.Equal(PlayerId.Player2, board.City.Player);
     }
 
