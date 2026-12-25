@@ -9,6 +9,7 @@ using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 namespace Aow.Game.UI.Dialogs;
 
@@ -584,10 +585,39 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
         }
     }
 
+    // A fast battle that fails before the window opens gives the overlay and the reference back.
+    // The original leaves both (docs/specs/deviations.md section 240).
     internal static void ShowCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent done)
     {
         EventWindows.CloseForNextLog(dialog.MainWindow, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         Assert(dialog._event is null, message: "", file: "FastCombatWin.pas", line: 159);
+
+        // The overlay is read after the window of an earlier log closed, because that overlay went with it.
+        WindowManager manager = dialog.UI.General.Manager;
+        int applied = manager.OverlayPriority;
+        int pending = manager.PendingOverlayPriority;
+        try
+        {
+            OpenCombatEvent(dialog, eventValue: eventValue, done: done);
+        }
+        catch when (!GateSwitches.EmulateOriginalBugs)
+        {
+            TeardownSequence.RunRelease(name: "fast battle viewer", release: dialog._viewer.Finalize);
+            TeardownSequence.RunRelease(name: "fast battle reference", release: () =>
+            {
+                EventLog? log = dialog._event;
+                dialog._event = null;
+                dialog._done = null;
+                dialog._logbook = null;
+                _ = log?.Release();
+            });
+            TeardownSequence.RunRelease(name: "fast battle overlay", release: () => manager.RestoreOverlay(applied, pending: pending));
+            throw;
+        }
+    }
+
+    private static void OpenCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent done)
+    {
         dialog.UI.General.Manager.OverlayPriority = 49;
         _ = eventValue.AddRef();
         dialog._event = eventValue;

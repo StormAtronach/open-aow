@@ -6,8 +6,9 @@
     <AowIconToolProject>$(MSBuildThisFileDirectory)Aow.IconTool.csproj</AowIconToolProject>
     <AowIconWebp>$(MSBuildThisFileDirectory)../../assets/icon/openaow.webp</AowIconWebp>
   </PropertyGroup>
+  <!-- AowIconToolProperties: more properties for the build of the tool, which the phone applications set. -->
   <ItemGroup>
-    <AowIconEdge Include="16;22;24;32;48;64;128;256;512;1024" />
+    <AowIconEdge Include="16;22;24;32;48;64;128;256;512;1024;ios;icon_background;icon_foreground" />
   </ItemGroup>
 
   <Target Name="ResolveAowIconTool">
@@ -15,11 +16,11 @@
     <MSBuild Projects="$(AowIconToolProject)"
              Targets="Restore"
              RemoveProperties="RuntimeIdentifier"
-             Properties="Configuration=$(Configuration)" />
+             Properties="Configuration=$(Configuration);$(AowIconToolProperties)" />
     <MSBuild Projects="$(AowIconToolProject)"
              Targets="GetAowIconToolPaths"
              RemoveProperties="RuntimeIdentifier"
-             Properties="Configuration=$(Configuration)">
+             Properties="Configuration=$(Configuration);$(AowIconToolProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="_AowIconToolPath" />
     </MSBuild>
     <ItemGroup>

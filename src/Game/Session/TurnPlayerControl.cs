@@ -9,6 +9,7 @@ using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiStrings;
 
 namespace Aow.Game.Session;
@@ -21,8 +22,19 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
     public override void NewTurn(PlayerId? player)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        strategicMap.LockMapChangedEvent();
-        strategicMap.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(player));
+        // A step that fails gives the count back and draws the map again (deviations.md section 271).
+        using (strategicMap.LockMapChangedEventUntilRedraw())
+        {
+            StartTurn(player);
+        }
+
+        AnnounceTurn(player);
+    }
+
+    // The steps of NewTurn that change the map without a redraw.
+    private void StartTurn(PlayerId? player)
+    {
+        GetEngine().StrategicMap.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(player));
         NewTurnEventLog log;
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
         if (engineStrategicMap.RequestCombatType)
@@ -103,10 +115,11 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
         {
             AutoSave();
         }
+    }
 
-        StrategicMap unlockMapChangedEventStrategicMap = GetEngine().StrategicMap;
-        unlockMapChangedEventStrategicMap.UnlockMapChangedEvent();
-        unlockMapChangedEventStrategicMap.InvalidateMap();
+    // The steps of NewTurn after the redraw.
+    private void AnnounceTurn(PlayerId? player)
+    {
         StrategicMap activatePlayerStrategicMap = GetEngine().StrategicMap;
         if (activatePlayerStrategicMap.Players.GetPlayers(player).PlayerType != PlayerType.Human)
         {
@@ -264,10 +277,12 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
     }
 
     // PlayerC.PAS:842
+    // A second report of the same player does nothing. The original ends the turn of whoever plays then
+    // (docs/specs/deviations.md section 240).
     public override void GameOverEventHandled(PlayerId? player)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        if (strategicMap.RequestCombatType)
+        if (strategicMap.RequestCombatType && (GateSwitches.EmulateOriginalBugs || strategicMap.Players.GetPlayers(player).Status != PlayerStatus.Terminated))
         {
             strategicMap.Players.GetPlayers(player).Status = PlayerStatus.Terminated;
             strategicMap.Players.Update();
@@ -358,11 +373,8 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
     // PlayerC.PAS:693
     public override void SetSeatedPlayer(PlayerId? player)
     {
-        GetEngine().StrategicMap.LockMapChangedEvent();
+        using HeldLock mapChangedLock = GetEngine().StrategicMap.LockMapChangedEventUntilRedraw();
         base.SetSeatedPlayer(player);
-        StrategicMap strategicMap = GetEngine().StrategicMap;
-        strategicMap.UnlockMapChangedEvent();
-        strategicMap.InvalidateMap();
     }
 
     // PlayerC.PAS:779

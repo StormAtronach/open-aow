@@ -357,7 +357,10 @@ public sealed class MapSlotTeardownTests : IDisposable
             mapScope = EngineFixture.UseMap(world);
             thrown = world.CreateCombat(FastBattle.ClassId);
             thrown.Status |= CombatStatuses.Activated;
-            thrown.CombatData.AddObject(new ThrowOnceObject(owner: null));
+            ThrowOnceObject thrower = new(owner: null);
+            thrown.CombatData.AddObject(thrower);
+            // The battle passes over an object that never joined it (deviations.md section 260).
+            thrower.Initialize(thrown);
             InvalidOperationException error = Assert.Throws<InvalidOperationException>(world.DestroyCombat);
             Assert.Equal("deactivate failed", error.Message);
             // The base keeps the battle, so the next CreateCombat throws Combat already created.

@@ -38,7 +38,7 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
     // Hero.PAS:2421
     public override void Dispose()
     {
-        BeginUpdate();
+        BeginUpdate().KeepRaised();
         for (int i = _heroes.GetCount() - 1; i >= 0; i--)
         {
             Hero hero = _heroes[i];
@@ -141,10 +141,14 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
     }
 
     // Hero.PAS:2444
-    public void BeginUpdate() => _updateCount += 1;
+    public HeldLock BeginUpdate()
+    {
+        _updateCount += 1;
+        return new HeldLock("hero control update", release: EndUpdate);
+    }
 
     // Hero.PAS:2447
-    public void EndUpdate()
+    private void EndUpdate()
     {
         _updateCount -= 1;
         if (_updateCount == 0)
@@ -156,13 +160,11 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
     // Hero.PAS:2450
     public void UpdateLibraryHeroes()
     {
-        BeginUpdate();
+        using HeldLock update = BeginUpdate();
         for (int i = _heroes.GetCount() - 1; i >= 0; i--)
         {
             _heroes[i].UpdateFromLibrary();
         }
-
-        EndUpdate();
     }
 
     // Hero.PAS:2458

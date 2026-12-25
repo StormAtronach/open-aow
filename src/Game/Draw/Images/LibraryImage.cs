@@ -257,8 +257,16 @@ public class LibraryImage : Persistent, ILibraryImageClass
     {
         int savedPosition = _dataPosition;
         _dataPosition = (int)dataStream.Position;
-        WriteImageData(stream);
-        _dataPosition = savedPosition;
+        try
+        {
+            WriteImageData(stream);
+        }
+        finally
+        {
+            // The image reads its data from this position later.
+            _dataPosition = savedPosition;
+        }
+
         if (!DataLoaded)
         {
             LoadDiscardableImageData();
@@ -378,8 +386,15 @@ public class LibraryImage : Persistent, ILibraryImageClass
     {
         int savedPosition = _dataPosition;
         _dataPosition = -1;
-        WriteImageData(stream);
-        _dataPosition = savedPosition;
+        try
+        {
+            WriteImageData(stream);
+        }
+        finally
+        {
+            _dataPosition = savedPosition;
+        }
+
         if (!DataLoaded)
         {
             LoadDiscardableImageData();

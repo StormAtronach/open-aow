@@ -19,6 +19,7 @@ public sealed class TargetDeviceTests
 
     [Theory]
     [InlineData("iphone-15-pro", 734, 372, 3, false)]
+    [InlineData("ipad-mini-6", 1_133, 744, 2, false)]
     [InlineData("pixel-3", 720, 360, 3, false)]
     public void ADeviceSetsItsDefaults(string name, int minimumWidth, int minimumHeight, int scale, bool fullscreen)
     {
@@ -33,7 +34,7 @@ public sealed class TargetDeviceTests
     [Fact]
     public void TheDeviceTableHasUniqueUsableRows()
     {
-        Assert.Equal(["iphone-15-pro", "pixel-3"], TargetDevice.All.Select(static device => device.Name));
+        Assert.Equal(["iphone-15-pro", "ipad-mini-6", "pixel-3"], TargetDevice.All.Select(static device => device.Name));
         Assert.All(TargetDevice.All, action: static device => Assert.True(device is { MinimumWidth: >= 320, MinimumHeight: >= 200, Scale: > 0 }));
     }
 
@@ -63,7 +64,7 @@ public sealed class TargetDeviceTests
     [InlineData("--target-device", "iPhone-15-Pro")]
     [InlineData("--target-device")]
     public void AnUnknownDeviceNamesTheKnownOnes(params string[] arguments)
-        => Assert.Contains("Known devices: iphone-15-pro, pixel-3.", DisplaySizeRequest.Read(arguments).Error, comparisonType: StringComparison.Ordinal);
+        => Assert.Contains("Known devices: iphone-15-pro, ipad-mini-6, pixel-3.", DisplaySizeRequest.Read(arguments).Error, comparisonType: StringComparison.Ordinal);
 
     [Theory]
     [InlineData("734")]
@@ -106,7 +107,7 @@ public sealed class TargetDeviceTests
     }
 
     [Theory]
-    [InlineData("--target-device", "iphone-1", "Known devices: iphone-15-pro, pixel-3.")]
+    [InlineData("--target-device", "iphone-1", "Known devices: iphone-15-pro, ipad-mini-6, pixel-3.")]
     [InlineData("--min-size", "734", "--min-size 734 is not a size.")]
     public async Task ABadSwitchEndsTheProcessWithTheReason(string name, string value, string reason)
     {
@@ -124,6 +125,7 @@ public sealed class TargetDeviceTests
         Assert.Equal(0, code);
         Assert.Contains("[--min-size WIDTHxHEIGHT] [--target-device NAME]", output, comparisonType: StringComparison.Ordinal);
         Assert.Contains("iphone-15-pro: --min-size 734x372 --scale 3 --windowed", output, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("ipad-mini-6: --min-size 1133x744 --scale 2 --windowed", output, comparisonType: StringComparison.Ordinal);
         Assert.Contains("pixel-3: --min-size 720x360 --scale 3 --windowed", output, comparisonType: StringComparison.Ordinal);
     }
 }

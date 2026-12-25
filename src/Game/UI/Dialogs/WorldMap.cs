@@ -18,6 +18,7 @@ using Aow.Game.UI.Windows;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiStrings;
 namespace Aow.Game.UI.Dialogs;
 
@@ -1250,7 +1251,23 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         _ = AudioPlayback.PlaySong(song, fadeOut: 1, fadeIn: 0, loop: true);
     }
 
+    // A campaign map that fails returns to the title. Each caller has left its own screen by then, so no other
+    // screen is there to go back to. The original leaves the overlay (docs/specs/deviations.md section 240).
     internal static void ShowCampaignMap(WorldMap dialog)
+    {
+        try
+        {
+            OpenCampaignMap(dialog);
+        }
+        catch when (!GateSwitches.EmulateOriginalBugs)
+        {
+            TeardownSequence.RunRelease(name: "campaign panel", release: () => dialog.WorldPanel.Visible = false);
+            TeardownSequence.RunRelease(name: "campaign way out", release: dialog.UI.General.ReturnToTitle);
+            throw;
+        }
+    }
+
+    private static void OpenCampaignMap(WorldMap dialog)
     {
         dialog.ResetCampaign();
         dialog.UI.Engine.CloseHsm(null);

@@ -71,7 +71,7 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
     public void Flood()
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        strategicMap.LockMapChangedEvent();
+        using HeldLock mapChangedLock = strategicMap.LockMapChangedEventUntilRedraw();
         MapLevel mapLevel = strategicMap.MapContainer.GetMapLevel(0);
         // Issue 518 (docs/specs/deviations.md section 25): a neighbour off the level is skipped. The
         // original read that hex with no bounds test.
@@ -135,17 +135,13 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
                 index += 2;
             }
         }
-
-        StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-        engineStrategicMap.UnlockMapChangedEvent();
-        engineStrategicMap.InvalidateMap();
     }
 
     // GlobalEnchantmentSpells.pas:1160
     public void Restore()
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        strategicMap.LockMapChangedEvent();
+        using HeldLock mapChangedLock = strategicMap.LockMapChangedEventUntilRedraw();
         MapLevel mapLevel = strategicMap.MapContainer.GetMapLevel(0);
         int index;
         MapField mapField;
@@ -206,8 +202,5 @@ public sealed class FloodControl(CustomNode? owner) : EngineObject(owner)
                 index += 2;
             }
         }
-        StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-        engineStrategicMap.UnlockMapChangedEvent();
-        engineStrategicMap.InvalidateMap();
     }
 }

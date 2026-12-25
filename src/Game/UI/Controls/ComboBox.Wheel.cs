@@ -29,4 +29,7 @@ public sealed partial class ComboBox
         IsDrawn = false;
         return true;
     }
+
+    public override int WheelStepHeight(int X, int Y)
+        => _open && _verticalScrollBar is { } bar && ContainsPoint(X, Y) ? BarStepHeight(bar, areaHeight: bar.WinHeight) : 0;
 }

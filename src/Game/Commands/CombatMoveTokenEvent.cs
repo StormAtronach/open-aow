@@ -13,6 +13,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Commands;
@@ -94,7 +95,9 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                     int unitHexY = Unit.UnitHexSprite.HexY;
                     HexGeometry.CenterHexNumberToHex(Unit.UnitHexSprite.HexX, unitHexY, hexNumber, ref hexX, ref hexY);
                     TacticalBattleUnitHexSprite? hexSprite = GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(hexX, hexY).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
-                    if (hexSprite is not null && PreviousUnit != hexSprite.Unit && hexSprite.Unit.GetEnabled() && !hexSprite.Unit.GetLocked() && CombatObject.MeleeDamageTypes(hexSprite.Unit) != DamageTypes.None && hexSprite.Unit.Side != Unit.Side && hexSprite.Action == TacticalBattleUnitHexSprite.SpriteAction.Move && hexSprite.Unit.GetAbilityEnabled(AbilityId.Flying) == Unit.GetAbilityEnabled(AbilityId.Flying))
+                    // The original passes over a unit that still plays the hit of the last event, and whether it does
+                    // differs between the machines of a network game (deviations.md section 230).
+                    if (hexSprite is not null && PreviousUnit != hexSprite.Unit && hexSprite.Unit.GetEnabled() && !hexSprite.Unit.GetLocked() && CombatObject.MeleeDamageTypes(hexSprite.Unit) != DamageTypes.None && hexSprite.Unit.Side != Unit.Side && (!GateSwitches.EmulateOriginalBugs || hexSprite.Action == TacticalBattleUnitHexSprite.SpriteAction.Move) && hexSprite.Unit.GetAbilityEnabled(AbilityId.Flying) == Unit.GetAbilityEnabled(AbilityId.Flying))
                     {
                         _neighbour = hexNumber.TruncateToSByte();
                         _freeStrikeUnit = hexSprite.Unit;
@@ -498,9 +501,16 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 int unitHexY = Unit.UnitHexSprite.HexY;
                 Rect unitRectangle = new(Unit.UnitHexSprite.HexX, unitHexY, hexX + 1, hexY + 1);
                 GetEngine().CombatMap.UnitSelection.RemoveMoveObject(Unit.UnitHexSprite);
-                Unit.UnitHexSpriteOrNull?.Dispose();
-                GetEngine().CombatMap.TriggerMapChangedEvent(unitRectangle, L: 0);
-                Unit.UnitHexSprite = null;
+                try
+                {
+                    Unit.UnitHexSpriteOrNull?.Dispose();
+                    GetEngine().CombatMap.TriggerMapChangedEvent(unitRectangle, L: 0);
+                }
+                finally
+                {
+                    Unit.UnitHexSprite = null;
+                }
+
                 return MoveStatus.Done;
             }
             else

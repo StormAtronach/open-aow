@@ -311,6 +311,15 @@ public sealed class CombatUnitSelectionControl : MoveSelector
     {
         MoveSettings moveSettings = MoveSettingsList.GetMoveSettings(index);
         DelphiList<MovementHexSprite> movements = [];
+        // The marks stand on the map while the path is found. A path that fails takes them away too, because a mark
+        // that stays blocks its hex (deviations.md section 274).
+        using HeldLock marks = new("path marks", release: () =>
+        {
+            for (int i = 0, last = movements.Count - 1; i <= last; i++)
+            {
+                (movements[i] as IDisposable)?.Dispose();
+            }
+        });
         if (MoveSettingsList.GetCount() > 0)
         {
             for (int i = 0, last = MoveSettingsList.GetCount() - 1; i <= last; i++)
@@ -401,11 +410,6 @@ public sealed class CombatUnitSelectionControl : MoveSelector
 
             moveSettings.PathMovePoints = moveSettings.Path.PositionToMovePoints(0);
             MoveControlSettings.Path.Clear();
-        }
-
-        for (int i = 0, last = movements.Count - 1; i <= last; i++)
-        {
-            (movements[i] as IDisposable)?.Dispose();
         }
     }
 

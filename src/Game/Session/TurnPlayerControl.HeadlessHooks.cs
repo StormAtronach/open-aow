@@ -15,10 +15,17 @@ public partial class TurnPlayerControl
             map.SeatedPlayer = null;
         }
 
-        base.NewDay();
-        if (map.RequestCombatType)
+        try
         {
-            map.SeatedPlayer = PlayerId.FromOriginal((sbyte)playerNumber);
+            base.NewDay();
+        }
+        finally
+        {
+            // A day that fails gives the seat back too. The player cannot end the turn without it (deviations.md section 271).
+            if (map.RequestCombatType)
+            {
+                map.SeatedPlayer = PlayerId.FromOriginal((sbyte)playerNumber);
+            }
         }
 
         HeadlessHooks.AfterNewDay?.Invoke(this);

@@ -333,43 +333,69 @@ public partial class ExplorationSite : Structure
     public void CombatExecuted(Battle combat)
     {
         CombatData data = combat.CombatData;
+        // A defender that fails does not keep the next ones from the site (deviations.md section 260).
+        TeardownSequence search = new();
         for (int i = 0, last = data.GetCount() - 1; i <= last; i++)
         {
             CombatObject objectValue = data.GetObjects(i);
             if (objectValue is CombatUnit combatUnit && objectValue.GetPlayer() == PlayerId.Independent)
             {
-                Troop? troop = combatUnit.Troop;
-                if (troop is null || troop.IsRetired)
-                {
-                    combatUnit.SetUnit(null);
-                    continue;
-                }
-
-                _ = troop.AddRef();
-                using (troop.SuspendLeavePlay())
-                {
-                    combatUnit.SetUnit(null);
-                }
-
-                // The suspension has ended. Release does not end the troop. A refused defender
-                // has no owner and no battle pin, so retire ends it. Release runs first, because
-                // a retired troop is disposed and Release rejects a disposed troop.
-                bool added = _defenders.AddUnit(troop);
-                _ = troop.Release();
-                if (!added)
-                {
-                    troop.RetireForLeavePlay();
-                }
+                search.Step("take a defender back", step: () => TakeDefenderBack(combatUnit));
             }
         }
 
-        if (combat is FastBattle)
+        search.Step("end the search", step: () => ExecuteSearchDone(combat is FastBattle ? CombatType.Fast : CombatType.Tactical, combat.CombatResult));
+        search.Finish();
+    }
+
+    private void TakeDefenderBack(CombatUnit combatUnit)
+    {
+        Troop? troop = combatUnit.Troop;
+        if (troop is null || troop.IsRetired)
         {
-            ExecuteSearchDone(CombatType.Fast, combat.CombatResult);
+            combatUnit.SetUnit(null);
+            return;
         }
-        else
+
+        _ = troop.AddRef();
+        bool added;
+        try
         {
-            ExecuteSearchDone(CombatType.Tactical, combat.CombatResult);
+            using (troop.SuspendLeavePlay())
+            {
+                combatUnit.SetUnit(null);
+            }
+
+            // The suspension has ended. Release does not end the troop. A refused defender
+            // has no owner and no battle pin, so retire ends it. Release runs first, because
+            // a retired troop is disposed and Release rejects a disposed troop.
+            added = _defenders.AddUnit(troop);
+        }
+        catch
+        {
+            TeardownSequence takeBack = new();
+            if (troop.Owner != _defenders)
+            {
+                takeBack.Step("take a defender back", step: () => _defenders.TakeBack(troop));
+            }
+
+            takeBack.Step("release a defender", step: () => _ = troop.Release());
+            try
+            {
+                takeBack.Finish();
+            }
+            catch (Exception error)
+            {
+                HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            }
+
+            throw;
+        }
+
+        _ = troop.Release();
+        if (!added)
+        {
+            troop.RetireForLeavePlay();
         }
     }
 

@@ -178,12 +178,21 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         if (Selection != validateSelection)
         {
             ArmyHexSprite armyHexSprite = new(null) { Holder = CreationHolder() };
-            armyHexSprite.Army.SetPlayer(ArmyHexSprite.Army.Player);
-            _ = armyHexSprite.Army.AddUnitSelection(ArmyHexSprite.Army.Units, Selection);
-            PathStep stepForLevel = Path[last];
-            PathStep stepForY = Path[last];
-            PathStep stepForX = Path[last];
-            _ = armyHexSprite.PlacePrivate(GetEngine().StrategicMap.MapContainer, stepForX.Location.X, stepForY.Location.Y, hexLevel: stepForLevel.Location.MapLevel);
+            try
+            {
+                armyHexSprite.Army.SetPlayer(ArmyHexSprite.Army.Player);
+                _ = armyHexSprite.Army.AddUnitSelection(ArmyHexSprite.Army.Units, Selection);
+                PathStep stepForLevel = Path[last];
+                PathStep stepForY = Path[last];
+                PathStep stepForX = Path[last];
+                _ = armyHexSprite.PlacePrivate(GetEngine().StrategicMap.MapContainer, stepForX.Location.X, stepForY.Location.Y, hexLevel: stepForLevel.Location.MapLevel);
+            }
+            catch
+            {
+                armyHexSprite.GiveUnitsBack(ArmyHexSprite.Army);
+                throw;
+            }
+
             ArmyHexSprite.Army.ResetDestinationPosition();
             if (ArmyHexSprite.GetSelected())
             {

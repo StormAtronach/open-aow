@@ -951,8 +951,13 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
                 }
             }
 
-            _deathDay = GetEngine().StrategicMap.Players.GetPlayers(Player).Day;
-            _deathPlayer = Player;
+            // A death that failed runs again (deviations.md section 260), and the hero can have lost its player by then.
+            if (Player is not null || GateSwitches.EmulateOriginalBugs)
+            {
+                _deathDay = GetEngine().StrategicMap.Players.GetPlayers(Player).Day;
+                _deathPlayer = Player;
+            }
+
             // Retire before Troop.Killed when no battle unit holds this hero.
             // Its virtual SetPlayer detaches a Leader through SetOwner.
             // RetireForLeavePlay also drops the AI group before the retire.
@@ -1035,9 +1040,16 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
             if (hero is not null)
             {
                 int id = UnitId;
-                Mode |= HeroModes.UpdatingFromLibrary;
-                Assign(hero, engine: GetEngine());
-                Mode &= ~HeroModes.UpdatingFromLibrary;
+                UpdateFromLibraryBegin();
+                try
+                {
+                    Assign(hero, engine: GetEngine());
+                }
+                finally
+                {
+                    UpdateFromLibraryEnd();
+                }
+
                 UnitId = id;
                 Changed();
             }
@@ -1107,10 +1119,15 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
         int otherGroupId = hero.GroupId;
         hero.GroupId = 0;
         GroupId = 0;
-        bool result = hero.Compare(this, engine: GetEngine());
-        hero.GroupId = otherGroupId;
-        GroupId = groupId;
-        return result;
+        try
+        {
+            return hero.Compare(this, engine: GetEngine());
+        }
+        finally
+        {
+            hero.GroupId = otherGroupId;
+            GroupId = groupId;
+        }
     }
 
     // Hero.PAS:1006

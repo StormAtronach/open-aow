@@ -31,15 +31,21 @@ internal ref struct TeardownSequence
 
     public readonly void Finish() => _first?.Throw();
 
-    // True while a throw is still walking its finally blocks. A release that runs
-    // after the catch sees false, so its own throw becomes the failure of that call.
-    internal static bool ExceptionInFlight() => Marshal.GetExceptionPointers() != IntPtr.Zero;
+    // The exception that is thrown now, 0 without one. It stays the current one in the whole body of its catch
+    // block, so code that runs there compares it with the one at its start.
+    internal static nint CurrentException() => Marshal.GetExceptionPointers();
+
+    // True while a throw is still walking its finally blocks, and in the body of a catch block. The exception that
+    // was current at the start of a scope does not count. A release that runs after the catch sees false, so its
+    // own throw becomes the failure of that call.
+    internal static bool ExceptionInFlight(nint outerException = 0)
+        => CurrentException() is var current && current != 0 && current != outerException;
 
     // A flush that throws while another exception is in flight is logged. The in-flight
     // exception continues. A flush that throws on its own leaves.
-    internal static void RunRelease(string name, Action release)
+    internal static void RunRelease(string name, Action release, nint outerException = 0)
     {
-        bool inFlight = ExceptionInFlight();
+        bool inFlight = ExceptionInFlight(outerException);
         try
         {
             release();

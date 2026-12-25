@@ -47,8 +47,7 @@ public partial class IsometricHex
         }
         else if (Dynamic is not null)
         {
-            Dynamic.Dispose();
-            Dynamic = null;
+            ReleaseDynamic();
             Sides = (PresentationRandom.Draw(4) << 6).TruncateToByte();
             // A hexagon changes on the map that the engine runs.
             Resource.Engine.HexSpriteMap!.InvalidateStaticScene(field.HexX, field.HexY, field.HexLevel);

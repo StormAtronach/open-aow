@@ -55,7 +55,9 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     // was created for.
     private int _width, _height;
     private readonly int _minimumWidth, _minimumHeight;
-    private readonly InputMapper _input = new();
+    private readonly InputMapper _input;
+    private readonly TouchGestures _touch;
+    private readonly ScreenView _view = new();
     private bool _disposed;
     private bool _isShown;
 
@@ -64,6 +66,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
     public bool IsClosed { get; private set; }
 
+    // On a phone the system sizes and places the one window, and SDL answers a size, a minimum size or
+    // a position with an unsupported error. Text input there opens the on-screen keyboard, so it does
+    // not follow the focus.
+    private static bool IsMobile => OperatingSystem.IsIOS() || OperatingSystem.IsAndroid();
+
     public SdlDisplayHost(string title, int width = 640, int height = 480, int scale = 1, bool hidden = false)
     {
         if (width <= 0 || height <= 0 || scale < 1)
@@ -71,6 +78,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             throw new ArgumentOutOfRangeException(nameof(width));
         }
 
+        _input = new InputMapper();
+        _touch = new TouchGestures(_input, isPhone: IsMobile);
         // The game leaves the guard unset and pays one null check here.
         SdlTestStartGuard.Guard?.Invoke(SdlSubsystemStart.Video);
 
@@ -85,6 +94,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             SdlApplication.Apply();
             // Real pixels on a scaled Windows desktop, instead of a bitmap the system stretches.
             _ = SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
+            // Fingers reach the game through TouchGestures, not as SDL's one-button mouse.
+            _ = SDL_SetHint("SDL_TOUCH_MOUSE_EVENTS", "0");
             Check(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO));
             _width = _minimumWidth = width;
             _height = _minimumHeight = height;
@@ -107,15 +118,26 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
             // The window coordinates are points. On a high-density display a point is several pixels,
             // and the scale counts pixels, so the window is sized again in points for its pixel size.
-            Scale = FittingScale(scale);
+            // A phone's window always fills the screen, so the scale is taken as asked.
+            Scale = IsMobile ? scale : FittingScale(scale);
             if (Scale != scale)
             {
                 HostLog.Information(RtlHost.Logger, text: $"SDL: scale {scale} puts {width} by {height} past the desktop, the run uses scale {Scale}");
             }
 
-            Check(SDL_SetWindowSize(_window, w: ToPoints(checked(width * Scale)), h: ToPoints(checked(height * Scale))));
-            SetMinimumWindowSize();
-            PlaceWindow();
+            if (!IsMobile)
+            {
+                Check(SDL_SetWindowSize(_window, w: ToPoints(checked(width * Scale)), h: ToPoints(checked(height * Scale))));
+                SetMinimumWindowSize();
+                PlaceWindow();
+            }
+
+            if (OperatingSystem.IsAndroid())
+            {
+                // This hides the system's bars. The image follows the window, as a desktop window's does.
+                Check(SDL_SetWindowFullscreen(_window, fullscreen: true));
+            }
+
             if (!hidden)
             {
                 Check(SDL_ShowWindow(_window));
@@ -124,7 +146,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
             Check(SDL_SetRenderDrawColor(_renderer, r: 0, g: 0, b: 0, a: 255));
             CreateTexture();
-            if (HasFocus)
+            if (HasFocus && !IsMobile)
             {
                 Check(SDL_StartTextInput(_window));
             }
@@ -200,7 +222,12 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     // The minimum window holds the minimum image at the scale. A change of pixel density (a move to
     // another display) changes it in points.
     private void SetMinimumWindowSize()
-        => Check(SDL_SetWindowMinimumSize(_window, min_w: ToPoints(checked(_minimumWidth * Scale)), min_h: ToPoints(checked(_minimumHeight * Scale))));
+    {
+        if (!IsMobile)
+        {
+            Check(SDL_SetWindowMinimumSize(_window, min_w: ToPoints(checked(_minimumWidth * Scale)), min_h: ToPoints(checked(_minimumHeight * Scale))));
+        }
+    }
 
     // The owner's decision (issue 454, graphics.md 7.4): when the minimum image at the requested
     // scale does not fit the desktop's usable area less the window frame, the run takes the largest
@@ -225,6 +252,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     // usable area of the display the scale was fitted to, after it took its size.
     private void PlaceWindow()
     {
+        if (IsMobile)
+        {
+            return;
+        }
+
         SDL_DisplayID display = SDL_GetDisplayForWindow(_window);
         SDL_Rect usable;
         int width, height;
@@ -283,7 +315,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     {
         float outputX, outputY;
         Check(SDL_RenderCoordinatesFromWindow(_renderer, x, y, &outputX, &outputY));
-        return (outputX, outputY);
+        return _view.ToImage(outputX, outputY);
     }
 
     private (int X, int Y, bool Inside) Map(float x, float y)
@@ -382,12 +414,12 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         get
         {
             OnThread();
-            return (SDL_GetWindowFlags(_window) & SDL_WindowFlags.SDL_WINDOW_FULLSCREEN) != 0;
+            return !IsMobile && (SDL_GetWindowFlags(_window) & SDL_WindowFlags.SDL_WINDOW_FULLSCREEN) != 0;
         }
         set
         {
             OnThread();
-            if (value == Fullscreen)
+            if (value == Fullscreen || IsMobile)
             {
                 return;
             }
@@ -413,6 +445,11 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     public (int X, int Y, bool Inside) PointerPosition()
     {
         OnThread();
+        if (_touch.IsActive)
+        {
+            return HasFocus && _touch.Pointer is { } finger ? Viewport.Map(finger.X, finger.Y) : (-1, -1, false);
+        }
+
         if (!HasFocus || SDL_GetMouseFocus() != _window)
         {
             return (-1, -1, false);
@@ -593,6 +630,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         {
             ResizeImage(backSurface.Width, backSurface.Height);
         }
+
         nint texturePixels;
         int texturePitch;
         Check(SDL_LockTexture(_texture, rect: null, pixels: &texturePixels, pitch: &texturePitch));
@@ -628,7 +666,15 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
         Check(SDL_RenderClear(_renderer));
         DisplayViewport viewport = Viewport;
-        SDL_FRect destination = new() { x = viewport.Left, y = viewport.Top, w = _width * viewport.Scale, h = _height * viewport.Scale };
+        if (!TextInputShown)
+        {
+            _view.Lower();
+        }
+
+        (float left, float top, float width, float height) = _view.Place(viewport);
+        SDL_FRect destination = new() { x = left, y = top, w = width, h = height };
+        // A magnified pixel is rarely a whole number of output pixels wide.
+        Check(SDL_SetTextureScaleMode(_texture, scaleMode: _view.Zoom == 1 ? SDL_ScaleMode.SDL_SCALEMODE_NEAREST : SDL_ScaleMode.SDL_SCALEMODE_PIXELART));
         Check(SDL_RenderTexture(_renderer, _texture, srcrect: null, dstrect: &destination));
         DrawFaultBorder();
         BeforePresentForTests?.Invoke();
@@ -721,12 +767,128 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
     public void CallInputHandler(Action handler) => CallHandler(handler);
 
+    public bool TextInputShown => IsMobile && SDL_TextInputActive(_window);
+
+    public void ShowTextInput(int top, int bottom)
+    {
+        OnThread();
+        if (!IsMobile)
+        {
+            return;
+        }
+
+        // The player may have closed the keyboard, which SDL does not always hear of. A new start shows it again.
+        Check(SDL_StopTextInput(_window));
+        if (OperatingSystem.IsIOS())
+        {
+            // SDL knows the height of this keyboard and moves its view up when it covers the field.
+            float left, right, upper, lower;
+            Check(SDL_RenderCoordinatesToWindow(_renderer, x: 0, y: _view.GlassRow(top, Viewport), window_x: &left, window_y: &upper));
+            Check(SDL_RenderCoordinatesToWindow(_renderer, x: Viewport.OutputWidth, y: _view.GlassRow(bottom, Viewport), window_x: &right, window_y: &lower));
+            SDL_Rect area = new() { x = (int)left, y = (int)upper, w = (int)(right - left), h = (int)(lower - upper) };
+            Check(SDL_SetTextInputArea(_window, rect: &area, cursor: 0));
+        }
+
+        SDL_PropertiesID properties = SDL_CreateProperties();
+        try
+        {
+            _ = SDL_SetBooleanProperty(properties, name: SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, value: false);
+            _ = SDL_SetBooleanProperty(properties, name: SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, value: false);
+            Check(SDL_StartTextInputWithProperties(_window, props: properties));
+        }
+        finally
+        {
+            SDL_DestroyProperties(properties);
+        }
+
+        if (!OperatingSystem.IsIOS())
+        {
+            _view.LiftAbove(top, bottom, Viewport);
+        }
+    }
+
+    public void HideTextInput()
+    {
+        OnThread();
+        if (TextInputShown)
+        {
+            Check(SDL_StopTextInput(_window));
+        }
+    }
+
+    private void ApplyPinch(IDisplayEvents sink)
+    {
+        _view.Apply(Viewport);
+        (int panX, int panY) = _view.TakePan();
+        if (panX != 0 || panY != 0)
+        {
+            CallHandler(() => sink.Pan(panX, panY));
+        }
+    }
+
+    private void Finger(SDL_EventType type, SDL_TouchFingerEvent fingerEvent, IDisplayEvents sink)
+    {
+        // A finger's place is a fraction of the window.
+        int windowWidth, windowHeight;
+        Check(SDL_GetWindowSize(_window, w: &windowWidth, h: &windowHeight));
+        float glassX, glassY;
+        Check(SDL_RenderCoordinatesFromWindow(_renderer, fingerEvent.x * windowWidth, fingerEvent.y * windowHeight, &glassX, &glassY));
+        ulong finger = (ulong)fingerEvent.fingerID;
+        ulong milliseconds = fingerEvent.timestamp / 1_000_000;
+        if (type == SDL_EVENT_FINGER_DOWN)
+        {
+            if (_view.Down(finger, glassX, glassY, mayPinch: _touch.CanYield))
+            {
+                CallHandler(() => _touch.Yield(Viewport, sink));
+                return;
+            }
+        }
+        else if (type == SDL_EVENT_FINGER_MOTION)
+        {
+            if (_view.Move(finger, glassX, glassY))
+            {
+                return;
+            }
+        }
+        else
+        {
+            ApplyPinch(sink);
+            if (_view.Up(finger))
+            {
+                return;
+            }
+        }
+
+        _touch.Magnification = _view.Zoom;
+        (float x, float y) = _view.ToImage(glassX, glassY);
+        CallHandler(() =>
+        {
+            if (type == SDL_EVENT_FINGER_DOWN)
+            {
+                _touch.Down(finger, milliseconds, x, y, Viewport, sink);
+            }
+            else if (type == SDL_EVENT_FINGER_MOTION)
+            {
+                _touch.Move(finger, x, y, Viewport, sink);
+            }
+            else if (type == SDL_EVENT_FINGER_UP)
+            {
+                _touch.Up(finger, milliseconds, Viewport, sink);
+            }
+            else
+            {
+                _touch.Cancel(finger, milliseconds, Viewport, sink);
+            }
+        });
+    }
+
     public void PumpEvents(IDisplayEvents sink)
     {
         OnThread();
         _reportedInputThisDrain = false;
         SDL_Event sdlEvent;
         bool closeRequested = false;
+        CallHandler(() => _touch.Advance(SDL_GetTicksNS() / 1_000_000, Viewport, sink));
         while (SDL_PollEvent(&sdlEvent))
         {
             SDL_EventType type = (SDL_EventType)sdlEvent.type;
@@ -787,13 +949,20 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
                     break;
                 case SDL_EVENT_WINDOW_FOCUS_GAINED:
-                    Check(SDL_StartTextInput(_window));
+                    if (!IsMobile)
+                    {
+                        Check(SDL_StartTextInput(_window));
+                    }
+
                     CallHandler(() => sink.FocusChanged(true));
                     break;
                 case SDL_EVENT_WINDOW_FOCUS_LOST:
                     Check(SDL_StopTextInput(_window));
                     CallHandler(() => _input.Leave(sink));
+                    CallHandler(() => _input.ReleaseButtons(sink));
                     _input.Reset();
+                    _touch.Reset();
+                    _view.ReleaseFingers();
                     ShowSystemCursor(true);
                     CallHandler(() => sink.FocusChanged(false));
                     break;
@@ -809,6 +978,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     CallHandler(() => sink.Resize(width, height));
                     break;
                 case SDL_EVENT_MOUSE_MOTION:
+                    _touch.MouseUsed();
                     _input.SetModifiers((int)SDL_GetModState());
                     (float x, float y) = ToOutput(sdlEvent.motion.x, sdlEvent.motion.y);
                     uint motionState = (uint)sdlEvent.motion.state;
@@ -1001,12 +1171,10 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 case SDL_EVENT_GAMEPAD_CAPSENSE_RELEASE:
                     break;
                 case SDL_EVENT_FINGER_DOWN:
-                    break;
                 case SDL_EVENT_FINGER_UP:
-                    break;
                 case SDL_EVENT_FINGER_MOTION:
-                    break;
                 case SDL_EVENT_FINGER_CANCELED:
+                    Finger(type, fingerEvent: sdlEvent.tfinger, sink);
                     break;
                 case SDL_EVENT_PINCH_BEGIN:
                     break;
@@ -1082,6 +1250,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     break;
             }
         }
+
+        ApplyPinch(sink);
     }
 
     // A pumped handler goes through here. The playable host sets ReportInputExceptions. A test

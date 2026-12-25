@@ -160,11 +160,12 @@ public partial class ProductionControl : EngineObject
         string reason = "";
         if (CanExecuteProduction(item, ref reason))
         {
-            BeginUpdate();
-            ExecuteCancelProduction();
-            Status = ProductionControlStatus.Waiting;
-            item.Order.Execute(this);
-            EndUpdate();
+            using (BeginUpdate())
+            {
+                ExecuteCancelProduction();
+                Status = ProductionControlStatus.Waiting;
+                item.Order.Execute(this);
+            }
             item.Order.Executed(this);
             return true;
         }
@@ -178,21 +179,19 @@ public partial class ProductionControl : EngineObject
     // Structur.PAS:450
     public virtual void ExecuteAddProduction(ProductionItem item)
     {
-        BeginUpdate();
+        using HeldLock update = BeginUpdate();
         ProductionItem newItem = item.Copy<ProductionItem>(GetEngine());
         newItem.SetOwner(Queue);
         if (Queue.Count == 1)
         {
             _ = ExecuteProduction(newItem);
         }
-
-        EndUpdate();
     }
 
     // Structur.PAS:461
     public virtual void ExecuteDeleteProduction(int index)
     {
-        BeginUpdate();
+        using HeldLock update = BeginUpdate();
         if (index == 0)
         {
             ExecuteCancelProduction();
@@ -210,17 +209,14 @@ public partial class ProductionControl : EngineObject
         {
             Queue.GetItemOrNull(index)?.Dispose();
         }
-
-        EndUpdate();
     }
 
     // Structur.PAS:475
     public virtual void ExecuteDeleteProductions()
     {
-        BeginUpdate();
+        using HeldLock update = BeginUpdate();
         ExecuteCancelProduction();
         Queue.Clear();
-        EndUpdate();
     }
 
     // Structur.PAS:514
@@ -229,15 +225,17 @@ public partial class ProductionControl : EngineObject
         switch (tokenEvent.Command)
         {
             case 0:
-                BeginUpdate();
-                if (!tokenEvent.Queue)
+                using (BeginUpdate())
                 {
-                    ExecuteDeleteProductions();
+                    if (!tokenEvent.Queue)
+                    {
+                        ExecuteDeleteProductions();
+                    }
+
+                    // This command carries the item to add.
+                    ExecuteAddProduction(tokenEvent.Item!);
                 }
 
-                // This command carries the item to add.
-                ExecuteAddProduction(tokenEvent.Item!);
-                EndUpdate();
                 break;
             case 1:
                 ExecuteDeleteProduction(tokenEvent.Index);
@@ -599,10 +597,14 @@ public partial class ProductionControl : EngineObject
     }
 
     // Structur.PAS:210
-    public void BeginUpdate() => UpdateCount += 1;
+    public HeldLock BeginUpdate()
+    {
+        UpdateCount += 1;
+        return new HeldLock("production update", release: EndUpdate);
+    }
 
     // Structur.PAS:213
-    public void EndUpdate()
+    private void EndUpdate()
     {
         UpdateCount -= 1;
         if (UpdateCount == 0)
@@ -731,7 +733,7 @@ public partial class ProductionControl : EngineObject
     // Structur.PAS:793
     public void ProductionDone()
     {
-        BeginUpdate();
+        using HeldLock update = BeginUpdate();
         if (LoopQueue && LoopableProduction(Queue.GetItem(0)))
         {
             int count = Queue.Count;
@@ -759,8 +761,6 @@ public partial class ProductionControl : EngineObject
 
             Status = ProductionControlStatus.Idle;
         }
-
-        EndUpdate();
     }
 
     private readonly record struct ResearchProduction(int ProductionIndex, int Priority);

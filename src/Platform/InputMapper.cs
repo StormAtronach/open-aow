@@ -6,6 +6,8 @@ namespace Aow.Platform;
 /// <summary>SDL keycodes and USB scancodes translated to the VCL event vocabulary.</summary>
 public sealed class InputMapper
 {
+    private const int AndroidBackScancode = 282;
+
     private int _modifiers;
     private uint _buttons;
     private bool _inside;
@@ -85,6 +87,20 @@ public sealed class InputMapper
         }
     }
 
+    /// <summary>Releases what the mouse or a finger holds, for a window that loses the focus. The real release
+    /// goes elsewhere or never comes. The point is outside the image, so nothing is clicked.</summary>
+    public void ReleaseButtons(IDisplayEvents sink)
+    {
+        foreach ((uint mask, MouseButton button) in ((uint, MouseButton)[])[(1, MouseButton.Left), (4, MouseButton.Right)])
+        {
+            if ((_buttons & mask) != 0)
+            {
+                _buttons &= ~mask;
+                sink.MouseUp(button, shift: Shift(), x: -1, y: -1);
+            }
+        }
+    }
+
     // direction 1 is SDL_MOUSEWHEEL_FLIPPED. Positive y, after that correction, is away from the user.
     // Fractional y accumulates until it makes a whole step. A roll whose sign differs from the
     // remainder clears the remainder first. A point outside the output is ignored and does not add
@@ -158,7 +174,8 @@ public sealed class InputMapper
     public void Key(int keycode, int scancode, int keyModifiers, bool down, bool repeat, IDisplayEvents sink)
     {
         _modifiers = keyModifiers;
-        ushort key = VirtualKey(keycode, scancode);
+        // The Android Back button or gesture closes a window, as Escape does.
+        ushort key = scancode == AndroidBackScancode && OperatingSystem.IsAndroid() ? (ushort)0x1B : VirtualKey(keycode, scancode);
         bool repeatedAltEnter = down && repeat && key == 13 && Shift().Contains(ShiftStates.Alt);
         if (key == 0 || repeatedAltEnter)
         {

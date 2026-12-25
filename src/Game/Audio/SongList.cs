@@ -103,12 +103,17 @@ public class SongList : EngineObject
 
         string fullPath = AudioHost.BaseSoundEnginePath + path;
         Songs.BeginUpdate();
-        foreach (RtlFileEntry entry in Files.FindEntries($"{fullPath}*.{ext}", attributes: 0b0011_1111 & ~0b0001_0000))
+        try
         {
-            _ = Songs.Add(UpperCase(path + entry.Name));
+            foreach (RtlFileEntry entry in Files.FindEntries($"{fullPath}*.{ext}", attributes: 0b0011_1111 & ~0b0001_0000))
+            {
+                _ = Songs.Add(UpperCase(path + entry.Name));
+            }
         }
-
-        Songs.EndUpdate();
+        finally
+        {
+            Songs.EndUpdate();
+        }
     }
 
     public DelphiStringList Songs { get; }

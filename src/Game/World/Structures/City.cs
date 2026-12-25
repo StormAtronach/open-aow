@@ -1236,8 +1236,14 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     public void ExecuteAnarchy()
     {
         Mode |= Modes.Anarchy;
-        CheckRebellion();
-        Mode &= ~Modes.Anarchy;
+        try
+        {
+            CheckRebellion();
+        }
+        finally
+        {
+            Mode &= ~Modes.Anarchy;
+        }
     }
 
     // City.pas:983
@@ -2444,9 +2450,15 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     {
         int saved = RandSeed;
         RandSeed = (HexX * 10) + GetEngine().StrategicMap.InitialRandomSeed + HexY;
-        _ = RandomUnits.FillWithRandomUnits(GetEngine().GamePack.RaceResources.GetRaceResource(Race).UnitIndexes, units.Units, level: 2, value: Size * 25, types: UnitTypes.Humanoid | UnitTypes.Creature);
-        // The source restores only after a successful fill.
-        RandSeed = saved;
+        try
+        {
+            _ = RandomUnits.FillWithRandomUnits(GetEngine().GamePack.RaceResources.GetRaceResource(Race).UnitIndexes, units.Units, level: 2, value: Size * 25, types: UnitTypes.Humanoid | UnitTypes.Creature);
+        }
+        finally
+        {
+            // The source restores the seed only after a fill that works (deviations.md section 274).
+            RandSeed = saved;
+        }
     }
 
     private static readonly string s_averageText = "Average";

@@ -124,6 +124,13 @@ public sealed class LayeredFileSystem : IFileSystem
 
     private void EnsureDirectory(string path)
     {
+        // An existing user root needs nothing above it. Android does not let an application look at
+        // every ancestor of its own folder, and an ancestor that cannot be read counts as absent.
+        if (SameHost(path, UserDirectory) && !IsLink(path) && Directory.Exists(path))
+        {
+            return;
+        }
+
         string? parent = Path.GetDirectoryName(path);
         if (parent is not null)
         {

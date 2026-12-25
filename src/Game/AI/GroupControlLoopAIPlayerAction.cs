@@ -89,7 +89,20 @@ public class GroupControlLoopAIPlayerAction(CustomNode? owner) : AIPlayerAction(
     {
         DeactivateGroupControl();
         _groupControl = group.CreateGroupControl();
-        _groupControl.Activate();
+        bool isActive = false;
+        try
+        {
+            _groupControl.Activate();
+            isActive = true;
+        }
+        finally
+        {
+            // A group whose control did not start does not keep it (deviations.md section 273).
+            if (!isActive)
+            {
+                TeardownSequence.RunRelease("group control", release: DeactivateGroupControl);
+            }
+        }
     }
 
     // AI.pas:1143
@@ -98,9 +111,11 @@ public class GroupControlLoopAIPlayerAction(CustomNode? owner) : AIPlayerAction(
         AIGroupControl? control = _groupControl;
         if (control is not null)
         {
-            control.Deactivate();
-            _groupControl?.Dispose();
+            TeardownSequence teardown = new();
+            teardown.Step("deactivate group control", step: control.Deactivate);
+            teardown.Step("dispose group control", step: () => _groupControl?.Dispose());
             _groupControl = null;
+            teardown.Finish();
         }
     }
 

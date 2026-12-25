@@ -7,6 +7,7 @@ using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.Units;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Combat.Actions;
 
@@ -44,6 +45,16 @@ public class PossessCombatAction(CustomNode? owner) : SingleTargetCombatAction(o
                 GetEngine().GamePack.AbilityControl.GetAbility<CommandAbility>(AbilityRules.CommandAbilityIds[i]).Uncommand(target);
             }
 
+            if (!GateSwitches.EmulateOriginalBugs)
+            {
+                // A spirit that leaves a body for another one loses the abilities of the old body, and with them the
+                // units that the old body took (deviations.md section 233).
+                foreach (AbilityId commandAbilityId in AbilityRules.CommandAbilityIds)
+                {
+                    GetEngine().GamePack.AbilityControl.GetAbility<CommandAbility>(commandAbilityId).ResetCommandedUnits(source);
+                }
+            }
+
             Troop? newUnit = target.Troop;
             using Troop.OperationPin newUnitPin = newUnit.PinOperation();
             using Troop.LeavePlaySuspension newUnitStay = newUnit.SuspendLeavePlay();
@@ -62,6 +73,14 @@ public class PossessCombatAction(CustomNode? owner) : SingleTargetCombatAction(o
             if (oldUnit.UnitStatus.Contains(UnitStatuses.Moving))
             {
                 source.Troop.UnitStatus |= UnitStatuses.Moving;
+            }
+
+            if (!GateSwitches.EmulateOriginalBugs)
+            {
+                foreach (AbilityId commandAbilityId in AbilityRules.CommandAbilityIds)
+                {
+                    GetEngine().GamePack.AbilityControl.GetAbility<CommandAbility>(commandAbilityId).CarryCommand(oldUnit, to: newUnit);
+                }
             }
 
             _ = GetEngine().GamePack.AbilityControl[AbilityId.Possessed].Expand(source.Troop);

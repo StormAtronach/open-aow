@@ -260,6 +260,9 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
         if (EventRenderers.TryGet(eventValue.View(), out Action<MapEvents, EventLog, bool, ExecuteDoneEvent> render))
         {
             WindowControl[] openWindows = UI.General.FindTransientWindows();
+            WindowManager manager = UI.General.Manager;
+            int appliedOverlay = manager.OverlayPriority;
+            int pendingOverlay = manager.PendingOverlayPriority;
             try
             {
                 render(this, eventValue, arg3: mode, done);
@@ -273,6 +276,12 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
                     TeardownSequence.RunRelease(name: "half open window", release: () => window.Visible = false);
                 }
 
+                // The overlay returns to the value it had before this log. When the log closed a window that was open, the
+                // overlay of that window went with it, as after any close (docs/specs/deviations.md section 240).
+                bool isEachStillOpen = openWindows.All(static window => window.Visible);
+                TeardownSequence.RunRelease(name: "event overlay", release: () => manager.RestoreOverlay(
+                    applied: isEachStillOpen ? appliedOverlay : 0,
+                    pending: isEachStillOpen ? pendingOverlay : 0));
                 throw;
             }
         }

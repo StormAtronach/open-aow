@@ -105,6 +105,12 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
     // AIGroup.pas:6913
     public override int GetTargetWallCombatValue(CombatObject target)
     {
+        // A possessed unit leaves an entry without a unit. The original fails on it (deviations.md section 234).
+        if (TroopOrNull is null && !GateSwitches.EmulateOriginalBugs)
+        {
+            return 0;
+        }
+
         AbilityDamageValues values = default;
         Troop? troop = Troop;
         int bestValue = 0;
@@ -279,17 +285,22 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 if (FastCombat.AttackerCanCrushWall() || FastCombat.GetAttackerBallisticCombatValue() > FastCombat.GetDefenderBallisticCombatValue() * 1.5)
                 {
                     State |= FastBattleUnitStates.OutsideWall;
-                    troop = Troop;
-                    for (int abilityIndex = troop.GetAbilityCount() - 1; abilityIndex >= 0; abilityIndex--)
+                    try
                     {
-                        if (troop.GetAbilityEnabled(AbilityId.FromInt32(abilityIndex)))
+                        troop = Troop;
+                        for (int abilityIndex = troop.GetAbilityCount() - 1; abilityIndex >= 0; abilityIndex--)
                         {
-                            Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(abilityIndex)];
-                            ability.FastBattlePrefetchCombatCommands(fastBattleCommandList);
+                            if (troop.GetAbilityEnabled(AbilityId.FromInt32(abilityIndex)))
+                            {
+                                Ability? ability = GetEngine().GamePack.AbilityControl[AbilityId.FromInt32(abilityIndex)];
+                                ability.FastBattlePrefetchCombatCommands(fastBattleCommandList);
+                            }
                         }
                     }
-
-                    State &= ~FastBattleUnitStates.OutsideWall;
+                    finally
+                    {
+                        State &= ~FastBattleUnitStates.OutsideWall;
+                    }
                 }
             }
         }

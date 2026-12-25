@@ -205,8 +205,15 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                 int topHexY = UnitHexSprite.HexY;
                 Rect changedRectangle = new(UnitHexSprite.HexX, topHexY, rightHexX + 1, bottomHexY + 1);
                 GetEngine().CombatMap.UnitSelection.RemoveMoveObject(UnitHexSprite);
-                UnitHexSpriteOrNull?.Dispose();
-                UnitHexSprite = null;
+                try
+                {
+                    UnitHexSpriteOrNull?.Dispose();
+                }
+                finally
+                {
+                    UnitHexSprite = null;
+                }
+
                 GetEngine().CombatMap.TriggerMapChangedEvent(changedRectangle, L: 0);
             }
         }

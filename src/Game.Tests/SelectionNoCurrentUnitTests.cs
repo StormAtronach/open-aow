@@ -264,6 +264,27 @@ public sealed class SelectionNoCurrentUnitTests
     }
 
     [Fact]
+    [Trait("Issue", "623")]
+    public void CombatPathThatFailsLeavesNoMarkOnTheMap()
+    {
+        using CombatArena arena = new();
+        TacticalBattleUnitHexSprite first = arena.PlaceUnit(x: 8, y: 8);
+        _ = arena.PlaceUnit(x: 10, y: 8);
+        CombatUnitSelectionControl selection = arena.Map.UnitSelection;
+        arena.DragRectangle(startX: 6, startY: 6, endX: 12, endY: 10);
+        arena.Click(x: 9, y: 8, shift: ShiftStates.None);
+        int index = selection.MoveSettingsList.IndexOfMoveObject(first);
+        MovePath otherPath = selection.MoveSettingsList.GetMoveSettings(1 - index).Path;
+        Assert.True(otherPath.Count > 1);
+        // The marks of the other unit are on the map when the path of a unit without its troop fails.
+        first.Unit.SetUnit(null);
+
+        Assert.NotNull(Record.Exception(() => selection.CalculateMovePath(index, 7, 8, mapLevel: 0)));
+
+        Assert.All(new[] { otherPath[0], otherPath[^1] }, step => Assert.Null(arena.Map.MapContainer.GetField(step.Location.X, step.Location.Y, level: 0).FindChild<MovementHexSprite>(MovementHexSprite.ClassId)));
+    }
+
+    [Fact]
     public void CombatRectangleDragThreeUnitsThenDestinationClickPlotsPaths()
     {
         using CombatArena arena = new();

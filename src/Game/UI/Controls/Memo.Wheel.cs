@@ -24,4 +24,7 @@ public sealed partial class Memo
         bar.ScrollSteps(steps);
         return true;
     }
+
+    public override int WheelStepHeight(int X, int Y)
+        => ContainsPoint(X, Y) && (WheelScrollBar ?? _verticalScrollBar) is { } bar && bar.HasWheelRange() ? ItemHeight * bar.SmallChange : 0;
 }

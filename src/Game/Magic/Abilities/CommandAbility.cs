@@ -215,6 +215,24 @@ public class CommandAbility : TouchAbility
         sourceData.CommandedUnits.Add(target.Id);
     }
 
+    // The command holds the mind of a spirit. It follows the spirit from one unit into another, under the same
+    // commander and with the same own player (deviations.md section 233).
+    internal void CarryCommand(Troop from, Troop to)
+    {
+        if (from.GetAbilityEnabled(CommandedAbilityId) && from.FindAbilityData<CommandedAbilityData>(CommandedAbilityId) is { } data)
+        {
+            SetAbility(to, index: CommandedAbilityId, value: 1);
+            to.AddAbilityData(new CommandedAbilityData(null)
+            {
+                Holder = CreationHolder(),
+                AbilityId = data.AbilityId,
+                CommandAbilityId = data.CommandAbilityId,
+                SourceId = data.SourceId,
+                OriginalCombatPlayer = data.OriginalCombatPlayer,
+            });
+        }
+    }
+
     // AoWAb.PAS:5259. Draws the random value the touch event used to draw, then builds the action.
     public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit target)
     {

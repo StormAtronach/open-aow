@@ -6,6 +6,7 @@ using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 
 using Aow.Game.Units;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Magic.Abilities;
 
@@ -56,6 +57,15 @@ public class PossessedAbility : PossessAbility
     {
         if (combatObject is CombatUnit combatUnit)
         {
+            if (!GateSwitches.EmulateOriginalBugs)
+            {
+                // The units that the body took return, as for every other commander that dies (deviations.md section 233).
+                foreach (AbilityId commandAbilityId in AbilityRules.CommandAbilityIds)
+                {
+                    GetEngine().GamePack.AbilityControl.GetAbility<CommandAbility>(commandAbilityId).ResetCommandedUnits(combatUnit);
+                }
+            }
+
             combatUnit.SetStatus(combatUnit.Status & ~CombatObjectStatuses.Destroyed);
             Unit newUnit = new(null) { Holder = CreationHolder() };
             newUnit.SetUnitResource(GetEngine().GamePack.UnitResources.GetUnitResource(152));
@@ -68,6 +78,14 @@ public class PossessedAbility : PossessAbility
             if (combatUnit.Troop.UnitStatus.Contains(UnitStatuses.Moving))
             {
                 newUnit.UnitStatus = UnitStatuses.Moving | newUnit.UnitStatus;
+            }
+
+            if (!GateSwitches.EmulateOriginalBugs)
+            {
+                foreach (AbilityId commandAbilityId in AbilityRules.CommandAbilityIds)
+                {
+                    GetEngine().GamePack.AbilityControl.GetAbility<CommandAbility>(commandAbilityId).CarryCommand(combatUnit.Troop, to: newUnit);
+                }
             }
 
             combatUnit.Troop.Killed();

@@ -48,32 +48,39 @@ public static class AudioPlayback
                 ReleaseSoundSystem();
             }
 
-            AudioHost.SoundSystem = soundSystemClass.CreateInstance();
-            if (!AudioHost.SoundSystem.Activate(settings))
+            SoundSystem soundSystem = soundSystemClass.CreateInstance();
+            AudioHost.SoundSystem = soundSystem;
+            bool isActive = false;
+            try
             {
-                AudioHost.SoundSystem?.Dispose();
-                AudioHost.SoundSystem = null;
-                return false;
+                isActive = soundSystem.Activate(settings);
             }
-        }
-        else
-        {
-            return false;
+            finally
+            {
+                // A system that did not start is not there for the next sound (deviations.md section 275).
+                if (!isActive)
+                {
+                    AudioHost.SoundSystem = null;
+                    TeardownSequence.RunRelease("sound system", release: soundSystem.Dispose);
+                }
+            }
+
+            return isActive;
         }
 
-        return true;
+        return false;
     }
 
     public static void ReleaseSoundSystem()
     {
         if (AudioHost.SoundSystem is not null)
         {
-            _ = (AudioHost.SongPlayer?.Stop(true));
-
-            AudioHost.SampleList?.Clear();
-
-            AudioHost.SoundSystem.Dispose();
+            TeardownSequence teardown = new();
+            teardown.Step("song", step: static () => _ = AudioHost.SongPlayer?.Stop(true));
+            teardown.Step("samples", step: static () => AudioHost.SampleList?.Clear());
+            teardown.Step("sound system", step: AudioHost.SoundSystem.Dispose);
             AudioHost.SoundSystem = null;
+            teardown.Finish();
         }
     }
 

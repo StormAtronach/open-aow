@@ -80,11 +80,13 @@ public class AIGroupProductionControl : AIGroupTask
     public override void Dispose()
     {
         // A task whose constructor threw is released half built, so this test is live.
-        ProductionsOrNull?.Dispose();
+        TeardownSequence teardown = new();
+        teardown.Step("productions", step: () => ProductionsOrNull?.Dispose());
         Productions = null;
-        _producibleUnits?.Dispose();
+        teardown.Step("producible units", step: () => _producibleUnits?.Dispose());
         _producibleUnits = null;
-        base.Dispose();
+        teardown.Step("production control", step: base.Dispose);
+        teardown.Finish();
     }
 
     // AIGroup.pas:2471

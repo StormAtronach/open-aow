@@ -641,12 +641,12 @@ public sealed partial class EventWindowBattle670Tests(ITestOutputHelper output)
         return PlaceArmies(map, human, computer);
     }
 
-    private static void Attack(StrategicMap map, ArmyHexSprite attacker, ArmyHexSprite target)
+    private static void Attack(StrategicMap map, ArmyHexSprite attacker, ArmyHexSprite target, int selection = 1)
     {
         MovePath path = [];
         _ = path.AddMapCoordinate(target.HexX, target.HexY, mapLevel: target.HexLevel);
         _ = path.AddMapCoordinate(attacker.HexX, attacker.HexY, mapLevel: attacker.HexLevel);
-        ArmyCombatMoveTokenEvent move = ArmyHexSprite.CreateArmyCombatMoveTokenEvent(attacker, selection: 1, path: path, mode: ArmyMoveModes.None);
+        ArmyCombatMoveTokenEvent move = ArmyHexSprite.CreateArmyCombatMoveTokenEvent(attacker, selection, path, mode: ArmyMoveModes.None);
         Assert.NotNull(move);
         map.TokenManager.GetTokenControl(attacker.Army.Player).AddEvent(move);
         _ = move.Release();

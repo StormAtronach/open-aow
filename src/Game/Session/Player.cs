@@ -292,7 +292,15 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             }
             // Nothing reads the messages of a disposed player.
             _messages = null!;
-            DiplomaticActionsOrNull?.Dispose();
+            try
+            {
+                DiplomaticActionsOrNull?.Dispose();
+            }
+            catch (Exception error)
+            {
+                HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            }
+
             DiplomaticActions = null;
             AIValidAttackPlayers = null;
             try
@@ -384,7 +392,15 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
             }
 
-            PbemSettingsOrNull?.Dispose();
+            try
+            {
+                PbemSettingsOrNull?.Dispose();
+            }
+            catch (Exception error)
+            {
+                HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            }
+
             PbemSettings = null;
             IncomeChanged = null;
             GemsChanged = null;
@@ -885,23 +901,24 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
 
             if (GameOverStatus == GameOverStatus.Lost)
             {
-                BeginUpdate();
-                MagicControl.RemoveEnchantments();
-                PlayerStructureList structures = Structures;
-                for (int i = structures.Count - 1; i >= 0; i--)
+                using (BeginUpdate())
                 {
-                    Structures.GetStructure(i).SetPlayer(PlayerId.Independent);
-                }
+                    MagicControl.RemoveEnchantments();
+                    PlayerStructureList structures = Structures;
+                    for (int i = structures.Count - 1; i >= 0; i--)
+                    {
+                        Structures.GetStructure(i).SetPlayer(PlayerId.Independent);
+                    }
 
-                ArmyCollection armies = Armies;
-                for (int i = armies.Count - 1; i >= 0; i--)
-                {
-                    Armies.GetArmy(i).SetPlayer(PlayerId.Independent);
-                }
+                    ArmyCollection armies = Armies;
+                    for (int i = armies.Count - 1; i >= 0; i--)
+                    {
+                        Armies.GetArmy(i).SetPlayer(PlayerId.Independent);
+                    }
 
-                MagicControl.SetMana(0);
-                Gems = 0;
-                EndUpdate();
+                    MagicControl.SetMana(0);
+                    Gems = 0;
+                }
                 GetEngine().StrategicMap.Players.Update();
             }
 
@@ -1053,29 +1070,32 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     }
 
     // Player.PAS:563
-    public void BeginUpdate()
+    public HeldLock BeginUpdate()
     {
         _updateCount += 1;
-        _ = Structures.BeginUpdate();
-        _ = _armies.BeginUpdate();
-        MagicControl.BeginUpdate();
+        Structures.BeginUpdate().KeepRaised();
+        _armies.BeginUpdate().KeepRaised();
+        MagicControl.BeginUpdate().KeepRaised();
+        return new HeldLock("player update", release: EndUpdate);
     }
 
-    // Player.PAS:571
+    // Player.PAS:571. Each count goes back, even when the reaction to an earlier one throws.
     public void EndUpdate()
     {
         _updateCount -= 1;
+        TeardownSequence release = new();
         if (_updateCount == 0)
         {
-            GemsChanged?.Invoke(this, e: EventArgs.Empty);
-            UpkeepChanged?.Invoke(this, e: EventArgs.Empty);
-            UpdateIncome();
-            LogbookChanged?.Invoke(this, e: EventArgs.Empty);
+            release.Step("gems changed", step: () => GemsChanged?.Invoke(this, e: EventArgs.Empty));
+            release.Step("upkeep changed", step: () => UpkeepChanged?.Invoke(this, e: EventArgs.Empty));
+            release.Step("update income", step: UpdateIncome);
+            release.Step("logbook changed", step: () => LogbookChanged?.Invoke(this, e: EventArgs.Empty));
         }
 
-        Structures.EndUpdate();
-        _armies.EndUpdate();
-        MagicControl.EndUpdate();
+        release.Step("structures", step: Structures.EndUpdate);
+        release.Step("armies", step: _armies.EndUpdate);
+        release.Step("magic control", step: MagicControl.EndUpdate);
+        release.Finish();
     }
 
     // Player.PAS:586

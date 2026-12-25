@@ -170,23 +170,27 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>, IC
     }
 
     // Player.PAS:1526
-    public void BeginUpdate()
+    public HeldLock BeginUpdate()
     {
         for (int i = 0; i < Count; i++)
         {
-            GetPlayers(i)?.BeginUpdate();
+            GetPlayers(i)?.BeginUpdate().KeepRaised();
         }
+
+        return new HeldLock("players update", release: EndUpdate);
     }
 
-    // Player.PAS:1534
+    // Player.PAS:1534. Every player gives its counts back, even when the reaction of an earlier player throws.
     public void EndUpdate()
     {
+        TeardownSequence release = new();
         for (int i = 0, last = Count - 1; i <= last; i++)
         {
-            this[i].EndUpdate();
+            release.Step("player", step: this[i].EndUpdate);
         }
 
-        Update();
+        release.Step("players", step: Update);
+        release.Finish();
     }
 
     // Player.PAS:1552
