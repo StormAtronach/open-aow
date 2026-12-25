@@ -22,9 +22,9 @@ internal static class PilotImage
     {
         FormatSchema schema = FormatSchema.Current;
         SchemaClass classValue = schema.Get(className);
-        // The class and the slot of an object belong to its holder, and the caller names the class.
+        // The class of an object belongs to its holder, and the caller names the class.
         JsonObject body = new() { Span = objectValue.Span };
-        body.Members.AddRange(objectValue.Members.Where(static member => member.Name is not ("$class" or "$slot")));
+        body.Members.AddRange(objectValue.Members.Where(static member => member.Name != "$class"));
         return ImageTree.Write(DocumentBackend.Read(body, classValue, schema, engine), classValue, schema, engine);
     }
 }

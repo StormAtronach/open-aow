@@ -34,7 +34,6 @@ public sealed class StoredNameBindingTests(ITestOutputHelper output)
         [("AIGroup", "UnitOrder")] = "the unit ids of the group, a local list copied into _pendingUnitOrder",
         [("Battle", "AttackerSide")] = "Sides[CombatSideIndex.Attacker]",
         [("Battle", "DefenderSide")] = "Sides[CombatSideIndex.Defender]",
-        [("Campaign", "Map")] = "the map stream of the campaign, written through a local",
         [("ChangePlayerMagicTokenEvent", "ExtraValue")] = "Delphi TChangePlayerMagicTE.FExtraValue (id 23), always 0 (omitted) and never read",
         [("DiplomaticAction", "Gold")] = "Proposal.ToFields().Gold",
         [("DiplomaticAction", "Mana")] = "Proposal.ToFields().Mana",

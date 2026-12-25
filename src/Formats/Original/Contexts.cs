@@ -158,12 +158,6 @@ public sealed class EncodeContext
         FirstRefusal ??= error;
     }
 
-    /// <summary>
-    /// The import whose tree this context writes to a document, or null. A nested map shares its
-    /// limits, its legacy rules and its name.
-    /// </summary>
-    internal DecodeContext? Import { get; init; }
-
     /// <summary>True when a schema drop projection is omitted instead of refused.</summary>
     public bool AllowLossy { get; }
 

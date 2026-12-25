@@ -1383,8 +1383,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             try
             {
                 started = General.ReadWhileWindowsAreHeld(UI.General, read: () => shown
-                    ? UI.Engine.ReadDetachedMap(campaign.Stream, dropped: dropped, fileName: name, progress: CampaignMapProgress)
-                    : UI.Engine.ReadDetachedMap(campaign.Stream, dropped: dropped, fileName: name));
+                    ? UI.Engine.ReadDetachedMap(campaign.Map, dropped: dropped, fileName: name, progress: CampaignMapProgress)
+                    : UI.Engine.ReadDetachedMap(campaign.Map, dropped: dropped, fileName: name));
             }
             finally
             {

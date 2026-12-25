@@ -139,6 +139,17 @@ public static partial class Fixtures
 
     private static JsonObject Root(JsonObject document) => Object(document["root"]);
 
+    /// <summary>A member object, added when the document leaves it out.</summary>
+    private static JsonObject Member(JsonObject holder, string name)
+    {
+        if (holder.Find(name) is null)
+        {
+            _ = holder.Add(name, new JsonObject());
+        }
+
+        return Object(holder[name]);
+    }
+
     private static void Set(JsonObject objectValue, string name, JsonValue value)
     {
         JsonMember? member = objectValue.Find(name);

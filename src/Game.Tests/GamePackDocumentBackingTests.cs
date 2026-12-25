@@ -47,8 +47,8 @@ public sealed class GamePackDocumentBackingTests
             FileBoundary.Save("RELEASE.OHSS", profile: GameProfile.ScenarioSet, root: saved, headerName: "TEST");
             Assert.Equal(oldImage, ReadAll("UNITRES.PFS"));
             JsonObject document = GameFiles.Read(ReadAll("RELEASE.OHSS"), fileName: "RELEASE.OHSS").Document;
-            JsonObject inline = (JsonObject)((JsonObject)document["root"]!)["UnitResources"]!;
-            _ = Assert.Single(((JsonArray)inline["Children"]!).Items);
+            // The list has residue, so its object stands around it.
+            _ = Assert.Single(((JsonArray)((JsonObject)((JsonObject)document["root"]!)["UnitResources"]!)["Items"]!).Items);
             FileLogRecord refusal = Assert.Single(records, record => record.Path == "UNITRES.PFS");
             Assert.Equal("300", refusal.Report.Error?.Value);
             Assert.Contains("Attack", refusal.Report.Error?.Path, comparisonType: StringComparison.Ordinal);
@@ -92,20 +92,14 @@ public sealed class GamePackDocumentBackingTests
             Assert.True(saved.Succeeded);
             byte[] goodBytes = saved.Bytes!;
             JsonObject document = GameFiles.Read(saved.Bytes!, fileName).Document;
-            JsonObject system = (JsonObject)((JsonObject)document["root"]!)["HeroLibraries"]!;
+            JsonObject system = new();
+            _ = ((JsonObject)document["root"]!).Add("HeroLibraries", system);
             using HeroLibrary template = new(null) { Holder = EngineFixture.Engine, LibraryName = "BAD" };
             _ = new Hero(template) { Holder = EngineFixture.Engine };
             JsonObject library = DocumentBackend.Write(TreeWriter.Write(template, factory: new EnginePersistableFactory(EngineFixture.Engine)),
                 classValue: FormatSchema.Current.Get("HeroLibrary"), schema: FormatSchema.Current, engine: "game");
-            if (system.Find("SystemLibrary") is { } inline)
-            {
-                inline.Value = library;
-            }
-            else
-            {
-                _ = system.Add("SystemLibrary", library);
-            }
-            JsonObject hero = (JsonObject)((JsonArray)library["Children"]!).Items[0];
+            _ = system.Add("SystemLibrary", library);
+            JsonObject hero = (JsonObject)((JsonArray)library["Heroes"]!).Items[0];
             if (hero.Find("Player") is { } player)
             {
                 player.Value = new JsonInteger(300);
@@ -195,7 +189,7 @@ public sealed class GamePackDocumentBackingTests
             ObjectNode tree = TreeWriter.Write(saved, factory: factory);
             tree.Add("CombatResources", TreeWriter.Write(saved.CombatResources, factory: factory));
             JsonObject document = DocumentBackend.Write(tree, classValue: FormatSchema.Current.Get("GamePack"), schema: FormatSchema.Current, engine: "game");
-            JsonArray children = (JsonArray)((JsonObject)document["CombatResources"]!)["Children"]!;
+            JsonArray children = (JsonArray)document["CombatResources"]!;
             Assert.Equal("CombatImageLibraryTerrainResource", ((JsonString)((JsonObject)Assert.Single(children.Items))["$class"]!).Value);
             ObjectNode read = DocumentBackend.Read(document, classValue: FormatSchema.Current.Get("GamePack"), schema: FormatSchema.Current, engine: "game");
 

@@ -112,7 +112,7 @@ public sealed class SchemaTests : FormatsTest
     public void ReservedMembersHaveTheirTotalOrder()
     {
         Assert.Equal(
-            ["$format", "$version", "$kind", "$container", "$mods", "$class", "$case", "$slot", "$ext", "$padding", "$bits", "$ilb", "$text"],
+            ["$format", "$version", "$kind", "$mods", "$record", "$container", "$class", "$case", "$ext", "$padding", "$bits", "$ilb", "$text", "$original", "$slot", "$absent"],
             Reserved.Order);
     }
 

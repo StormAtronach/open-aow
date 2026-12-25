@@ -70,7 +70,7 @@ public sealed class SignedMappingTests
         army.Add("Location", location);
 
         JsonObject document = DocumentBackend.Write(army, classValue: Schema("Army"), schema: FormatSchema.Current, engine: "game");
-        JsonObject jsonLocation = (JsonObject)document["Location"]!;
+        JsonObject jsonLocation = (JsonObject)((JsonObject)document["$original"]!)["Location"]!;
         Assert.Equal(-1, ((JsonInteger)jsonLocation["X"]!).Value);
         Assert.Equal(-128, ((JsonInteger)jsonLocation["Y"]!).Value);
         ObjectNode own = DocumentBackend.Read(document, classValue: Schema("Army"), schema: FormatSchema.Current, engine: "game");

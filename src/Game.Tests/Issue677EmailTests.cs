@@ -136,6 +136,35 @@ public sealed class Issue677EmailTests
         Assert.False(turn.Map.ExitPending);
     }
 
+    // The game writes a file of an original name under a name of its own. The map takes that name
+    // when the file stands, so a save that fails keeps the name of the file that was loaded.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFailedGameFileSaveKeepsTheNameOfTheMap(bool endsTurn)
+    {
+        string loaded = Path.Combine(EngineFixture.Root, "kept-email-game.asg");
+        string written = FileBoundary.WriteName(loaded);
+        Assert.NotEqual(loaded, actual: written);
+        _ = Directory.CreateDirectory(written);
+        using EmailTurn turn = EmailTurn.Open(fileName: loaded);
+        List<string> warnings = [];
+        turn.Map.ShowingMessage += (_, args) => warnings.Add(args.Info.Text);
+
+        if (endsTurn)
+        {
+            turn.Control.EndTurn(PlayerId.Player1);
+        }
+        else
+        {
+            turn.Control.ExitGame(ExitGameMode.Exit, done: null);
+        }
+
+        Assert.Equal(loaded, actual: turn.Map.FileName);
+        Assert.False(turn.Map.ExitPending);
+        Assert.Contains("kept-email-game", Assert.Single(warnings), comparisonType: StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AGameFileEndTurnWritesTurnDone()
     {
@@ -193,11 +222,11 @@ public sealed class Issue677EmailTests
     private static List<string> StatusOfPlayer(JsonObject document, int playerIndex)
     {
         JsonObject root = (JsonObject)(document["root"] ?? throw new InvalidOperationException("The document has no root."));
-        JsonObject players = (JsonObject)(root["Players"] ?? throw new InvalidOperationException("The document has no players."));
-        JsonArray children = (JsonArray)(players["Children"] ?? throw new InvalidOperationException("The document has no player list."));
-        foreach (JsonValue child in children.Items)
+        JsonArray players = (JsonArray)(root["Players"] ?? throw new InvalidOperationException("The document has no players."));
+        foreach (JsonValue child in players.Items)
         {
-            if (child is not JsonObject player || player["PlayerIndex"] is not JsonInteger index || index.Value != playerIndex)
+            // The document leaves out the number of the first player.
+            if (child is not JsonObject player || ((player["PlayerIndex"] as JsonInteger)?.Value ?? 0) != playerIndex)
             {
                 continue;
             }
@@ -434,27 +463,25 @@ public sealed class Issue677EmailTests
         {
             JsonObject level = new JsonObject()
                 .Add("$class", new JsonString("MapLevel"))
-                .Add("$slot", new JsonInteger(0))
                 .Add("Width", new JsonInteger(1))
                 .Add("Height", new JsonInteger(1))
                 .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
             JsonObject container = new JsonObject()
                 .Add("$class", new JsonString("MapContainer"))
-                .Add("$slot", new JsonInteger(6))
                 .Add("Width", new JsonInteger(1))
                 .Add("Height", new JsonInteger(1))
                 .Add("LevelCount", new JsonInteger(1))
-                .Add("Children", new JsonArray().Add(level));
-            JsonObject players = new JsonObject().Add("Children", new JsonArray()
-                .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(0)).Add("PlayerIndex", new JsonInteger(0)))
-                .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(1)).Add("PlayerIndex", new JsonInteger(1)))
-                .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(2)).Add("PlayerIndex", new JsonInteger(2))));
+                .Add("Levels", new JsonArray().Add(level));
+            JsonArray players = new JsonArray()
+                .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(0)))
+                .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(1)))
+                .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(2)));
             JsonObject root = new JsonObject()
                 .Add("$class", new JsonString("StrategicMap"))
                 .Add("Day", new JsonInteger(4))
                 .Add("Players", players)
                 .Add("StructureControl", new JsonObject().Add("CityCount", new JsonInteger(0)))
-                .Add("Children", new JsonArray().Add(container));
+                .Add("Map", container);
             return new JsonObject()
                 .Add("$format", new JsonString(OwnFormat.FormatName))
                 .Add("$version", new JsonInteger(OwnFormat.CurrentVersion))

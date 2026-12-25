@@ -83,9 +83,9 @@ public sealed class LinqHandTests : FormatsTest
         JsonObject target = new();
         target.Members.Add(new JsonMember("Kind", new JsonInteger(11)));
         target.Members.Add(new JsonMember("$class", new JsonString("ProductionItem")));
-        target.Members.Add(new JsonMember("$slot", new JsonInteger(2)));
+        target.Members.Add(new JsonMember("$original", new JsonObject()));
         CaseCodec.ToDocument(classValue, mapping: classValue.Mapping!, target: target, site: site);
-        Assert.Equal(["$class", "$case", "$slot"], target.Members.Select(member => member.Name));
+        Assert.Equal(["$class", "$case", "$original"], target.Members.Select(member => member.Name));
         Assert.Equal("Upgrade", ((JsonString)target["$case"]!).Value);
 
         JsonObject appended = new();

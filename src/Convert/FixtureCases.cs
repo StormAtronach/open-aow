@@ -104,11 +104,18 @@ public static partial class Fixtures
             Set(Root(d), "$class", new JsonString("TNoSuchMap"));
             return Expect(Codes.UnknownClass, action: () => GameFiles.Export(Parse(GameFiles.Write(d))), inspect: Located);
         });
-        yield return new("unknown", Name: "reserved $mods in version 1", () =>
+        yield return new("unknown", Name: "reserved $ext", () =>
         {
             JsonObject d = Import(Game(HeroList), profile: "hero-list", kind: "hero-list");
-            d.Members.Insert(4, item: new JsonMember("$mods", new JsonArray()));
+            d.Members.Insert(4, item: new JsonMember("$ext", new JsonObject()));
             return Expect(Codes.ReservedMember, action: () => GameFiles.Export(Parse(GameFiles.Write(d))), inspect: Located);
+        });
+        yield return new("unknown", Name: "$mods and $record stay in the normal form", () =>
+        {
+            JsonObject d = Import(Game(HeroList), profile: "hero-list", kind: "hero-list");
+            d.Members.InsertRange(3, collection: [new JsonMember("$record", new JsonObject()), new JsonMember("$mods", new JsonArray())]);
+            JsonObject n = Parse(GameFiles.Normalize(GameFiles.Write(d)));
+            return n["$record"] is JsonObject && n["$mods"] is JsonArray ? Pass("both stay") : Fail("one is lost");
         });
         yield return new("unknown", Name: "unknown reserved member", () =>
         {
@@ -123,11 +130,11 @@ public static partial class Fixtures
         });
 
         // Presence: present defaults, absent values, stored nulls.
-        yield return new("presence", Name: "a present default stays present", () =>
+        yield return new("presence", Name: "a member at its default is left out", () =>
         {
             JsonObject d = MapDocument();
             Set(Root(d), "Day", new JsonInteger(0));
-            return OwnRoundTrip(d, (n, _) => Root(n)["Day"] is JsonInteger { Value: 0 } ? null : "the present zero was dropped");
+            return OwnRoundTrip(d, (n, _) => Root(n).Find("Day") is null ? null : "the zero is written");
         });
         yield return new("presence", Name: "explicit false normalizes to absence", () =>
         {
@@ -139,8 +146,8 @@ public static partial class Fixtures
         yield return new("presence", Name: "a stored null object", () =>
         {
             JsonObject d = Import(Game(Campaign), profile: "campaign", kind: "campaign");
-            Set(Object(Root(d)["TransferSettings"]), name: "Leader", value: new JsonNull());
-            return OwnRoundTrip(d, (n, _) => Object(Root(n)["TransferSettings"])["Leader"] is JsonNull ? null : "the stored null was lost");
+            Set(Member(Root(d), name: "TransferSettings"), name: "Leader", value: new JsonNull());
+            return OwnRoundTrip(d, (n, _) => Member(Root(n), name: "TransferSettings").Find("$original") is null ? null : "the null is not stored");
         });
         yield return new("presence", Name: "an empty fixed object stays present", () =>
             RoundTrip(Game(HeroList), profile: "hero-list", kind: "hero-list"));
@@ -185,7 +192,7 @@ public static partial class Fixtures
         yield return new("strings", Name: "rwStringsEx signed object values", () =>
         {
             JsonObject d = Import(Game(ScenarioSet), profile: "scenario-set", kind: "scenario-set");
-            Set(Object(Root(d)["ResourceEditSettings"]), name: "Editors", value: new JsonObject()
+            Set(Member(Root(d), name: "ResourceEditSettings"), name: "Editors", value: new JsonObject()
                 .Add("lines", new JsonArray().Add(new JsonString("a")).Add(new JsonString("b")))
                 .Add("objects", new JsonArray().Add(new JsonInteger(-1)).Add(new JsonInteger(int.MinValue))));
             return OwnRoundTrip(d);
@@ -193,7 +200,7 @@ public static partial class Fixtures
         yield return new("strings", Name: "rwStringsEx object count mismatch", () =>
         {
             JsonObject d = Import(Game(ScenarioSet), profile: "scenario-set", kind: "scenario-set");
-            Set(Object(Root(d)["ResourceEditSettings"]), "Editors", new JsonObject()
+            Set(Member(Root(d), name: "ResourceEditSettings"), "Editors", new JsonObject()
                 .Add("lines", new JsonArray().Add(new JsonString("a")))
                 .Add("objects", new JsonArray().Add(new JsonInteger(1)).Add(new JsonInteger(2))));
             return Expect(Codes.Corrupt, action: () => GameFiles.Export(Parse(GameFiles.Write(d))), inspect: Located);
@@ -206,11 +213,11 @@ public static partial class Fixtures
             yield return new("floats", Name: $"$bits {bits}", () =>
             {
                 JsonObject d = MapDocument();
-                JsonObject player = Object(Arr(Object(Root(d)["Players"])["Children"]).Items[1]);
-                Set(Object(player["AIControl"]), "DefenseStrengthMultiplier", new JsonObject().Add("$bits", new JsonString(bits)));
+                JsonObject player = Object(Arr(Root(d)["Players"]).Items[1]);
+                Set(Member(player, name: "AIControl"), "DefenseStrengthMultiplier", new JsonObject().Add("$bits", new JsonString(bits)));
                 return OwnRoundTrip(d, (n, _) =>
                 {
-                    JsonValue? stored = Object(Object(Arr(Object(Root(n)["Players"])["Children"]).Items[1])["AIControl"])["DefenseStrengthMultiplier"];
+                    JsonValue? stored = Object(Object(Arr(Root(n)["Players"]).Items[1])["AIControl"])["DefenseStrengthMultiplier"];
                     string? text = stored switch
                     {
                         JsonInteger integer => integer.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -228,26 +235,26 @@ public static partial class Fixtures
         yield return new("identity", Name: "deleting a child slot keeps the other slots", () =>
         {
             JsonObject d = MapDocument();
-            JsonArray children = Arr(Object(Root(d)["Players"])["Children"]);
+            JsonArray children = Arr(Root(d)["Players"]);
             int count = children.Items.Count;
             children.Items.RemoveAt(1);
             return OwnRoundTrip(d, (n, _) =>
             {
-                List<long> slots = [.. Arr(Object(Root(n)["Players"])["Children"]).Items.Select(c => ((JsonInteger)Object(c)["$slot"]!).Value)];
+                List<long> slots = [.. Arr(Root(n)["Players"]).Items.Select(c => ((JsonInteger?)Object(c)["PlayerIndex"])?.Value ?? 0)];
                 return count >= 3 && !slots.Contains(1) && slots.Contains(count - 1) ? null : $"slots were renumbered: {string.Join(",", values: slots)}";
             });
         });
         yield return new("identity", Name: "duplicate child slot", () =>
         {
             JsonObject d = MapDocument();
-            JsonArray children = Arr(Object(Root(d)["Players"])["Children"]);
-            Set(Object(children.Items[1]), "$slot", new JsonInteger(0));
+            JsonArray children = Arr(Root(d)["Players"]);
+            Set(Object(children.Items[1]), "PlayerIndex", new JsonInteger(0));
             return Expect(Codes.Slot, action: () => GameFiles.Export(Parse(GameFiles.Write(d))), inspect: Located);
         });
         yield return new("identity", Name: "incompatible class family", () =>
         {
             JsonObject d = Import(Game(Campaign), profile: "campaign", kind: "campaign");
-            Set(Object(Root(d)["TransferSettings"]), "Leader", new JsonObject().Add("$class", new JsonString("TCity")));
+            Set(Member(Root(d), name: "TransferSettings"), "Leader", new JsonObject().Add("$class", new JsonString("TCity")));
             return Expect(Codes.ClassFamily, action: () => GameFiles.Export(Parse(GameFiles.Write(d))), inspect: Located);
         });
         yield return new("identity", Name: "a field row of the wrong length", () =>
@@ -349,7 +356,7 @@ public static partial class Fixtures
 
         int older = OwnFormat.CurrentVersion - 1;
         yield return new("diagnostics", Name: "an older version fails and asks for a new conversion", () => Expect(Codes.Version,
-            action: () => GameFiles.Read(System.Text.Encoding.UTF8.GetBytes($"{{\"$format\": \"OpenAoW\", \"$version\": {older}}}")),
+            action: () => GameFiles.Read(System.Text.Encoding.UTF8.GetBytes($"{{\"$format\": \"OpenAoW\", \"$version\": {older}, \"$kind\": \"map\"}}")),
             d => d.Message.Contains($"version {older}", comparisonType: StringComparison.Ordinal)
                 && d.Message.Contains($"supported version {OwnFormat.CurrentVersion}", comparisonType: StringComparison.Ordinal)
                 && d.Message.Contains("Convert the original file again", comparisonType: StringComparison.Ordinal)
@@ -369,13 +376,7 @@ public static partial class Fixtures
     }
 
     private static JsonArray FirstFields(JsonObject document)
-    {
-        JsonObject root = Root(document);
-        JsonValue? container = Arr(root["Children"]).Items.FirstOrDefault(static child => Object(child)["$class"] is JsonString { Value: "MapContainer" });
-        return container is null
-            ? throw new InvalidOperationException("No map container.")
-            : Arr(Object(Arr(Object(container)["Children"]).Items[0])["Fields"]);
-    }
+        => Arr(Object(Arr(Object(Root(document)["Map"])["Levels"]).Items[0])["Fields"]);
 
     private static Outcome ExpectAny(params Action[] actions)
     {
@@ -420,11 +421,9 @@ public static partial class Fixtures
         for (int k = 0; k < items.Items.Count; k++)
         {
             JsonObject item = Copy(Envelope("hero-list", profile: "hero-list", root: Object(items.Items[k])));
-            JsonObject objectValue = Object(item["root"]);
-            Set(objectValue, "$slot", new JsonInteger(k));
-            _ = children.Add(objectValue);
+            _ = children.Add(Object(item["root"]));
         }
-        return OwnRoundTrip(Envelope(root: new JsonObject().Add("Name", new JsonString("Fixture items")).Add("LastId", new JsonInteger(items.Items.Count)).Add("Children", children), kind: "item-list", profile: "item-list"));
+        return OwnRoundTrip(Envelope(root: new JsonObject().Add("Name", new JsonString("Fixture items")).Add("LastId", new JsonInteger(items.Items.Count)).Add("Items", children), kind: "item-list", profile: "item-list"));
     }
 
     private static JsonObject CampaignWithMap()

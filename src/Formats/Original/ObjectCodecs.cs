@@ -2,19 +2,19 @@ using Aow.Formats.Json;
 
 namespace Aow.Formats.Original;
 
-/// <summary>rwEObject: an object whose class the schema fixes. The document has no $class.</summary>
+/// <summary>
+/// rwEObject: an object whose class the schema fixes. The document has no $class. An object that
+/// holds only a list is that list in the document.
+/// </summary>
 internal sealed partial class FixedObjectCodec(string className) : PropertyCodec
 {
     public string ClassName { get; } = className;
-
-    /// <summary>The first version whose items of a fixed dynamic member state their slot.</summary>
-    internal const int SlotVersion = 5;
 }
 
 /// <summary>
 /// rwCreateEObject: a 32-bit class id, 0 for nil, then the object. The class resolves through
 /// the profile's engine table. Dynamic members (sprites, ability data, items) are created
-/// objects too, with $slot where their id carries identity.
+/// objects too. The member declares what their slot means (<see cref="Mapping.SlotForm"/>).
 /// </summary>
 internal sealed partial class CreatedObjectCodec(string? family) : PropertyCodec
 {
@@ -23,7 +23,8 @@ internal sealed partial class CreatedObjectCodec(string? family) : PropertyCodec
 
 /// <summary>
 /// rwChildren: a nested table whose entry ids are the children's slots, each a created object.
-/// The document lists them in stored order with an explicit $slot.
+/// The document lists them in stored order. The class of the node declares what the slot means and
+/// what the list is named.
 /// </summary>
 internal sealed partial class ChildrenCodec : PropertyCodec
 {
@@ -37,6 +38,9 @@ internal sealed partial class ChildrenCodec : PropertyCodec
 /// </summary>
 internal sealed partial class MapFieldsCodec : PropertyCodec
 {
+    /// <summary>The member of a map level that numbers it. The places on the level leave that number out.</summary>
+    internal const string LevelName = "HexLevel";
+
     internal override bool AcceptsDocumentArray(int version) => true;
 
     private static int Dimension(JsonObject owner, string name) => owner[name] is JsonInteger n ? (int)n.Value : 0;

@@ -7,7 +7,7 @@ namespace Aow.Game.Saves;
 /// <summary>A child of a family the game requires, at least one stored child of that family.</summary>
 public sealed class RequiredChild(string family) : ContentRule
 {
-    public override IEnumerable<string> Members => ["Children"];
+    public override IEnumerable<string> Members => [];
 
     public override IEnumerable<FormatDiagnostic> Check(ContentScope scope, JsonObject value, DocumentNodePath path)
     {

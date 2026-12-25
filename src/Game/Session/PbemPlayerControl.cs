@@ -174,8 +174,8 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
                 try
                 {
                     string written = FileBoundary.WriteName(stored);
-                    writeNameStrategicMap.FileName = written;
                     GetEngine().SaveHsm(written, progress: null, profile: GameProfile.WorldMap);
+                    writeNameStrategicMap.FileName = written;
                     GetEngine().StrategicMap.ExecuteExitGame();
                 }
                 catch
@@ -221,13 +221,14 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
                 Player? players = getPlayersStrategicMap.Players.GetPlayers(player);
                 PbemPlayerStatuses previousStatus = players.PbemSettings.Status;
                 players.PbemSettings.Status = (previousStatus | PbemPlayerStatuses.TurnDone) & ~PbemPlayerStatuses.Playing;
+                string written = getPlayersStrategicMap.FileName;
                 bool saved;
                 try
                 {
                     // A game file outside EmailIn and EmailOut takes the name the host writes (own-formats.md 4.2).
-                    string written = FileBoundary.WriteName(getPlayersStrategicMap.FileName);
-                    getPlayersStrategicMap.FileName = written;
+                    written = FileBoundary.WriteName(written);
                     GetEngine().SaveHsm(written, progress: null, profile: GameProfile.WorldMap);
+                    getPlayersStrategicMap.FileName = written;
                     saved = true;
                 }
                 catch
@@ -242,7 +243,7 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
                 }
                 else
                 {
-                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [RtlHost.Files.HostPath(getPlayersStrategicMap.FileName)]);
+                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [RtlHost.Files.HostPath(written)]);
                     getPlayersStrategicMap.ShowWarning(format);
                 }
             }

@@ -291,7 +291,7 @@ public sealed class NullNode : TreeValue
 
 /// <summary>
 /// One object. <see cref="ClassName"/> is set for a created object and a child. <see cref="Slot"/>
-/// is the child's $slot. Members stay in call order. The document backend reorders them.
+/// is the child's slot. Members stay in call order. The document backend reorders them.
 /// </summary>
 public sealed class ObjectNode(string? className, int? slot) : TreeValue
 {
@@ -650,20 +650,6 @@ public sealed class SequenceNode(IReadOnlyList<TreeValue> items) : TreeValue
             }
         }
     }
-}
-
-/// <summary>
-/// A whole original file nested in an object (Delphi <c>TAoWCampaign</c> ids 5 and 6, the campaign
-/// map): the file's bytes and the name of the profile that reads them. The document holds the
-/// file as a nested document of that profile.
-/// </summary>
-public sealed class NestedDocumentNode(string profile, byte[] image) : TreeValue
-{
-    public string Profile { get; } = profile;
-    internal byte[] Image { get; } = image;
-
-    public override bool ValueEquals(TreeValue other)
-        => other is NestedDocumentNode node && node.Profile == Profile && node.Image.AsSpan().SequenceEqual(Image);
 }
 
 /// <summary>A variable-length list. Version 1 refuses it. It is not the children of a node.</summary>

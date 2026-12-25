@@ -402,13 +402,21 @@ public partial class GameEngine : OwningNode
         if (GamePackOrNull is not null)
         {
             header.Name = GamePack.Name;
-            // The name is read through the Delphi path routines, so it keeps the Delphi form
-            // on every platform, as the startup directory does.
+            string previousName = HssFileName;
+            // The set refers to its files by the name of its own file, so the write needs the new
+            // name. A save that fails puts the old one back. The name is read through the Delphi
+            // path routines, so it keeps the Delphi form on every platform, as the startup
+            // directory does.
             HssFileName = ExpandFileName(fileName).Replace('/', '\\');
             Status |= HexSpriteEngineStatuses.SavingHss;
             try
             {
                 FileBoundary.Save(HssFileName, profile: profile, root: GamePack, progress: progress, headerName: header.Name);
+            }
+            catch
+            {
+                HssFileName = previousName;
+                throw;
             }
             finally
             {
@@ -559,9 +567,9 @@ public partial class GameEngine : OwningNode
     }
 
     // HSEngine.pas:5251
-    // The stream holds an original map file (a campaign's map, a map a network host sent) or the
-    // map's own document. An image inflates and the original backend reads its root. A document
-    // is read through the document backend, which keeps port-only state. A network map is an image.
+    // The stream holds an original map file (a map a network host sent) or the map's own document.
+    // An image inflates and the original backend reads its root. A document is read through the
+    // document backend, which keeps port-only state. A network map is an image.
     // A player-facing load passes a list for the objects the load goes on without (issue 384).
     // The read finishes beside the installed map. A failure leaves that map in place.
     public bool LoadHsmFromStream(Stream stream, bool edit, ProgressEvent? progress, ICollection<DroppedObject>? dropped = null)
@@ -584,65 +592,75 @@ public partial class GameEngine : OwningNode
     // so sign text-seen bits load, and activation runs there too. The installed map is current
     // again when this returns. A failure disposes only the new object and returns null. A
     // dropped child stays on the caller's list and the partial map returns.
+    public GameMap? ReadDetachedMap(NestedDocumentNode? document, ICollection<DroppedObject> dropped, string fileName, ProgressEvent? progress = null, bool edit = false)
+        => ReadDetachedMap(open: () => OpenNestedMap(document), dropped: dropped, fileName: fileName, progress: progress, edit: edit);
+
+    // The same read of a map that a stream holds.
     public GameMap? ReadDetachedMap(Stream stream, ICollection<DroppedObject> dropped, string fileName, ProgressEvent? progress = null, bool edit = false)
+        => ReadDetachedMap(open: () => OpenStreamMap(stream), dropped: dropped, fileName: fileName, progress: progress, edit: edit);
+
+    private static GameFileTree OpenNestedMap(NestedDocumentNode? document)
+        => document is null
+            ? throw new ConversionException(new FormatDiagnostic(Codes.MissingMember, Message: "The campaign holds no map."))
+            : GameBoundary.ReadNested(document);
+
+    private static GameFileTree OpenStreamMap(Stream stream)
+    {
+        using CompressStream compressed = new();
+        stream.Position = 0;
+        compressed.LoadFromStream(stream, byteLimit: FormatLimits.Default.DecompressedBytes);
+        byte[] payload = compressed.ToArray();
+        return IsOwnMapDocument(payload)
+            ? ReadOwnMap(payload)
+            : GameBoundary.ReadImageTree(payload, use: GameProfile.WorldMap);
+    }
+
+    private GameMap? ReadDetachedMap(Func<GameFileTree> open, ICollection<DroppedObject> dropped, string fileName, ProgressEvent? progress, bool edit)
     {
         GameMap? result = null;
         GameMap? previousMap = _hexSpriteMap;
         bool swapped = false;
         try
         {
-            CompressStream compressed = new();
+            GameFileTree tree = open();
+            result = CreateEngineObject<GameMap>(tree.ClassId, owner: this);
+            Status |= HexSpriteEngineStatuses.LoadingHsm;
+            if (edit)
+            {
+                result.Status |= HexSpriteMapStatuses.Editting;
+            }
+
+            // Sign text-seen bits load only while the map being read is the current map.
+            // Activation runs in that same window. The installed map is put back before
+            // this returns, and it is disposed only when the caller installs a map this
+            // read returned.
+            SetHexSpriteMap(result);
+            swapped = true;
             try
             {
-                stream.Position = 0;
-                compressed.LoadFromStream(stream, byteLimit: FormatLimits.Default.DecompressedBytes);
-                byte[] payload = compressed.ToArray();
-                GameFileTree tree = IsOwnMapDocument(payload)
-                    ? ReadOwnMap(payload)
-                    : GameBoundary.ReadImageTree(payload, use: GameProfile.WorldMap);
-                result = CreateEngineObject<GameMap>(tree.ClassId, owner: this);
-                Status |= HexSpriteEngineStatuses.LoadingHsm;
-                if (edit)
-                {
-                    result.Status |= HexSpriteMapStatuses.Editting;
-                }
-
-                // Sign text-seen bits load only while the map being read is the current map.
-                // Activation runs in that same window. The installed map is put back before
-                // this returns, and it is disposed only when the caller installs a map this
-                // read returned.
-                SetHexSpriteMap(result);
-                swapped = true;
-                try
-                {
-                    result.SetProgressHandler(progress);
-                    ReadTree(tree, objectValue: result, progress: progress, onError: EditorErrorHandler(result), dropped: dropped);
-                    FailMapActivation?.Invoke(result);
-                    ActivateEngineObject(result);
-                }
-                catch (Exception error)
-                {
-                    NoteTreeFailure(fileName, profile: GameProfile.WorldMap, operation: "open", error: error);
-                    result.SetProgressHandler(null);
-                    DiscardFailedMap(result, installed: false);
-                    result = null;
-                    RestoreInstalledMap(previousMap);
-                    swapped = false;
-                }
-                finally
-                {
-                    result?.SetProgressHandler(null);
-                    Status &= ~HexSpriteEngineStatuses.LoadingHsm;
-                    if (result is not null)
-                    {
-                        RestoreInstalledMap(previousMap);
-                        swapped = false;
-                    }
-                }
+                result.SetProgressHandler(progress);
+                ReadTree(tree, objectValue: result, progress: progress, onError: EditorErrorHandler(result), dropped: dropped);
+                FailMapActivation?.Invoke(result);
+                ActivateEngineObject(result);
+            }
+            catch (Exception error)
+            {
+                NoteTreeFailure(fileName, profile: GameProfile.WorldMap, operation: "open", error: error);
+                result.SetProgressHandler(null);
+                DiscardFailedMap(result, installed: false);
+                result = null;
+                RestoreInstalledMap(previousMap);
+                swapped = false;
             }
             finally
             {
-                compressed.Dispose();
+                result?.SetProgressHandler(null);
+                Status &= ~HexSpriteEngineStatuses.LoadingHsm;
+                if (result is not null)
+                {
+                    RestoreInstalledMap(previousMap);
+                    swapped = false;
+                }
             }
         }
         catch (Exception error)
@@ -716,43 +734,20 @@ public partial class GameEngine : OwningNode
     }
 
     // HSEngine.pas:5316
-    // A map the original image can carry is written and compressed as before. The real encoder
-    // probes once. A dropped port member or an unrepresentable integer records a refusal without
-    // throwing, discards the probe bytes, and stores the map's own document uncompressed.
-    public void SaveHsmToStream(Stream stream, ProgressEvent? progress)
+    // The original compresses the image of the map into the stream of the campaign. The port keeps
+    // the tree of the map, and the campaign file nests it.
+    private NestedDocumentNode? WriteNestedMap(ProgressEvent? progress)
     {
         if (_hexSpriteMap is null)
         {
-            return;
+            return null;
         }
 
         Status |= HexSpriteEngineStatuses.SavingHsm;
         try
         {
             ObjectNode tree = TreeWriter.Write(_hexSpriteMap, factory: new EnginePersistableFactory(this, progress: progress));
-            string className = NameTable.Stored(_hexSpriteMap.GetType());
-            void WriteOwn(FormatDiagnostic fallback)
-            {
-                GameFileResult prepared = GameBoundary.PrepareSave(tree, className: className, fileName: null, use: GameProfile.WorldMap, validators: FormatMapping.Validators);
-                if (!prepared.Succeeded || prepared.Bytes is null)
-                {
-                    throw new ConversionException(prepared.Report.Error ?? fallback);
-                }
-
-                stream.Write(prepared.Bytes);
-            }
-
-            ImageProbe probe = GameBoundary.ProbeImage(tree, className: className, use: GameProfile.WorldMap);
-            if (probe.Refusal is { } refusal)
-            {
-                WriteOwn(refusal);
-                return;
-            }
-
-            byte[] image = probe.Bytes;
-            using CompressStream cStream = new();
-            cStream.Write(image);
-            cStream.SaveToStream(stream);
+            return GameBoundary.NestMap(tree, className: NameTable.Stored(_hexSpriteMap.GetType()));
         }
         finally
         {

@@ -697,14 +697,16 @@ public sealed class FileDialogPreviewErrorTests
         JsonObject document = imported.Document;
         document.Find("$kind")!.Value = new JsonString("campaign-save");
         string fullName = Path.Combine(run.User, "Save", "narrow.oacg");
-        JsonObject transfer = (JsonObject)((JsonObject)document["root"]!)["TransferSettings"]!;
-        JsonObject heroes = (JsonObject)transfer["Heroes"]!;
+        JsonObject transfer = new();
+        _ = ((JsonObject)document["root"]!).Remove("TransferSettings");
+        _ = ((JsonObject)document["root"]!).Add("TransferSettings", transfer);
         using HeroLibrary template = new(null) { Holder = EngineFixture.Engine };
         _ = new Hero(template) { Holder = EngineFixture.Engine };
         JsonObject library = DocumentBackend.Write(TreeWriter.Write(template, factory: new EnginePersistableFactory(EngineFixture.Engine)),
             classValue: FormatSchema.Current.Get("HeroLibrary"), schema: FormatSchema.Current, engine: "game");
-        JsonObject hero = (JsonObject)((JsonArray)library["Children"]!).Items[0];
-        ((JsonArray)heroes["Children"]!).Items.Add(hero);
+        JsonObject hero = (JsonObject)((JsonArray)library["Heroes"]!).Items[0];
+        _ = transfer.Remove("Heroes");
+        _ = transfer.Add("Heroes", new JsonArray().Add(hero));
         if (hero.Find("Player") is { } player)
         {
             player.Value = new JsonInteger(300);
@@ -1838,35 +1840,30 @@ public sealed class FileDialogPreviewErrorTests
     }
 
     [Fact]
-    public void ACampaignPostmortemWithoutAMapLeavesTheLiveStream()
+    public void ACampaignPostmortemWithoutAMapLeavesTheHeldMap()
     {
         using DialogRun run = new();
         _ = run.InstallGame();
         WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
-        byte[] marker = "MARKER-LIVE"u8.ToArray();
-        campaign.Stream.Write(marker);
-        long position = campaign.Stream.Position;
-        byte[] before = campaign.Stream.ToArray();
+        NestedDocumentNode held = NestedMaps.Unknown();
+        campaign.Map = held;
         EngineFixture.SetMap(null);
-        // The marker is not a campaign document. The no-map branch stores those bytes and the write refuses them.
+        // The no-map branch stores the held map, and the write refuses its class.
         Exception? error = Record.Exception(() => PostmortemSave.Write(EngineFixture.Engine));
         GameFileErrorException fileError = Assert.IsType<GameFileErrorException>(error);
-        Assert.Contains("E_TRUNCATED", fileError.Message, comparisonType: StringComparison.Ordinal);
-        Assert.Equal(before, campaign.Stream.ToArray());
-        Assert.Equal(position, campaign.Stream.Position);
+        Assert.Contains(Codes.UnknownClass, fileError.Message, comparisonType: StringComparison.Ordinal);
+        Assert.Same(held, campaign.Map);
     }
 
     [Fact]
-    public void ACampaignPostmortemThatThrowsAfterTheStreamLeavesTheLiveStream()
+    public void ACampaignPostmortemThatThrowsAfterTheMapIsWrittenLeavesTheHeldMap()
     {
         using DialogRun run = new();
         LoadOwnScenario(run);
         EngineFixture.Engine.NewCampaign(WorldMapCampaign.ClassId);
         WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
-        byte[] marker = "MARKER-LIVE"u8.ToArray();
-        campaign.Stream.Write(marker);
-        campaign.Stream.Position = 4;
-        byte[] before = campaign.Stream.ToArray();
+        NestedDocumentNode held = NestedMaps.Unknown();
+        campaign.Map = held;
         EngineFixture.Engine.StrategicMap!.SetModified();
         IClock previous = RtlHost.Clock;
         DateTime stamp = new(year: 2020, month: 1, day: 2, hour: 3, minute: 4, second: 5, kind: DateTimeKind.Utc);
@@ -1879,8 +1876,7 @@ public sealed class FileDialogPreviewErrorTests
             string name = $"Postmortem{stamp.ToString("yyyyMMdd-HHmmss", provider: System.Globalization.CultureInfo.InvariantCulture)}{extension}";
             _ = Directory.CreateDirectory(Path.Combine(folder, name));
             Exception? error = Record.Exception(() => PostmortemSave.Write(EngineFixture.Engine));
-            Assert.Equal(before, campaign.Stream.ToArray());
-            Assert.Equal(4, campaign.Stream.Position);
+            Assert.Same(held, campaign.Map);
             Assert.True(EngineFixture.Engine.StrategicMap!.Status.Contains(HexSpriteMapStatuses.Modified));
             Assert.NotNull(error);
         }
@@ -1890,8 +1886,40 @@ public sealed class FileDialogPreviewErrorTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACampaignSaveThatFailsPutsTheHeldMapBack(bool hasMap)
+    {
+        using DialogRun run = new();
+        LoadOwnScenario(run);
+        EngineFixture.Engine.NewCampaign(WorldMapCampaign.ClassId);
+        WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
+        NestedDocumentNode held = NestedMaps.Unknown();
+        campaign.Map = held;
+        EngineFixture.Engine.StrategicMap!.SetModified();
+        // A directory with the name of the file refuses the store after the map is written.
+        string path = Path.Combine(run.User, "Save", $"refused{FileBoundary.WriteExtension(DocumentKind.CampaignSave)}");
+        _ = Directory.CreateDirectory(path);
+        if (!hasMap)
+        {
+            EngineFixture.SetMap(null);
+        }
+
+        _ = Assert.Throws<GameFileErrorException>(() => EngineFixture.Engine.SaveCampaign(path));
+        Assert.Same(held, campaign.Map);
+        if (hasMap)
+        {
+            Assert.True(EngineFixture.Engine.StrategicMap!.Status.Contains(HexSpriteMapStatuses.Modified));
+            Directory.Delete(path);
+            EngineFixture.Engine.SaveCampaign(path);
+            Assert.NotSame(held, campaign.Map);
+            Assert.NotNull(FileBoundary.Open(path, profile: GameProfile.Campaign));
+        }
+    }
+
     [Fact]
-    public void ACampaignPostmortemLeavesTheModifiedFlagAndTheStreamPosition()
+    public void ACampaignPostmortemLeavesTheModifiedFlagAndTheHeldMap()
     {
         using DialogRun run = new();
         LoadOwnScenario(run);
@@ -1899,14 +1927,11 @@ public sealed class FileDialogPreviewErrorTests
         StrategicMap map = EngineFixture.Engine.StrategicMap!;
         map.SetModified();
         WorldMapCampaign campaign = EngineFixture.Engine.Campaign!;
-        byte[] marker = "MARKER-LIVE"u8.ToArray();
-        campaign.Stream.Write(marker);
-        campaign.Stream.Position = 4;
-        byte[] before = campaign.Stream.ToArray();
+        NestedDocumentNode held = NestedMaps.Unknown();
+        campaign.Map = held;
         string path = PostmortemSave.Write(EngineFixture.Engine);
         Assert.True(map.Status.Contains(HexSpriteMapStatuses.Modified));
-        Assert.Equal(4, campaign.Stream.Position);
-        Assert.Equal(before, campaign.Stream.ToArray());
+        Assert.Same(held, campaign.Map);
         Assert.NotNull(FileBoundary.Open(path, profile: GameProfile.Campaign));
     }
 
@@ -2301,26 +2326,24 @@ public sealed class FileDialogPreviewErrorTests
     {
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("MapLevel"))
-            .Add("$slot", new JsonInteger(0))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
             .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
-            .Add("$slot", new JsonInteger(6))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
             .Add("LevelCount", new JsonInteger(1))
-            .Add("Children", new JsonArray().Add(level));
-        JsonObject players = new JsonObject().Add("Children", new JsonArray()
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(0)).Add("PlayerIndex", new JsonInteger(0)))
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(1)).Add("PlayerIndex", new JsonInteger(1))));
+            .Add("Levels", new JsonArray().Add(level));
+        JsonArray players = new JsonArray()
+            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(0)))
+            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(1)));
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("StrategicMap"))
             .Add("Day", new JsonInteger(4))
             .Add("Players", players)
             .Add("StructureControl", new JsonObject().Add("CityCount", new JsonInteger(2)))
-            .Add("Children", new JsonArray().Add(container));
+            .Add("Map", container);
         return new JsonObject()
             .Add("$format", new JsonString(OwnFormat.FormatName))
             .Add("$version", new JsonInteger(OwnFormat.CurrentVersion))
@@ -2333,7 +2356,7 @@ public sealed class FileDialogPreviewErrorTests
     {
         JsonObject document = SaveDocument();
         JsonObject root = (JsonObject)document["root"]!;
-        JsonArray players = (JsonArray)((JsonObject)root["Players"]!)["Children"]!;
+        JsonArray players = (JsonArray)root["Players"]!;
         foreach (JsonObject player in players.Items.Cast<JsonObject>())
         {
             _ = player.Add("PlayerType", new JsonInteger((int)PlayerType.Cpu1));
@@ -2358,9 +2381,9 @@ public sealed class FileDialogPreviewErrorTests
         JsonObject document = SaveDocument();
         JsonObject root = (JsonObject)document["root"]!;
         JsonObject dungeon = new JsonObject()
-            .Add("$class", new JsonString("Dungeon"))
-            .Add("$slot", new JsonInteger(7));
-        _ = ((JsonArray)root["Children"]!).Add(dungeon);
+            .Add("$class", new JsonString("Dungeon"));
+        // A map with a second child holds a list of them, the levels first.
+        root.Find("Map")!.Value = new JsonArray().Add(root["Map"]!).Add(dungeon);
         return document;
     }
 

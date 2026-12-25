@@ -7,7 +7,7 @@ namespace Aow.Game.Saves;
 /// <summary>Exactly as many children of a family as an integer member counts.</summary>
 public sealed class CountedChildren(string family, string countMember) : ContentRule
 {
-    public override IEnumerable<string> Members => ["Children", countMember];
+    public override IEnumerable<string> Members => [countMember];
 
     public override IEnumerable<FormatDiagnostic> Check(ContentScope scope, JsonObject value, DocumentNodePath path)
     {

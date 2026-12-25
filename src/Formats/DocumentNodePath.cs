@@ -29,6 +29,8 @@ public sealed record class DocumentNodePath
 
     public DocumentNodePath Item(int index) => new(this, name: null, index: index);
 
+    internal bool IsRoot => _parent is null;
+
     /// <summary>The array index when this node is an item, and null when it is a named member.</summary>
     public int? ItemIndex => _name is null ? _index : null;
 

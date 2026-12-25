@@ -90,6 +90,30 @@ public abstract class PropertyCodec
     /// <summary>The document value is a JSON array for this codec at this version.</summary>
     internal virtual bool AcceptsDocumentArray(int version) => AcceptsList(version);
 
+    private protected static JsonValue Zero { get; } = new JsonInteger(0);
+
+    private protected static JsonValue False { get; } = new JsonBoolean(false);
+
+    private protected static JsonValue EmptyList { get; } = new JsonArray();
+
+    private protected static JsonValue EmptyObject { get; } = new JsonObject();
+
+    /// <summary>
+    /// The document value of a member that is left out: the zero of the type. Null means that the
+    /// kind has none. Such a member is written whenever the original stores it. The value is
+    /// shared and nothing changes it.
+    /// </summary>
+    internal virtual JsonValue? DefaultDocument(Tree.DocumentSite site) => null;
+
+    /// <summary>Whether the original leaves out a member of this kind at its default. The base stores every value.</summary>
+    internal virtual bool LeavesDefaultOut => false;
+
+    /// <summary>Whether the original stores this member at its default, where another member of the object decides it.</summary>
+    internal virtual bool StoresDefault(Tree.DocumentSite site) => !LeavesDefaultOut;
+
+    /// <summary>What <see cref="WriteTree"/> leaves out of the document and the rules do not compute, or null. <see cref="ReadTree"/> gets it as <see cref="Tree.DocumentSite.Original"/>.</summary>
+    internal virtual JsonValue? WriteResidue(Tree.TreeValue value, Tree.DocumentSite site) => null;
+
     internal static PropertyCodec Create(JsonObject source, FormatSchema schema, string path)
     {
         string codec = ((JsonString)source["codec"]!).Value;
@@ -120,9 +144,9 @@ public abstract class PropertyCodec
             "image-sequences" => new ImageSequencesCodec(),
             "int-list" => source["groups"] is JsonInteger groups
                 ? new GroupedListCodec(checked((int)groups.Value), domain: Domain(source))
-                : new RunListCodec(4, element: Element(source, width: 4, path), domain: Domain(source)),
-            "byte-list" => new RunListCodec(1, element: Element(source, width: 1, path), domain: Domain(source)),
-            "bit-list" => new BitListCodec(source["indices"] is JsonBoolean { Value: true }),
+                : new RunListCodec(4, element: Element(source, width: 4, path), domain: Domain(source), fill: Fill(source), full: Full(source)),
+            "byte-list" => new RunListCodec(1, element: Element(source, width: 1, path), domain: Domain(source), fill: Fill(source)),
+            "bit-list" => new BitListCodec(source["count"] is JsonInteger bits ? (int)bits.Value : null),
             "stream" => new DataCodec(null),
             "object" => new FixedObjectCodec(classValue ?? throw new InvalidOperationException("An object codec needs a class.")),
             "created" => new CreatedObjectCodec(family),
@@ -165,6 +189,12 @@ public abstract class PropertyCodec
     private static int CheckedSize(JsonObject source, string path)
         => source["size"] is JsonInteger size && size.Value > 0 ? (int)size.Value : throw new InvalidOperationException($"{path} record needs a size.");
 
+    // The default that the original stores with the list. The document does not hold it.
+    private static long Fill(JsonObject source) => source["fill"] is JsonInteger fill ? fill.Value : 0;
+
+    private static (long Count, long Fill)? Full(JsonObject source)
+        => source["full"] is JsonObject full ? (((JsonInteger)full["count"]!).Value, ((JsonInteger)full["fill"]!).Value) : null;
+
     private static bool Raw(JsonObject source) => source["raw"] is JsonBoolean { Value: true };
 
     private static IntegerMapping Mapping(JsonObject source)
@@ -179,6 +209,8 @@ public abstract class PropertyCodec
     {
         return source["enum"] is JsonString enumName
             ? new EnumListElement(enumName.Value, width)
+            : source["place"] is JsonBoolean { Value: true }
+            ? new PlaceListElement()
             : source["record"] is not JsonString recordName
             ? null
             : width != 4
@@ -207,6 +239,11 @@ internal sealed partial class IntegerCodec(int width, bool signed, string? domai
 {
     /// <summary>True when rwData stores the integer, so a zero is present.</summary>
     internal bool Raw { get; } = raw;
+
+    internal override JsonValue? DefaultDocument(Tree.DocumentSite site) => Zero;
+
+    internal override bool LeavesDefaultOut => !Raw;
+
     internal IntegerMapping Mapping { get; } = mapping;
     internal bool LogicalSigned => signed || Mapping == IntegerMapping.TwosComplement;
 
@@ -218,6 +255,10 @@ internal sealed partial class IntegerCodec(int width, bool signed, string? domai
 internal sealed partial class BooleanCodec : PropertyCodec
 {
     public override bool ZeroSize => true;
+
+    internal override JsonValue? DefaultDocument(Tree.DocumentSite site) => False;
+
+    internal override bool LeavesDefaultOut => true;
 }
 
 /// <summary>Text through the frozen code page table. Strict input refuses unmapped characters.</summary>
@@ -261,6 +302,11 @@ internal static class TextCodec
 /// <summary>rwString: a one-byte length, or $FF and a 32-bit length, then the bytes.</summary>
 internal sealed partial class StringCodec : PropertyCodec
 {
+    private static readonly JsonValue s_empty = new JsonString("");
+
+    internal override JsonValue? DefaultDocument(Tree.DocumentSite site) => s_empty;
+
+    internal override bool LeavesDefaultOut => true;
 }
 
 /// <summary>
@@ -269,6 +315,10 @@ internal sealed partial class StringCodec : PropertyCodec
 /// </summary>
 internal partial class StringsCodec : PropertyCodec
 {
+    internal override JsonValue? DefaultDocument(Tree.DocumentSite site) => EmptyList;
+
+    internal override bool LeavesDefaultOut => true;
+
     protected static (string Text, int End) Block(DecodeContext context, int start, int end, DocumentNodePath path)
     {
         context.Need(start, count: 4, end, path, what: "text length");
@@ -381,6 +431,8 @@ internal partial class StringsCodec : PropertyCodec
 /// <summary>rwStringsEx: the text block, then one signed 32-bit object value per line.</summary>
 internal sealed partial class StringsWithValuesCodec : StringsCodec
 {
+    internal override JsonValue? DefaultDocument(Tree.DocumentSite site) => null;
+
     internal static (string Text, List<int> Ids) ReadMembers(EncodeContext context, JsonObject objectValue, DocumentNodePath path)
     {
         bool hasText = objectValue.Find("$text") is not null;

@@ -165,9 +165,9 @@ public sealed partial class PersistEquivalenceTests
 
             Player player = NewPlayer(index: 2);
             player.BaseHeroJoinDay = 6;
-            JsonObject document = DocumentBackend.Write(TreeWriter.Write(player, factory: Factory), classValue: s_schema.Get("Player"), schema: s_schema, engine: "game");
-            Assert.Equal(network, actual: document["View"] is null);
-            Assert.Equal(network, actual: document["BaseHeroJoinDay"] is null);
+            ObjectNode stored = TreeWriter.Write(player, factory: Factory);
+            Assert.Equal(network, actual: stored.Find("View") is null);
+            Assert.Equal(network, actual: stored.Find("BaseHeroJoinDay") is null);
             Check("Player", objectValue: player, converterRead: false);
         });
     }

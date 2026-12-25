@@ -23,20 +23,20 @@ public static partial class Fixtures
             OwnRoundTrip(WithKinds(ProductionItems, actions: DiplomaticActions), (normal, _) => CasesOf(normal, classValue: "DiplomaticAction") is var cases && cases == DiplomacyCases
                 ? null : $"diplomatic cases read back as {cases}"));
         yield return new("cases", Name: "an unknown case name is refused", () => Expect(Codes.Case,
-            action: () => GameFiles.Export(Copy(WithKinds([Item(0, kind: "Build", fields: [])], actions: []))), inspect: Located));
+            action: () => GameFiles.Export(Copy(WithKinds([Item(kind: "Build", fields: [])], actions: []))), inspect: Located));
         yield return new("cases", Name: "a field the case does not keep is refused", () => Expect(Codes.UnknownMember,
-            action: () => GameFiles.Export(Copy(WithKinds([], actions: [Action(0, kind: "DeclareWar", fields: [("Gold", new JsonInteger(5))])]))), inspect: Located));
+            action: () => GameFiles.Export(Copy(WithKinds([], actions: [Action(kind: "DeclareWar", fields: [("Gold", new JsonInteger(5))])]))), inspect: Located));
         yield return new("cases", Name: "a $residue member on a mapped case is refused", () => Expect(Codes.ReservedMember,
-            action: () => GameFiles.Export(Copy(WithKinds([], actions: [Action(0, kind: "DeclareWar", fields: [], residue: new JsonObject().Add("Gold", new JsonInteger(5)))]))), inspect: Located));
+            action: () => GameFiles.Export(Copy(WithKinds([], actions: [Action(kind: "DeclareWar", fields: [], residue: new JsonObject().Add("Gold", new JsonInteger(5)))]))), inspect: Located));
         yield return new("cases", Name: "a registered key under the unknown case is refused", () => Expect(Codes.Case,
-            action: () => GameFiles.Export(Copy(WithKinds([Item(0, kind: "Unknown", fields: [("Kind", new JsonInteger(12))])], actions: []))), inspect: Located));
+            action: () => GameFiles.Export(Copy(WithKinds([Item(kind: "Unknown", fields: [("Kind", new JsonInteger(12))])], actions: []))), inspect: Located));
         yield return new("cases", Name: "nonzero unused Gold on DeclareWar is refused on import", () => Expect(Codes.Range,
-            action: () => Import(ExportWithRawMember(Action(0, kind: "Unknown", fields: [("Kind", new JsonString("0c")), ("Gold", new JsonInteger(0x12345678))]), fromByte: 0x0C, toByte: 0x00), profile: "world-hsm", kind: "save"), inspect: Located));
+            action: () => Import(ExportWithRawMember(Action(kind: "Unknown", fields: [("Kind", new JsonString("0c")), ("Gold", new JsonInteger(0x12345678))]), fromByte: 0x0C, toByte: 0x00), profile: "world-hsm", kind: "save"), inspect: Located));
         yield return new("cases", Name: "nonzero unused GroupId on ResearchSpell is refused on import", () => Expect(Codes.Range,
-            action: () => Import(ExportWithRawProductionKind(Item(0, kind: "Unknown", fields: [("Kind", new JsonInteger(0x12345678)), ("Parameter", new JsonInteger(2)), ("GroupId", new JsonInteger(5))]), newKind: 2), profile: "world-hsm", kind: "save"), inspect: Located));
+            action: () => Import(ExportWithRawProductionKind(Item(kind: "Unknown", fields: [("Kind", new JsonInteger(0x12345678)), ("Parameter", new JsonInteger(2)), ("GroupId", new JsonInteger(5))]), newKind: 2), profile: "world-hsm", kind: "save"), inspect: Located));
         yield return new("cases", Name: "nonzero unused Parameter on Upgrade is ignored on import", () =>
         {
-            byte[] image = ExportWithRawProductionKind(Item(0, kind: "Unknown", fields: [("Kind", new JsonInteger(0x12345678)), ("Parameter", new JsonInteger(7))]), newKind: 11);
+            byte[] image = ExportWithRawProductionKind(Item(kind: "Unknown", fields: [("Kind", new JsonInteger(0x12345678)), ("Parameter", new JsonInteger(7))]), newKind: 11);
             JsonObject imported = Import(image, profile: "world-hsm", kind: "save");
             string cases = CasesOf(imported, classValue: "ProductionItem");
             return cases == "Upgrade{}" ? Pass("ignored and omitted") : Fail($"read back as {cases}");
@@ -48,19 +48,19 @@ public static partial class Fixtures
 
     private static JsonObject[] ProductionItems
     => [
-        Item(0, kind: "ProduceUnit", fields: [("Index", new JsonInteger(3)), ("GroupId", new JsonInteger(5))]),
-        Item(1, kind: "ResearchSpell", fields: [("Index", new JsonInteger(2))]),
-        Item(2, kind: "Upgrade", fields: []),
-        Item(3, kind: "Fortify", fields: []),
-        Item(4, kind: "Migrate", fields: [("Race", new JsonInteger(4))]),
-        Item(5, kind: "Unknown", fields: [("Kind", new JsonInteger(99)), ("Parameter", new JsonInteger(7)), ("GroupId", new JsonInteger(1))]),
+        Item(kind: "ProduceUnit", fields: [("Index", new JsonInteger(3)), ("GroupId", new JsonInteger(5))]),
+        Item(kind: "ResearchSpell", fields: [("Index", new JsonInteger(2))]),
+        Item(kind: "Upgrade", fields: []),
+        Item(kind: "Fortify", fields: []),
+        Item(kind: "Migrate", fields: [("Race", new JsonInteger(4))]),
+        Item(kind: "Unknown", fields: [("Kind", new JsonInteger(99)), ("Parameter", new JsonInteger(7)), ("GroupId", new JsonInteger(1))]),
     ];
 
     private static JsonObject[] DiplomaticActions
     => [
-        Action(0, kind: "DeclareWar", fields: []),
-        Action(1, kind: "OfferPeace", fields: [("Gold", new JsonInteger(100)), ("Mana", new JsonInteger(20))]),
-        Action(2, kind: "Unknown", fields: [("Kind", new JsonString("0c")), ("Gold", new JsonInteger(5))]),
+        Action(kind: "DeclareWar", fields: []),
+        Action(kind: "OfferPeace", fields: [("Gold", new JsonInteger(100)), ("Mana", new JsonInteger(20))]),
+        Action(kind: "Unknown", fields: [("Kind", new JsonString("0c")), ("Gold", new JsonInteger(5))]),
     ];
 
     private static byte[] ExportWithRawMember(JsonObject action, byte fromByte, byte toByte)
@@ -92,18 +92,18 @@ public static partial class Fixtures
         return raw;
     }
 
-    private static JsonObject Item(int slot, string kind, (string, JsonValue)[] fields) => Mapped("ProductionItem", slot, kind, fields, residue: null);
+    private static JsonObject Item(string kind, (string, JsonValue)[] fields) => Mapped("ProductionItem", kind, fields, residue: null);
 
-    private static JsonObject Action(int slot, string kind, (string, JsonValue)[] fields, JsonObject? residue = null)
+    private static JsonObject Action(string kind, (string, JsonValue)[] fields, JsonObject? residue = null)
     {
-        JsonObject action = Mapped("DiplomaticAction", slot, kind, fields, residue);
+        JsonObject action = Mapped("DiplomaticAction", kind, fields, residue);
         _ = action.Add("Source", new JsonInteger(1)).Add("Target", new JsonInteger(2)).Add("OtherPlayer", new JsonInteger(-1));
         return action;
     }
 
-    private static JsonObject Mapped(string classValue, int slot, string kind, (string, JsonValue)[] fields, JsonObject? residue)
+    private static JsonObject Mapped(string classValue, string kind, (string, JsonValue)[] fields, JsonObject? residue)
     {
-        JsonObject objectValue = new JsonObject().Add("$class", new JsonString(classValue)).Add("$case", new JsonString(kind)).Add("$slot", new JsonInteger(slot));
+        JsonObject objectValue = new JsonObject().Add("$class", new JsonString(classValue)).Add("$case", new JsonString(kind));
         if (residue is not null)
         {
             _ = objectValue.Add("$residue", residue);
@@ -123,30 +123,35 @@ public static partial class Fixtures
         JsonObject document = Import(Game(PlayedSave), profile: "world-hsm", kind: "save");
         if (items.Length > 0)
         {
-            JsonObject queue = FirstQueue(Root(document)) ?? throw new InvalidOperationException("The save has no production queue.");
-            Arr(queue["Children"]).Items.AddRange(items);
+            JsonObject control = FirstIdleControl(Root(document)) ?? throw new InvalidOperationException("The save has no empty production queue.");
+            JsonArray queue = new();
+            queue.Items.AddRange(items);
+            _ = control.Add("Queue", queue);
         }
         if (actions.Length > 0)
         {
-            JsonObject player = Object(Arr(Object(Root(document)["Players"])["Children"]).Items[1]);
-            Arr(Object(player["DiplomaticActions"])["Children"]).Items.AddRange(actions);
+            JsonObject player = Object(Arr(Root(document)["Players"]).Items[1]);
+            JsonArray proposals = new();
+            proposals.Items.AddRange([.. player["DiplomaticActions"] is JsonArray known ? known.Items : [], .. actions]);
+            Set(player, "DiplomaticActions", proposals);
         }
         return document;
     }
 
-    private static JsonObject? FirstQueue(JsonValue value)
+    // A document leaves out an empty queue.
+    private static JsonObject? FirstIdleControl(JsonValue value)
     {
         switch (value)
         {
             case JsonObject objectValue:
-                if (objectValue["Queue"] is JsonObject queue && queue["Children"] is JsonArray { Items.Count: 0 })
+                if (objectValue["ProductionControl"] is JsonObject control && control.Find("Queue") is null)
                 {
-                    return queue;
+                    return control;
                 }
 
-                return objectValue.Members.Select(static member => FirstQueue(member.Value)).FirstOrDefault(static found => found is not null);
+                return objectValue.Members.Select(static member => FirstIdleControl(member.Value)).FirstOrDefault(static found => found is not null);
             case JsonArray array:
-                return array.Items.Select(FirstQueue).FirstOrDefault(static found => found is not null);
+                return array.Items.Select(FirstIdleControl).FirstOrDefault(static found => found is not null);
             default:
                 break;
         }

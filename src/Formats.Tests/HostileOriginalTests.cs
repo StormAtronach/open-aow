@@ -150,7 +150,7 @@ public sealed class HostileOriginalTests : FormatsTest
         ConversionException error = Assert.Throws<ConversionException>(() => OriginalBackend.Read(
             root.ToArray(), classValue: FormatSchema.Current.Get("ECustomNode"), schema: FormatSchema.Current, engine: "game"));
         Assert.Equal(Codes.Limit, error.Diagnostic.Code);
-        Assert.Equal("root.Children[0].$slot", error.Diagnostic.Path);
+        Assert.Equal("root.Items[0]", error.Diagnostic.Path);
         Assert.Equal("150000000", error.Diagnostic.Value);
     }
 
@@ -181,7 +181,7 @@ public sealed class HostileOriginalTests : FormatsTest
         ConversionException list = Assert.Throws<ConversionException>(() => Decode(
             "PlayerDiplomaticRelations", propertyName: "Relations", bytes: [3, 4, 0, 0, 0, 1, 0, 2, 7]));
         Assert.Equal(Codes.Range, list.Diagnostic.Code);
-        Assert.Equal("root.Relations.items[3]", list.Diagnostic.Path);
+        Assert.Equal("root.Relations[3]", list.Diagnostic.Path);
         ConversionException sequence = Assert.Throws<ConversionException>(() => Decode("Ability", propertyName: "ImageSequences", bytes: SequenceWithMode(9)));
         Assert.Equal(Codes.Range, sequence.Diagnostic.Code);
         Assert.Equal("root.ImageSequences[0][0].Mode", sequence.Diagnostic.Path);

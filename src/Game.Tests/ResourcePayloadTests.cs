@@ -127,7 +127,8 @@ public sealed class ResourcePayloadTests
         byte[] payload = Flat(-1, items);
         Assert.Equal(payload, Payload("StructureResource", property: "Defenders", tree: written));
         JsonObject document = DocumentBackend.Write(written, classValue: s_schema.Get("StructureResource"), s_schema, engine: "game");
-        Assert.Equal("""{"groups": [[198, 201, 199], [203, 200]], "count": 10}""", Compact(document["Defenders"]));
+        Assert.Equal("[[198, 201, 199], [203, 200]]", Compact(document["Defenders"]));
+        Assert.Equal("""{"count": 10}""", Compact(((JsonObject)document["$original"])["Defenders"]));
         foreach (ObjectNode tree in Backends("StructureResource", tree: Stored("StructureResource", property: "Defenders", payload)))
         {
             using UnitIndexListCollection loaded = new();

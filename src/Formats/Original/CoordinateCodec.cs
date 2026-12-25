@@ -10,7 +10,8 @@ namespace Aow.Formats.Original;
 /// Width 1 is an unsigned byte, the two's complement byte of an sbyte. Width 4 is a
 /// signed 32-bit integer in the document. The original image accepts only -128 to 127.
 /// A component the tree or the document carries is written, and a present zero is written
-/// too. An empty coordinate writes no image entry and no document member.
+/// too. An empty coordinate writes no image entry. A document holds the coordinate as a place
+/// (<see cref="Mapping.CoordinatePlace"/>). The object with the parts is the form of its residue.
 /// </summary>
 internal sealed class CoordinateCodec : PropertyCodec
 {
@@ -30,6 +31,57 @@ internal sealed class CoordinateCodec : PropertyCodec
     }
 
     internal override bool GroupsEntries => true;
+
+    /// <summary>The three parts of a stored coordinate. An absent part is zero.</summary>
+    internal static (int X, int Y, int Level) Parts(RecordNode? node)
+    {
+        int Part(string name) => node?.Find(name) is IntegerNode number ? (int)number.Value : 0;
+        return (Part("X"), Part("Y"), Part("MapLevel"));
+    }
+
+    /// <summary>Whether a part is stored although it is zero. The engine does not store such a part.</summary>
+    internal static bool HoldsZero(RecordNode node)
+    {
+        foreach ((string _, TreeValue value) in node.Members)
+        {
+            if (value is IntegerNode { Value: 0 })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The coordinate as the engine stores it, without its zero parts.</summary>
+    internal RecordNode Node((int X, int Y, int Level) place)
+    {
+        RecordNode node = new();
+        foreach ((string name, int value) in new[] { ("X", place.X), ("Y", place.Y), ("MapLevel", place.Level) })
+        {
+            if (value != 0)
+            {
+                node.Add(name, new IntegerNode(_width, signed: _integers.LogicalSigned, value: value, _integers.Mapping));
+            }
+        }
+
+        return node;
+    }
+
+    /// <summary>The coordinate of three document numbers without its zero parts, or null when each part is zero.</summary>
+    internal TreeValue? ReadParts(JsonInteger x, JsonInteger y, JsonInteger level, DocumentSite site)
+    {
+        JsonObject parts = new();
+        foreach ((string name, JsonInteger value) in new[] { ("X", x), ("Y", y), ("MapLevel", level) })
+        {
+            if (value.Value != 0)
+            {
+                _ = parts.Add(name, value);
+            }
+        }
+
+        return parts.Members.Count == 0 ? null : ReadTree(parts, site);
+    }
 
     /// <summary>Every original property id of the coordinate, in part order.</summary>
     internal IReadOnlyList<int> ImageIds

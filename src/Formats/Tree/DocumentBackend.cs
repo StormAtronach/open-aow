@@ -1,4 +1,5 @@
 using Aow.Formats.Json;
+using Aow.Formats.Mapping;
 using Aow.Formats.Original;
 using Aow.Formats.Schema;
 
@@ -8,16 +9,22 @@ namespace Aow.Formats.Tree;
 /// The document backend. It maps a tree to a versioned JSON object and back, using the schema for
 /// names, order and codecs. An import writes its document through it, and an export reads its
 /// document through it. There is no engine image and no property table on this path.
+/// The document leaves out a member at its default. What the document form does not say about the
+/// tree goes to the <see cref="Residue"/> of the object, so the way back gives the same tree.
 /// </summary>
 public static class DocumentBackend
 {
     public static JsonObject Write(ObjectNode node, SchemaClass classValue, FormatSchema schema, string engine, DocumentNodePath? path = null)
-        => WriteObject(node, classValue, site: Site(schema, engine, path: path ?? DocumentNodePath.Root), created: false, slotted: false);
+        => WriteObject(node, classValue, site: Site(schema, engine, path: path ?? DocumentNodePath.Root), created: false);
 
     public static ObjectNode Read(JsonObject document, SchemaClass classValue, FormatSchema schema, string engine, DocumentNodePath? path = null, string? file = null)
-        => ReadObject(document, classValue, site: Site(schema, engine, path: path ?? DocumentNodePath.Root, file), created: false, slotted: false);
+        => ReadObject(document, classValue, site: Site(schema, engine, path: path ?? DocumentNodePath.Root, file), created: false);
 
-    internal static JsonObject WriteObject(ObjectNode node, SchemaClass classValue, DocumentSite site, bool created, bool slotted)
+    /// <summary>
+    /// The document of an object. <paramref name="mark"/> is what the list of the object says about
+    /// its slot, and null for an object that is no item of a list.
+    /// </summary>
+    internal static JsonObject WriteObject(ObjectNode node, SchemaClass classValue, DocumentSite site, bool created, (JsonMember? Key, int? Original)? mark = null)
     {
         node.RejectVersion(site.Schema.Version, site.Path);
         JsonObject json = new();
@@ -35,70 +42,167 @@ public static class DocumentBackend
             throw site.Fail(Codes.ReservedMember, message: "Reserved member \"$class\" is not allowed here.", value: "$class");
         }
 
-        if (slotted)
+        if (mark is null && node.Slot is not null)
         {
-            if (node.Slot is not int slot || slot < 0)
-            {
-                throw site.Fail(Codes.MissingMember, message: "A child needs a non-negative integer $slot.");
-            }
-            if (slot >= site.Context.Limits.CollectionItems)
-            {
-                throw site.ForName("$slot").Fail(Codes.Limit, message: "A collection has too many items.", value: slot.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"a slot below {site.Context.Limits.CollectionItems}");
-            }
-
-            _ = json.Add("$slot", new JsonInteger(slot));
-        }
-        else if (node.Slot is not null)
-        {
-            throw site.Fail(Codes.ReservedMember, message: "Reserved member \"$slot\" is not allowed here.", value: "$slot");
+            throw site.Fail(Codes.Slot, message: "An object outside a list has no slot.");
         }
 
-        HashSet<string> seen = [with(StringComparer.Ordinal)];
+        if (mark?.Key is { } key)
+        {
+            json.Members.Add(key);
+        }
+
+        Residue residue = new();
+        if (mark?.Original is int slot)
+        {
+            residue.AddSlot(slot);
+        }
+
+        if (classValue.HoldsCells)
+        {
+            site = site.OnLevel(node.Find(MapFieldsCodec.LevelName) is IntegerNode level ? (int)level.Value : 0);
+        }
+
+        int found = 0;
         foreach (SchemaProperty prop in classValue.Properties)
         {
             TreeValue? value = node.Find(prop.Name);
-            if (value is null)
+            if (value is null && prop.IsSilentAtDefault)
             {
                 continue;
             }
 
-            DocumentSite member = site.For(prop, parent: node, ownerClass: classValue);
-            if (prop.IsDynamic)
-            {
-                _ = json.Add(prop.Name, prop.Codec.WriteSlotsTree(value, site: member));
-                _ = seen.Add(prop.Name);
-                continue;
-            }
-            if (site.Schema.Version >= 2 && value is ListNode && !prop.Codec.AcceptsList(site.Schema.Version))
-            {
-                throw member.Fail(Codes.Type, message: ListOnly(site.Schema.Version));
-            }
-
-            JsonValue? written = prop.Codec.WriteTree(value, site: member);
-            if (written is not null)
-            {
-                _ = json.Add(prop.Name, written);
-            }
-
-            _ = seen.Add(prop.Name);
+            found += value is null ? 0 : 1;
+            WriteMember(prop, value, json, residue, site: site.For(prop, parent: node, ownerClass: classValue));
         }
-        foreach ((string? name, _) in node.Members)
+
+        if (found != node.Members.Count)
         {
-            if (!seen.Contains(name))
-            {
-                throw site.ForName(name).Fail(Codes.UnknownMember, message: $"Class {classValue.Name} has no member \"{name}\".", value: name);
-            }
+            RejectUnknown(node, classValue, site);
         }
+
         // A mapped class stores its case: the stored discriminator selects it.
         if (classValue.Mapping is { } mapping)
         {
             CaseCodec.ToDocument(classValue, mapping, target: json, site);
         }
 
+        residue.WriteTo(json);
         return json;
     }
 
-    internal static ObjectNode ReadObject(JsonObject document, SchemaClass classValue, DocumentSite site, bool created, bool slotted)
+    private static void WriteMember(SchemaProperty prop, TreeValue? value, JsonObject json, Residue residue, DocumentSite site)
+    {
+        SchemaClass classValue = site.OwnerClass!;
+        string name = classValue.DocumentName(prop);
+        if (prop.Place is { } place)
+        {
+            JsonValue? cell = place.Write(value, site, original: out JsonValue? stored);
+            if (cell is not null)
+            {
+                _ = json.Add(name, cell);
+            }
+
+            if (stored is not null)
+            {
+                residue.Add(prop.Name, stored);
+            }
+
+            return;
+        }
+
+        JsonValue? defaultValue = classValue.DefaultOf(prop, site);
+        if (value is null)
+        {
+            if (defaultValue is not null && !prop.IsDynamic && prop.StoresDefault(site))
+            {
+                residue.AddAbsent(prop.Name);
+            }
+            else if (prop.IsWritten && defaultValue is not null)
+            {
+                _ = json.Add(name, defaultValue);
+            }
+
+            return;
+        }
+
+        if (prop.IsDynamic)
+        {
+            JsonValue items = prop.Codec.WriteSlotsTree(value, site);
+            if (items is not (JsonArray { Items.Count: 0 } or JsonObject { Members.Count: 0 }))
+            {
+                _ = json.Add(name, items);
+            }
+
+            return;
+        }
+
+        if (site.Schema.Version >= 2 && value is ListNode && !prop.Codec.AcceptsList(site.Schema.Version))
+        {
+            throw site.Fail(Codes.Type, message: ListOnly(site.Schema.Version));
+        }
+
+        if (prop.Codec.WriteTree(value, site) is not { } written)
+        {
+            return;
+        }
+
+        JsonValue? original = prop.Codec.WriteResidue(value, site);
+        bool isDefault = defaultValue is not null && JsonComparison.Same(written, defaultValue);
+        if (isDefault && !prop.StoresDefault(site))
+        {
+            // The original stores no such value, so only a file that another tool wrote holds one.
+            // A list at its default can have residue of its own, and that says the same.
+            original ??= written;
+        }
+        else if (prop.IsClassFact)
+        {
+            original = isDefault ? null : written;
+        }
+
+        if (original is not null)
+        {
+            residue.Add(prop.Name, original);
+        }
+
+        if (!prop.IsClassFact && (!isDefault || prop.IsWritten))
+        {
+            _ = json.Add(name, written);
+        }
+    }
+
+    private static void RejectUnknown(ObjectNode node, SchemaClass classValue, DocumentSite site)
+    {
+        foreach ((string name, _) in node.Members)
+        {
+            if (classValue.PropertyByName(name) is null)
+            {
+                throw site.ForName(name).Fail(Codes.UnknownMember, message: $"Class {classValue.Name} has no member \"{name}\".", value: name);
+            }
+        }
+    }
+
+    /// <summary>Writes what names the slot of a nil item, which has no other member.</summary>
+    internal static void WriteMark(JsonObject item, (JsonMember? Key, int? Original) mark)
+    {
+        if (mark.Key is { } key)
+        {
+            item.Members.Add(key);
+        }
+
+        if (mark.Original is int slot)
+        {
+            Residue residue = new();
+            residue.AddSlot(slot);
+            residue.WriteTo(item);
+        }
+    }
+
+    /// <summary>
+    /// The object of a document. <paramref name="slot"/> is its slot when it is an item of a list,
+    /// and <paramref name="keyName"/> is the member of the document that names that slot.
+    /// </summary>
+    internal static ObjectNode ReadObject(JsonObject document, SchemaClass classValue, DocumentSite site, bool created, int? slot = null, string? keyName = null)
     {
         // A mapped class names its case. The flat stored members of the case are read as any others.
         if (classValue.Mapping is { } mapping)
@@ -116,21 +220,9 @@ public static class DocumentBackend
             }
         }
 
-        List<string> reserved = [with(2)];
-        if (created)
-        {
-            reserved.Add("$class");
-        }
-
-        if (slotted)
-        {
-            reserved.Add("$slot");
-        }
-
-        ObjectImage.CheckMembers(site.Context, objectValue: document, classValue, site.Path, reserved: [.. reserved]);
+        ObjectImage.CheckMembers(site.Context, objectValue: document, classValue, site.Path, reserved: [Residue.Member, created ? "$class" : Residue.Member, keyName ?? Residue.Member]);
 
         string? className = null;
-        int? slot = null;
         if (created)
         {
             if (document["$class"] is not JsonValue classValueLocal)
@@ -140,47 +232,60 @@ public static class DocumentBackend
 
             className = ClassName(classValueLocal, site);
         }
-        if (slotted)
-        {
-            if (document["$slot"] is not JsonInteger { Value: >= 0 and <= int.MaxValue } number)
-            {
-                throw site.ForName("$slot").Fail(Codes.MissingMember, message: "A child needs a non-negative integer $slot.", at: document["$slot"]);
-            }
-            if (number.Value >= site.Context.Limits.CollectionItems)
-            {
-                throw site.ForName("$slot").Fail(Codes.Limit, message: "A collection has too many items.", at: number, value: number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"a slot below {site.Context.Limits.CollectionItems}");
-            }
 
-            slot = (int)number.Value;
+        StoredResidue residue = new(document, classValue, site);
+        if (classValue.HoldsCells)
+        {
+            site = site.OnLevel(document[MapFieldsCodec.LevelName] is JsonInteger { Value: >= 0 and <= byte.MaxValue } level ? (int)level.Value : 0);
         }
 
         ObjectNode node = new(className, slot);
         foreach (SchemaProperty prop in classValue.Properties)
         {
-            JsonMember? member = document.Find(prop.Name);
-            if (member is null)
+            JsonValue? stated = document[classValue.DocumentName(prop)];
+            JsonValue? original = residue[prop.Name];
+            if (stated is null && original is null && prop.IsSilentAtDefault)
             {
                 continue;
             }
 
-            DocumentSite at = site.For(prop, parent: null, ownerClass: classValue);
-            if (prop.IsDynamic)
-            {
-                node.Add(prop.Name, prop.Codec.ReadSlotsTree(member.Value, site: at));
-                continue;
-            }
-            if (site.Schema.Version >= 2 && member.Value is JsonArray && !prop.Codec.AcceptsDocumentArray(site.Schema.Version))
-            {
-                throw at.Fail(Codes.Type, message: ListOnly(site.Schema.Version), at: member.Value);
-            }
-
-            TreeValue? value = prop.Codec.ReadTree(member.Value, site: at);
-            if (value is not null)
+            DocumentSite at = site.For(prop, parent: null, ownerClass: classValue, original: original);
+            if (ReadMember(prop, value: stated, residue, site: at) is { } value)
             {
                 node.Add(prop.Name, value);
             }
         }
+
         return node;
+    }
+
+    private static TreeValue? ReadMember(SchemaProperty prop, JsonValue? value, StoredResidue residue, DocumentSite site)
+    {
+        if (prop.Place is { } place)
+        {
+            return place.Read(value, original: site.Original, site);
+        }
+
+        if (prop.IsDynamic)
+        {
+            return value is null or JsonArray { Items.Count: 0 } ? null : prop.Codec.ReadSlotsTree(value, site);
+        }
+
+        JsonValue? defaultValue = site.OwnerClass!.DefaultOf(prop, site);
+        value = prop.IsClassFact ? site.Original : value;
+        if (defaultValue is not null && (value is null || JsonComparison.Same(value, defaultValue)))
+        {
+            // The residue says how the original stores a default. A value that is not the default
+            // replaces it, and a member that the document states is not absent.
+            value = prop.StoresDefault(site)
+                ? value is null && residue.IsAbsent(prop.Name) ? null : defaultValue
+                : site.Original is null ? null : defaultValue;
+        }
+
+        return value is null ? null
+            : site.Schema.Version >= 2 && value is JsonArray && !prop.Codec.AcceptsDocumentArray(site.Schema.Version)
+            ? throw site.Fail(Codes.Type, message: ListOnly(site.Schema.Version), at: value)
+            : prop.Codec.ReadTree(value, site);
     }
 
     private static string ListOnly(int version)

@@ -39,6 +39,8 @@ internal sealed partial class CatalogRecordCodec : PropertyCodec
 
     internal override bool AcceptsDocumentArray(int version) => version >= 3 && Info(null, path: "").BareSet;
 
+    internal override JsonValue? DefaultDocument(DocumentSite site) => Info(site.Context.File, path: site.Path.ToString()).BareSet ? EmptyList : EmptyObject;
+
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         RefuseOld(site, value: null);
@@ -199,6 +201,12 @@ internal sealed class BitArrayCodec(string countName) : PropertyCodec
     public string CountName { get; } = countName;
 
     internal override bool AcceptsDocumentArray(int version) => version >= 3;
+
+    internal override JsonValue? DefaultDocument(DocumentSite site) => EmptyList;
+
+    // The bits have the length that the count gives, and a length of zero is not stored.
+    internal override bool StoresDefault(DocumentSite site)
+        => (site.Owner is not null ? CountOf(site.Owner, name: CountName, site.Context, site.Path) : site.Parent?.Find(CountName) is IntegerNode count ? count.Value : 0) > 0;
 
     internal override bool StoresImage(TreeValue value) => value is not BitArrayNode node || ((node.Count + 7) >> 3) != 0;
 
@@ -382,6 +390,8 @@ internal sealed class BitArrayCodec(string countName) : PropertyCodec
 /// </summary>
 internal sealed partial class RawBooleanCodec : PropertyCodec
 {
+    internal override JsonValue? DefaultDocument(DocumentSite site) => False;
+
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         return value is BooleanNode bit

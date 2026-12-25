@@ -44,6 +44,9 @@ internal sealed partial class EnumCodec(string typeName, int width, bool signed)
     public bool Signed { get; } = signed;
 
     private EnumTypeInfo? _known;
+    private JsonValue? _default;
+
+    internal override JsonValue? DefaultDocument(DocumentSite site) => _default ??= MemberText(0, site.Context.File, path: site.Path.ToString());
 
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
@@ -128,6 +131,8 @@ internal sealed partial class SetCodec(string typeName, int width) : PropertyCod
     public int Width { get; } = width;
 
     private EnumTypeInfo? _known;
+
+    internal override JsonValue? DefaultDocument(DocumentSite site) => EmptyList;
 
     internal override bool AcceptsDocumentArray(int version) => true;
 
@@ -235,6 +240,17 @@ internal sealed partial class FixedArrayCodec(int width, bool signed, int count)
     public int Width { get; } = width;
     public bool Signed { get; } = signed;
     public int Count { get; } = count;
+
+    private readonly JsonArray _default = Zeros(count);
+
+    internal override JsonValue? DefaultDocument(DocumentSite site) => _default;
+
+    private static JsonArray Zeros(int count)
+    {
+        JsonArray zeros = new();
+        zeros.Items.AddRange(Enumerable.Repeat(Zero, count));
+        return zeros;
+    }
 
     internal override bool AcceptsList(int version) => version >= 2;
 

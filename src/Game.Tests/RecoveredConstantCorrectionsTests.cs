@@ -282,7 +282,7 @@ public sealed class RecoveredConstantCorrectionsTests
         {
         }
 
-        public byte[] NestedDocument(string name, string profile, byte[] image) => image;
+        public NestedDocumentNode? NestedDocument(string name, string profile, NestedDocumentNode? document) => document;
 
         public int Reference(string name, string domain, int key, int fallback = 0) => key;
 

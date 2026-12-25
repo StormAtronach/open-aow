@@ -194,9 +194,9 @@ public sealed class NameTableTests : FormatsTest
         Assert.Equal("FastBattle", schema.Find("TFastCombat")!.Name);
         Assert.Equal("TacticalBattle", schema.Find("TTacticalCombat")!.Name);
         ObjectNode engine = DocumentBackend.Read(new JsonObject(), classValue: schema.Find("TAoWEngine")!, schema, engine: "game");
-        Assert.Empty(engine.Members);
+        Assert.Empty(DocumentBackend.Write(engine, classValue: schema.Get("GameEngine"), schema, engine: "game").Members);
         ObjectNode battle = DocumentBackend.Read(new JsonObject(), classValue: schema.Find("TCombat")!, schema, engine: "game");
-        Assert.Empty(battle.Members);
+        Assert.Empty(DocumentBackend.Write(battle, classValue: schema.Get("Battle"), schema, engine: "game").Members);
 
         SchemaClass hero = schema.Get("HeroResource");
         ObjectNode old = DocumentBackend.Read(new JsonObject().Add("Alignment", new JsonString("alGood")), classValue: hero, schema, engine: "game");
@@ -215,7 +215,7 @@ public sealed class NameTableTests : FormatsTest
         ObjectNode engineObject = DocumentBackend.Read(new JsonObject(), classValue: schema.Find("TEObject")!, schema, engine: "game");
         Assert.Empty(engineObject.Members);
         ObjectNode campaign = DocumentBackend.Read(new JsonObject(), classValue: schema.Find("AoWCampaign")!, schema, engine: "game");
-        Assert.Empty(campaign.Members);
+        Assert.Empty(DocumentBackend.Write(campaign, classValue: schema.Get("Campaign"), schema, engine: "game").Members);
     }
 
     private const string RenamedSchema = """

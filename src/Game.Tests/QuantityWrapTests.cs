@@ -249,8 +249,8 @@ public sealed class QuantityWrapTests
     public void HeroLevelOutside1To30IsRefused(int level)
     {
         using Hero hero = new(null) { Holder = EngineFixture.Engine };
-        JsonObject json = new JsonObject().Add("HeroName", new JsonString("Squire")).Add("Level", new JsonInteger(level));
-        ConversionException error = Assert.Throws<ConversionException>(() => Read(json, className: "Hero", target: hero));
+        JsonObject json = new JsonObject().Add("HeroName", new JsonString("Squire"));
+        ConversionException error = Assert.Throws<ConversionException>(() => ReadLevel(json, className: "Hero", member: "Level", level, target: hero));
         Assert.Equal(Codes.Range, error.Diagnostic.Code);
         Assert.Equal(level.ToString(CultureInfo.InvariantCulture), error.Diagnostic.Value);
         Assert.Equal("1 to 30", error.Diagnostic.Constraint);
@@ -447,8 +447,8 @@ public sealed class QuantityWrapTests
     {
         using ProbeResource linked = new();
         using City city = new(null, holder: EngineFixture.Engine);
-        JsonObject json = new JsonObject().Add("ResourceId", new JsonInteger(linked.Id)).Add("Name", new JsonString("Valley")).Add("UpgradeLevel", new JsonInteger(level));
-        ConversionException error = Assert.Throws<ConversionException>(() => Read(json, className: "City", target: city));
+        JsonObject json = new JsonObject().Add("ResourceId", new JsonInteger(linked.Id)).Add("Name", new JsonString("Valley"));
+        ConversionException error = Assert.Throws<ConversionException>(() => ReadLevel(json, className: "City", member: "UpgradeLevel", level, target: city));
         Assert.Equal(Codes.Range, error.Diagnostic.Code);
         Assert.Equal(level.ToString(CultureInfo.InvariantCulture), error.Diagnostic.Value);
         Assert.Equal("1 to 4", error.Diagnostic.Constraint);
@@ -512,42 +512,53 @@ public sealed class QuantityWrapTests
         Assert.Equal("1 to 4", error.Diagnostic.Constraint);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(31)]
+    [InlineData(0)]
     [Trait("Category", FailBefore)]
-    public void HeroLevel31IsRefusedAtTheFileBoundary()
+    public void AHeroLevelOutsideTheRangeIsRefusedAtTheFileBoundary(int level)
     {
         JsonObject hero = new JsonObject()
             .Add("$class", new JsonString("Hero"))
-            .Add("$slot", new JsonInteger(0))
             .Add("HeroName", new JsonString("Squire"))
-            .Add("Level", new JsonInteger(31));
+            .Add("Level", new JsonInteger(level));
         GameFileResult result = GameBoundary.PrepareLoad(
             GameFiles.Write(ListEnvelope(kind: "hero-list", profile: "hero-list", child: hero)),
             fileName: "probe.oahl",
             use: GameProfile.HeroList,
             validators: FormatMapping.Validators);
         Assert.Equal(Codes.Range, result.Report.Error?.Code);
-        Assert.Contains("Level 31", result.Report.Error!.Message);
+        Assert.Contains(string.Create(CultureInfo.InvariantCulture, handler: $"Level {level}"), result.Report.Error!.Message);
         Assert.Equal("1 to 30", result.Report.Error.Constraint);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(5)]
+    [InlineData(0)]
     [Trait("Category", FailBefore)]
-    public void UpgradeLevel5IsRefusedAtTheFileBoundary()
+    public void AnUpgradeLevelOutsideTheRangeIsRefusedAtTheFileBoundary(int level)
     {
         JsonObject city = new JsonObject()
             .Add("$class", new JsonString("City"))
-            .Add("$slot", new JsonInteger(0))
             .Add("Name", new JsonString("Valley"))
-            .Add("UpgradeLevel", new JsonInteger(5));
+            .Add("UpgradeLevel", new JsonInteger(level));
         GameFileResult result = GameBoundary.PrepareLoad(
             GameFiles.Write(MapEnvelope(city)),
             fileName: "probe.ohsm",
             use: GameProfile.WorldMap,
             validators: FormatMapping.Validators);
         Assert.Equal(Codes.Range, result.Report.Error?.Code);
-        Assert.Contains("UpgradeLevel 5", result.Report.Error!.Message);
+        Assert.Contains(string.Create(CultureInfo.InvariantCulture, handler: $"UpgradeLevel {level}"), result.Report.Error!.Message);
         Assert.Equal("1 to 4", result.Report.Error.Constraint);
+    }
+
+    // The level stands in the tree. A document leaves a 0 out, and the rules of the file refuse that document.
+    private static void ReadLevel(JsonObject json, string className, string member, int level, EngineObject target)
+    {
+        FormatSchema schema = FormatSchema.Current;
+        ObjectNode node = DocumentBackend.Read(json, classValue: schema.Get(className), schema: schema, engine: "game");
+        node.Add(member, new IntegerNode(1, signed: false, value: level));
+        TreeReader.Read(node, objectValue: target, factory: new EnginePersistableFactory(EngineFixture.Engine));
     }
 
     private static void Read(JsonObject json, string className, EngineObject target)
@@ -565,7 +576,7 @@ public sealed class QuantityWrapTests
             .Add("$container", new JsonObject()
                 .Add("profile", new JsonString(profile))
                 .Add("compression", new JsonString("none")))
-            .Add("root", new JsonObject().Add("Children", new JsonArray().Add(child)));
+            .Add("root", new JsonObject().Add("Heroes", new JsonArray().Add(child)));
 
     private static JsonObject MapEnvelope(JsonObject city)
         => new JsonObject()
@@ -577,9 +588,8 @@ public sealed class QuantityWrapTests
                 .Add("compression", new JsonString("none")))
             .Add("root", new JsonObject()
                 .Add("$class", new JsonString("StrategicMap"))
-                .Add("Children", new JsonArray().Add(city).Add(new JsonObject()
-                    .Add("$class", new JsonString("MapContainer"))
-                    .Add("$slot", new JsonInteger(1)))));
+                .Add("Map", new JsonArray().Add(city).Add(new JsonObject()
+                    .Add("$class", new JsonString("MapContainer")))));
 
     private static UnitResource LegalUnit()
     {

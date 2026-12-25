@@ -7,31 +7,35 @@ using Aow.Formats.Tree;
 namespace Aow.Formats.Tests;
 
 /// <summary>
-/// Lists on the real schema: a bit list as set indices with default-filled tail bits, enum names in a
-/// byte list, the groups of a unit index list collection and the map coordinates of a move path.
+/// Lists on the real schema: a bit list as set indices, enum names in a byte list, the groups of a
+/// unit index list collection and the places of a move path, each with the residue of an unusual
+/// default or count.
 /// Each shape refuses a malformed value with its path.
 /// </summary>
 public sealed class ListShapeTests : FormatsTest
 {
-    // Count 13, default false: bits 0, 2 and 12 set, tail bits 13..15 equal 0.
-    private static readonly byte[] s_bits = [0, 13, 0, 0, 0, 0x05, 0x10];
+    // The count that the member declares, or the next multiple of 32, is no residue.
+    [Theory]
+    [InlineData("Player", "AIValidAttackPlayers", new byte[] { 0, 13, 0, 0, 0, 0x05, 0x10 }, "[0,2,12]", """{"count":13}""")]
+    [InlineData("Player", "AIValidAttackPlayers", new byte[] { 1, 13, 0, 0, 0, 0x05, 0xF0 }, "[0,2,12]", """{"default":true,"count":13}""")]
+    [InlineData("Player", "AIValidAttackPlayers", new byte[] { 0, 32, 0, 0, 0, 0x05, 0x10, 0, 0 }, "[0,2,12]", null)]
+    [InlineData("Player", "AIValidAttackPlayers", new byte[] { 0, 32, 0, 0, 0, 0, 0, 0, 0 }, "[]", null)]
+    [InlineData("Player", "AIValidAttackPlayers", new byte[] { 0, 0, 0, 0, 0 }, "[]", """{"count":0}""")]
+    [InlineData("Sign", "TextSeen", new byte[] { 2, 0, 0, 0, 0 }, "[]", """{"default":2}""")]
+    [InlineData("Sign", "TextSeen", new byte[] { 0, 2, 0, 0, 0, 0x02 }, "[1]", """{"count":2}""")]
+    [InlineData("Sign", "TextSeen", new byte[] { 0, 32, 0, 0, 0, 0x02, 0, 0, 0 }, "[1]", null)]
+    [InlineData("Sign", "TextSeen", new byte[] { 0, 0, 0, 0, 0 }, "[]", null)]
+    public void ABitListIsItsSetIndices(string className, string property, byte[] bytes, string document, string? original)
+        => RoundTrips(className, property, bytes, document, original);
 
-    // Count 13, default true: bits 0, 2 and 12 set, tail bits 13..15 equal 1 (0xE0 | 0x10).
-    private static readonly byte[] s_trueBits = [1, 13, 0, 0, 0, 0x05, 0xF0];
-
+    // A person adds or removes a bit. The stored count then no longer fits and the usual one holds.
     [Fact]
-    public void ABitListStoresItsSetIndicesAndDefaultTail()
+    public void AResidueCountThatNoLongerFitsIsLeft()
     {
-        JsonValue value = Decode("Player", property: "AIValidAttackPlayers", bytes: s_bits);
-        Assert.Equal("""{"default":false,"count":13,"bits":[0,2,12]}""", Compact(value));
-        Assert.Equal(s_bits, Encode("Player", property: "AIValidAttackPlayers", value));
-        JsonValue trueValue = Decode("Player", property: "AIValidAttackPlayers", bytes: s_trueBits);
-        Assert.Equal("""{"default":true,"count":13,"bits":[0,2,12]}""", Compact(trueValue));
-        Assert.Equal(s_trueBits, Encode("Player", property: "AIValidAttackPlayers", value: trueValue));
-        byte[] odd = [2, 0, 0, 0, 0];
-        JsonValue other = Decode("Sign", property: "TextSeen", bytes: odd);
-        Assert.Equal("""{"default":2,"count":0,"bits":[]}""", Compact(other));
-        Assert.Equal(odd, Encode("Sign", property: "TextSeen", value: other));
+        byte[] bytes = Encode("Sign", property: "TextSeen", value: JsonReader.Parse("[1,40]"), original: JsonReader.Parse("""{"count":2}"""));
+        Assert.Equal([0, 64, 0, 0, 0, 0x02, 0, 0, 0, 0, 0x01, 0, 0], bytes);
+        byte[] groups = Encode("StructureResource", property: "Defenders", value: JsonReader.Parse("[[1]]"), original: JsonReader.Parse("""{"count":19}"""));
+        Assert.Equal(RunList(-1, items: [1, -1, -1, -1, -1, -1, -1, -1]), groups);
     }
 
     // Issue 396: TBitList.LoadFromStream reads the bit bytes of the count raised to its capacity,
@@ -49,9 +53,10 @@ public sealed class ListShapeTests : FormatsTest
         ObjectNode tree = OriginalBackend.Read(image, classValue, schema, engine: "game");
         BitListNode node = (BitListNode)tree.Find("VictoryLocations")!;
         Assert.Equal([0x09], node.ReadPast!.Value.ToArray());
-        Assert.Equal("""{"default":false,"count":13,"bits":[0,2,12]}""", Compact(DocumentBackend.Write(tree, classValue, schema, engine: "game")["VictoryLocations"]!));
+        JsonObject document = DocumentBackend.Write(tree, classValue, schema, engine: "game");
+        Assert.Equal("""{"VictoryLocations":[0,2,12],"ProductionPriority":9,"$original":{"VictoryLocations":{"count":13}}}""", Compact(document));
         Assert.Equal(image, OriginalBackend.Write(tree, classValue, schema, engine: "game"));
-        Assert.Null(((BitListNode)DocumentBackend.Read(DocumentBackend.Write(tree, classValue, schema, engine: "game"), classValue, schema, engine: "game").Find("VictoryLocations")!).ReadPast);
+        Assert.Null(((BitListNode)DocumentBackend.Read(document, classValue, schema, engine: "game").Find("VictoryLocations")!).ReadPast);
         byte[] longer = [.. image, 0xAA, 0xBB, 0xCC];
         Assert.Equal([0x09, 0xAA, 0xBB], ReadPast(longer, count: 2, end: 12));
         Assert.Equal([0x09, 0xAA], ReadPast(longer, count: 13, end: 12));
@@ -97,81 +102,69 @@ public sealed class ListShapeTests : FormatsTest
     }
 
     [Theory]
-    [InlineData("""{"default":false,"count":13,"bits":[0,13]}""", Codes.Range, "root.VictoryLocations.bits[1]")]
-    [InlineData("""{"default":false,"count":13,"bits":[2,0]}""", Codes.Range, "root.VictoryLocations.bits[1]")]
-    [InlineData("""{"default":false,"count":13,"bits":[2,2]}""", Codes.Duplicate, "root.VictoryLocations.bits[1]")]
-    [InlineData("""{"default":false,"count":16,"bits":[],"$reserved":"80"}""", Codes.ReservedMember, "root.VictoryLocations.$reserved")]
-    [InlineData("""{"default":false,"count":13,"bits":[],"$reserved":"01"}""", Codes.ReservedMember, "root.VictoryLocations.$reserved")]
-    [InlineData("""{"default":false,"count":13,"bits":"0590"}""", Codes.Type, "root.VictoryLocations.bits")]
-    [InlineData("""{"default":false,"count":13,"bits":[],"extra":1}""", Codes.UnknownMember, "root.VictoryLocations.extra")]
+    [InlineData("[0,-1]", Codes.Range, "root.VictoryLocations[1]")]
+    [InlineData("[2,0]", Codes.Range, "root.VictoryLocations[1]")]
+    [InlineData("[2,2]", Codes.Duplicate, "root.VictoryLocations[1]")]
+    [InlineData("""["0590"]""", Codes.Type, "root.VictoryLocations[0]")]
+    [InlineData("""{"default":false,"count":13,"bits":[]}""", Codes.Type, "root.VictoryLocations")]
     public void AMalformedBitListIsRefused(string json, string code, string path)
         => Refused("PlayerStructure", property: "VictoryLocations", json, code, path);
 
-    [Fact]
-    public void EnumListsStoreNames()
-    {
-        byte[] relations = [3, 3, 0, 0, 0, 1, 0, 2];
-        JsonValue value = Decode("PlayerDiplomaticRelations", property: "Relations", bytes: relations);
-        Assert.Equal("""{"default":"Unknown","items":["War","Peace","Alliance"]}""", Compact(value));
-        Assert.Equal(relations, Encode("PlayerDiplomaticRelations", property: "Relations", value));
-        byte[] spheres = [0, 3, 0, 0, 0, 3, 7, 0, 1];
-        JsonValue picks = Decode("Leader", property: "Spheres", bytes: spheres);
-        Assert.Equal("""{"default":"Cosmos","items":["Earth","Secret","Cosmos"]}""", Compact(picks));
-        Assert.Equal(spheres, Encode("Leader", property: "Spheres", value: picks));
-    }
+    [Theory]
+    [InlineData("PlayerDiplomaticRelations", "Relations", new byte[] { 3, 3, 0, 0, 0, 1, 0, 2 }, """["War","Peace","Alliance"]""", null)]
+    [InlineData("PlayerDiplomaticRelations", "Relations", new byte[] { 0, 1, 0, 0, 0, 1 }, """["War"]""", """{"default":"Peace"}""")]
+    [InlineData("Leader", "Spheres", new byte[] { 0, 3, 0, 0, 0, 3, 7, 0, 1 }, """["Earth","Secret","Cosmos"]""", null)]
+    [InlineData("Player", "LegacyNewRelations", new byte[] { 3, 2, 0, 0, 0, 2, 3, 1 }, """["Alliance","Unknown"]""", null)]
+    public void EnumListsStoreNames(string className, string property, byte[] bytes, string document, string? original)
+        => RoundTrips(className, property, bytes, document, original);
 
     [Fact]
     public void AnUnknownEnumNameIsRefused()
-    {
-        Refused("PlayerDiplomaticRelations", property: "Relations", json: """{"default":"Unknown","items":["Friendly"]}""", code: Codes.Type, path: "root.Relations.items[0]");
-        Refused("Race", property: "DefaultRelations", json: """{"default":"Nobody","items":[]}""", code: Codes.Type, path: "root.DefaultRelations.default");
-    }
-
-    [Fact]
-    public void ACollectionStoresTrimmedGroups()
-    {
-        long[] flat = [198, 201, 199, -1, -1, -1, -1, -1, 203, 200, 200, -1, -1, -1, -1, -1, -1, -1, -1];
-        byte[] bytes = RunList(-1, items: flat);
-        JsonValue value = Decode("StructureResource", property: "Defenders", bytes);
-        Assert.Equal("""{"groups":[[198,201,199],[203,200,200],[]],"count":19}""", Compact(value));
-        Assert.Equal(bytes, Encode("StructureResource", property: "Defenders", value));
-        long[] full = [1, -1, 2, -1, -1, -1, -1, -1, 4, 4, 4, 4, 4, 4, 4, 4];
-        JsonValue other = Decode("ExplorationSiteResource", property: "DefenderCollections", bytes: RunList(5, items: full));
-        Assert.Equal("""{"default":5,"groups":[[1,-1,2],[4,4,4,4,4,4,4,4]]}""", Compact(other));
-        Assert.Equal(RunList(5, items: full), Encode("ExplorationSiteResource", property: "DefenderCollections", value: other));
-        Assert.Equal("""{"groups":[]}""", Compact(Decode("StructureResource", property: "Defenders", bytes: RunList(-1, items: []))));
-    }
+        => Refused("PlayerDiplomaticRelations", property: "Relations", json: """["Friendly"]""", code: Codes.Type, path: "root.Relations[0]");
 
     [Theory]
-    [InlineData("""{"groups":[[1,2,3,4,5,6,7,8,9]]}""", Codes.Range, "root.Defenders.groups[0]")]
-    [InlineData("""{"groups":[[1],[2]],"count":17}""", Codes.Range, "root.Defenders.count")]
-    [InlineData("""{"groups":[[1],[2]],"count":8}""", Codes.Range, "root.Defenders.count")]
-    [InlineData("""{"groups":[[1],[1,2,3]],"count":10}""", Codes.Range, "root.Defenders.groups[1]")]
-    [InlineData("""{"groups":[["a"]]}""", Codes.Type, "root.Defenders.groups[0][0]")]
-    [InlineData("""{"groups":[3]}""", Codes.Type, "root.Defenders.groups[0]")]
-    [InlineData("""{"count":0}""", Codes.MissingMember, "root.Defenders")]
-    [InlineData("""{"groups":[],"$slot":1}""", Codes.ReservedMember, "root.Defenders.$slot")]
+    [InlineData("StructureResource", "Defenders", -1, new long[] { 198, 201, 199, -1, -1, -1, -1, -1, 203, 200, 200, -1, -1, -1, -1, -1, -1, -1, -1 }, "[[198,201,199],[203,200,200],[]]", """{"count":19}""")]
+    [InlineData("ExplorationSiteResource", "DefenderCollections", 5, new long[] { 1, -1, 2, -1, -1, -1, -1, -1, 4, 4, 4, 4, 4, 4, 4, 4 }, "[[1,-1,2],[4,4,4,4,4,4,4,4]]", """{"default":5}""")]
+    [InlineData("StructureResource", "Defenders", -1, new long[0], "[]", null)]
+    public void ACollectionStoresTrimmedGroups(string className, string property, int defaultValue, long[] items, string document, string? original)
+        => RoundTrips(className, property, bytes: RunList(defaultValue, items), document, original);
+
+    [Theory]
+    [InlineData("[[1,2,3,4,5,6,7,8,9]]", Codes.Range, "root.Defenders[0]")]
+    [InlineData("""[["a"]]""", Codes.Type, "root.Defenders[0][0]")]
+    [InlineData("[3]", Codes.Type, "root.Defenders[0]")]
+    [InlineData("""{"groups":[]}""", Codes.Type, "root.Defenders")]
     public void AMalformedCollectionIsRefused(string json, string code, string path)
         => Refused("StructureResource", property: "Defenders", json, code, path);
 
+    // The move cost of a step is in the high byte, and a step has its level because no holder gives one.
     [Fact]
-    public void AMovePathStoresMapCoordinates()
+    public void AMovePathStoresPlaces()
     {
-        byte[] bytes = RunList(0, items: [0x03000201, 0, 0, unchecked((int)0xFF0001FE)]);
-        JsonValue value = Decode("MoveTokenEvent", property: "Path", bytes);
-        Assert.Equal("""{"default":{},"items":[{"X":1,"Y":2,"Tag":3},{},{},{"X":-2,"Y":1,"Tag":-1}]}""", Compact(value));
-        Assert.Equal(bytes, Encode("MoveTokenEvent", property: "Path", value));
-        Refused("MoveTokenEvent", property: "Path", json: """{"default":{},"items":[{"Z":1}]}""", code: Codes.UnknownMember, path: "root.Path.items[0].Z");
+        RoundTrips("MoveTokenEvent", property: "Path", bytes: RunList(0, items: [0x03000201, 0, unchecked((int)0xFF010102), 0xFF_FFFF]),
+            document: """[[1,2,"Surface",3],[0,0,"Surface"],[2,1,"Underground",-1],16777215]""", original: null);
+        Refused("MoveTokenEvent", property: "Path", json: """[{"X":1}]""", code: Codes.Type, path: "root.Path[0]");
+        Refused("MoveTokenEvent", property: "Path", json: """[[1,2,"Heaven"]]""", code: Codes.Type, path: "root.Path[0][2]");
+        Refused("MoveTokenEvent", property: "Path", json: """[[1,256,"Surface"]]""", code: Codes.Range, path: "root.Path[0]");
+        Refused("MoveTokenEvent", property: "Path", json: """[[1,2,"Surface",128]]""", code: Codes.Range, path: "root.Path[0]");
     }
 
-    [Fact]
-    public void AUnitIndexListIsAListWithADefault()
+    [Theory]
+    [InlineData("RaceResource", "UnitIndexes", -1, new long[] { 12, -1, -1, 40 }, "[12,-1,-1,40]", null)]
+    [InlineData("RaceResource", "UnitIndexes", 0, new long[] { 12, 0 }, "[12,0]", """{"default":0}""")]
+    [InlineData("WorldMapCampaignScenario", "Paths", 0, new long[] { 12, -1, -1, 34 }, "[12,-1,-1,34]", null)]
+    [InlineData("WorldMapCampaignScenario", "Paths", -1, new long[] { 12, -1, -1, 34 }, "[12,-1,-1,34]", """{"default":-1}""")]
+    [InlineData("WorldMapCampaignScenario", "Paths", -1, new long[0], "[]", null)]
+    public void AnUnusualDefaultOfAListIsResidue(string className, string property, int defaultValue, long[] items, string document, string? original)
+        => RoundTrips(className, property, bytes: RunList(defaultValue, items), document, original);
+
+    private static void RoundTrips(string className, string property, byte[] bytes, string document, string? original)
     {
-        byte[] bytes = RunList(-1, items: [12, -1, -1, 40]);
-        JsonValue value = Decode("RaceResource", property: "UnitIndexes", bytes);
-        Assert.Equal("""{"default":-1,"items":[12,-1,-1,40]}""", Compact(value));
-        Assert.Equal(bytes, Encode("RaceResource", property: "UnitIndexes", value));
-        Assert.Equal("""{"default":"Unknown","items":["Alliance","Unknown"]}""", Compact(Decode("Player", property: "LegacyNewRelations", bytes: [3, 2, 0, 0, 0, 2, 3, 1])));
+        DecodeContext context = new(bytes, schema: FormatSchema.Current, engine: "game", profile: "world-hsm", file: "lists.json", limits: FormatLimits.Default);
+        (JsonValue value, JsonValue? stored) = OneValue.DecodeWithResidue(context, property: Property(className, property));
+        Assert.Equal(document, Compact(value));
+        Assert.Equal(original, stored is null ? null : Compact(stored));
+        Assert.Equal(bytes, Encode(className, property, value, original: stored));
     }
 
     private static SchemaProperty Property(string className, string property)
@@ -184,11 +177,11 @@ public sealed class ListShapeTests : FormatsTest
         return OneValue.Decode(context, property: prop);
     }
 
-    private static byte[] Encode(string className, string property, JsonValue value)
+    private static byte[] Encode(string className, string property, JsonValue value, JsonValue? original = null)
     {
         SchemaProperty prop = Property(className, property);
         EncodeContext context = new(FormatSchema.Current, engine: "game", profile: "world-hsm", file: "lists.json", limits: FormatLimits.Default);
-        return OneValue.Encode(context, property: prop, value);
+        return OneValue.Encode(context, property: prop, value, original: original);
     }
 
     private static void Refused(string className, string property, string json, string code, string path)

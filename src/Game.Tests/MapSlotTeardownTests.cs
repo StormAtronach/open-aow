@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -178,8 +177,7 @@ public sealed class MapSlotTeardownTests : IDisposable
         {
             Engine.NewCampaign(campaignClass.ClassId);
             thrown = Engine.Campaign ?? throw new InvalidOperationException("NewCampaign installed no campaign.");
-            FieldInfo streamField = MemberNames.Field(typeof(Campaign), name: "Stream") ?? throw new InvalidOperationException("Campaign.Stream has no backing field.");
-            streamField.SetValue(thrown, value: new ThrowOnceStream());
+            new ThrowOnceScenario(null) { Holder = Engine }.SetOwner(thrown.Scenarios);
             InvalidOperationException error = Assert.Throws<InvalidOperationException>(Engine.CloseCampaign);
             Assert.Equal("dispose failed", error.Message);
             // The base keeps the half-disposed campaign, because the dispose throw skips the clear.
@@ -197,7 +195,8 @@ public sealed class MapSlotTeardownTests : IDisposable
             else if (thrown is not null)
             {
                 Engine.CloseCampaign();
-                thrown.Dispose();
+                // The throw stopped the first dispose at the scenarios.
+                thrown.Scenarios.Dispose();
             }
 
             if (registeredHere)
@@ -602,19 +601,19 @@ public sealed class MapSlotTeardownTests : IDisposable
 
     private static GameEngine Engine => EngineFixture.Engine;
 
-    private sealed class ThrowOnceStream : MemoryStream
+    private sealed class ThrowOnceScenario(CustomNode? owner) : CampaignScenario(owner)
     {
         private bool _armed = true;
 
-        protected override void Dispose(bool disposing)
+        public override void Dispose()
         {
-            if (_armed && disposing)
+            if (_armed)
             {
                 _armed = false;
                 throw new InvalidOperationException("dispose failed");
             }
 
-            base.Dispose(disposing);
+            base.Dispose();
         }
     }
 
@@ -999,15 +998,15 @@ public sealed class MapSlotTeardownTests : IDisposable
         }
 
         JsonObject level = new JsonObject()
-            .Add("$class", new JsonString("CombatMapLevel")).Add("$slot", new JsonInteger(0))
-            .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2)).Add("Fields", rows).Add("Children", new JsonArray());
+            .Add("$class", new JsonString("CombatMapLevel"))
+            .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2)).Add("Fields", rows);
         JsonObject container = new JsonObject()
-            .Add("$class", new JsonString("MapContainer")).Add("$slot", new JsonInteger(6))
+            .Add("$class", new JsonString("MapContainer"))
             .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2)).Add("LevelCount", new JsonInteger(1))
-            .Add("Children", new JsonArray().Add(level));
+            .Add("Levels", new JsonArray().Add(level));
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("CombatMap")).Add("ViewPixelX", new JsonInteger(12)).Add("ViewPixelY", new JsonInteger(8))
-            .Add("Children", new JsonArray().Add(container));
+            .Add("Map", container);
         return new JsonObject()
             .Add("$format", new JsonString(OwnFormat.FormatName)).Add("$version", new JsonInteger(OwnFormat.CurrentVersion)).Add("$kind", new JsonString("map"))
             .Add("$container", new JsonObject().Add("profile", new JsonString("tactical-hsm")).Add("compression", new JsonString("cfs")).Add("level", new JsonInteger(2)))

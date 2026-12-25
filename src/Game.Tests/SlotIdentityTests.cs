@@ -114,7 +114,7 @@ public sealed class SlotIdentityTests
 
         Assert.Empty(dropped);
         Assert.Equal(Codes.Limit, error.Diagnostic.Code);
-        Assert.Equal("root.Children[999999].$slot", error.Diagnostic.Path);
+        Assert.Equal("root.Children[999999]", error.Diagnostic.Path);
         Assert.Equal("999999", error.Diagnostic.Value);
     }
 
@@ -130,7 +130,7 @@ public sealed class SlotIdentityTests
 
         Assert.Empty(dropped);
         Assert.Equal(Codes.Limit, error.Diagnostic.Code);
-        Assert.Equal("root.Children[999999].$slot", error.Diagnostic.Path);
+        Assert.Equal("root.Children[999999]", error.Diagnostic.Path);
         Assert.Equal("999999", error.Diagnostic.Value);
     }
 
@@ -144,7 +144,7 @@ public sealed class SlotIdentityTests
         ConversionException error = Assert.Throws<ConversionException>(() => TreeReader.Read(root, objectValue: items, factory: Factory));
 
         Assert.Equal(Codes.Limit, error.Diagnostic.Code);
-        Assert.Equal("root.Children[6].$slot", error.Diagnostic.Path);
+        Assert.Equal("root.Children[6]", error.Diagnostic.Path);
         Assert.Equal("6", error.Diagnostic.Value);
     }
 
@@ -157,7 +157,7 @@ public sealed class SlotIdentityTests
         ConversionException error = Assert.Throws<ConversionException>(() => TreeReader.Read(root, objectValue: players, factory: Factory));
 
         Assert.Equal(Codes.Limit, error.Diagnostic.Code);
-        Assert.Equal("root.Children[13].$slot", error.Diagnostic.Path);
+        Assert.Equal("root.Children[13]", error.Diagnostic.Path);
         Assert.Equal("13", error.Diagnostic.Value);
     }
 

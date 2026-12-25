@@ -238,7 +238,7 @@ public sealed class PrisonersSaveListingTests
             Assert.Contains("PrisonersArmy.Items", items.Diagnostic.Message);
 
             engine.LoadCampaign(saved);
-            Assert.True(GameFiles.IsJsonCandidate(engine.Campaign.Stream.GetBuffer().AsSpan(0, length: (int)engine.Campaign.Stream.Length)));
+            Assert.True(engine.Campaign.Map?.Own);
             engine.LoadCampaignMap(null);
             StrategicMap? opened = engine.HexSpriteMap as StrategicMap;
             Assert.NotNull(opened);
@@ -363,39 +363,36 @@ public sealed class PrisonersSaveListingTests
     {
         JsonObject blade = new JsonObject()
             .Add("$class", new JsonString("Item"))
-            .Add("$slot", new JsonInteger(0))
             .Add("Name", new JsonString("Blade"))
             .Add("ItemId", new JsonInteger(7))
             .Add("LibraryId", new JsonInteger(3));
         JsonObject dungeon = new JsonObject()
             .Add("$class", new JsonString("Dungeon"))
             .Add("ResourceId", new JsonInteger(PackResourceId))
-            .Add("Prisoners", new JsonObject().Add("Items", new JsonObject().Add("Children", new JsonArray().Add(blade))));
+            .Add("Prisoners", new JsonObject().Add("Items", new JsonArray().Add(blade)));
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("MapLevel"))
-            .Add("$slot", new JsonInteger(0))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
             .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray().Add(dungeon)))));
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
-            .Add("$slot", new JsonInteger(6))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
             .Add("LevelCount", new JsonInteger(1))
-            .Add("Children", new JsonArray().Add(level));
+            .Add("Levels", new JsonArray().Add(level));
         // A load clears the player list the constructor built. The independent player and one
         // ruler are what the load dialog counts, and an army leaves the independent player's list
         // when the map closes.
-        JsonObject players = new JsonObject().Add("Children", new JsonArray()
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(0)).Add("PlayerIndex", new JsonInteger(0)))
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(1)).Add("PlayerIndex", new JsonInteger(1))));
+        JsonArray players = new JsonArray()
+            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(0)))
+            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(1)));
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("StrategicMap"))
             .Add("Day", new JsonInteger(4))
             .Add("Players", players)
             .Add("StructureControl", new JsonObject().Add("CityCount", new JsonInteger(2)))
-            .Add("Children", new JsonArray().Add(container));
+            .Add("Map", container);
         return new JsonObject()
             .Add("$format", new JsonString(OwnFormat.FormatName))
             .Add("$version", new JsonInteger(OwnFormat.CurrentVersion))

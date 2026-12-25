@@ -294,11 +294,10 @@ public interface IPersister
     void CreatedSequence(string name, IChildCollection items);
 
     /// <summary>
-    /// A whole original file of <paramref name="profile"/> held as bytes (Delphi
-    /// <c>TAoWCampaign</c> ids 5 and 6). Empty bytes are omitted on save. On load an absent member
-    /// returns empty bytes and a present one returns the stored file.
+    /// A whole file of <paramref name="profile"/> held as a tree (Delphi <c>TAoWCampaign</c> ids 5
+    /// and 6). Null is omitted on save. On load an absent member returns null.
     /// </summary>
-    byte[] NestedDocument(string name, string profile, byte[] image);
+    NestedDocumentNode? NestedDocument(string name, string profile, NestedDocumentNode? document);
 
     int Reference(string name, string domain, int key, int fallback = 0);
 

@@ -37666,6 +37666,7 @@
             "Campaign.CurrentScenarioId": -1,
             "Campaign.DifficultyLevel": 1,
             "Campaign.FileName": "",
+            "Campaign.Map": null,
             "Campaign.NextScenarioId": -1,
             "Campaign.PlayMode": 2,
             "Campaign.RaceHistory": [],
@@ -37680,23 +37681,6 @@
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
               }
-            },
-            "Campaign.Stream": {
-              "$type": "System.IO.MemoryStream",
-              "MemoryStream._buffer": [],
-              "MemoryStream._capacity": 0,
-              "MemoryStream._expandable": true,
-              "MemoryStream._exposable": true,
-              "MemoryStream._isOpen": true,
-              "MemoryStream._lastReadTask": {
-                "$type": "System.Threading.Tasks.CachedCompletedInt32Task",
-                "CachedCompletedInt32Task._task": null
-              },
-              "MemoryStream._length": 0,
-              "MemoryStream._origin": 0,
-              "MemoryStream._position": 0,
-              "MemoryStream._writable": true,
-              "Stream._asyncActiveSemaphore": null
             },
             "Campaign.TransferSettings": {
               "$type": "Aow.Game.Session.CampaignTransferSettings",
@@ -37787,6 +37771,7 @@
             "Campaign.CurrentScenarioId": -1,
             "Campaign.DifficultyLevel": 1,
             "Campaign.FileName": "",
+            "Campaign.Map": null,
             "Campaign.NextScenarioId": -1,
             "Campaign.PlayMode": 2,
             "Campaign.RaceHistory": [],
@@ -37801,23 +37786,6 @@
                 "DelphiList\u00601.count": 0,
                 "DelphiList\u00601.items": []
               }
-            },
-            "Campaign.Stream": {
-              "$type": "System.IO.MemoryStream",
-              "MemoryStream._buffer": [],
-              "MemoryStream._capacity": 0,
-              "MemoryStream._expandable": true,
-              "MemoryStream._exposable": true,
-              "MemoryStream._isOpen": true,
-              "MemoryStream._lastReadTask": {
-                "$type": "System.Threading.Tasks.CachedCompletedInt32Task",
-                "CachedCompletedInt32Task._task": null
-              },
-              "MemoryStream._length": 0,
-              "MemoryStream._origin": 0,
-              "MemoryStream._position": 0,
-              "MemoryStream._writable": true,
-              "Stream._asyncActiveSemaphore": null
             },
             "Campaign.TransferSettings": {
               "$type": "Aow.Game.Session.CampaignTransferSettings",
@@ -37895,13 +37863,13 @@
               "Campaign.CurrentScenarioId": 0,
               "Campaign.DifficultyLevel": 0,
               "Campaign.FileName": "",
+              "Campaign.Map": null,
               "Campaign.NextScenarioId": 0,
               "Campaign.PlayMode": 0,
               "Campaign.RaceHistory": null,
               "Campaign.RaceHistoryDefault": 0,
               "Campaign.ScenarioStarted": false,
               "Campaign.Scenarios": null,
-              "Campaign.Stream": null,
               "Campaign.TransferSettings": null,
               "Campaign._name": "",
               "EngineObject.ConstructionHolder": null,
