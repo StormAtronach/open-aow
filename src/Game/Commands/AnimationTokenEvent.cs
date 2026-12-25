@@ -66,9 +66,14 @@ public class AnimationTokenEvent(CustomNode? owner) : TokenEvent(owner)
     // Animation.pas:393
     public void Initialize(Animation animation)
     {
-        _animation?.Dispose();
-
-        _animation = animation;
+        try
+        {
+            _animation?.Dispose();
+        }
+        finally
+        {
+            _animation = animation;
+        }
     }
 }
 

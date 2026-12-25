@@ -56,8 +56,27 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
         strategicMap.Day += 1;
-        strategicMap.Players.BeginUpdate();
-        strategicMap.LockRelationsChanged();
+        // A step that fails gives both counts back, so the income, the logbook and the relations go on
+        // (deviations.md section 271).
+        using (strategicMap.Players.BeginUpdate())
+        using (strategicMap.LockRelationsChangedUntilRefresh())
+        {
+            StartDay();
+        }
+
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            strategicMap.UnitControlOrNull?.RefreshStrengthCaches();
+            for (int index = strategicMap.Players.Count - 1; index >= 0; index--)
+            {
+                strategicMap.Players.FindPlayer(index)?.RefreshCropIncome();
+            }
+        }
+    }
+
+    // The steps of NewDay between the two counts.
+    private void StartDay()
+    {
         for (int playerNumber = 1, last = GetEngine().StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
         {
             // The initialize step below sets it.
@@ -138,19 +157,6 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
                 GetEngine().StrategicMap.GameOver(PlayerId.FromOriginal((sbyte)playerNumber), status: GameOverStatus.Lost);
             }
         }
-
-        StrategicMap unlockRelationsChangedStrategicMap = GetEngine().StrategicMap;
-        unlockRelationsChangedStrategicMap.UnlockRelationsChanged();
-        unlockRelationsChangedStrategicMap.TriggerRelationsChanged();
-        GetEngine().StrategicMap.Players.EndUpdate();
-        if (!GateSwitches.EmulateOriginalBugs)
-        {
-            strategicMap.UnitControlOrNull?.RefreshStrengthCaches();
-            for (int index = strategicMap.Players.Count - 1; index >= 0; index--)
-            {
-                strategicMap.Players.FindPlayer(index)?.RefreshCropIncome();
-            }
-        }
     }
 
     // PlayerC.PAS:177
@@ -192,12 +198,13 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         StrategicMap lockUpdateVisibilityStrategicMap = GetEngine().StrategicMap;
         Player? turnPlayerForDay = lockUpdateVisibilityStrategicMap.Players.GetPlayers(player);
         turnPlayerForDay.Day += 1;
-        lockUpdateVisibilityStrategicMap.LockUpdateVisibility();
-        ITurnCycle.WalkStartTurnBelow(lockUpdateVisibilityStrategicMap, player: player);
-        lockUpdateVisibilityStrategicMap.UpdateSelectedArmyAfterTurnStart(player);
-        GetEngine().StrategicMap.OnTurnStarted((sbyte)PlayerIdExtensions.ToOriginal(player));
-        ITurnCycle.WalkCompleteTurnStartBelow(GetEngine().StrategicMap, player: player);
-        GetEngine().StrategicMap.UnLockUpdateVisibility();
+        using (lockUpdateVisibilityStrategicMap.LockUpdateVisibility())
+        {
+            ITurnCycle.WalkStartTurnBelow(lockUpdateVisibilityStrategicMap, player: player);
+            lockUpdateVisibilityStrategicMap.UpdateSelectedArmyAfterTurnStart(player);
+            GetEngine().StrategicMap.OnTurnStarted((sbyte)PlayerIdExtensions.ToOriginal(player));
+            ITurnCycle.WalkCompleteTurnStartBelow(GetEngine().StrategicMap, player: player);
+        }
         // SetMana tests for the victory, and the income of the turn does not pass through it. A victory takes the
         // armies and the structures from the losers, so this test waits for the end of the walks of the turn start.
         // Mana that comes back from a diplomatic offer does pass through SetMana, inside the walk, as in the
@@ -536,7 +543,7 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     public virtual void EndTurn(PlayerId? player)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        strategicMap.LockRelationsChanged();
+        using HeldLock relationsLock = strategicMap.LockRelationsChangedUntilRefresh();
         if (player == strategicMap.SeatedPlayer)
         {
             Player? endingPlayer = strategicMap.Players.GetPlayers(player);
@@ -549,9 +556,6 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
         }
 
         ITurnCycle.WalkEndTurnBelow(GetEngine().StrategicMap, player: player);
-        StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-        engineStrategicMap.UnlockRelationsChanged();
-        engineStrategicMap.TriggerRelationsChanged();
     }
 
     // Seats the first local human. An empty list seats nobody. Under the switch an empty list

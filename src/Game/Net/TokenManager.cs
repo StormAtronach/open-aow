@@ -93,8 +93,9 @@ public sealed class TokenManager : IDisposable
     {
         if (player.Value < _tokenControls.Count && _tokenControls[player.Value] is not null)
         {
-            (_tokenControls[player.Value] as IDisposable)?.Dispose();
+            IDisposable? tokenControl = _tokenControls[player.Value];
             _tokenControls[player.Value] = null;
+            tokenControl?.Dispose();
         }
     }
 

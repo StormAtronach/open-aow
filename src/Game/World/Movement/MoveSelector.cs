@@ -147,14 +147,28 @@ public class MoveSelector : IDisposable
         }
 
         Map = map;
-        Map.Mouse.SetCapture(this);
-        Map.Mouse.ButtonPressed += MouseDownEvent;
-        Map.Mouse.Moved += MouseMoveEvent;
-        Map.Mouse.CaptureChanged += MouseDownEvent;
-        Map.Mouse.CursorMode = 256;
-        UpdateMoveCursor();
-        Status |= MoveSelectorStatuses.Activated;
-        Map.ShowHexSelector();
+        bool isComplete = false;
+        try
+        {
+            Map.Mouse.SetCapture(this);
+            Map.Mouse.ButtonPressed += MouseDownEvent;
+            Map.Mouse.Moved += MouseMoveEvent;
+            Map.Mouse.CaptureChanged += MouseDownEvent;
+            Map.Mouse.CursorMode = 256;
+            UpdateMoveCursor();
+            Status |= MoveSelectorStatuses.Activated;
+            Map.ShowHexSelector();
+            isComplete = true;
+        }
+        finally
+        {
+            // A selector that did not start gives the mouse back (deviations.md section 272).
+            if (!isComplete)
+            {
+                Status |= MoveSelectorStatuses.Activated;
+                TeardownSequence.RunRelease("move selector", release: Deactivate);
+            }
+        }
     }
 
     // Structur.PAS:4239
@@ -166,13 +180,19 @@ public class MoveSelector : IDisposable
             Map.Mouse.ButtonPressed -= MouseDownEvent;
             Map.Mouse.Moved -= MouseMoveEvent;
             Map.Mouse.CaptureChanged -= MouseDownEvent;
-            if (Map.Mouse.Capture == this)
-            {
-                Map.Mouse.SetCapture(null);
-            }
+            TeardownSequence teardown = new();
+            teardown.Step("mouse capture", step: ReleaseCapture);
+            teardown.Step("hex selector", step: Map.HideHexSelector);
+            teardown.Step("move cursor", step: UpdateMoveCursor);
+            teardown.Finish();
+        }
+    }
 
-            Map.HideHexSelector();
-            UpdateMoveCursor();
+    private void ReleaseCapture()
+    {
+        if (Map.Mouse.Capture == this)
+        {
+            Map.Mouse.SetCapture(null);
         }
     }
 

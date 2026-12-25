@@ -68,9 +68,10 @@ public sealed class AudioMixer : IDisposable
 
     public void ReplaceSong(TrackerSong? song)
     {
-        Song?.Dispose();
+        TrackerSong? previous = Song;
         Song = song;
         SongEnded = false;
+        previous?.Dispose();
     }
 
     public Voice? Play(WaveData data)

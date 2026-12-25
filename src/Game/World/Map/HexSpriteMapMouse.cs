@@ -289,16 +289,22 @@ public class HexSpriteMapMouse : IDisposable
         if (!_status.Contains(Statuses.ChangingCapture) && capture != _capture)
         {
             _status |= Statuses.ChangingCapture;
-            _capture = capture;
-            if (capture is null)
+            try
             {
-                _cursor = 0;
-            }
+                _capture = capture;
+                if (capture is null)
+                {
+                    _cursor = 0;
+                }
 
-            EventHandler? handlers = CaptureChanged;
-            EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(CaptureChanged));
-            handlers?.Invoke(this, e: EventArgs.Empty);
-            _status &= ~Statuses.ChangingCapture;
+                EventHandler? handlers = CaptureChanged;
+                EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(CaptureChanged));
+                handlers?.Invoke(this, e: EventArgs.Empty);
+            }
+            finally
+            {
+                _status &= ~Statuses.ChangingCapture;
+            }
         }
     }
 

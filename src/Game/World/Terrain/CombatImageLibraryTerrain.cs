@@ -17,8 +17,10 @@ public class CombatImageLibraryTerrain(CustomNode? owner) : ImageLibraryTerrainM
     // CombatILTer.pas:99
     public override void Dispose()
     {
-        DestroyShadow();
-        base.Dispose();
+        TeardownSequence teardown = new();
+        teardown.Step("shadow", step: DestroyShadow);
+        teardown.Step("terrain", step: base.Dispose);
+        teardown.Finish();
     }
 
     // CombatILTer.pas:151
@@ -76,14 +78,20 @@ public class CombatImageLibraryTerrain(CustomNode? owner) : ImageLibraryTerrainM
     {
         if (_shadow is not null)
         {
-            if (Visible)
+            try
             {
-                // A visible terrain stands on the map that the engine runs.
-                _ = Resource.Engine.HexSpriteMap!.DynamicVisibleHexSprite.RemoveChild(_shadow);
-            }
+                if (Visible)
+                {
+                    // A visible terrain stands on the map that the engine runs.
+                    _ = Resource.Engine.HexSpriteMap!.DynamicVisibleHexSprite.RemoveChild(_shadow);
+                }
 
-            _shadow.Dispose();
-            _shadow = null;
+                _shadow.Dispose();
+            }
+            finally
+            {
+                _shadow = null;
+            }
         }
     }
 

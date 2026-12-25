@@ -96,8 +96,14 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
     {
         if (_preview is not null)
         {
-            _preview?.Dispose();
-            _preview = null;
+            try
+            {
+                _preview?.Dispose();
+            }
+            finally
+            {
+                _preview = null;
+            }
         }
     }
 

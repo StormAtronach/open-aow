@@ -22,9 +22,11 @@ public class CombatObstacle(CustomNode? owner) : MultiHexMapObject(owner)
     // CombatObstacle.pas:97
     public override void Dispose()
     {
-        DestroyShadow();
-        DestroyOverlay();
-        base.Dispose();
+        TeardownSequence teardown = new();
+        teardown.Step("shadow", step: DestroyShadow);
+        teardown.Step("overlay", step: DestroyOverlay);
+        teardown.Step("obstacle", step: base.Dispose);
+        teardown.Finish();
     }
 
     // CombatObstacle.pas:110
@@ -143,13 +145,19 @@ public class CombatObstacle(CustomNode? owner) : MultiHexMapObject(owner)
     {
         if (_shadow is not null)
         {
-            if (Visible)
+            try
             {
-                _ = GetEngine().CombatMap.DynamicVisibleHexSprite.RemoveChild(_shadow);
-            }
+                if (Visible)
+                {
+                    _ = GetEngine().CombatMap.DynamicVisibleHexSprite.RemoveChild(_shadow);
+                }
 
-            _shadow.Dispose();
-            _shadow = null;
+                _shadow.Dispose();
+            }
+            finally
+            {
+                _shadow = null;
+            }
         }
     }
 
@@ -181,13 +189,19 @@ public class CombatObstacle(CustomNode? owner) : MultiHexMapObject(owner)
     {
         if (_overlay is not null)
         {
-            if (Visible)
+            try
             {
-                _ = GetEngine().CombatMap.DynamicVisibleHexSprite.RemoveChild(_overlay);
-            }
+                if (Visible)
+                {
+                    _ = GetEngine().CombatMap.DynamicVisibleHexSprite.RemoveChild(_overlay);
+                }
 
-            _overlay.Dispose();
-            _overlay = null;
+                _overlay.Dispose();
+            }
+            finally
+            {
+                _overlay = null;
+            }
         }
     }
 

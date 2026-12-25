@@ -23,19 +23,35 @@ public partial class IsometricHex(CustomNode? owner) : AbstractHexagon(owner)
     // IsoHex.pas:204
     public override void Dispose()
     {
-        Dynamic?.Dispose();
-        Dynamic = null;
-
-        base.Dispose();
+        try
+        {
+            ReleaseDynamic();
+        }
+        finally
+        {
+            TeardownSequence.RunRelease("isometric hex", release: base.Dispose);
+        }
     }
 
     // IsoHex.pas:224
     public override void Disconnect()
     {
-        Dynamic?.Dispose();
-        Dynamic = null;
+        try
+        {
+            ReleaseDynamic();
+        }
+        finally
+        {
+            TeardownSequence.RunRelease("isometric hex", release: base.Disconnect);
+        }
+    }
 
-        base.Disconnect();
+    // The dynamic hex leaves this hex even when its disposal throws.
+    private void ReleaseDynamic()
+    {
+        DynamicIsometricHex? dynamic = Dynamic;
+        Dynamic = null;
+        dynamic?.Dispose();
     }
 
     // IsoHex.pas:234

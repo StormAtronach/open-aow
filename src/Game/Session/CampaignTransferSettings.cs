@@ -685,8 +685,15 @@ public sealed class CampaignTransferSettings : EngineObject
 
                     hero.UnitId = -1;
                     hero.Mode |= HeroModes.SkipLibraryUpdate;
-                    _ = hero.Place(x, y, l, player: PlayerId.FromOriginal(player), mode: UnitPlaceModes.ScanArea);
-                    hero.Mode &= ~HeroModes.SkipLibraryUpdate;
+                    try
+                    {
+                        _ = hero.Place(x, y, l, player: PlayerId.FromOriginal(player), mode: UnitPlaceModes.ScanArea);
+                    }
+                    finally
+                    {
+                        hero.Mode &= ~HeroModes.SkipLibraryUpdate;
+                    }
+
                     hero.EndCreationHold();
                 }
 
