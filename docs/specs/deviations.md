@@ -2903,6 +2903,82 @@ The price of an altar falls with its charge, and a storm takes the charge. A cho
 | oracle, scenarios, frames | emulated |
 | persistence | unaffected |
 
+## 270. A raised count has a holder (issue 623)
+
+**Original.** A method raises a count that holds events back, does its steps and lowers the count. An exception in a step leaves the count raised for the rest of the game, so the events of that kind never come again. Delphi code has a `try` and `finally` at some of these places and not at others.
+
+**Port.** The method that raises the count gets a `HeldLock`, and a `using` scope gives the count back. The holder gives it back once. When the release fails during another exception, the log takes the second exception and the first one goes on, as in section 166. `UpdateBatch` of the engine nodes follows the same rule. A place with several steps in its teardown runs them all through `TeardownSequence`. A place where a second method lowers the count keeps the two calls, and its teardown runs the lower as a step of its own.
+
+The analyzer AOW0006 reports a method that raises a count and lowers it outside a `finally` block. `analyzers/README.md` lists what it reads as a count and what it does not see.
+
+| layer | handling |
+|---|---|
+| product tests | `HeldLock623Tests.AHolderGivesItsCountBackOnce` and `AReleaseThatThrowsIsLoggedAndTheFirstErrorLeaves`, and `HeldCountTests` for the analyzer |
+| oracle, scenarios, frames | unaffected. The order of the events of a step that works is the same |
+| persistence | unaffected |
+
+## 271. A turn, a day or a start that fails (issue 623)
+
+**Original.** The start of a turn holds back the visibility and the redraw of the map, the end of a turn holds back the changes of the relations, and a new day also holds back the income and the logbook of every player. An exception in a step leaves these counts raised. The map then no longer redraws, the fog stays as it was, and the income and the logbook on the screen stay old until the game ends.
+
+In a simultaneous game without a network the computer players wait until the player closes the first window. The original locks them after it opens the window. A window that ends at once lowers the count before it is raised. That fails the assertion in `Unlock`, and the start of the game stops there.
+
+**Port.** Each of these steps has a holder. A failure gives the counts back and refreshes the map and the relations. The flood, the random battle map, the seated player and the visibility walk do the same. The computer players are locked before the first window opens. The lock ends with the window or with its failure, and only once.
+
+| layer | handling |
+|---|---|
+| product tests | `HeldLock623Tests` makes the turn start, the turn end, the day, the first window, the visibility walk and the flood fail, reads the counts and runs the next one |
+| oracle, scenarios, frames | unaffected |
+| persistence | unaffected |
+
+## 272. A target choice that fails (issue 623)
+
+**Original.** The choice of a target takes the mouse and locks the keyboard. The end of the choice gives both back and then tells its listeners. An exception at the start leaves the choice half open, and one at the end leaves the keyboard locked, so the keys of the map stay dead.
+
+**Port.** A choice that fails to start ends at once. At the end every step runs: the mouse, the keyboard and the event of the listeners. The first exception goes on.
+
+| layer | handling |
+|---|---|
+| product tests | `HeldLock623Tests.AChoiceThatFailsToStartGivesTheKeyboardAndTheMouseBack` and `AChoiceThatFailsToEndGivesTheKeyboardBack`, with a key and a second choice after the failure |
+| oracle, scenarios, frames | unaffected |
+| persistence | unaffected |
+
+## 273. A control of a computer player that fails (issue 623)
+
+**Original.** A computer player keeps the control of the group that it moves and the control of the move in a field. The release deactivates the control, disposes it and then clears the field. An exception in between leaves a disposed control in the field, and every later step of that player uses it.
+
+**Port.** The field is clear after a release in every case. A control that fails to start is released at once. The error reaches the log as before, and the next group gets a new control.
+
+| layer | handling |
+|---|---|
+| product tests | `HeldLock623Tests.AGroupControlThatFailsIsNotKept` and `AMoveControlThatFailsIsNotKept` |
+| oracle, scenarios, frames | unaffected |
+| persistence | unaffected |
+
+## 274. A field is clear after its object is gone (issue 623)
+
+**Original.** Shadows, unit sprites, pictures of screens and child nodes are disposed first and cleared after that. An exception in the dispose leaves the old object in its field. The end of a map stops at the first exception, so a battle that fails to end leaves the players, the token manager and the songs of the closed map alive.
+
+**Port.** The field is cleared in every case. `OwningNode.SetChild` puts the new child in its place when the old one fails to leave. The end of a map and of a player runs every step, and the first exception leaves at the end. A terrain change that fails between two hexes reports the hexes that it reached, so the map shows them.
+
+| layer | handling |
+|---|---|
+| product tests | `HeldLock623Tests.AMapThatFailsToEndLeavesNoControlBehind`, `AChildThatFailsToLeaveDoesNotKeepItsPlace` and `ATerrainChangeThatFailsReportsItsHexesAndTheNextOneWorks` |
+| oracle, scenarios, frames | unaffected |
+| persistence | unaffected |
+
+## 275. A sound device that fails to close (issue 623)
+
+**Original.** The sound system and the samples are disposed first and cleared after that. A device that goes away while the player closes it, or changes the sound settings, stays in the field, and each later sound uses the dead device. A sample whose callback fails stays in the list, and every frame calls it again.
+
+**Port.** The field and the list are clear after the release in every case. A system that fails to start is not kept. The next sound settings open a new device.
+
+| layer | handling |
+|---|---|
+| product tests | `HeldAudio623Tests` makes the start, the end and a sample callback fail and plays the next sound |
+| oracle, scenarios, frames | unaffected |
+| persistence | unaffected |
+
 ## 200. Damaged files get a bounded refusal (issue 671)
 
 **Original.** A stored collection count drives allocation and decoding without a total import budget. A long property table repeats a linear search for earlier ids. A child that starts at the end of its data and an enumeration value outside its declared members read unrelated memory. The original then drops the child, continues, or uses the value that happened to occupy that memory.

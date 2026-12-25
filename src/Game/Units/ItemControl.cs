@@ -25,7 +25,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
     // Army.PAS:4647
     public override void Dispose()
     {
-        BeginUpdate();
+        _ = BeginUpdate();
         for (int i = _items.Count - 1; i >= 0; i--)
         {
             UnregisterItem(_items[i]);
@@ -113,10 +113,14 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
     }
 
     // Army.PAS:4743
-    public void BeginUpdate() => _updateLock += 1;
+    public HeldLock BeginUpdate()
+    {
+        _updateLock += 1;
+        return new HeldLock("item control update", release: EndUpdate);
+    }
 
     // Army.PAS:4748
-    public void EndUpdate()
+    private void EndUpdate()
     {
         _updateLock -= 1;
         if (_updateLock == 0)
@@ -152,13 +156,11 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
     // Army.PAS:4771
     public void UpdateLibraryItems()
     {
-        BeginUpdate();
+        using HeldLock update = BeginUpdate();
         for (int i = GetCount() - 1; i >= 0; i--)
         {
             _items[i].UpdateFromLibrary();
         }
-
-        EndUpdate();
     }
 
     // Army.PAS:4779

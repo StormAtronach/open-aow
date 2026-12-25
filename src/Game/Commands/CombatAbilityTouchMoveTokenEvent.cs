@@ -321,8 +321,15 @@ public class CombatAbilityTouchMoveTokenEvent(CustomNode? owner) : CombatMoveTok
                                                 Unit.UnitHexSprite.OffsetX = 0;
                                                 Unit.UnitHexSprite.OffsetY = 0;
                                                 GetEngine().CombatMap.UnitSelection.RemoveMoveObject(PreviousUnit.UnitHexSprite);
-                                                PreviousUnit.UnitHexSpriteOrNull?.Dispose();
-                                                PreviousUnit.UnitHexSprite = null;
+                                                try
+                                                {
+                                                    PreviousUnit.UnitHexSpriteOrNull?.Dispose();
+                                                }
+                                                finally
+                                                {
+                                                    PreviousUnit.UnitHexSprite = null;
+                                                }
+
                                                 result = MoveStatus.Done;
                                             }
                                         }

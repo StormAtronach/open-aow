@@ -218,9 +218,10 @@ public class StormSpell : Spell
         switch (e.Change)
         {
             case TargetSelectionChange.Deactivated:
-                _targetStorm?.Dispose();
+                Storm? targetStorm = _targetStorm;
                 _targetStorm = null;
                 selection.Changed -= TargetSelection_Changed;
+                targetStorm?.Dispose();
                 break;
             case TargetSelectionChange.Selected:
                 // A refused target leaves the choice open, and the next click counts (deviations.md section 181).

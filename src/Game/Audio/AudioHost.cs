@@ -33,16 +33,20 @@ public static class AudioHost
     internal static void Finalize()
     {
         SongPlayer = null;
-        SampleList?.Dispose();
+        TeardownSequence teardown = new();
+        teardown.Step("samples", step: static () => SampleList?.Dispose());
         SampleList = null;
-        if (SampleDataList.Count != 0)
+        teardown.Step("sample data", step: static () =>
         {
-            ShowMessage("Inproper use of Sound Engine (SoundData still loaded)!");
-        }
+            if (SampleDataList.Count != 0)
+            {
+                ShowMessage("Inproper use of Sound Engine (SoundData still loaded)!");
+            }
+        });
         SampleDataList = null;
-        SoundSystem?.Dispose();
+        teardown.Step("sound system", step: static () => SoundSystem?.Dispose());
         SoundSystem = null;
-
-        SoundSystems?.Dispose();
+        teardown.Step("sound systems", step: static () => SoundSystems?.Dispose());
+        teardown.Finish();
     }
 }

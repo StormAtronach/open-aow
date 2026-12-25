@@ -1,4 +1,5 @@
 // Translated from Engine.pas.
+using System.Runtime.InteropServices;
 using Aow.Formats.Tree;
 using Aow.Game;
 using Aow.Rtl;
@@ -144,8 +145,19 @@ public class ObservableNode(CustomNode? owner) : CustomNode(owner)
 
         internal UpdateBatch(ObservableNode node) => _node = node;
 
+        // The reaction to the end of a batch can throw. It does not hide the exception that ended the batch.
         public void Dispose()
-            => _node?.EndUpdate();
+        {
+            bool isUnwinding = Marshal.GetExceptionPointers() != IntPtr.Zero;
+            try
+            {
+                _node?.EndUpdate();
+            }
+            catch (Exception error) when (isUnwinding)
+            {
+                HostLog.Fallback(RtlHost.Logger, error: error, location: "update batch");
+            }
+        }
 
         // Equals and GetHashCode throw so a hash of this value cannot take an identity hash on the game thread (issue 417).
         public override bool Equals(object? obj)

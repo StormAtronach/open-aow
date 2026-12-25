@@ -587,7 +587,11 @@ public sealed class PlayerMagicControl : EngineObject, ITurnCycle
     }
 
     // Spells.PAS:2231
-    public void BeginUpdate() => _updateCount += 1;
+    public HeldLock BeginUpdate()
+    {
+        _updateCount += 1;
+        return new HeldLock("magic control update", release: EndUpdate);
+    }
 
     // Spells.PAS:2233
     public void EndUpdate()

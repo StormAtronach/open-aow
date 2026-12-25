@@ -462,9 +462,11 @@ public partial class GameMap : OwningNode, IEngineAttachment
         // The terrain is -1 (no terrain) or 0 to 15, checked here before the lock or any field changes.
         ArgumentOutOfRangeException.ThrowIfLessThan(terrainType, other: -1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(terrainType, other: 15);
-        LockTerrainChangedEvent();
         List<sbyte> list = [];
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
+        // A throw between the walks leaves changed hexes, so it reports them.
+        bool isChanged = true;
+        using HeldLock terrainLock = LockTerrainChangedEvent(mapLevel, X, Y, L: L, radius: radius, isChanged: () => isChanged);
         int count = 0;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
         MapField mapField;
@@ -513,12 +515,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
 
-        UnlockTerrainChangedEvent();
-        if (count != 0)
-        {
-            NotifyTerrainChanged(ChangedRectangle(mapLevel, X, Y, radius), L: L.TruncateToSByte());
-        }
-
+        isChanged = count != 0;
         return count;
     }
 
@@ -564,7 +561,9 @@ public partial class GameMap : OwningNode, IEngineAttachment
                 HexNumberWalkData.WalkToNextHexNumber(ref walk);
             }
 
-            LockTerrainChangedEvent();
+            // A throw between the walks leaves changed hexes, so it reports them.
+            bool isChanged = true;
+            using HeldLock terrainLock = LockTerrainChangedEvent(mapLevel, X, Y, L: L, radius: radius, isChanged: () => isChanged);
             HexNumberWalkData.InitializeHexNumberWalk(out walk, X, Y, radius: 0);
             while (walk.Radius <= radius)
             {
@@ -620,12 +619,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
                 HexNumberWalkData.WalkToNextHexNumber(ref walk);
             }
 
-            UnlockTerrainChangedEvent();
-            if (count != 0)
-            {
-                NotifyTerrainChanged(ChangedRectangle(mapLevel, X, Y, radius), L: L.TruncateToSByte());
-            }
-
+            isChanged = count != 0;
             return count;
         }
         else
@@ -828,10 +822,24 @@ public partial class GameMap : OwningNode, IEngineAttachment
     }
 
     // HSMAP.PAS:178
-    public void LockTerrainChangedEvent() => _terrainChangedLockCounter += 1;
+    private void LockTerrainChangedEvent() => _terrainChangedLockCounter += 1;
+
+    // The holder gives the count back and reports the hexes in the radius as changed.
+    private HeldLock LockTerrainChangedEvent(MapLevel mapLevel, int x, int y, int L, int radius, Func<bool> isChanged)
+    {
+        LockTerrainChangedEvent();
+        return new HeldLock("terrain change", release: () =>
+        {
+            UnlockTerrainChangedEvent();
+            if (isChanged())
+            {
+                NotifyTerrainChanged(ChangedRectangle(mapLevel, x, y, radius), L: L.TruncateToSByte());
+            }
+        });
+    }
 
     // HSMAP.PAS:183
-    public void UnlockTerrainChangedEvent()
+    private void UnlockTerrainChangedEvent()
     {
         if (_terrainChangedLockCounter == 0)
         {
@@ -903,8 +911,8 @@ public partial class GameMap : OwningNode, IEngineAttachment
     // HSMAP.PAS:459
     public void ClearTerrain(int X, int Y, int L, int radius, int terrainType)
     {
-        LockTerrainChangedEvent();
         MapLevel mapLevel = MapContainer.GetMapLevel(L);
+        using HeldLock terrainLock = LockTerrainChangedEvent(mapLevel, X, Y, L: L, radius: radius, isChanged: static () => true);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
         while (walk.Radius <= radius)
         {
@@ -920,9 +928,6 @@ public partial class GameMap : OwningNode, IEngineAttachment
         {
             _ = ChangeTerrain(null, X, Y, L, radius, terrainType);
         }
-
-        UnlockTerrainChangedEvent();
-        NotifyTerrainChanged(ChangedRectangle(mapLevel, X, Y, radius), L: L.TruncateToSByte());
     }
 
     // HSMAP.PAS:561
@@ -1285,10 +1290,25 @@ public partial class GameMap : OwningNode, IEngineAttachment
     }
 
     // AoWHSMap.PAS:430
-    public void LockMapChangedEvent() => MapChangedLockCount += 1;
+    public HeldLock LockMapChangedEvent()
+    {
+        MapChangedLockCount += 1;
+        return new HeldLock("map changed event", release: UnlockMapChangedEvent);
+    }
+
+    /// <summary>The holder gives the count back and reports the whole map as changed, after a failure too.</summary>
+    public HeldLock LockMapChangedEventUntilRedraw()
+    {
+        MapChangedLockCount += 1;
+        return new HeldLock("map changed event", release: () =>
+        {
+            UnlockMapChangedEvent();
+            InvalidateMap();
+        });
+    }
 
     // AoWHSMap.PAS:435
-    public void UnlockMapChangedEvent()
+    private void UnlockMapChangedEvent()
     {
         Assert(MapChangedLockCount != 0, message: "Invalid MapChanged Lock usage", file: "AoWHSMap.PAS", line: 437);
         MapChangedLockCount -= 1;

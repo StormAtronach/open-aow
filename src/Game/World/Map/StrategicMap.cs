@@ -292,29 +292,18 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     public override void Dispose()
     {
         _isClosing = true;
-        StopTokenEventLogging();
-        LockMapChangedEvent();
+        // Every step runs, so a battle that fails to end leaves no players, controls or sounds of this map
+        // behind (deviations.md section 274).
+        using HeldLock mapChangedLock = LockMapChangedEvent();
+        TeardownSequence teardown = new();
+        teardown.Step("token event logging", step: StopTokenEventLogging);
         SetViewLevelHandler(null);
         SetCenterViewHandler(null);
-        // The libraries go back to the pack of this map's engine (issue 335, second-engine
-        // ownership). An engine with no pack has none to release.
-        ImageLibraryManager? imageLibraryManager = FindEngine()?.GamePackOrNull?.ImageLibraryManagerOrNull;
-        imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "GENERAL.ILB");
-        imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "CURSORS.ILB");
-        imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "COMBAT.ILB");
-        MoveControl?.Dispose();
-        for (int i = Effects.Count - 1; i >= 0; i--)
-        {
-            WorldEffectHexSprite animation = Effects[i];
-            _ = DynamicFixedVisibleHexSprite.RemoveChild(animation);
-            WorldEffectHexSprite fEffectsItem = Effects[i];
-            _ = DynamicVisibleHexSprite.RemoveChild(fEffectsItem);
-            (Effects[i] as IDisposable)?.Dispose();
-        }
-
-        Effects?.Clear();
-        TutorialControl?.Dispose();
-        Players.BeginUpdate();
+        teardown.Step("image libraries", step: ReleaseImageLibraries);
+        teardown.Step("move control", step: () => MoveControl?.Dispose());
+        teardown.Step("world effects", step: DisposeEffects);
+        teardown.Step("tutorial control", step: () => TutorialControl?.Dispose());
+        teardown.Step("players update", step: () => _ = Players.BeginUpdate());
         ArmyChanged = null;
         StructureChanged = null;
         _unitChangedEventsStore.Clear();
@@ -336,27 +325,29 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         _tokenControlActivated = null;
         PlayerChanged = null;
         ExitingGame = null;
-        Mouse.Moved -= MouseMoved;
-        if (Combat is not null)
+        teardown.Step("mouse", step: () => Mouse.Moved -= MouseMoved);
+        teardown.Step("battle", step: () =>
         {
-            DestroyCombat();
-        }
-
-        CombatMap?.Dispose();
+            if (Combat is not null)
+            {
+                DestroyCombat();
+            }
+        });
+        teardown.Step("combat map", step: () => CombatMap?.Dispose());
         CombatMap = null;
 
-        base.Dispose();
-        ItemControl.Deactivate();
-        GlobalMagicControlOrNull?.Dispose();
+        teardown.Step("map", step: base.Dispose);
+        teardown.Step("items", step: () => ItemControl.Deactivate());
+        teardown.Step("global magic control", step: () => GlobalMagicControlOrNull?.Dispose());
         GlobalMagicControl = null;
-        PlayerCommunicator?.Dispose();
-        TokenManagerOrNull?.Dispose();
+        teardown.Step("player communicator", step: () => PlayerCommunicator?.Dispose());
+        teardown.Step("token manager", step: () => TokenManagerOrNull?.Dispose());
         TokenManager = null;
-        CampaignSettings?.Dispose();
-        AIExecutor?.Dispose();
-        SelectedArmy?.Dispose();
+        teardown.Step("campaign settings", step: () => CampaignSettings?.Dispose());
+        teardown.Step("computer players", step: () => AIExecutor?.Dispose());
+        teardown.Step("selected army", step: () => SelectedArmy?.Dispose());
         SeatedPlayerChanged = null;
-        _executeEventLogBuffer?.Dispose();
+        teardown.Step("event log buffer", step: () => _executeEventLogBuffer?.Dispose());
         TurnStarted = null;
         TurnEnded = null;
         CurrentPlayerChanged = null;
@@ -368,39 +359,63 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         StructureDestroyed = null;
         UnitDestroyed = null;
         LeaderChanged = null;
-        PlayerControlOrNull?.Dispose();
-        TextControl?.Dispose();
+        teardown.Step("player control", step: () => PlayerControlOrNull?.Dispose());
+        teardown.Step("text control", step: () => TextControl?.Dispose());
         CombatTriggered = null;
         PlayerChanged = null;
         ExecutingEventLog = null;
         AbilityActivated = null;
-        GameSongs?.Dispose();
-        StartupSongs?.Dispose();
+        teardown.Step("game songs", step: () => GameSongs?.Dispose());
+        teardown.Step("startup songs", step: () => StartupSongs?.Dispose());
         ExitingGame = null;
-        ItemControlOrNull?.Dispose();
+        teardown.Step("item control", step: () => ItemControlOrNull?.Dispose());
         ItemControl = null;
-        HeroControlOrNull?.Dispose();
+        teardown.Step("hero control", step: () => HeroControlOrNull?.Dispose());
         HeroControl = null;
-        UnitControlOrNull?.Dispose();
+        teardown.Step("unit control", step: () => UnitControlOrNull?.Dispose());
         UnitControl = null;
-        StructureControlOrNull?.Dispose();
+        teardown.Step("structure control", step: () => StructureControlOrNull?.Dispose());
         StructureControl = null;
-        AIGroupManagerOrNull?.Dispose();
+        teardown.Step("computer player groups", step: () => AIGroupManagerOrNull?.Dispose());
         AIGroupManager = null;
-        AIPlayerActionManager?.Dispose();
-        Players?.Dispose();
-        Races?.Dispose();
+        teardown.Step("computer player actions", step: () => AIPlayerActionManager?.Dispose());
+        teardown.Step("players", step: () => Players?.Dispose());
+        teardown.Step("races", step: () => Races?.Dispose());
         PlayerTerminated = null;
         GameEnded = null;
         _gameTerminated = null;
-        TargetSelection?.Dispose();
+        teardown.Step("target selection", step: () => TargetSelection?.Dispose());
         CombatMapCreated = null;
         CombatMapDestroyed = null;
         DiplomaticRelationsChanged = null;
-        Keyboard?.Dispose();
+        teardown.Step("keyboard", step: () => Keyboard?.Dispose());
         VisibilityUpdated = null;
         _tokenControlActivated = null;
-        UnlockMapChangedEvent();
+        teardown.Finish();
+    }
+
+    // The libraries go back to the pack of this map's engine (issue 335, second-engine
+    // ownership). An engine with no pack has none to release.
+    private void ReleaseImageLibraries()
+    {
+        ImageLibraryManager? imageLibraryManager = FindEngine()?.GamePackOrNull?.ImageLibraryManagerOrNull;
+        imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "GENERAL.ILB");
+        imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "CURSORS.ILB");
+        imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "COMBAT.ILB");
+    }
+
+    private void DisposeEffects()
+    {
+        for (int i = Effects.Count - 1; i >= 0; i--)
+        {
+            WorldEffectHexSprite animation = Effects[i];
+            _ = DynamicFixedVisibleHexSprite.RemoveChild(animation);
+            WorldEffectHexSprite fEffectsItem = Effects[i];
+            _ = DynamicVisibleHexSprite.RemoveChild(fEffectsItem);
+            (Effects[i] as IDisposable)?.Dispose();
+        }
+
+        Effects?.Clear();
     }
 
     // AoWHSMap.PAS:2160. A load shows its progress to the load's handler where the original calls
@@ -634,11 +649,13 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // them after.
     public override NodeWalk AttachToEngineBeforeChildren(GameEngine engine)
     {
+        // AttachToEngineAfterChildren gives the five counts back. A walk that fails between the two ends the
+        // load, and the map is discarded with its counts.
         SynchronizeBegin();
-        GlobalMagicControl.BeginUpdate();
-        Players.BeginUpdate();
-        BeginUnitUpdate();
-        LockUpdateVisibility();
+        _ = GlobalMagicControl.BeginUpdate();
+        _ = Players.BeginUpdate();
+        _ = BeginUnitUpdate();
+        _ = LockUpdateVisibility();
         ItemControl.Activate();
         StructureControl.Activate();
         if (Day == 0)
@@ -657,7 +674,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         EndUnitUpdate();
         Players.EndUpdate();
         GlobalMagicControl.EndUpdate();
-        UnLockUpdateVisibility();
+        UnlockUpdateVisibility();
         SynchronizeEnd();
     }
 
@@ -807,7 +824,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:2654
     public override void Activate()
     {
-        SynchronizeBegin();
+        using HeldLock synchronized = Synchronize();
         if (Day == 0 || GameSongs.Songs.Count == 0)
         {
             GameSongs.Songs.Clear();
@@ -824,8 +841,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         GameStatus = StrategicMapGameStatus.Playing;
         DebugSave = GetEngine().Registry.GetAutoDebugSave();
         GlobalMagicControl.Update();
-        Players.BeginUpdate();
-        Players.EndUpdate();
+        Players.BeginUpdate().Dispose();
         for (int i = 0, last = Players.Count - 1; i <= last; i++)
         {
             if (Players.GetPlayers(i).Behavior == PlayerBehavior.Random)
@@ -883,8 +899,6 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         {
             StartTokenEventLogging();
         }
-
-        SynchronizeEnd();
     }
 
     // Day 0 has already run TArmy.Update from TArmy.Activate, and day 1 then rebuilds abilities.
@@ -1115,10 +1129,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
             if (!Status.Contains(HexSpriteMapStatuses.Destroying))
             {
-                LockMapChangedEvent();
+                using HeldLock mapChangedLock = LockMapChangedEventUntilRedraw();
                 ISeatedPlayerView.WalkUpdateVisibilityBelow(this);
-                UnlockMapChangedEvent();
-                InvalidateMap();
             }
 
             ISeatedPlayerView.WalkUpdateForSeatedPlayerBelow(MapContainer);
@@ -1193,6 +1205,13 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
     // AoWHSMap.PAS:1481
     public void SynchronizeEnd() => _synchronizeCount -= 1;
+
+    /// <summary>Synchronizes the map until the holder is disposed.</summary>
+    public HeldLock Synchronize()
+    {
+        SynchronizeBegin();
+        return new HeldLock("synchronized section", release: SynchronizeEnd);
+    }
 
     // AoWHSMap.PAS:1486
     public bool Synchronized => _synchronizeCount != 0 || TokenManager.TokenExecutor.Executing || Status.Contains(HexSpriteMapStatuses.Editting);
@@ -1543,7 +1562,11 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     }
 
     // AoWHSMap.PAS:1822
-    public void BeginUnitUpdate() => _unitUpdateCount += 1;
+    public HeldLock BeginUnitUpdate()
+    {
+        _unitUpdateCount += 1;
+        return new HeldLock("unit update", release: EndUnitUpdate);
+    }
 
     // AoWHSMap.PAS:1827
     public void EndUnitUpdate()
@@ -1697,6 +1720,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     }
 
     // AoWHSMap.PAS:1937
+    [SuppressMessage("Reliability", "AOW0006:A raised count is given back in a finally block or by a holder", Justification = "The lock stays until the window that ShowEventLog opens is done, and ShowEventLog gives it back when the window fails.")]
     public void ExecuteNextEventLog()
     {
         // The lock covers the completed entries too, so an entry that their callbacks add only joins the queue.
@@ -2325,10 +2349,14 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     public bool CancelEndTurn() => SeatedPlayer is not null && CancelPlayerTurn(SeatedPlayer);
 
     // AoWHSMap.PAS:2784
-    public void LockUpdateVisibility() => _updateVisibilityLockCount += 1;
+    public HeldLock LockUpdateVisibility()
+    {
+        _updateVisibilityLockCount += 1;
+        return new HeldLock("visibility update", release: UnlockUpdateVisibility);
+    }
 
     // AoWHSMap.PAS:2790
-    public void UnLockUpdateVisibility()
+    private void UnlockUpdateVisibility()
     {
         _updateVisibilityLockCount -= 1;
         if (_updateVisibilityLockCount == 0 && _visibilityChanged)
@@ -2344,9 +2372,11 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         {
             if (!Status.Contains(HexSpriteMapStatuses.Destroying))
             {
-                LockMapChangedEvent();
-                ISeatedPlayerView.WalkUpdateVisibilityBelow(GetEngine().StrategicMap);
-                UnlockMapChangedEvent();
+                using (LockMapChangedEvent())
+                {
+                    ISeatedPlayerView.WalkUpdateVisibilityBelow(GetEngine().StrategicMap);
+                }
+
                 GetEngine().StrategicMap.InvalidateMap();
             }
 
@@ -2586,20 +2616,34 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     {
         if (Status.Contains(HexSpriteMapStatuses.Activated) && _relationsChangedLockCount == 0)
         {
-            BeginUnitUpdate();
+            using HeldLock unitUpdate = BeginUnitUpdate();
             UnitControl.TriggerUnitsChanged();
             EventHandler? handlers = PlayerChanged;
             EventChecks.AtMostOneHandler(handlers, owner: this, eventName: nameof(PlayerChanged));
             handlers?.Invoke(this, e: EventArgs.Empty);
-            EndUnitUpdate();
         }
     }
 
     // AoWHSMap.PAS:3038
-    public void LockRelationsChanged() => _relationsChangedLockCount += 1;
+    public HeldLock LockRelationsChanged()
+    {
+        _relationsChangedLockCount += 1;
+        return new HeldLock("relations changed event", release: UnlockRelationsChanged);
+    }
+
+    /// <summary>The holder gives the count back and reports the relations as changed, after a failure too.</summary>
+    public HeldLock LockRelationsChangedUntilRefresh()
+    {
+        _relationsChangedLockCount += 1;
+        return new HeldLock("relations changed event", release: () =>
+        {
+            UnlockRelationsChanged();
+            TriggerRelationsChanged();
+        });
+    }
 
     // AoWHSMap.PAS:3044
-    public void UnlockRelationsChanged()
+    private void UnlockRelationsChanged()
     {
         Assert(_relationsChangedLockCount != 0, message: "Invalid MapChanged Lock usage", file: "AoWHSMap.PAS", line: 3056);
         _relationsChangedLockCount -= 1;

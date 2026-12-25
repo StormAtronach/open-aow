@@ -233,9 +233,9 @@ public sealed class RandomBattleMapGenerator : IDisposable
             PlaceCombatUnits();
         }
 
+        using HeldLock? mapChangedLock = isTerrainRandom ? Creator.GetEngine().CombatMap.LockMapChangedEvent() : null;
         if (isTerrainRandom)
         {
-            Creator.GetEngine().CombatMap.LockMapChangedEvent();
             shapeBuffer = new byte[3_770];
             terrainBuffer = new byte[3_770];
             int hexX = default;
@@ -759,7 +759,6 @@ public sealed class RandomBattleMapGenerator : IDisposable
             }
 
             terrainBuffer = default;
-            Creator.GetEngine().CombatMap.UnlockMapChangedEvent();
         }
 
         return Creator.GetEngine().CombatMap;

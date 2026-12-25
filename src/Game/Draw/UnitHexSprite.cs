@@ -38,9 +38,11 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     // UnitHS.PAS:168
     public override void Dispose()
     {
-        DestroyShadow();
-        SetUnitGraphicsResourceIndex(-1);
-        base.Dispose();
+        TeardownSequence teardown = new();
+        teardown.Step("shadow", step: DestroyShadow);
+        teardown.Step("graphics resource", step: () => SetUnitGraphicsResourceIndex(-1));
+        teardown.Step("unit sprite", step: base.Dispose);
+        teardown.Finish();
     }
 
     // UnitHS.PAS:219
@@ -392,13 +394,19 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     {
         if (_shadow is not null)
         {
-            if (Visible)
+            try
             {
-                _ = Owner.Owner.Map.DynamicVisibleHexSprite.RemoveChild(_shadow);
-            }
+                if (Visible)
+                {
+                    _ = Owner.Owner.Map.DynamicVisibleHexSprite.RemoveChild(_shadow);
+                }
 
-            _shadow?.Dispose();
-            _shadow = null;
+                _shadow.Dispose();
+            }
+            finally
+            {
+                _shadow = null;
+            }
         }
     }
 

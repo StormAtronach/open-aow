@@ -158,7 +158,11 @@ public sealed class GlobalMagicControl : EngineObject
     }
 
     // Spells.PAS:2692
-    public void BeginUpdate() => _updateCount += 1;
+    public HeldLock BeginUpdate()
+    {
+        _updateCount += 1;
+        return new HeldLock("global magic control update", release: EndUpdate);
+    }
 
     // Spells.PAS:2694
     public void EndUpdate()
