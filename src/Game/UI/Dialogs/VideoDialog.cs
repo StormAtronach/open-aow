@@ -252,6 +252,39 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
         }
     }
 
+    internal readonly record struct SceneState(
+        ScreenMode FullScreen,
+        ScreenMode LastFullscreen,
+        int SceneWidth,
+        int SceneHeight,
+        bool IsTitleScene,
+        bool ModeChanged,
+        int DisplayWidth,
+        int DisplayHeight);
+
+    internal SceneState CaptureScene()
+        => new(
+            _fullScreen,
+            LastFullscreen: _lastFullscreenMode,
+            SceneWidth: _sceneWidth,
+            SceneHeight: _sceneHeight,
+            IsTitleScene: _isTitleScene,
+            ModeChanged: ModeChanged,
+            DisplayWidth: DisplayWidth,
+            DisplayHeight: DisplayHeight);
+
+    internal void RestoreScene(SceneState scene)
+    {
+        _fullScreen = scene.FullScreen;
+        _lastFullscreenMode = scene.LastFullscreen;
+        _sceneWidth = scene.SceneWidth;
+        _sceneHeight = scene.SceneHeight;
+        _isTitleScene = scene.IsTitleScene;
+        ModeChanged = scene.ModeChanged;
+        DisplayWidth = scene.DisplayWidth;
+        DisplayHeight = scene.DisplayHeight;
+    }
+
     internal static void SetVideoMode(VideoDialog dialog, ScreenMode fullScreen)
     {
         if (fullScreen != ScreenMode.Windowed)

@@ -9,6 +9,7 @@ using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiPaths;
 namespace Aow.Game.UI.Dialogs;
 
@@ -49,7 +50,104 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
     }
 
     // AOWPyreScrn.pas:119
+    // A results screen that fails still ends the pyre. The map takes input again (docs/specs/deviations.md section 240).
     public void FinishScreen()
+    {
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            OpenResults();
+            return;
+        }
+
+        try
+        {
+            OpenResults();
+        }
+        catch
+        {
+            TeardownSequence.RunRelease(name: "results panel", release: () => UI.ResultsWindow.ResultsPanel.Visible = false);
+            TeardownSequence.RunRelease(name: "results end", release: () => ResultsWindow.EndFailedPyre(this));
+            throw;
+        }
+    }
+
+    // AOWPyreScrn.pas:127
+    // A picture or a mode that fails gives the map back and still ends this player's part.
+    // The original leaves the overlay and the reference (docs/specs/deviations.md section 240).
+    public void ShowGameOver(GameOverEventLog eventValue, ExecuteDoneEvent done)
+    {
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            bool ignored = false;
+            OpenGameOver(eventValue, done: done, addReference: true, added: ref ignored);
+            return;
+        }
+
+        bool same = ReferenceEquals(GameOverEvent, eventValue);
+        if (!same && GameOverEvent is not null)
+        {
+            GameOverEventLog previous = GameOverEvent;
+            GameOverEvent = null;
+            _done = null;
+            _ = previous.Release();
+        }
+
+        WindowManager manager = UI.General.Manager;
+        int applied = manager.OverlayPriority;
+        int pending = manager.PendingOverlayPriority;
+        bool titlePanel = UI.TitleWindow.TitlePanel.Visible;
+        bool deadPanel = DeadPanel.Visible;
+        bool mainWindow = UI.TitleWindow.MainWindow.Visible;
+        SongStatus previousSong = SavedSongStatus;
+        VideoDialog.SceneState scene = UI.VideoDialog.CaptureScene();
+        string directory = RtlHost.Files.CurrentDirectory;
+        bool added = false;
+        try
+        {
+            OpenGameOver(eventValue, done: done, addReference: !same, added: ref added);
+        }
+        catch
+        {
+            TeardownSequence.RunRelease(name: "pyre fire", release: ClearFire);
+            TeardownSequence.RunRelease(name: "pyre song", release: () =>
+            {
+                if (!ReferenceEquals(SavedSongStatus, previousSong) && SavedSongStatus is not null)
+                {
+                    _ = SongStatus.RestoreSongStatus(SavedSongStatus);
+                }
+
+                SavedSongStatus = previousSong;
+            });
+            TeardownSequence.RunRelease(name: "pyre panels", release: () =>
+            {
+                UI.TitleWindow.TitlePanel.Visible = titlePanel;
+                DeadPanel.Visible = deadPanel;
+                UI.TitleWindow.MainWindow.Visible = mainWindow;
+            });
+            TeardownSequence.RunRelease(name: "pyre video", release: () => UI.VideoDialog.RestoreScene(scene));
+            TeardownSequence.RunRelease(name: "pyre overlay", release: () => manager.RestoreOverlay(applied, pending: pending));
+            TeardownSequence.RunRelease(name: "pyre directory", release: () => _ = RtlHost.Files.SetCurrentDirectory(directory));
+            TeardownSequence.RunRelease(name: "pyre reference", release: () =>
+            {
+                if (!added)
+                {
+                    return;
+                }
+
+                if (ReferenceEquals(GameOverEvent, eventValue))
+                {
+                    GameOverEvent = null;
+                    _done = null;
+                }
+
+                _ = eventValue.Release();
+            });
+            TeardownSequence.RunRelease(name: "pyre handled", release: eventValue.Handled);
+            throw;
+        }
+    }
+
+    private void OpenResults()
     {
         ClearFire();
         UI.Graphics.PyreFrames.ReleaseDiscardableImageData();
@@ -57,11 +155,15 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
         ShowResults(UI.ResultsWindow);
     }
 
-    // AOWPyreScrn.pas:127
-    public void ShowGameOver(GameOverEventLog eventValue, ExecuteDoneEvent done)
+    private void OpenGameOver(GameOverEventLog eventValue, ExecuteDoneEvent done, bool addReference, ref bool added)
     {
         _animationFrame = 0;
-        _ = eventValue.AddRef();
+        if (addReference)
+        {
+            _ = eventValue.AddRef();
+            added = true;
+        }
+
         GameOverEvent = eventValue;
         _done = done;
         SavedSongStatus = AudioPlayback.BackupSongStatus();

@@ -2761,3 +2761,50 @@ After a failure in the setup or in the fight that happens once, every unit is ba
 | product tests | `FailedBattle624Tests` lets a unit of either side throw once while the battle is set up, in the fight and at the first step after it, and runs the next battle. It also has an attacker that cannot stop. A later failure in the end of the battle has no test. `MapSlotTeardownTests` has the search of a site, fast and tactical |
 | oracle, scenarios, frames | unaffected. No compared run has a battle that fails |
 | persistence | unaffected |
+
+## 240. A defeat screen that fails gives the map back (issue 689)
+
+**Original.** `TPyreScreen.ShowGameOver` (`AOWPyreScrn.pas` 127) sets the overlay to 249 and keeps the log, then loads the pictures and switches the video mode. A failure leaves the overlay up. The map gives the mouse and the keys only to windows at or above that overlay, so the map takes no input. The results screen is the place that calls `Handled`. Without it a person in a hot seat stays on their own turn, and End Turn is under the overlay. One person is already out, and the game is already over, before the screen. `ClearExecuteEventLogBuffer` (`AoWHSMap.PAS` 1917) runs each callback and then deletes the entry. A callback that fails leaves that entry at the head, leaves the later entries, and releases no log. The next clear meets the same callback. A second `ShowGameOver` stores the new log over the old one and does not release the old one.
+
+**Port.** A `ShowGameOver` that fails puts the overlay, the panels, the song, the fire sample, the video scene and the directory back, releases the reference it took, and calls `Handled`. The exception goes on, so the player sees the one message the map already shows. `Handled` is the call the results screen makes when the player leaves the pyre. In a game with one person the loss already ended that person and the game, and `Handled` finds `RequestCombatType` clear, so it changes nothing and the game stays over. In a hot seat `Handled` ends that person and `EndPlayerTurn` gives the turn to the next person. The next person's turn window holds the queue lock until that person closes it, and the windows of that turn wait behind it. After those windows close, the lock count is 0. The game is already over, or the next person receives the turn, so no turn is left without an owner. The failure does not open the results screen and does not return to the title. A campaign loss does not open the campaign map on this path.
+
+`ClearExecuteEventLogBuffer` deletes the entry first, runs the callback, and releases the log in every case. A release that fails while the callback's exception is on its way goes to `openaow.log` through `TeardownSequence.RunRelease`. Every later callback still runs. The first failure is the one that leaves. Each later failure goes to the log.
+
+A second `ShowGameOver` of a different log releases the first reference and does not call its callback. The same log a second time takes no extra reference. Section 168 still leaves the pyre out of the close-first rule. This step releases the reference only.
+
+The event queue puts both overlay values back to the pair from before the log (`MapEvents.TheMapExecuteEventLog`), after it hides windows that opened during the log. A show that sets the overlay and fails before its window is visible is covered by that restore.
+
+A results screen that fails hides its panel and runs the same end as Continue (`FinishPyre`). The exception then goes on.
+
+A campaign map that fails after `CloseHsm` leaves the title window up, hides the world panel and sets the overlay to 0. The closed game stays closed. A failure before `CloseHsm` puts the panels and the overlay back.
+
+A fast battle that fails before its window opens releases the reference it took and puts the overlay back. The viewer drops the open mark when that open did not finish, so the next battle does not end an open that has no logbook.
+
+The other shows of the queue set the overlay and then show the window, or set the overlay last, after the window is visible. Hiding that window clears the overlay. The queue restore covers a throw before the window counts as visible. A reference those shows keep until the next open is not an input lock.
+
+With `GateSwitches.EmulateOriginalBugs` each of these paths stays as the original left it. The original can reach the picture load, the video mode, the unguarded clear, the overwritten reference, a results screen that fails, a campaign map that fails, a fast battle that fails, and an overlay a log leaves up. No path in this section stays fixed while the switch is on.
+
+| place | left after a throw | fixed or safe | why |
+|---|---|---|---|
+| `PyreScreen.ShowGameOver`, victory and defeat | overlay 249, the reference, fire, song, panels, video scene | fixed | the show puts them back, calls `Handled`, and the exception goes on |
+| `PyreScreen.FinishScreen` and the results | overlay 249, `Handled` not called, the reference | fixed | the Continue end runs, then the exception goes on |
+| `WorldMap.ShowCampaignMap` | overlay 249, the world panel up, the game closed | fixed | the title has input after the close. The panels return when the close has not run |
+| `FastBattleWindow.ShowCombatEvent` | overlay 49, the dialog reference, the viewer marked open | fixed | the reference and the overlay return. The viewer drops the open mark |
+| `MapEvents.TheMapExecuteEventLog` | the overlay of the failed show | fixed | both overlay values return to the pair from before the log |
+| `ClearExecuteEventLogBuffer` | the failing entry stays, later entries stay, no release | fixed | every callback runs, every log is released, and the first failure leaves |
+| a second `ShowGameOver` | the first reference stays | fixed | a different log is released and its callback is not called |
+| `ArenaDialog.ShowArena` | the overlay, then the window is visible | safe | hide runs `ClearEvent`, which sets the overlay to 0. The queue restore covers a throw before the window is visible |
+| `PopupWindows.ShowInformationBook` | the overlay is the last statement, after the book is visible | safe | closing the book sets the overlay to 0 |
+| `CityScreen.ShowCity`, `ProductionScreen.ShowPlace` | the overlay is the statement before the window. Work that throws is earlier | safe | hide clears the overlay |
+| `NewTurnDialog.ShowNewTurn` | no overlay in the show. A throw after `AddRef` keeps the reference until the next open | safe | there is no input lock. Hide runs `FinishDialog`, which releases the log |
+| `SpellBook.ShowResearchEvent`, `ShowResearchedEvent` | `AddRef`, then the work, then `ShowBook` sets the overlay and shows the book | safe | a throw before the book leaves the overlay down. The next open releases the reference |
+| `CombatChoice.ShowCombatType` | overlay 49, then the work, then the window | safe | hide and the queue restore clear the overlay. A reference taken before the window stays until the next open |
+| `RelationWindow.ShowRelations`, `ShowDiplomaticEvent` | overlay 49, then the work, then the window | safe | the queue restore covers a throw before the window. The reference stays until the next diplomatic open |
+| message, joins, wizard tower, items, password, mail, tutorial, help, army and hero info, magic | the overlay is set in the show or in the book, and hide clears it | safe | the same hide and the queue restore |
+| target selection, load progress, combat map events, disjunction | outside this item | safe | these are not a queue show at the end of a game, and the battle-end files stay as they are |
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests` covers one person, a hot seat, a second show, the clear (two callbacks, a callback with a release, a release alone), the results screen, the campaign map and a fast battle, each with the switch off, and the defeat, the clear and the second show with the switch on |
+| oracle, scenarios, frames | emulated. A compared run has no failing picture load and no callback that fails during a clear |
+| persistence | unaffected. The reference count is not stored |

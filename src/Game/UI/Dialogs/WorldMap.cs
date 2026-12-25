@@ -18,6 +18,7 @@ using Aow.Game.UI.Windows;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiStrings;
 namespace Aow.Game.UI.Dialogs;
 
@@ -1250,10 +1251,55 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
         _ = AudioPlayback.PlaySong(song, fadeOut: 1, fadeIn: 0, loop: true);
     }
 
+    // A campaign map that fails after the game is closed leaves the title with input.
+    // A failure before that close puts the screen back. The original leaves the overlay (docs/specs/deviations.md section 240).
     internal static void ShowCampaignMap(WorldMap dialog)
+    {
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            OpenCampaignMap(dialog, closed: null);
+            return;
+        }
+
+        WindowManager manager = dialog.UI.General.Manager;
+        int applied = manager.OverlayPriority;
+        int pending = manager.PendingOverlayPriority;
+        bool title = dialog.UI.TitleWindow.MainWindow.Visible;
+        bool titlePanel = dialog.UI.TitleWindow.TitlePanel.Visible;
+        bool world = dialog.WorldPanel.Visible;
+        bool closedGame = false;
+        try
+        {
+            OpenCampaignMap(dialog, closed: () => closedGame = true);
+        }
+        catch
+        {
+            if (closedGame)
+            {
+                TeardownSequence.RunRelease(name: "campaign world", release: () => dialog.WorldPanel.Visible = false);
+                TeardownSequence.RunRelease(name: "campaign title", release: () => dialog.UI.TitleWindow.MainWindow.Visible = true);
+                TeardownSequence.RunRelease(name: "campaign overlay", release: () => manager.RestoreOverlay(applied: 0, pending: 0));
+            }
+            else
+            {
+                TeardownSequence.RunRelease(name: "campaign panels", release: () =>
+                {
+                    dialog.UI.TitleWindow.MainWindow.Visible = title;
+                    dialog.UI.TitleWindow.TitlePanel.Visible = titlePanel;
+                    dialog.WorldPanel.Visible = world;
+                    manager.RestoreOverlay(applied, pending: pending);
+                });
+            }
+
+            throw;
+        }
+    }
+
+    private static void OpenCampaignMap(WorldMap dialog, Action closed)
     {
         dialog.ResetCampaign();
         dialog.UI.Engine.CloseHsm(null);
+        closed?.Invoke();
         dialog.UI.TitleWindow.MainWindow.Visible = true;
         dialog.UI.TitleWindow.TitlePanel.Visible = false;
         dialog.WorldPanel.Visible = true;

@@ -419,6 +419,9 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
 
     private static readonly string s_turnText = "Turn";
 
+    // The same end the continue button runs, for a results screen that failed to open.
+    internal static void EndFailedPyre(PyreScreen dialog) => FinishPyre(dialog);
+
     private static void FinishPyre(PyreScreen dialog)
     {
         AudioPlayback.SetSfxVolume(dialog.UI.SoundDialog.EffectsVolumeSlider.Position);

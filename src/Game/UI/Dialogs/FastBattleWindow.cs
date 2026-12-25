@@ -9,6 +9,7 @@ using Aow.Game.Session;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 namespace Aow.Game.UI.Dialogs;
 
@@ -584,12 +585,51 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
         }
     }
 
+    // A fast battle that fails before the window opens gives the overlay and the reference back.
+    // The original leaves both (docs/specs/deviations.md section 240).
     internal static void ShowCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent done)
     {
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            OpenCombatEvent(dialog, eventValue: eventValue, done: done, added: out _);
+            return;
+        }
+
+        WindowManager manager = dialog.UI.General.Manager;
+        int applied = manager.OverlayPriority;
+        int pending = manager.PendingOverlayPriority;
+        bool added = false;
+        try
+        {
+            OpenCombatEvent(dialog, eventValue: eventValue, done: done, added: out added);
+        }
+        catch
+        {
+            TeardownSequence.RunRelease(name: "fast battle reference", release: () =>
+            {
+                if (!added)
+                {
+                    return;
+                }
+
+                dialog._event = null;
+                dialog._done = null;
+                dialog._logbook = null;
+                _ = eventValue.Release();
+            });
+            TeardownSequence.RunRelease(name: "fast battle overlay", release: () => manager.RestoreOverlay(applied, pending: pending));
+            throw;
+        }
+    }
+
+    private static void OpenCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent done, out bool added)
+    {
+        added = false;
         EventWindows.CloseForNextLog(dialog.MainWindow, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         Assert(dialog._event is null, message: "", file: "FastCombatWin.pas", line: 159);
         dialog.UI.General.Manager.OverlayPriority = 49;
         _ = eventValue.AddRef();
+        added = true;
         dialog._event = eventValue;
         dialog._done = done;
         dialog._logbook = eventValue.Logbook;
