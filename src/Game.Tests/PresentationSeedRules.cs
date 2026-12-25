@@ -263,7 +263,7 @@ internal static class PresentationSeedRules
         ["Army.UpdateDesertion"] = 1,
         ["AutoProduceAIPlayerAction.Process"] = 1,
         ["Battle.Execute"] = 2,
-        ["BattleEffectSprite.NewFrame"] = 46,
+        ["BattleEffectSprite.NewFrame"] = 49,
         ["BreathAbility.FastBattleExecuteCombatCommand"] = 2,
         ["CallHero.FindCallHero"] = 3,
         ["CampaignTransferSettings.GenerateTransferUnits"] = 1,

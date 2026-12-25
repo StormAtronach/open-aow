@@ -442,7 +442,7 @@ The windowed host creates the form and runs it on the thread of `Program.Main`. 
 
 Two picture bytes differ from emulation by design. `ImageSequence._imageIndex` in a resource payload, and `Animation.FrameCounter` when `CityTargetSpell.PlayDefaultCityEffects` set it, follow the picture seed in port mode. Game saves do not store that seed.
 
-A draw whose value sets an effect path point count, a spawn count, an effect `Done` or `Frame`, the emptying of an effect list that gates a token, an action or a rule draw, or the count of a later game-seed draw, stays on the game seed. That list is the combat effect list. The original call is `Random` on `RandSeed`. An angle, a horizontal speed, an offset or a colour that sets no count stays on the picture seed. Path geometry sets `Done` and token release for every ranged strike. The `ActionDone` pulse fires once per completed strike animation. The spell delay draw runs once per delay cycle of four to six executions during the tail wait after the last strike, and path geometry sets that draw count only in the spell tail. The effect frame handler runs once per game frame, on the same thread as `Present`. Token order stays the queue order. The strategic effect list is the exception. Its readers are the disposal sweep in `StrategicMap.UpdateEffects`, `Dispose` and `AddEffect`. No token, action or rule draw waits on that list, so a world-effect spawn count or vertical speed stays on the picture seed.
+A draw whose value sets an effect path point count, a spawn count, an effect `Done` or `Frame`, the emptying of an effect list that gates a token, an action or a rule draw, or the count of a later game-seed draw, stays on the game seed. That list is the combat effect list. The original call is `Random` on `RandSeed`. An angle, a horizontal speed, an offset or a colour that sets no count stays on the picture seed. Path geometry sets `Done` and token release for every ranged strike. The `ActionDone` pulse fires once per completed strike animation. The spell delay draw runs once per delay cycle of four to six executions during the tail wait after the last strike, and path geometry sets that draw count only in the spell tail. In port mode that draw ends with the last strike (section 230). The speed and the angle of the comets of Mind Decay set the length of their paths, so they are drawn from the game seed too (section 230). The effect frame handler runs once per game frame, on the same thread as `Present`. Token order stays the queue order. The strategic effect list is the exception. Its readers are the disposal sweep in `StrategicMap.UpdateEffects`, `Dispose` and `AddEffect`. No token, action or rule draw waits on that list, so a world-effect spawn count or vertical speed stays on the picture seed.
 
 The AI does not follow drawing, frame rate or effect sprites. In port mode a pick that writes a stored field draws through `StrategicMap.Random`, and `GetRandomGroupBehavior` does the same, so the draw consumes `DefendersSeed`. The emulation switch keeps the direct `RandSeed` draw.
 
@@ -2941,6 +2941,107 @@ The lock is not in a save, in the port and by the source of the original. A game
 |---|---|
 | product tests | `ArmyLock685Tests` lets a unit fail in an update, at the start of a turn and at each question while it deserts, and saves and loads an army with a lock |
 | oracle, scenarios, frames | unaffected. No compared run has an update that fails, so there is no emulation |
+
+## 230. The dice of a battle do not follow the pictures (issue 683)
+
+**Original.** The event of a ranged attack draws the pause before each strike from the generator of the map (`CombatTE.pas` 1429). It goes on after the last strike, every four to six frames, until the list of effects of the battle is empty. That list also holds what an earlier event left. A blow with fire, lightning, magic, poison, holy, death or cold damage leaves an effect of 15 to 20 frames, or of 29 to 40 frames when the target resists the second effect. A death under Mind Decay leaves 58 frames. The end of a blow does not wait for them. The spells with the shortest pictures last 7 to 29 frames. In a network game each machine runs the same events in the same order, and the next event starts at another frame on each machine. A machine on which the flames of the last blow still burn draws more numbers during the next spell. From then on the machines throw different dice.
+
+**Port.** The pause is drawn and counted only while a strike is left. Nothing reads it after the last strike. Every number of the generator of the map then depends on the event alone.
+
+Mind Decay sends seven comets, and each comet that finds an enemy strikes it when its path ends. The original draws the length of a path from the global generator, which leftover effects move in each frame. On two machines the comets land in another order, and another unit loses its mind. The port sets the global generator from the seed of the map and the frame of the spell before it lays the path of a comet, and draws the whole path from it. The comets land in the same frames of the spell on each machine.
+
+The survey `BattleRules683Tests.ARangedAttackDrawsTheSameOnEveryMachine` runs each of the 22 ranged abilities and 47 battle spells with a picture against a target in reach, with two more enemies beside it. Each runs alone on four machines: twice alike, once with an effect of 400 frames left over, and once with the global generator changed in each frame. Each also runs after the strike of another unit on ten machines, with pauses from 0 to 100 frames and with a changing global generator. The seed of the map, the damage, the states of the units and the walls are the same on all machines, from six start seeds (the test in the suite keeps two of them). Under emulation, with one start seed, 50 of the 138 rows differ, 46 alone and 4 after the strike. Without the rule for the comets, Mind Decay differs from each of the six start seeds. Recall Spirits and Animate Dead find no dead unit in the survey and draw nothing. Real play shows the same: a Salamander strikes with fire at a unit whose enchanted weapon strikes back, and Entangle follows at once or 100 frames later.
+
+Each draw of a battle that a frame, an effect, a sound or a picture can reach:
+
+| draw | result |
+|---|---|
+| pause between strikes, `CombatAbilityRangedTokenEvent.Execute` | followed the leftover effects. Fixed |
+| free strike on a unit that walks past, `CombatMoveTokenEvent.DefaultMove` | the original passes over a unit that still plays its hit, 3 to 5 frames long. Call Flames ends one or two frames after its hit, so the next unit that walks past the struck one took no free strike when it left at once, and took one when it left later. The port asks for no picture there. Fixed |
+| impacts, chain, tremors, cloud, ring and beam strikes of the same event | one draw at a fixed frame of an effect that the event made itself. The same on each machine |
+| Self Destruct, Invoke Death, Possess and Wall Crushing | one draw in each event, before its picture. Judged by reading, not part of the survey |
+| path lengths of the comets of Mind Decay, which set the order of the strikes | followed the global generator. Fixed |
+| path lengths of arrows, stones and drops, which set the frame of an impact | drawn from the global generator. The order of the strikes does not depend on them. The same on each machine of the survey, also when the global generator changes in each frame |
+| a blow, a touch, a round attack | one draw per strike, in the order of the strikes. A round attack strikes at fixed frames of its own animation. The same on each machine |
+| burning and decay at the start of a turn | drawn inside the end-of-turn event. The same on each machine |
+| Sacred Wrath | its picture never ends, in the original neither. The game takes the spell out of its lists (`GameEngine.cs`). Left out |
+| sounds and pure pictures | their own generators (sections 10 and 15) |
+| the waiting time between two orders of the computer player, `AIExecutor.CaptureTokenCycles` | not in a battle, and it draws nothing |
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules683Tests`: `ARangedAttackDrawsTheSameOnEveryMachine`, `AStrikeOrATouchDrawsTheSameOnEveryMachine`, `ASpellDrawsTheSameHoweverSoonItFollowsAStrike` and `AFreeStrikeFallsHoweverSoonTheMoveFollowsAnAttack`, in the port and under emulation |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |
+
+## 231. A web holds the same for both sides (issue 683)
+
+**Original.** A hold counts its turns at the start of the turns of one player, whose number stands in its data. Entangle writes the player of the unit that holds (`AoWAb.PAS`). A web writes nobody, so 0 stays there, the first attacking player. A web of the attacker costs its victim three turns. A web of the defender counts down once before the victim has lost a turn, and costs two.
+
+**Port.** `WebCombatAction` writes the player of the unit that threw the web, as Entangle does. Both webs cost three turns. Three is right by the data: `TotalDuration` is 3, the name of the state shows it as "3/3", and Entangle, the same hold by other means, costs three turns from either side.
+
+Each timed state of a battle and the player it counts by:
+
+| state | counts by | result |
+|---|---|---|
+| Webbed | nobody, so player 0 | fixed |
+| Entangled, by the ability, the spell and the strike | the player who holds | right |
+| Turned Undead, by the ability and the spell | the player who turns | right |
+| Frozen, Stunned | the player on turn | right. A state from a blow in return, in the turn of the victim, costs the same number of turns by either player |
+| Burning | player 0 | the state does nothing between two counts and rolls damage once at each, so it rolls three times by either player |
+| Decay | player 0 | has no end, and does its damage once in a round by either player |
+| Poisoned, Cursed, Vertigo, Holy Fear, Crusader | days, at the turn of the independent player | one count each day for every unit. Not a matter of the battle. Unchanged |
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules683Tests.AWebOfTheDefenderHoldsAsLongAsOneOfTheAttacker` counts the lost turns for a web and for vines, from each side, in the port and under emulation |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected. The player of the state was stored before |
+
+## 232. A hold ends though its player has no unit left (issue 683)
+
+**Original.** The end of a turn in a tactical battle passes over each player without a unit (`CombatTE.pas` 178). What counts by the turns of that player stops. A fire that the player lit burns, spreads and goes out at the turns of that player (`CombatFire.pas` 98), so it stays on its hex and does nothing for the rest of the battle. When an ally of that player fights on, a unit that the player entangled, froze, stunned or turned stays held for the rest of the battle. The fast battle gives each player its turn, with or without a unit, and has no such hold.
+
+**Port.** The end of the turn runs the turn of a player that it passes over, for the states of the units and for the fires. The fires burn in the order of their hexes and draw from the generator of the map, inside the event that ends the turn. No player gets a turn from it, and no window of the battle shows it. In the viewer of a logbook each passed turn is one more step, with the sound of a turn and its pause. When the last unit of the battle dies in a passed turn, nobody gets a turn after it. The states of section 231 depend on this rule more than before, because a web of a defender now counts by the defender.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules683Tests.AHoldEndsWhenItsPlayerHasNoUnitLeft` with vines and with a web in the port, and with vines under emulation. `AFireBurnsOnWhenItsPlayerHasNoUnitLeft` compares the fires, the walls and the seed after each turn on four machines, in the port and under emulation. `NobodyGetsATurnWhenTheLastUnitDiesInAPassedTurn` covers the end of the battle |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |
+
+## 233. The will of a possessed body is the will of the spirit inside (issue 683)
+
+**Original.** An Incarnate enters a body and takes it over. When the body dies the spirit is back. Three rules lose a unit there.
+
+1. Charm, Seduce and Dominate refuse a possessed body (`AoWAb.PAS` 5176). Mind Decay takes it (`CombatSpells.pas` 1207). The body dies of the spell, and the spirit appears unhurt on the side of the caster and stays there after the battle.
+2. The death of a unit asks its abilities from the last number to the first. Charm has 148 and is asked. Possessed has 107 and puts the spirit in the place of the body. Seduce (29) and Dominate (28) of the body are never asked. A unit that the body took with Charm returns, and one that it took with Seduce or Dominate stays. No unit returns when the spirit leaves the body for another one.
+3. The state Charmed, Seduced or Dominated belongs to the form that the spirit leaves. A spirit that is commanded and enters a body is no longer commanded, stays with the side of the commander, and does not return when the commander dies.
+
+**Port.** One rule for each case.
+
+1. Mind Decay refuses a possessed body, because the spell consumes the will of the unit, and a possessed body is "controlled from the inside by a possessing unit".
+2. The units that a body took return when the body dies or the spirit leaves it, whichever ability took them, because the commander is then gone, and each other commander frees its units with its death.
+3. The command goes with the spirit, into a body and out of a dead one, because "the unit mindlessly obeys the orders of another" speaks of the mind, and the mind is that of the spirit. The spirit returns to its own side when its commander dies, in whichever form it is.
+
+`CombatUnit.DestroyObject` asks only Possessed when a possessed body dies, so no result depends on the numbers of the abilities. A command still ends with the battle, and a unit that is commanded then stays, as before.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules683Tests`: `MindDecayDoesNotTakeAPossessedBody`, `AUnitTakenByAPossessedBodyReturnsWithTheBody` with the three abilities, by death and by leaving, and `ACommandedSpiritReturnsWhenItsCommanderDies` with the three abilities, inside the body and after its death, in the port and under emulation |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |
+
+## 234. A side change behind a city wall after a possession (issue 683)
+
+**Original.** The unit that a spirit enters leaves an entry without a unit in the list of the battle. When a unit changes its side, each entry of the other side values it again. The first of the two questions skips an entry that is destroyed (`Combat.pas` 1408). The second, which only a battle with a wall asks, does not (`Combat.pas` 1450), and fails on the missing unit. Charm, Seduce, Dominate, Mind Decay and the return of a commanded unit then stop halfway. The unit has changed its side, and its commander does not know it, so it never returns.
+
+**Port.** An entry without a unit has the value 0 in both kinds of battle.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules683Tests.ASideChangesBehindAWallAfterAPossession` in the port and under emulation |
+| oracle, scenarios, frames | emulated |
 | persistence | unaffected |
 
 ## 200. Damaged files get a bounded refusal (issue 671)

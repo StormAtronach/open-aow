@@ -5,6 +5,7 @@ using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 
 using Aow.Game.Net;
+using Aow.Rtl.Host;
 
 using static Aow.Rtl.DelphiRandom;
 
@@ -50,6 +51,19 @@ public class TacticalBattleEndTurnTokenEvent(CustomNode? owner) : TokenEvent(own
                 if (isOnTurn && getCountCombatMap.Combat.CombatData.GetObjects(i).GetEnabled())
                 {
                     found = true;
+                }
+            }
+
+            if (!found && !GateSwitches.EmulateOriginalBugs)
+            {
+                // A player without a unit is passed over, and what counts by the turns of that player counts on, as
+                // in the fast battle (deviations.md section 232). Such a turn deals the damage of fire and decay, so
+                // the last unit can die in it. The battle is over then, and nobody gets a turn.
+                CombatData combatData = getCountCombatMap.Combat.CombatData;
+                getCountCombatMap.PassTurn((sbyte)combatData.TurnOrder.ItemOrDefault(turnIndex, defaultValue: combatData.TurnOrderDefault));
+                if (!Enumerable.Range(0, count: combatData.GetCount()).Any(i => combatData.GetObjects(i) is CombatUnit unit && unit.GetEnabled()))
+                {
+                    return ExecuteResult.Done;
                 }
             }
         }
