@@ -28,7 +28,8 @@
     <AndroidAsset Include="$(MSBuildThisFileDirectory)../../artifacts/openmpt/LICENSE" LogicalName="licenses/libopenmpt.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Platform/Aow.Platform.csproj" />
+    <!-- vcpkg_installed holds the music libraries of the desktop. -->
+    <ProjectReference Include="../Platform/Aow.Platform.csproj" AdditionalProperties="AowVcpkgTriplet=none" />
   </ItemGroup>
   <ItemGroup>
     <!-- Named here too, so that this project takes the package's android build with SDL's Java classes. -->

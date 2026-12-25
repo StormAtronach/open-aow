@@ -6,7 +6,7 @@
     <OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
     <RootNamespace>Aow.Ios</RootNamespace>
-    <ApplicationId>io.github.int19h.OpenAoW</ApplicationId>
+    <ApplicationId>org.int19h.OpenAoW</ApplicationId>
     <ApplicationTitle>OpenAoW</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>

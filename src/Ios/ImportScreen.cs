@@ -9,16 +9,6 @@ namespace Aow.Ios;
 /// </summary>
 internal sealed class ImportScreen : UIViewController
 {
-    private const string Explanation =
-        """
-        OpenAoW plays the original game and needs its files. Choose one of these:
-
-        •  the Windows installer from GOG, setup_age_of_wonders_….exe
-        •  a zip file of an installed game
-
-        OpenAoW unpacks the file into its own storage. You can delete the file afterwards.
-        """;
-
     private readonly string _folder;
     private readonly Action<Exception> _log;
     private readonly UILabel _message = new() { Lines = 0, TextColor = UIColor.SystemOrange, Font = UIFont.PreferredBody!, Hidden = true };
@@ -71,10 +61,10 @@ internal sealed class ImportScreen : UIViewController
         base.ViewDidLoad();
         View!.BackgroundColor = UIColor.Black;
 
-        UILabel title = new() { Text = "Add the game files", Font = UIFont.PreferredTitle1!, TextColor = UIColor.White };
-        UILabel text = new() { Text = Explanation, Lines = 0, Font = UIFont.PreferredBody!, TextColor = UIColor.LightGray };
+        UILabel title = new() { Text = ImportScreenText.Title, Font = UIFont.PreferredTitle1!, TextColor = UIColor.White };
+        UILabel text = new() { Text = ImportScreenText.Explanation, Lines = 0, Font = UIFont.PreferredBody!, TextColor = UIColor.LightGray };
         UIButtonConfiguration configuration = UIButtonConfiguration.FilledButtonConfiguration;
-        configuration.Title = "Choose File…";
+        configuration.Title = ImportScreenText.Choose;
         _choose.Configuration = configuration;
         _choose.TouchUpInside += (_, _) => Choose();
 
@@ -171,7 +161,7 @@ internal sealed class ImportScreen : UIViewController
         }
 
         _log(failure);
-        _message.Text = failure is GameImportException ? failure.Message : $"The import failed.\n\n{failure.Message}";
+        _message.Text = ImportScreenText.Failure(failure);
         _message.Hidden = false;
         _progress.Hidden = true;
         _choose.Enabled = true;

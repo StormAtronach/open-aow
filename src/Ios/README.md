@@ -11,6 +11,16 @@ dotnet build src/Ios -r iossimulator-arm64   # -p:ValidateXcodeVersion=false for
 xcrun simctl install booted artifacts/bin/Aow.Ios/debug_iossimulator-arm64/Aow.Ios.app
 ```
 
+Build for an iPhone and install it. Developer Mode is on in the phone's settings, and the keychain
+holds a development certificate with a provisioning profile, which Xcode makes once for any app with
+automatic signing:
+
+```sh
+dotnet build src/Ios -c Release -r ios-arm64 -p:CodesignKey="Apple Development" -p:CodesignProvision=Automatic
+xcrun devicectl device install app --device UDID artifacts/bin/Aow.Ios/release_ios-arm64/Aow.Ios.app
+xcrun devicectl device process launch --device UDID org.int19h.OpenAoW
+```
+
 ## The game files
 
 The app holds no game files. At its first start it asks for one of these and unpacks it into its
@@ -27,10 +37,10 @@ again. The files are not part of the phone's backup. To import again, delete the
 For tests, copy an installed game into the simulator instead:
 
 ```sh
-container=$(xcrun simctl get_app_container booted io.github.int19h.OpenAoW data)
+container=$(xcrun simctl get_app_container booted org.int19h.OpenAoW data)
 mkdir -p "$container/Library/Application Support/GameData"
 rsync -a --exclude '*.exe' --exclude '*.dll' --exclude '*.dpl' --exclude '*.DPL' ~/aow/ "$container/Library/Application Support/GameData/"
-xcrun simctl launch --console-pty booted io.github.int19h.OpenAoW
+xcrun simctl launch --console-pty booted org.int19h.OpenAoW
 ```
 
 Saves, settings and the log go to `Library/Application Support/OpenAoW` in the container.
@@ -48,7 +58,7 @@ Saves, settings and the log go to `Library/Application Support/OpenAoW` in the c
 | drag with two fingers | move the zoomed view, and the map when the view is at its end |
 
 A tap in a text field opens the on-screen keyboard, and SDL moves the view up when the keyboard
-covers the field. The selection rectangle of a tactical battle has no gesture yet.
+covers the field.
 
 The touch code is `TouchGestures` and `ScreenView` in `src/Platform`, from the Android work of
 [StormAtronach's fork](https://github.com/StormAtronach/open-aow).

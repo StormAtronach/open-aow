@@ -30,17 +30,18 @@ dotnet build src/Android -c Release
 The project is not in `OpenAow.slnx`, because it needs the android workload. The workflow
 `.github/workflows/android.yml` builds the APK on every push to the `android` branch.
 
+The Android SDK, a JDK from 21 to 25 and their folders go into the build as
+`-p:AndroidSdkDirectory=...` and `-p:JavaSdkDirectory=...` where .NET does not find them. The
+versions are the ones that the workload names: platform `android-37.0`, build tools `37.0.0` and
+NDK `27.2.12479018`. `android sdk install` of Google's `android` tool installs them.
+
 ## Install and add the game files
 
-1. Install the APK and start OpenAoW once. It creates its folders and says that the files are missing.
-2. Copy the contents of an installed game (the GOG release is the reference) into the `game` folder,
-   so that `game/Release/Release.hss` exists:
+Install the APK and start OpenAoW. It asks for the Windows installer from GOG or a zip file of an
+installed game, unpacks it, and starts the game. `src/Ios/README.md` says more about the import.
 
-   ```sh
-   adb push "Age of Wonders/." /sdcard/Android/data/io.github.int19h.openaow/files/game/
-   ```
-
-3. Start OpenAoW again.
+The game fills the screen at a whole scale near the phone's pixel density, 720 by 360 at scale 3 on
+a Pixel 3.
 
 Saves, settings and `openaow.log` are in the `user` folder beside `game`. Android deletes both
 folders when the application is uninstalled.

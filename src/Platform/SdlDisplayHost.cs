@@ -129,8 +129,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
             // The window coordinates are points. On a high-density display a point is several pixels,
             // and the scale counts pixels, so the window is sized again in points for its pixel size.
-            // An iPhone's window always fills the screen, so the scale is taken as asked.
-            Scale = OperatingSystem.IsIOS() ? scale : FittingScale(scale);
+            // A phone's window always fills the screen, so the scale is taken as asked.
+            Scale = IsMobile ? scale : FittingScale(scale);
             if (Scale != scale)
             {
                 HostLog.Information(RtlHost.Logger, text: $"SDL: scale {scale} puts {width} by {height} past the desktop, the run uses scale {Scale}");
@@ -141,6 +141,12 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 Check(SDL_SetWindowSize(_window, w: ToPoints(checked(width * Scale)), h: ToPoints(checked(height * Scale))));
                 SetMinimumWindowSize();
                 PlaceWindow();
+            }
+
+            if (OperatingSystem.IsAndroid())
+            {
+                // This hides the system's bars. The image follows the window, as a desktop window's does.
+                Check(SDL_SetWindowFullscreen(_window, fullscreen: true));
             }
 
             if (!hidden)
@@ -419,12 +425,12 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         get
         {
             OnThread();
-            return !OperatingSystem.IsIOS() && (SDL_GetWindowFlags(_window) & SDL_WindowFlags.SDL_WINDOW_FULLSCREEN) != 0;
+            return !IsMobile && (SDL_GetWindowFlags(_window) & SDL_WindowFlags.SDL_WINDOW_FULLSCREEN) != 0;
         }
         set
         {
             OnThread();
-            if (value == Fullscreen || OperatingSystem.IsIOS())
+            if (value == Fullscreen || IsMobile)
             {
                 return;
             }

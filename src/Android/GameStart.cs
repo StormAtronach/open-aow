@@ -14,9 +14,9 @@ namespace Aow.Mobile;
 /// </summary>
 internal static class GameStart
 {
-    public static void Run(string root)
+    public static void Run(string root, int scale)
     {
-        string game = Path.Combine(root, "game");
+        string game = GameFolders.Game(root);
         string user = Path.Combine(root, "user");
         try
         {
@@ -51,7 +51,7 @@ internal static class GameStart
             _ = SDL_SetHint("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight");
             // Without this, Back ends the activity in the middle of a game.
             _ = SDL_SetHint("SDL_ANDROID_TRAP_BACK_BUTTON", "1");
-            using SdlHost host = new(game, userDirectory: user, fullscreen: true, loggerFactory: loggerFactory, displayModeForced: true, reportInputExceptions: true);
+            using SdlHost host = new(game, userDirectory: user, scale: scale, fullscreen: false, loggerFactory: loggerFactory, displayModeForced: true, reportInputExceptions: true, minimumImage: (640, 320));
             RtlHost.InstallHost(host);
             using MainForm form = MainForm.Create(host.Display, mute: false, audioOutput: true, playIntro: true);
             form.Run();
