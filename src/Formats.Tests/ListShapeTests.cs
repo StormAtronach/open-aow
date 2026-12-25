@@ -181,17 +181,14 @@ public sealed class ListShapeTests : FormatsTest
     {
         SchemaProperty prop = Property(className, property);
         DecodeContext context = new(bytes, schema: FormatSchema.Current, engine: "game", profile: "world-hsm", file: "lists.json", limits: FormatLimits.Default);
-        ValueSite site = new() { Property = prop, Id = prop.Id ?? 0, Path = DocumentNodePath.Root.Member(property), Owner = new JsonObject() };
-        return prop.Codec.Decode(context, start: 0, end: bytes.Length, site);
+        return OneValue.Decode(context, property: prop);
     }
 
     private static byte[] Encode(string className, string property, JsonValue value)
     {
         SchemaProperty prop = Property(className, property);
         EncodeContext context = new(FormatSchema.Current, engine: "game", profile: "world-hsm", file: "lists.json", limits: FormatLimits.Default);
-        ByteBuffer data = new();
-        prop.Codec.Encode(context, value, data, site: new ValueSite { Property = prop, Id = prop.Id ?? 0, Path = DocumentNodePath.Root.Member(property), Owner = new JsonObject() });
-        return data.ToArray();
+        return OneValue.Encode(context, property: prop, value);
     }
 
     private static void Refused(string className, string property, string json, string code, string path)

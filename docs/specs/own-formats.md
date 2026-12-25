@@ -395,9 +395,9 @@ catalog record (`[StoredPadding]`) are ignored on read, written as 0 and omitted
 the document. Envelope `$padding` does not occur.
 
 A class in `src/Formats/schema.json` lists legacy property ids that 1.36 never reads
-or writes under `skippedIds`. Both the converter (`ObjectImage.Decode`) and the tree
-reader (`ImageTree.ReadBody`) ignore listed ids on binary read and omit them on write,
-while continuing to refuse every other undeclared id (`Codes.UnknownProperty`). In
+or writes under `skippedIds`. The image reader (`ImageTree.ReadBody`) ignores listed ids on
+binary read, the image writer omits them, and the reader refuses every other undeclared id
+(`Codes.UnknownProperty`). In
 version 8, `StrategicMap` lists `"skippedIds": [57]`, because `TAoWHSMap.ReadWrite`
 (`AoWEPACK/inc/AoWHSMap.PAS:2228-2230`) jumps from `$38` to `$3A` and never reads or
 writes id 57 (`$39`), which appears only in `Scenario/Custom/Tutorial.hsm` as a
@@ -442,7 +442,7 @@ read, long table entries with a gap after a Boolean, a noncanonical table order,
 HSM and HSS header extensions, refusal of `$layout` as an unknown reserved member, and
 a campaign save whose nested map round-trips canonically. `OriginalComparisonTests`
 verifies every don't-care rule, ILB normalization of header padding and sprite dwords,
-skipped id 57 on both converter and tree reader, and failure on any byte difference
+skipped id 57 on read, and failure on any byte difference
 outside declared regions. `RecordShapeTests` proves declared padding on
 `SetupPlayerBehavior` (bytes 1 to 3 ignored on read and written as 0) and refuses
 `$reserved`. A class change is `GameSwitchTests.AllowedClassChangeValidatesTheNewClassFields`.
@@ -1431,8 +1431,9 @@ pins the rule to exactly one occurrence in that file.
   the census and excluded from conversion and from every count above. Their conversion, CRC
   semantics included, is milestone 10 work (step 10.1, 6.2).
 - The transition cost (6.1). Own loads and saves of the in-scope profiles go through the tree
-  and the document backend. Import, export, the packet adapter and the original files still use
-  the original image. Conversion of an original adds the time and memory of
+  and the document backend. Import and export go through the same tree since issue 466
+  (`persistence-tree.md` 8), and the packet adapter and the original files use the original
+  image. Conversion of an original adds the time and memory of
   section 9.3. Version 3 stores a padded record's fields, the ability bits and a raw primitive
   as names, lists and plain values. Version 4 stores the list payloads of `rwStreamProc` and the
   bit lists as lists and indices. Version 5 stores the resource payloads, the flood terrain and

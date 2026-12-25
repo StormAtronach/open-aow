@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Aow.Formats.Json;
 using Aow.Formats.Schema;
+using Aow.Formats.Tree;
 
 namespace Aow.Formats.Original;
 
@@ -1179,11 +1180,9 @@ internal static class OriginalComparison
     {
         try
         {
-            ValueSite origSite = new() { Property = property, Id = property.Id ?? 0, Path = DocumentNodePath.Root, Owner = new JsonObject() };
-            JsonValue origDoc = property.Codec.Decode(state.OriginalContext(engine), start: originalStart, end: originalEnd, site: origSite);
-            ValueSite expSite = new() { Property = property, Id = property.Id ?? 0, Path = DocumentNodePath.Root, Owner = new JsonObject() };
-            JsonValue expDoc = property.Codec.Decode(state.ExportedContext(engine), start: exportedStart, end: exportedEnd, site: expSite);
-            if (JsonWriter.ToUtf8(origDoc).AsSpan().SequenceEqual(JsonWriter.ToUtf8(expDoc)))
+            byte[] originalDocument = ValueDocument(property, context: state.OriginalContext(engine), start: originalStart, end: originalEnd);
+            byte[] exportedDocument = ValueDocument(property, context: state.ExportedContext(engine), start: exportedStart, end: exportedEnd);
+            if (originalDocument.AsSpan().SequenceEqual(exportedDocument))
             {
                 state.Fallback("value-encoding");
                 return;
@@ -1195,6 +1194,14 @@ internal static class OriginalComparison
         }
 
         state.FailLeaf(originalStart, originalEnd: originalEnd, exportedStart: exportedStart, exportedEnd: exportedEnd, detail: $"Property {property.Owner.Name}.{property.Name} differs.");
+    }
+
+    /// <summary>The document text of one stored value.</summary>
+    private static byte[] ValueDocument(SchemaProperty property, DecodeContext context, int start, int end)
+    {
+        ImageFrame frame = new() { Property = property, Id = property.Id ?? 0, Path = DocumentNodePath.Root };
+        TreeValue value = property.Codec.ReadImage(context, start, end, frame);
+        return JsonWriter.ToUtf8(property.Codec.WriteTree(value, site: frame.Document(context)) ?? new JsonNull());
     }
 
     private sealed class State(byte[] original, byte[] exported, FormatSchema schema, FormatLimits limits)

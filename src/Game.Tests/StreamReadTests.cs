@@ -74,7 +74,7 @@ public sealed class StreamReadTests
         // The integer list header is the run codec. A buffer shorter than the default and the count is truncated.
         RunListCodec codec = new(4);
         byte[] bytes = [];
-        ConversionException error = Assert.Throws<ConversionException>(() => codec.Parse(Context(bytes), start: 0, end: bytes.Length, site: Site()));
+        ConversionException error = Assert.Throws<ConversionException>(() => codec.ReadImage(Context(bytes), start: 0, end: bytes.Length, frame: Frame()));
         Assert.Equal(Codes.Truncated, error.Diagnostic.Code);
     }
 
@@ -88,7 +88,7 @@ public sealed class StreamReadTests
 
     private static readonly FormatSchema s_schema = FormatSchema.Load(Encoding.UTF8.GetBytes(IntegerListSchema), file: "integer-list.json");
 
-    private static ValueSite Site()
+    private static ImageFrame Frame()
     {
         SchemaProperty property = s_schema.Get("Holder").PropertyByName("Items")!;
         return new()
@@ -96,7 +96,6 @@ public sealed class StreamReadTests
             Property = property,
             Id = property.Id ?? 0,
             Path = DocumentNodePath.Root.Member("Items"),
-            Owner = new(),
         };
     }
 

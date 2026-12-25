@@ -43,6 +43,9 @@ public sealed class ValidationContext(JsonObject document, FileProfile profile, 
 /// <summary>What <see cref="DocumentValidation.Check"/> found. The structural step reads the document and does not encode an image.</summary>
 public sealed record DocumentCheck(IReadOnlyList<FormatDiagnostic> Findings)
 {
+    /// <summary>The tree that the structural step read, or null when it refused the document.</summary>
+    internal ObjectNode? Tree { get; init; }
+
     // The synthesized hash takes the identity hash of the record's EqualityContract type, and game code takes no identity hash (issue 417).
     public override int GetHashCode()
         => throw new NotSupportedException("DocumentCheck does not support identity hashing on the game thread (issue 417).");
@@ -67,6 +70,7 @@ public static class DocumentValidation
     {
         FileProfile profile;
         string kind;
+        ObjectNode tree;
         try
         {
             JsonValue rootValue;
@@ -78,16 +82,9 @@ public static class DocumentValidation
             }
 
             FormatSchema schema = GameFiles.Schema;
-            SchemaClass schemaClass = profile.RootClass(new EncodeContext(schema, profile.Engine, profile: profile.Name, file, limits: FormatLimits.Default), root: root);
-            JsonObject body = root;
-            if (profile.RootHasClass)
-            {
-                // The copy drops $class, which is not a member of the class. The member objects
-                // stay, so a refusal of a root member still names the line and column.
-                body = new JsonObject { Span = root.Span };
-                body.Members.AddRange(root.Members.Where(member => member.Name != "$class"));
-            }
-            _ = DocumentBackend.Read(body, classValue: schemaClass, schema: schema, engine: profile.Engine, file: file);
+            EncodeContext reading = new(schema, profile.Engine, profile: profile.Name, file, limits: FormatLimits.Default);
+            SchemaClass schemaClass = profile.RootClass(reading, root: root);
+            tree = DocumentPlace.Locate(document, () => profile.ReadRoot(root, classValue: schemaClass, context: reading, path: DocumentNodePath.Root));
         }
         catch (ConversionException error)
         {
@@ -106,6 +103,6 @@ public static class DocumentValidation
             findings.AddRange(validator.Validate(context));
         }
 
-        return new DocumentCheck(Findings: findings);
+        return new DocumentCheck(Findings: findings) { Tree = tree };
     }
 }

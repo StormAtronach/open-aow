@@ -60,7 +60,10 @@ public sealed class LinqHandTests : FormatsTest
     {
         RunListCodec codec = new(4);
         ByteBuffer buffer = new();
-        codec.EncodeRuns(7, items: [5, 7, 7], data: buffer);
+        EncodeContext context = new(FormatSchema.Current, engine: "game", profile: "world-hsm", file: "runs.json", limits: FormatLimits.Default);
+        SchemaProperty property = FormatSchema.Current.Get("ProductionItem").Properties[0];
+        ImageFrame frame = new() { Property = property, Id = 0, Path = DocumentNodePath.Root };
+        codec.WriteImage(new DefaultListNode(4, defaultValue: 7, items: [5, 7, 7]), context, data: buffer, frame);
         byte[] expected = [7, 0, 0, 0, 3, 0, 0, 0, 5, 0, 0, 0, 7, 0, 0, 0, 2, 0, 0, 0];
         Assert.Equal(expected, buffer.ToArray());
     }

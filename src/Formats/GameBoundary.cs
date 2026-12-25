@@ -185,10 +185,10 @@ public static class GameBoundary
             { File = fileName, Path = "$kind", Value = kind, Span = read.Document["$kind"]!.Span });
         }
 
-        Validate(read.Document, fileName: fileName, validators: validators, report: report);
+        ObjectNode tree = Validate(read.Document, fileName: fileName, validators: validators, report: report);
         try
         {
-            byte[] image = GameFiles.ExportImage(read.Document, fileName);
+            byte[] image = GameFiles.ExportImage(read.Document, tree, fileName);
             return new GameFileResult { Bytes = image, Document = read.Document, Report = report, Own = true, HasImage = true };
         }
         catch (ConversionException error) when (LacksImage(error))
@@ -210,11 +210,11 @@ public static class GameBoundary
         string kind = suggested is not null && use.Kinds.Contains(suggested) ? suggested : use.Kinds[0];
         report.Kind = kind;
         ImportResult imported = GameFiles.Import(bytes, use.Profile, kind, fileName);
-        Validate(imported.Document, fileName: fileName, validators: validators, report: report);
+        ObjectNode tree = Validate(imported.Document, fileName: fileName, validators: validators, report: report);
         byte[] image;
         try
         {
-            image = GameFiles.ExportImage(imported.Document, fileName);
+            image = GameFiles.ExportImage(imported.Document, tree, fileName);
         }
         catch (ConversionException)
         {
@@ -245,9 +245,10 @@ public static class GameBoundary
     /// <summary>
     /// The validation before a destructive load step and before a save is written
     /// (<see cref="DocumentValidation.Check"/>): a document read, then the game validators. The
-    /// first finding refuses. The read accepts port-only state. Export keeps its own refusal.
+    /// first finding refuses. The read accepts port-only state. Export keeps its own refusal and
+    /// writes its image from the tree that this read returns.
     /// </summary>
-    private static void Validate(JsonObject document, string? fileName, IReadOnlyList<IDocumentValidator> validators, GameFileReport report)
+    private static ObjectNode Validate(JsonObject document, string? fileName, IReadOnlyList<IDocumentValidator> validators, GameFileReport report)
     {
         report.Validation = "refused";
         DocumentCheck check = DocumentValidation.Check(document, validators: validators, file: fileName);
@@ -257,6 +258,7 @@ public static class GameBoundary
         }
 
         report.Validation = "passed";
+        return check.Tree ?? throw new InvalidOperationException("A document without a finding has a tree.");
     }
 
     /// <summary>
@@ -285,22 +287,10 @@ public static class GameBoundary
             FormatSchema schema = FormatSchema.Current;
             FileProfile profile = use.Profile;
             JsonObject root = (JsonObject)result.Document["root"]!;
-            SchemaClass classValue;
-            if (profile.RootHasClass)
-            {
-                // The validation resolved the class. The root's $class names the stored class and is
-                // no member of it.
-                classValue = schema.Get(((JsonString)root["$class"]!).Value);
-                JsonObject members = new();
-                members.Members.AddRange(root.Members.Where(item => item.Name != "$class"));
-                root = members;
-            }
-            else
-            {
-                classValue = schema.Get(profile.RootFamily);
-            }
-
-            return new GameFileTree(Root: DocumentBackend.Read(root, classValue: classValue, schema: schema, engine: profile.Engine), ClassName: classValue.Name, ClassId: classValue.Id ?? 0, Own: result.Own);
+            // The validation resolved the class.
+            SchemaClass classValue = schema.Get(profile.RootHasClass ? ((JsonString)root["$class"]!).Value : profile.RootFamily);
+            EncodeContext context = new(schema, profile.Engine, profile: profile.Name, file: null, limits: FormatLimits.Default);
+            return new GameFileTree(Root: profile.ReadRoot(root, classValue, context, path: DocumentNodePath.Root), ClassName: classValue.Name, ClassId: classValue.Id ?? 0, Own: result.Own);
         }
         return result.HasImage && result.Bytes is not null
             ? ReadImageTree(result.Bytes, use: use)
@@ -498,14 +488,10 @@ public static class GameBoundary
             FormatSchema schema = FormatSchema.Current;
             FileProfile profile = use.Profile;
             SchemaClass classValue = profile.RootHasClass ? schema.Get(className) : schema.Get(profile.RootFamily);
-            JsonObject rootDocument = DocumentBackend.Write(root, classValue: classValue, schema: schema, engine: profile.Engine);
-            if (profile.RootHasClass)
-            {
-                rootDocument.Members.Insert(0, item: new JsonMember("$class", value: new JsonString(classValue.Name)));
-            }
-
+            EncodeContext context = new(schema, profile.Engine, profile: profile.Name, file: null, limits: FormatLimits.Default);
+            JsonObject rootDocument = profile.WriteRoot(root, classValue, context);
             JsonObject document = GameFiles.NewDocument(use.WriteKind, container: profile.SaveContainer(headerName), root: rootDocument);
-            Validate(document, fileName: fileName, validators: validators, report: report);
+            _ = Validate(document, fileName: fileName, validators: validators, report: report);
             return new GameFileResult { Bytes = GameFiles.Write(document), Document = document, Report = report };
         }
         catch (ConversionException error)
