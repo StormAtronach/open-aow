@@ -524,6 +524,19 @@ public class CombatMap : GameMap
         TurnChanged?.Invoke(this, e: new PlayerIndexEventArgs(CurrentCombatPlayer));
     }
 
+    /// <summary>
+    /// The turn of a player without a unit: only what counts by the turns of that player, the states of the
+    /// units and the fires (docs/specs/deviations.md section 232). The player on turn stays the same.
+    /// </summary>
+    public void PassTurn(sbyte combatPlayerIndex)
+    {
+        sbyte playerOnTurn = CurrentCombatPlayer;
+        CurrentCombatPlayer = combatPlayerIndex;
+        Combat.NewTurn((byte)combatPlayerIndex);
+        ITurnCycle.WalkStartCombatTurnBelow(this);
+        CurrentCombatPlayer = playerOnTurn;
+    }
+
     // AoWTC.pas:2348
     public void DrawMoveRoute(in LockedSurface lockedSurface) => UnitSelection.ShowMovePaths(lockedSurface);
 

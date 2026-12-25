@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using Aow.Game.Combat;
 using Aow.Game.Combat.Actions;
 using Aow.Game.Commands;
@@ -28,29 +29,53 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
     private const string SpellHero = "a hero who casts spells";
     private const int TurnLimit = 10;
 
-    // What one machine has on its own when the same event starts, and what its pictures draw from the
-    // generator that is not synchronized while the event runs.
+    // What one machine has on its own when the same event starts: the seed of its pictures and of its global
+    // generator, and the pictures of the last event. On a noisy one the global generator changes in each frame.
     private sealed record Machine(string Name, int Seed = 1, int LeftoverFrames = 0, int GapFrames = 0, bool IsNoisy = false);
 
+    // What an attack leaves on a unit.
+    private static readonly AbilityId[] s_states =
+    [
+        AbilityId.Burning, AbilityId.Frozen, AbilityId.Stunned, AbilityId.Webbed, AbilityId.Entangled, AbilityId.Decay, AbilityId.Poisoned, AbilityId.Cursed,
+        AbilityId.Vertigo, AbilityId.Slow, AbilityId.Panicked, AbilityId.Charmed, AbilityId.Seduced, AbilityId.Dominated, AbilityId.TurnedUndead, AbilityId.HighPrayerBlessing,
+    ];
+
     private static readonly Machine s_quiet = new("quiet");
-    private static readonly Machine[] s_machines = [s_quiet, new("again"), new("leftover", LeftoverFrames: 400), new("noisy", Seed: 77, IsNoisy: true)];
+    private static readonly Machine[] s_machines = [s_quiet, new("again"), new("leftover", Seed: 5, LeftoverFrames: 400), new("noisy", Seed: 77, IsNoisy: true)];
 
     // Two events on a machine that starts the second at once, and on one that starts it when the pictures of
     // the first are gone.
-    private static readonly Machine[] s_gaps = [new("at once"), new("later", GapFrames: 100)];
+    private static readonly Machine[] s_gaps = [new("at once"), new("later", Seed: 5, GapFrames: 100)];
 
-    // Every ranged ability and every spell of a battle, cast from the same state on four machines.
+    // The same after more pauses, and on machines whose pictures draw.
+    private static readonly Machine[] s_pauses =
+    [
+        new("at once"), new("1", Seed: 2, GapFrames: 1), new("2", Seed: 3, GapFrames: 2), new("3", Seed: 4, GapFrames: 3), new("5", Seed: 5, GapFrames: 5), new("8", Seed: 6, GapFrames: 8),
+        new("13", Seed: 7, GapFrames: 13), new("100", Seed: 8, GapFrames: 100), new("noisy at once", Seed: 77, IsNoisy: true), new("noisy 5", Seed: 77, GapFrames: 5, IsNoisy: true),
+    ];
+
+    // Every ranged ability and every spell of a battle, cast from one state at a target in reach: on four
+    // machines, and after a strike of another unit with ten pauses. Each start takes the attacks in another order.
     [InstalledManifestTheory(playedSave: true)]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ARangedAttackDrawsTheSameOnEveryMachine(bool emulatesOriginalBugs)
+    [InlineData(false, 12_345, 0)]
+    [InlineData(false, 1, 11)]
+    [InlineData(true, 12_345, 0)]
+    public void ARangedAttackDrawsTheSameOnEveryMachine(bool emulatesOriginalBugs, int start, int first)
     {
         List<string> different = [];
-        InBattle(attackers: [SpellHero], defenders: ["Titan", "Red Dragon"], body: map =>
+        InBattle(attackers: [SpellHero, "Red Dragon"], defenders: ["Titan", "Undead Bone Horror", "Elephant"], body: map =>
         {
             GamePack pack = map.GetEngine().GamePack;
             TacticalBattleUnit caster = Units(map).Single(static unit => unit.Troop is Hero);
+            TacticalBattleUnit striker = Find(map, name: "Red Dragon");
             TacticalBattleUnit target = Find(map, name: "Titan");
+            MapField center = Arena(map);
+            MapField targetField = Neighbour(map, field: center, direction: 1);
+            PlaceAt(caster, field: center);
+            PlaceAt(target, field: targetField);
+            PlaceAt(Find(map, name: "Undead Bone Horror"), field: Neighbour(map, field: targetField, direction: 1));
+            PlaceAt(Find(map, name: "Elephant"), field: Neighbour(map, field: targetField, direction: 2));
+            PlaceAt(striker, field: Neighbour(map, field: targetField, direction: 6));
             List<(string Name, AbilityId Ability, int Spell)> attacks = [];
             for (int i = 0; i < TacticalTables.AbilityTypes.Length; i++)
             {
@@ -69,11 +94,24 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
                 }
             }
 
+            foreach ((_, AbilityId ability, _) in attacks)
+            {
+                caster.SetAbilityEnabled(ability, enabled: true);
+            }
+
             using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
             Placement placement = new(map);
-            foreach ((string name, AbilityId ability, int spell) in attacks)
+            int unitCount = Units(map).Count(static unit => unit.GetEnabled());
+            for (int i = 0; i < attacks.Count; i++)
             {
-                Compare(placement, name: name, different: different, events: [() => Ranged(caster, target: target, ability: ability, spell: spell)]);
+                (string name, AbilityId ability, int spell) = attacks[(first + i) % attacks.Count];
+                Compare(placement, name: name, different: different, start: start, events: [() => Ranged(caster, target: target, ability: ability, spell: spell)]);
+                Compare(placement, name: $"after a strike, {name}", different: different, machines: s_pauses, start: start, events:
+                [
+                    () => Strike(striker, target: target),
+                    () => Ranged(caster, target: target, ability: ability, spell: spell),
+                ]);
+                Assert.True(unitCount == Units(map).Count(static unit => unit.GetEnabled()), userMessage: $"{name} took a unit out of the battle.");
             }
         });
         Report(different, isExpected: emulatesOriginalBugs);
@@ -105,7 +143,8 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
         Report(different, isExpected: false);
     }
 
-    // A fire strike leaves its flames behind. One player casts at once, another one later.
+    // A strike with fire, and a blow in return with an enchanted weapon, leave their effects behind. One player
+    // casts at once, another one later.
     [InstalledManifestTheory(playedSave: true)]
     [InlineData(false)]
     [InlineData(true)]
@@ -121,14 +160,19 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
             PlaceAt(striker, field: center);
             PlaceAt(target, field: Neighbour(map, field: center, direction: 1));
             using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
+            _ = Run(map, machine: s_quiet, events: [() => Ranged(caster, target: target, ability: AbilityId.SpellCasting, spell: SpellId.EnchantWeapon.Value)], start: 12_345);
+            Assert.True(target.GetAbilityEnabled(AbilityId.EnchantedWeapon));
             Placement placement = new(map);
-            foreach (SpellId spell in new[] { SpellId.DispelMagic, SpellId.EnchantWeapon, SpellId.Entangle, SpellId.DeathRay, SpellId.IceShards })
+            foreach (int start in new[] { 12_345, 1, 683, 99_991 })
             {
-                Compare(placement, name: $"spell {spell.Value} {map.GetEngine().GamePack.SpellControl[spell].SpellName}", different: different, machines: s_gaps, events:
-                [
-                    () => Strike(striker, target: target),
-                    () => Ranged(caster, target: target, ability: AbilityId.SpellCasting, spell: spell.Value),
-                ]);
+                foreach (SpellId spell in new[] { SpellId.Haste, SpellId.Entangle, SpellId.DeathRay, SpellId.IceShards })
+                {
+                    Compare(placement, name: $"{start} spell {spell.Value} {map.GetEngine().GamePack.SpellControl[spell].SpellName}", different: different, machines: s_gaps, start: start, events:
+                    [
+                        () => Strike(striker, target: target),
+                        () => Ranged(caster, target: target, ability: AbilityId.SpellCasting, spell: spell.Value),
+                    ]);
+                }
             }
         });
         Report(different, isExpected: emulatesOriginalBugs);
@@ -221,6 +265,101 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
             int count = LostTurns(map, unit: target);
             output.WriteLine($"{count} turns lost");
             Assert.Equal(emulatesOriginalBugs ? TurnLimit : 3, actual: count);
+        });
+    }
+
+    // A fire on the wall burns at each turn of the player who lit it, spreads and goes out. The units of that
+    // player are gone, and an ally fights on. Each machine has the same fires and the same seed after each turn.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void AFireBurnsOnWhenItsPlayerHasNoUnitLeft(bool emulatesOriginalBugs, bool isPlayerGone)
+    {
+        List<string> results = [];
+        foreach (Machine machine in s_machines)
+        {
+            List<string> turns = [];
+            InBattle(attackers: ["Titan"], defenders: ["Undead Bone Horror"], ally: "Elephant", body: map =>
+            {
+                using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
+                TacticalBattleUnit source = Find(map, name: "Undead Bone Horror");
+                EndTurnUntil(map, player: source.CombatPlayer);
+                MapField field = map.Walls[map.Walls.Count / 2].Owner;
+                CombatFire fire = new(null!) { Holder = map.GetEngine() };
+                Assert.True(map.PlaceHex(fire, field.HexX, field.HexY, L: 0));
+                if (isPlayerGone)
+                {
+                    Kill(source);
+                }
+
+                Clear(map);
+                DelphiRandom.RandSeed = machine.Seed;
+                AddLeftover(map, machine: machine);
+                turns.Add(Fires());
+                for (int i = 0; i < TurnLimit; i++)
+                {
+                    EndTurn(map);
+                    turns.Add($"{map.CurrentCombatPlayer}: {Fires()}, wall {map.Walls.Sum(static wall => wall.HitPoints)}, seed {map.GetEngine().StrategicMap.DefendersSeed:X8}");
+                    map.NewFrame();
+                    if (machine.IsNoisy)
+                    {
+                        DelphiRandom.RandSeed = i * 7_919;
+                    }
+                }
+
+                string Fires()
+                {
+                    List<string> places = [];
+                    for (int x = 0; x < map.MapContainer.Width; x++)
+                    {
+                        for (int y = 0; y < map.MapContainer.Height; y++)
+                        {
+                            if (map.MapContainer.GetField(x, y, 0).FindOwnedChild<CombatFire>(CombatFire.ClassId) is not null)
+                            {
+                                places.Add($"({x},{y})");
+                            }
+                        }
+                    }
+
+                    return $"fires {string.Join(" ", values: places)}";
+                }
+            });
+            results.Add(string.Join(Environment.NewLine, values: turns));
+            bool isStill = turns.Skip(1).All(turn => turn.Contains($"{turns[0]},", comparisonType: StringComparison.Ordinal));
+            Assert.Equal(emulatesOriginalBugs && isPlayerGone, actual: isStill);
+        }
+
+        output.WriteLine(results[0]);
+        _ = Assert.Single(results.Distinct());
+    }
+
+    // The last units of a battle burn, and the fire kills them in the turn of a player who is gone. That turn
+    // comes once.
+    [InstalledManifestFact(playedSave: true)]
+    public void NobodyGetsATurnWhenTheLastUnitDiesInAPassedTurn()
+    {
+        InBattle(attackers: ["Titan"], defenders: ["Undead Bone Horror"], ally: "Elephant", body: map =>
+        {
+            using EmulatedOriginalBugs emulation = new(false);
+            TacticalBattleUnit source = Find(map, name: "Titan");
+            TacticalBattleUnit last = Find(map, name: "Elephant");
+            EndTurnUntil(map, player: last.CombatPlayer);
+            Kill(Find(map, name: "Undead Bone Horror"));
+            Kill(source);
+            Assert.Equal(0, actual: source.CombatPlayer);
+            _ = map.GetEngine().GamePack.AbilityControl[AbilityId.Decay].Expand(last.Troop);
+            last.SetHitPoints(1);
+            List<int> turns = [];
+            map.TurnChanged += (_, e) => turns.Add(e.PlayerIndex);
+            int before = TurnActions();
+            EndTurn(map);
+            output.WriteLine($"alive {last.GetEnabled()}, turns {string.Join(",", values: turns)}, {TurnActions() - before} turn actions");
+            Assert.False(last.GetEnabled());
+            Assert.Empty(turns);
+            Assert.Equal(1, actual: TurnActions() - before);
+
+            int TurnActions() => map.Combat.Logbook.Actions.OfType<NewCombatTurnCombatAction>().Count();
         });
     }
 
@@ -396,9 +535,6 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
     private void Compare(Placement placement, string name, List<string> different, Func<TokenEvent>[] events, Machine[]? machines = null, int start = 12_345)
     {
         List<string> results = [];
-        // An enchantment stays on its unit for good, so the first run is not compared.
-        placement.Restore();
-        _ = Run(placement.Map, machine: s_quiet, events: events, start: start);
         foreach (Machine machine in machines ?? s_machines)
         {
             placement.Restore();
@@ -422,22 +558,23 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
     // The whole tactical state that an attack changes, so that the next one starts from the same.
     private sealed class Placement(CombatMap map)
     {
-        private readonly List<(TacticalBattleUnit Unit, MapField Field, byte Player, int Direction, int Experience)> _units = [.. Units(map).Select(static unit => (unit, unit.UnitHexSprite.Owner, (byte)unit.CombatPlayer, (int)unit.UnitHexSprite.Direction, unit.Experience))];
+        private readonly List<(TacticalBattleUnit Unit, MapField Field, byte Player, int Direction, int Experience, HashSet<AbilityId> Abilities)> _units = [.. Units(map).Select(static unit => (unit, unit.UnitHexSprite.Owner, (byte)unit.CombatPlayer, (int)unit.UnitHexSprite.Direction, unit.Experience, EnabledAbilities(unit).ToHashSet()))];
         private readonly List<(CityWall Wall, int HitPoints)> _walls = [.. map.Walls.Select(static wall => (wall, wall.HitPoints))];
         private readonly bool _isWallBreached = map.Combat.CombatData.WallBreached;
 
         public CombatMap Map { get; } = map;
 
+        // What an attack leaves on a unit, a state or an enchantment, is an ability.
+        private static IEnumerable<AbilityId> EnabledAbilities(TacticalBattleUnit unit)
+            => Enumerable.Range(1, count: byte.MaxValue - 1).Select(AbilityId.FromInt32).Where(ability => unit.Troop.GetEngine().GamePack.AbilityControl.FindAbility(ability) is not null && unit.GetAbilityEnabled(ability));
+
         public void Restore()
         {
-            foreach ((TacticalBattleUnit unit, MapField field, byte player, int direction, int experience) in _units)
+            foreach ((TacticalBattleUnit unit, MapField field, byte player, int direction, int experience, HashSet<AbilityId> abilities) in _units)
             {
-                foreach (AbilityId ability in new[] { AbilityId.Burning, AbilityId.Frozen, AbilityId.Stunned, AbilityId.Webbed, AbilityId.Entangled, AbilityId.Decay, AbilityId.Poisoned, AbilityId.Cursed, AbilityId.Vertigo, AbilityId.Slow, AbilityId.Panicked, AbilityId.Charmed, AbilityId.Seduced, AbilityId.Dominated, AbilityId.TurnedUndead, AbilityId.HighPrayerBlessing })
+                foreach (AbilityId ability in EnabledAbilities(unit).Except(abilities).ToList())
                 {
-                    if (unit.GetAbilityEnabled(ability))
-                    {
-                        _ = unit.Troop.RemoveAbility(ability);
-                    }
+                    _ = unit.Troop.RemoveAbility(ability);
                 }
 
                 if (unit.CombatPlayer != player)
@@ -461,7 +598,12 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
             {
                 for (int y = 0; y < Map.MapContainer.Height; y++)
                 {
-                    Map.MapContainer.GetField(x, y, 0).FindOwnedChild<CombatFire>(CombatFire.ClassId)?.Dispose();
+                    MapField field = Map.MapContainer.GetField(x, y, 0);
+                    field.FindOwnedChild<CombatFire>(CombatFire.ClassId)?.Dispose();
+                    while (field.FindOwnedChild<TacticalBattleBloodHexSprite>(TacticalBattleBloodHexSprite.ClassId) is { } blood)
+                    {
+                        blood.Dispose();
+                    }
                 }
             }
 
@@ -486,19 +628,10 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
         const int FrameLimit = 2_000;
         StrategicMap strategicMap = map.GetEngine().StrategicMap;
         Clear(map);
-        PresentationRandom.Restart();
+        PresentationRandom.Seed = machine.Seed;
         DelphiRandom.RandSeed = machine.Seed;
         strategicMap.DefendersSeed = start;
-        if (machine.LeftoverFrames != 0)
-        {
-            BattleEffectSprite leftover = map.AddEffect(BattleEffectType.Blood);
-            leftover.EffectType = BattleEffectType.DamFire;
-            for (int i = 0; i < machine.LeftoverFrames; i++)
-            {
-                leftover.Path.Add(new Point3D());
-            }
-        }
-
+        AddLeftover(map, machine: machine);
         int frames = 0;
         Dictionary<TacticalBattleUnit, int> damage = [];
         foreach (Func<TokenEvent> newEvent in events)
@@ -531,7 +664,8 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
         }
 
         string lines = string.Join(",", values: Units(map).Select(unit => damage.GetValueOrDefault(unit).ToString(CultureInfo.InvariantCulture)));
-        return $"seed {strategicMap.DefendersSeed:X8} damage {lines}; {frames} frames";
+        string states = string.Join(",", values: Units(map).Select(static unit => string.Join("+", values: s_states.Where(unit.GetAbilityEnabled).Select(static ability => ability.Value))));
+        return $"seed {strategicMap.DefendersSeed:X8} damage {lines} states {states} wall {map.Walls.Sum(static wall => wall.HitPoints)}; {frames} frames";
 
         void NewFrame()
         {
@@ -540,6 +674,19 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
             if (machine.IsNoisy)
             {
                 DelphiRandom.RandSeed = frames * 7_919;
+            }
+        }
+    }
+
+    private static void AddLeftover(CombatMap map, Machine machine)
+    {
+        if (machine.LeftoverFrames != 0)
+        {
+            BattleEffectSprite leftover = map.AddEffect(BattleEffectType.Blood);
+            leftover.EffectType = BattleEffectType.DamFire;
+            for (int i = 0; i < machine.LeftoverFrames; i++)
+            {
+                leftover.Path.Add(new Point3D());
             }
         }
     }
@@ -723,6 +870,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
     private static void InBattle(IReadOnlyList<string> attackers, IReadOnlyList<string> defenders, Action<CombatMap> body, string? ally = null)
     {
         bool isDone = false;
+        ExceptionDispatchInfo? failure = null;
         bool wasSuppressed = HeadlessHooks.SuppressAI;
         try
         {
@@ -734,7 +882,15 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
                     {
                         isDone = true;
                         HeadlessHooks.SuppressAI = true;
-                        body(map);
+                        try
+                        {
+                            body(map);
+                        }
+                        catch (Exception error)
+                        {
+                            // The battle ends first, or the end of the session hides the failure.
+                            failure = ExceptionDispatchInfo.Capture(error);
+                        }
                     }
 
                     map.EndCombat();
@@ -761,6 +917,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
                 }
             });
             Assert.True(isDone);
+            failure?.Throw();
         }
         finally
         {

@@ -58,10 +58,13 @@ public class TacticalBattleEndTurnTokenEvent(CustomNode? owner) : TokenEvent(own
             {
                 // A player without a unit is passed over, and what counts by the turns of that player counts on, as
                 // in the fast battle (deviations.md section 232). Such a turn deals the damage of fire and decay, so
-                // the last unit can die in it. The search ends then.
+                // the last unit can die in it. The battle is over then, and nobody gets a turn.
                 CombatData combatData = getCountCombatMap.Combat.CombatData;
-                getCountCombatMap.Combat.NewTurn(combatData.TurnOrder.ItemOrDefault(turnIndex, defaultValue: combatData.TurnOrderDefault));
-                found = !Enumerable.Range(0, count: combatData.GetCount()).Any(i => combatData.GetObjects(i) is CombatUnit unit && unit.GetEnabled());
+                getCountCombatMap.PassTurn((sbyte)combatData.TurnOrder.ItemOrDefault(turnIndex, defaultValue: combatData.TurnOrderDefault));
+                if (!Enumerable.Range(0, count: combatData.GetCount()).Any(i => combatData.GetObjects(i) is CombatUnit unit && unit.GetEnabled()))
+                {
+                    return ExecuteResult.Done;
+                }
             }
         }
 
