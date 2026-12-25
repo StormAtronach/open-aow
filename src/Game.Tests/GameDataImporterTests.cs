@@ -163,6 +163,54 @@ public sealed class GameDataImporterTests : IDisposable
         Assert.Equal([Game], Directory.GetFileSystemEntries(_root));
     }
 
+    // The process ended between the two moves, and the application made an empty folder since then or did not.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStartFindsTheGameThatAnImportLeftUnderAnotherName(bool madeFolder)
+    {
+        using MemoryStream installer = Installer(SmallGame);
+        GameDataImporter.Import(installer, folder: Game);
+        Directory.Move(Game, destDirName: Game + ".replaced");
+        if (madeFolder)
+        {
+            _ = Directory.CreateDirectory(Game);
+        }
+
+        Assert.False(GameDataImporter.HoldsGame(Game));
+        Assert.True(GameDataImporter.FindGame(Game));
+        Assert.Equal([Game], Directory.GetFileSystemEntries(_root));
+        Assert.True(GameDataImporter.FindGame(Game));
+    }
+
+    [Fact]
+    public void AStartKeepsTheNewGameAndRemovesTheReplacedOne()
+    {
+        using MemoryStream installer = Installer(SmallGame);
+        GameDataImporter.Import(installer, folder: Game);
+        _ = Directory.CreateDirectory(Path.Combine(Game + ".replaced", "Release"));
+        Assert.True(GameDataImporter.FindGame(Game));
+        Assert.Equal([Game], Directory.GetFileSystemEntries(_root));
+        Assert.False(GameDataImporter.FindGame(Path.Combine(_root, "Nothing")));
+    }
+
+    // Windows and the Mac write such names, because the letter case does not matter there.
+    [Fact]
+    public void FoldersThatDifferOnlyInTheLetterCaseAreOne()
+    {
+        using MemoryStream zip = Zip(
+            ("Game/Release/Release.hss", "release"),
+            ("game/Scenario/Custom/A.hsm", "map"),
+            ("GAME/scenario/CUSTOM/B.hsm", "map"),
+            ("game/scenario/Other/C.hsm", "map"));
+        GameDataImporter.Import(zip, folder: Game);
+        Assert.Equal(["Release", "Scenario"], Names(Game));
+        Assert.Equal(["Custom", "Other"], Names(Path.Combine(Game, "Scenario")));
+        Assert.Equal(["A.hsm", "B.hsm"], Names(Path.Combine(Game, "Scenario", "Custom")));
+
+        static IEnumerable<string?> Names(string folder) => Directory.GetFileSystemEntries(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal);
+    }
+
     private void PutEarlierGame()
     {
         _ = Directory.CreateDirectory(Game);

@@ -9,6 +9,7 @@ namespace Aow.Platform.Import;
 /// </summary>
 public static class GameDataImporter
 {
+    private const string ReplacedSuffix = ".replaced";
     private const long MaximumTotalLength = 4L << 30;
 
     // The port does not run or read the original's program files.
@@ -23,6 +24,25 @@ public static class GameDataImporter
             && Directory.EnumerateDirectories(folder, searchPattern: "Scenario", enumerationOptions: s_anyCase).Any(scenario => Directory.EnumerateDirectories(scenario, searchPattern: "Custom", enumerationOptions: s_anyCase).Any());
 
     /// <summary>
+    /// True when the folder holds the game, for the start of the application. An import that ended between
+    /// its last two steps left the earlier game under another name, and this puts it back first.
+    /// </summary>
+    public static bool FindGame(string folder)
+    {
+        string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        try
+        {
+            Restore(root, replaced: root + ReplacedSuffix);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The next import tries again and reports the error.
+        }
+
+        return HoldsGame(root);
+    }
+
+    /// <summary>
     /// Unpacks the game from <paramref name="source"/> into <paramref name="folder"/>, which this creates or
     /// replaces. The folder appears only when every file is complete. Until then an earlier one stays as it is.
     /// </summary>
@@ -30,7 +50,7 @@ public static class GameDataImporter
     public static void Import(Stream source, string folder, IProgress<GameImportProgress>? progress = null, CancellationToken cancellation = default)
     {
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
-        string unfinished = root + ".unfinished", replaced = root + ".replaced";
+        string unfinished = root + ".unfinished", replaced = root + ReplacedSuffix;
         try
         {
             // A run that ended in the middle of an import leaves these.
@@ -101,9 +121,10 @@ public static class GameDataImporter
 
     private static void Unpack(IReadOnlyList<GameArchiveFile> archiveFiles, string folder, IProgress<GameImportProgress>? progress, CancellationToken cancellation)
     {
+        Dictionary<string, string> folders = [with(StringComparer.OrdinalIgnoreCase)];
         (GameArchiveFile File, string Path)[] files = [.. archiveFiles
             .Where(file => !s_programExtensions.Contains(Path.GetExtension(file.Path), comparer: StringComparer.OrdinalIgnoreCase))
-            .Select(file => (file, HostPath(file.Path)))];
+            .Select(file => (file, HostPath(file.Path, folders)))];
         HashSet<string> names = [with(StringComparer.OrdinalIgnoreCase)];
         long totalLength = 0;
         foreach ((GameArchiveFile file, string path) in files)
@@ -133,19 +154,43 @@ public static class GameDataImporter
         }
     }
 
-    // A name from an archive never leads out of the folder that it is unpacked into.
-    private static string HostPath(string path)
+    // A name from an archive never leads out of the folder that it is unpacked into. The archive comes
+    // from a system that ignores the letter case, so the first spelling of a folder serves for all.
+    private static string HostPath(string path, Dictionary<string, string> folders)
     {
         string[] parts = path.Split('/');
-        return parts.Any(part => part.Length == 0 || part.Trim(' ', '.').Length == 0 || part.AsSpan().ContainsAny(":\\\0"))
-            ? throw new InvalidDataException($"The archive holds a file with a wrong name: {path}")
-            : Path.Combine(parts);
+        if (parts.Any(part => part.Length == 0 || part.Trim(' ', '.').Length == 0 || part.AsSpan().ContainsAny(":\\\0")))
+        {
+            throw new InvalidDataException($"The archive holds a file with a wrong name: {path}");
+        }
+
+        string folder = "";
+        foreach (string part in parts[..^1])
+        {
+            string wanted = Path.Combine(folder, part);
+            if (!folders.TryGetValue(wanted, out string? known))
+            {
+                folders.Add(wanted, value: wanted);
+                known = wanted;
+            }
+
+            folder = known;
+        }
+
+        return Path.Combine(folder, parts[^1]);
     }
 
     private static void Restore(string root, string replaced)
     {
-        if (Directory.Exists(replaced) && !Directory.Exists(root))
+        if (!Directory.Exists(replaced))
         {
+            return;
+        }
+
+        // The application can have made an empty folder for the game since then.
+        if (!Directory.Exists(root) || (!HoldsGame(root) && HoldsGame(replaced)))
+        {
+            Remove(root);
             Directory.Move(replaced, destDirName: root);
         }
 

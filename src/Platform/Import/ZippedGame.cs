@@ -2,7 +2,7 @@ using System.IO.Compression;
 
 namespace Aow.Platform.Import;
 
-/// <summary>Finds an installed game in a zip file. The game may be in a folder of the zip.</summary>
+/// <summary>Finds an installed game in a zip file. The game is in any folder of the zip.</summary>
 internal static class ZippedGame
 {
     private const string MarkerFile = "Release/Release.hss";
@@ -19,7 +19,7 @@ internal static class ZippedGame
             .MinBy(path => path.Length)
             ?? throw new GameImportException("This zip file holds no installed Age of Wonders. Pack the whole game folder, the one with the folders Release, Images and Scenario.");
         string root = marker[..^MarkerFile.Length];
-        return [.. entries.Where(entry => entry.Path.StartsWith(root, comparisonType: StringComparison.Ordinal) && !entry.Path.EndsWith('/'))
+        return [.. entries.Where(entry => entry.Path.StartsWith(root, comparisonType: StringComparison.OrdinalIgnoreCase) && !entry.Path.EndsWith('/'))
             .Select(entry => new GameArchiveFile(entry.Path[root.Length..], length: entry.Entry.Length, copyTo: target => Copy(entry.Entry, target)))];
     }
 

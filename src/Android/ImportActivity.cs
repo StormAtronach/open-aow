@@ -38,7 +38,13 @@ public sealed class ImportActivity : Activity
     {
         base.OnCreate(savedInstanceState);
         _folder = GameFolders.Game(GameFolders.Root(this));
-        if (GameDataImporter.HoldsGame(_folder))
+        bool found;
+        lock (s_import)
+        {
+            found = GameDataImporter.FindGame(_folder);
+        }
+
+        if (found)
         {
             StartGame();
             return;

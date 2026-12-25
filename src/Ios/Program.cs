@@ -49,7 +49,7 @@ internal static unsafe class Program
         ILogger logger = loggerFactory.CreateLogger("OpenAoW");
         try
         {
-            if (!GameDataImporter.HoldsGame(gameRoot))
+            if (!GameDataImporter.FindGame(gameRoot))
             {
                 ImportScreen.Run(gameRoot, log: error => HostLog.HostError(logger, error: error, location: "Ios.ImportScreen"));
             }
