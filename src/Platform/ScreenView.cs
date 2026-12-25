@@ -21,7 +21,7 @@ public sealed class ScreenView
 
     public float Zoom { get; private set; } = 1;
 
-    /// <summary>Takes a finger. True when it belongs to the pinch, so nothing else may use it.</summary>
+    /// <summary>Takes a finger. True when it belongs to the pinch, and nothing else uses it then.</summary>
     public bool Down(ulong finger, float x, float y, bool mayPinch)
     {
         if (_pinching)
@@ -53,7 +53,7 @@ public sealed class ScreenView
     }
 
     /// <summary>Moves the view by what both fingers did since the last call. The two report one after
-    /// the other, and a step for each would let the midpoint drift.</summary>
+    /// the other, and the midpoint drifts when each makes a step.</summary>
     public void Apply(DisplayViewport viewport)
     {
         if (!_pinching || _fingers.Count < 2)

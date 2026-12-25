@@ -12,8 +12,8 @@ a game, the map, the menus and Back work there. What is missing or not tested:
 - On a phone some windows are cut off at the bottom, because the original made them for 480 rows.
   On a Pixel 3 the name field of the save window is one of the hidden parts.
 
-GitHub builds no APK for a change of the main branch. The workflow runs by hand, and for a push to
-a branch named `android`.
+GitHub builds an APK when a push to the main branch changes this project, the platform project or
+the icon. The workflow also runs by hand.
 
 | gesture | mouse |
 |---|---|

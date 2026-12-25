@@ -42,7 +42,7 @@ internal sealed class ImportScreen : UIViewController
         window.RootViewController = null;
     }
 
-    // The system may connect the scene after the start of the application.
+    // The system connects the scene at times after the start of the application.
     private static UIWindowScene WaitForScene()
     {
         while (true)

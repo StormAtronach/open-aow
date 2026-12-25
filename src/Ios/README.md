@@ -40,7 +40,7 @@ The app holds no game files. At its first start it asks for one of these and unp
 own storage, `Library/Application Support/GameData`:
 
 - the Windows installer from GOG (Inno Setup 5.5.7, version 1.36.0053)
-- a zip file of an installed game, which may be in a folder of the zip
+- a zip file of an installed game, also in a folder of the zip
 
 `Aow.Platform.Import.GameDataImporter` does the work and has no iOS code. It leaves out the
 original's program files. It checks the installer's checksums, and the folder appears only when all

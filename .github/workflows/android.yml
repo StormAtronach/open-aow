@@ -2,7 +2,14 @@ name: Android APK
 
 on:
   push:
-    branches: [android]
+    branches: [main]
+    # The parts that only the application uses. A change of the game itself does not build it.
+    paths:
+      - .github/workflows/android.yml
+      - assets/icon/**
+      - src/Android/**
+      - src/IconTool/**
+      - src/Platform/**
   workflow_dispatch:
 
 permissions:
