@@ -183,6 +183,18 @@ public sealed class TouchGesturesTests
         Assert.False(_touch.IsActive);
     }
 
+    [Fact]
+    public void AMouseThatIsGoneLeavesThePhoneToTheFinger()
+    {
+        TouchGestures phone = new(new InputMapper(), isPhone: true);
+        phone.MouseUsed();
+        phone.MouseRemoved();
+        Assert.True(phone.IsActive);
+        Assert.Null(phone.Pointer);
+        _touch.MouseRemoved();
+        Assert.False(_touch.IsActive);
+    }
+
     private void Tap(ulong milliseconds, float x = 401, float y = 261)
     {
         _touch.Down(finger: 7, milliseconds: milliseconds, x, y, s_viewport, sink: _recorder);
