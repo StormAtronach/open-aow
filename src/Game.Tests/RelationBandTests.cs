@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
@@ -133,7 +132,8 @@ public sealed class RelationBandTests
             SendBribePanel = new Panel(null),
             ReceivedMessagePanel = new Panel(null),
             IncomingInfoPanel = new Panel(null),
-            ActionsList = new ListBox<DiplomaticAction>(null),
+            // The control stands alone, without an owner.
+            ActionsList = new ListBox<DiplomaticAction>(null!),
             SendMessageMemo = new Memo(null),
             IncomingMemo = new Memo(null),
             SelectActionButton = new Button(null)
@@ -219,7 +219,8 @@ public sealed class RelationBandTests
         portrait.SetOwner(panel);
         portrait.Valid = true;
         portrait.CaptureInput = true;
-        ToolTip tip = new(null) { ToolTipDelay = 1 };
+        // The control stands alone, without an owner.
+        ToolTip tip = new(null!) { ToolTipDelay = 1 };
         tip.SetVisibleWithoutUpdate(false);
         portrait.ToolTip = tip;
 
@@ -227,7 +228,7 @@ public sealed class RelationBandTests
         scope.Map.SeatedPlayer = PlayerId.Player1;
         Player seated = scope.Map.Players.GetPlayers(1);
         seated.FirstDaySeen.SetGrowing(2, value: 0, fill: -1);
-        Race race = scope.Map.Races.GetRace(0) ?? new Race(scope.Map.Races);
+        Race race = scope.Map.Races.FindRace(0) ?? new Race(scope.Map.Races);
         race.RaceIndex = 0;
         race.SetPlayerRelationValue(PlayerId.Player2, value: 10);
         Status relation = race.GetPlayerRelation(PlayerId.Player2);

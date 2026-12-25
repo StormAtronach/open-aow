@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
@@ -99,7 +98,7 @@ internal sealed class FrameDiagnostics : IDisposable
 
     public void Snapshot(string name, UIContext ui)
     {
-        if (ui.Engine.StrategicMap is not { } map)
+        if (ui.Engine.StrategicMapOrNull is not { } map)
         {
             return;
         }
@@ -122,8 +121,9 @@ internal sealed class FrameDiagnostics : IDisposable
                 MapField field = level.GetField(x, y);
                 for (int i = 0; i < field.GetCount(); i++)
                 {
-                    EngineObject child = field.GetChild(i);
-                    MapObjectResource? resource = (child as MapObject)?.Resource;
+                    // A field keeps no empty slot below its count.
+                    EngineObject child = field.GetChild(i)!;
+                    MapObjectResource? resource = (child as MapObject)?.ResourceOrNull;
                     List<object> sequences = [];
                     if (resource?.ImageSequenceList is { } list)
                     {

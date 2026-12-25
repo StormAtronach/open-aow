@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Collections;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -26,18 +25,18 @@ public sealed partial class SpellConstructionTests
         internal List<EngineObject> Removed { get; } = [];
         internal List<string> Observations { get; } = [];
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
-            Assert.True(EngineFixture.Forwards(child.Owner, recorder: this));
+            Assert.True(EngineFixture.Forwards(child!.Owner, recorder: this)); // No test adds null.
             Observations.Add(Snapshot(child));
             _ = base.AddChild(child);
             return Members.Count - 1;
         }
 
-        public override int RemoveChild(EngineObject child)
+        public override int RemoveChild(EngineObject? child)
         {
-            Removed.Add(child);
-            int index = Members.IndexOf(child);
+            Removed.Add(child!); // No test removes null.
+            int index = Members.IndexOf(child!);
             _ = base.RemoveChild(child);
             return index;
         }

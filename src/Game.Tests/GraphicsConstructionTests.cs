@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Layout;
@@ -165,7 +164,7 @@ public sealed class GraphicsConstructionTests
         Assert.NotNull(Field(lookup, name: "Tables"));
         foreach (object value in new object[] { palette, manager, list, sequence, sequences, imageLibraryManager, matrix, modes, blend, blends, lookup })
         {
-            ((value ?? throw new NullReferenceException()) as IDisposable)?.Dispose();
+            (value as IDisposable)?.Dispose();
         }
     }
 
@@ -206,7 +205,7 @@ public sealed class GraphicsConstructionTests
         palette[0] = palette[0] with { Red = 29 };
         DataSurface surface = new(7, 4, pixelFormatId: PixelFormat.Pal8, palette);
         Assert.NotSame(palette, surface.Palette);
-        Assert.Equal((byte)29, surface.Palette[0].Red);
+        Assert.Equal((byte)29, surface.Palette![0].Red);
         Assert.Equal(7, surface.Width);
         Assert.Equal(4, surface.Height);
         LockedSurface descriptor = default;
@@ -317,7 +316,7 @@ public sealed class GraphicsConstructionTests
 
         internal ObservedImage(CustomImageLibrary owner) : base(owner) => DerivedValue = 77;
 
-        public override void SetOwner(CustomImageLibrary owner)
+        public override void SetOwner(CustomImageLibrary? owner)
         {
             SeenDerivedValue = DerivedValue;
             SeenPosition = DataPosition;

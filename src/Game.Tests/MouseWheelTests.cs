@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;
 using Aow.Game.UI.Controls;
@@ -41,7 +40,8 @@ public sealed class MouseWheelTests
 
     private static VerticalScrollBar Bar(UIComponent owner, int left, int top, int width, int height, int max, int visible)
     {
-        VerticalScrollBar bar = new(null);
+        // The control stands alone, without an owner.
+        VerticalScrollBar bar = new(null!);
         Place(bar, owner, left, top, width, height);
         bar.SetMinUnclamped(0);
         bar.SetMaxUnclamped(max);
@@ -137,7 +137,8 @@ public sealed class MouseWheelTests
         Place(list, owner: panel, 0, 0, 40, 40);
         Fill(list, count: 8, shown: 3);
         VerticalScrollBar bar = Bar(panel, 200, 0, 16, 80, max: 9, visible: 3);
-        Label label = new(null);
+        // The control stands alone, without an owner.
+        Label label = new(null!);
         Place(label, owner: panel, 80, 80, 40, 20);
 
         Assert.True(manager.CheckMouseWheel(shift: default, steps: -2, x: 90, y: 90));
@@ -376,7 +377,8 @@ public sealed class MouseWheelTests
         Window window = new(null);
         WindowManager manager = new(null);
         Place(window, owner: manager, 0, 0, 80, 80);
-        VerticalScrollBar bar = new(null);
+        // The control stands alone, without an owner.
+        VerticalScrollBar bar = new(null!);
         Place(bar, owner: window, 10, 10, 16, 40);
         bar.SetMinUnclamped(0);
         bar.SetMaxUnclamped(5);

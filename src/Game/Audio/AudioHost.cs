@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using System.Diagnostics.CodeAnalysis;
 using static Aow.Rtl.DelphiPaths;
 using static Aow.Rtl.LegacyApplication;
@@ -18,11 +16,23 @@ public static class AudioHost
 
     public static SoundSystem? SoundSystem { get; set; } = default;
 
-    internal static SoundSystemList? SoundSystems { get; set; } = default;
+    // Initialize or the first registration makes it.
+    [AllowNull]
+    internal static SoundSystemList SoundSystems { get => field!; set; }
 
-    internal static SampleDataList? SampleDataList { get; set; } = default;
+    internal static SoundSystemList? SoundSystemsOrNull => SoundSystems;
 
-    internal static SampleList? SampleList { get; set; } = default;
+    // Initialize makes it and Finalize drops it.
+    [AllowNull]
+    internal static SampleDataList SampleDataList { get => field!; set; }
+
+    internal static SampleDataList? SampleDataListOrNull => SampleDataList;
+
+    // Initialize makes it and Finalize drops it.
+    [AllowNull]
+    internal static SampleList SampleList { get => field!; set; }
+
+    internal static SampleList? SampleListOrNull => SampleList;
 
     internal static void Initialize()
     {
@@ -39,7 +49,7 @@ public static class AudioHost
     {
         SongPlayer = null;
         TeardownSequence teardown = new();
-        teardown.Step("samples", step: static () => SampleList?.Dispose());
+        teardown.Step("samples", step: static () => SampleListOrNull?.Dispose());
         SampleList = null;
         teardown.Step("sample data", step: static () =>
         {
@@ -51,7 +61,7 @@ public static class AudioHost
         SampleDataList = null;
         teardown.Step("sound system", step: static () => SoundSystem?.Dispose());
         SoundSystem = null;
-        teardown.Step("sound systems", step: static () => SoundSystems?.Dispose());
+        teardown.Step("sound systems", step: static () => SoundSystemsOrNull?.Dispose());
         teardown.Finish();
     }
 }

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Reflection;
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -91,7 +90,7 @@ public sealed class ControlStyleConstructionTests
     {
         internal Converted(CustomNode owner) : base(owner) { }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             _ = GetControlStyle();
             base.SetOwner(owner);
@@ -116,16 +115,16 @@ public sealed class ControlStyleConstructionTests
 
         internal List<EngineObject> Members { get; } = [];
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
-            Members.Add(child);
+            Members.Add(child!); // No test adds null.
             return Members.Count - 1;
         }
 
-        public override int RemoveChild(EngineObject child)
+        public override int RemoveChild(EngineObject? child)
         {
-            int index = Members.IndexOf(child);
-            _ = Members.Remove(child);
+            int index = Members.IndexOf(child!); // No test removes null.
+            _ = Members.Remove(child!);
             return index;
         }
     }
@@ -347,7 +346,7 @@ public sealed class ControlStyleConstructionTests
             using (ImageClassListRestore.Replace(classes))
             using (FlagFixture fixture = new(loaded: false, directory))
             {
-                using (ImageLibrary library = new(null!))
+                using (ImageLibrary library = new(null))
                 {
                     _ = Assert.Throws<EndOfStreamException>(() => library.LoadFromFile(path));
                 }

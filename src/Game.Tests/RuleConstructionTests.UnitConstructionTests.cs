@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using System.Reflection;
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -25,7 +23,7 @@ public sealed partial class RuleConstructionTests
 
         public override int AddChild(EngineObject? child)
         {
-            Troop? troop = (Troop?)child;
+            Troop troop = (Troop)child!; // No test adds null.
             Events.Add($"insert:{troop.UnitId}:{troop.GroupId}");
             if (reject)
             {
@@ -61,10 +59,10 @@ public sealed partial class RuleConstructionTests
         }
         if (route == 3)
         {
-            return (Troop?)Invoke(() => meta.GetType().GetMethod("CreateInstance", types: [typeof(CustomNode), typeof(EngineObject)]).Invoke(meta, parameters: [owner, EngineFixture.Engine]));
+            return (Troop?)Invoke(() => meta.GetType().GetMethod("CreateInstance", types: [typeof(CustomNode), typeof(EngineObject)])!.Invoke(meta, parameters: [owner, EngineFixture.Engine]));
         }
 
-        ConstructorInfo? constructor = EngineClassCreation.OwnerConstructor(type);
+        ConstructorInfo constructor = EngineClassCreation.OwnerConstructor(type)!;
         return (Troop?)Invoke(() => constructor.Invoke(EngineClassCreation.OwnerArguments(constructor, owner)));
     }
 
@@ -127,7 +125,7 @@ public sealed partial class RuleConstructionTests
         Type type = TypeNamed(name);
         EngineClass meta = EngineClass.Of(type);
         GameEngine engine = new(null);
-        EngineObject? source = CreateUnit(type, owner: null, route: 0);
+        EngineObject source = CreateUnit(type, owner: null, route: 0)!;
         EngineObject? result = null;
         using MemoryStream memory = new();
         try
@@ -189,14 +187,14 @@ public sealed partial class RuleConstructionTests
         public override int AddRef()
         {
             int result = base.AddRef();
-            s_refcountOwner.Events.Add($"add:{result}");
+            s_refcountOwner!.Events.Add($"add:{result}");
             return result;
         }
 
         public override int Release()
         {
             int result = base.Release();
-            s_refcountOwner.Events.Add($"release:{result}");
+            s_refcountOwner!.Events.Add($"release:{result}");
             return result;
         }
     }
@@ -206,14 +204,14 @@ public sealed partial class RuleConstructionTests
         public override int AddRef()
         {
             int result = base.AddRef();
-            s_refcountOwner.Events.Add($"add:{result}");
+            s_refcountOwner!.Events.Add($"add:{result}");
             return result;
         }
 
         public override int Release()
         {
             int result = base.Release();
-            s_refcountOwner.Events.Add($"release:{result}");
+            s_refcountOwner!.Events.Add($"release:{result}");
             return result;
         }
     }

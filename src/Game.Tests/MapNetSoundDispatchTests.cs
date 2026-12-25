@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -13,7 +12,7 @@ public sealed class MapNetSoundDispatchTests
 {
     private sealed class ConvertedField(CustomNode owner) : MapField(owner)
     {
-        public override void SetOwner(CustomNode owner) => base.SetOwner(owner);
+        public override void SetOwner(CustomNode? owner) => base.SetOwner(owner);
     }
 
     private sealed class ConvertedMap(CustomNode owner) : GameMap(owner)
@@ -91,11 +90,11 @@ public sealed class MapNetSoundDispatchTests
 
     private sealed class SoundState : IDisposable
     {
-        private readonly SampleList _samples = AudioHost.SampleList;
-        private readonly SampleDataList _data = AudioHost.SampleDataList;
-        private readonly SoundSystemList _systems = AudioHost.SoundSystems;
-        private readonly SoundSystem _system = AudioHost.SoundSystem;
-        private readonly SongPlayer _songs = AudioHost.SongPlayer;
+        private readonly SampleList? _samples = AudioHost.SampleListOrNull;
+        private readonly SampleDataList? _data = AudioHost.SampleDataListOrNull;
+        private readonly SoundSystemList? _systems = AudioHost.SoundSystemsOrNull;
+        private readonly SoundSystem? _system = AudioHost.SoundSystem;
+        private readonly SongPlayer? _songs = AudioHost.SongPlayerOrNull;
         private readonly ConstructionUndo _undo = new();
 
         internal SoundState()
@@ -194,8 +193,9 @@ public sealed class MapNetSoundDispatchTests
     public void SoundAliasesKeepDistinctDescriptorsOverOneRuntimeType()
     {
         using SoundState state = new();
-        SoundSystemClass sdl = AudioHost.SoundSystems.Find("SDL");
-        SoundSystemClass galaxy = AudioHost.SoundSystems.Find("Galaxy");
+        // SoundState has registered both.
+        SoundSystemClass sdl = AudioHost.SoundSystems.Find("SDL")!;
+        SoundSystemClass galaxy = AudioHost.SoundSystems.Find("Galaxy")!;
         Assert.NotSame(sdl, galaxy);
         Assert.Equal("SDL", sdl.Name);
         Assert.Equal("Galaxy", galaxy.Name);
@@ -217,7 +217,7 @@ public sealed class MapNetSoundDispatchTests
     public void SdlFacadesCreateExactSilentTypes(string name)
     {
         using SoundState state = new();
-        SoundSystemClass meta = AudioHost.SoundSystems.Find(name);
+        SoundSystemClass meta = AudioHost.SoundSystems.Find(name)!; // SoundState has registered it.
         SoundSystem system = meta.CreateInstance();
         _ = Assert.IsType<SdlSoundSystem>(system);
         Assert.False(system.IsDisposed);

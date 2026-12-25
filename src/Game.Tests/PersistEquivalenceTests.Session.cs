@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Reflection;
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -71,7 +70,7 @@ public sealed partial class PersistEquivalenceTests
             stored.Leader = leader;
             JsonObject storedDocument = DocumentBackend.Write(TreeWriter.Write(stored, factory: Factory), classValue: classValue, schema: s_schema, engine: "game");
             Check("Player", objectValue: stored, converterRead: false);
-            Assert.NotEqual(JsonWriter.ToUtf8(editedDocument["LeaderSetup"]), JsonWriter.ToUtf8(storedDocument["LeaderSetup"]));
+            Assert.NotEqual(JsonWriter.ToUtf8(editedDocument["LeaderSetup"]!), JsonWriter.ToUtf8(storedDocument["LeaderSetup"]!));
             leader.Dispose();
         });
     }
@@ -94,7 +93,7 @@ public sealed partial class PersistEquivalenceTests
             source.AIValidAttackPlayers[12] = true;
             Assert.Equal(13, source.AIValidAttackPlayers.Count);
             ObjectNode tree = OriginalBackend.Read(Image(source), classValue: classValue, schema: s_schema, engine: "game");
-            byte[] readPast = ((BitListNode)tree.Find("AIValidAttackPlayers")).ReadPast.Value.ToArray();
+            byte[] readPast = ((BitListNode)tree.Find("AIValidAttackPlayers")!).ReadPast!.Value.ToArray();
             Assert.Equal(2, readPast.Length);
             Assert.NotEqual(new byte[2], readPast);
             ObjectNode documentTree = DocumentBackend.Read(DocumentBackend.Write(tree, classValue: classValue, schema: s_schema, engine: "game"), classValue: classValue, schema: s_schema, engine: "game");
@@ -427,7 +426,7 @@ public sealed partial class PersistEquivalenceTests
             using Player player = NewPlayer(index: 2);
             player.Settings = "Easy";
             player.View = player.View with { X = 7 };
-            typeof(Player).GetField("_description", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance).SetValue(player, value: "Lord");
+            typeof(Player).GetField("_description", bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(player, value: "Lord");
             using (DictionaryStream stream = new(dictionary))
             {
                 stream.Object(player, id: 0);
@@ -464,8 +463,8 @@ public sealed partial class PersistEquivalenceTests
 
             using CampaignScenarioPage page = new(null) { Holder = EngineFixture.Engine };
             _ = page.Text.Add("Once upon a time");
-            typeof(CampaignScenarioPage).GetProperty(nameof(CampaignScenarioPage.Heading)).SetValue(page, value: "Intro");
-            typeof(CampaignScenarioPage).GetProperty(nameof(CampaignScenarioPage.ImageLibrary)).SetValue(page, value: "pages.ilb");
+            typeof(CampaignScenarioPage).GetProperty(nameof(CampaignScenarioPage.Heading))!.SetValue(page, value: "Intro");
+            typeof(CampaignScenarioPage).GetProperty(nameof(CampaignScenarioPage.ImageLibrary))!.SetValue(page, value: "pages.ilb");
             using (DictionaryStream stream = new(dictionary))
             {
                 stream.Object(page, id: 0);
@@ -477,7 +476,7 @@ public sealed partial class PersistEquivalenceTests
 
             using SfxSequence sequence = new(null) { Holder = EngineFixture.Engine };
             Sfx sound = new(null) { Holder = EngineFixture.Engine };
-            MemberNames.Field(typeof(Sfx), name: "FileName").SetValue(sound, value: "bell.wav");
+            MemberNames.Field(typeof(Sfx), name: "FileName")!.SetValue(sound, value: "bell.wav");
             sound.SetOwner(sequence);
             using (DictionaryStream stream = new(dictionary))
             {
@@ -485,7 +484,7 @@ public sealed partial class PersistEquivalenceTests
                 Assert.Empty(stream.Visited);
                 Assert.Equal(["SfxSequence", "Sfx"], stream.Objects);
             }
-            Assert.Equal("bell.wav", MemberNames.Field(typeof(Sfx), name: "FileName").GetValue(sound));
+            Assert.Equal("bell.wav", MemberNames.Field(typeof(Sfx), name: "FileName")!.GetValue(sound));
         });
     }
 
@@ -514,7 +513,7 @@ public sealed partial class PersistEquivalenceTests
             SetupSettings data = Assert.IsType<SetupSettings>(received.Data);
             Assert.Equal(("Islands", "islands.hsm", 77, 40), (data.MapName, data.FileName, data.RandomSeed, data.DayLimit));
             Assert.Equal(("Host", 5, 136), (data.RemotePlayers[0].Name, data.RemotePlayers[0].RemoteId, data.RemotePlayers[0].Version));
-            Assert.Equal((byte)1, (byte)PlayerIdExtensions.ToOriginal(((PlayerSetupSettings)data.GetChild(0)).PlayerId));
+            Assert.Equal((byte)1, (byte)PlayerIdExtensions.ToOriginal(((PlayerSetupSettings)data.GetChild(0)!).PlayerId));
             Assert.True(package.Compare(received, engine: EngineFixture.Engine));
             using MemoryStream again = new();
             _ = EngineFixture.Engine.StoreEngineObject(again, objectValue: received, progress: null);
@@ -554,7 +553,7 @@ public sealed partial class PersistEquivalenceTests
             memory.Position = 0;
             using DiplomaticActionTokenEvent received = Assert.IsType<DiplomaticActionTokenEvent>(EngineFixture.Engine.RetrieveEngineObject(memory, progress: null));
             Assert.Equal(3, received.Operation);
-            Assert.Equal(tokenEvent.Action.Proposal, received.Action.Proposal);
+            Assert.Equal(tokenEvent.Action.Proposal, received.Action!.Proposal);
             Assert.Equal(((sbyte)1, (sbyte)2, 9), ((sbyte)PlayerIdExtensions.ToOriginal(received.Action.Source), (sbyte)PlayerIdExtensions.ToOriginal(received.Action.Target), received.Action.Day));
             EqualBytes(Image(tokenEvent.Action), actual: Image(received.Action), label: "diplomatic action received");
         }

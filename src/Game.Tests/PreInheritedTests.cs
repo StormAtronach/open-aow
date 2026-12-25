@@ -11,9 +11,9 @@ public sealed class PreInheritedTests
     private sealed class HookOwner : EngineFixture.Owner
     {
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
-            Assert.Equal(17, ((Leaf)child).State);
+            Assert.Equal(17, ((Leaf)child!).State);
             s_events.Add("owner");
             return 0;
         }

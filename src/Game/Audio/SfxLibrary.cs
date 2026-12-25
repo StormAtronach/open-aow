@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Sound.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -18,7 +17,7 @@ public sealed class SfxLibrary(CustomNode? owner) : OwningNode(owner), IChildLis
 
     internal Func<string>? NameSource { get; init; }
 
-    private HashSet<int> _reportedIds;
+    private HashSet<int>? _reportedIds;
 
     protected sealed override bool AcceptsChild(EngineObject child) => child is SfxSequence;
 

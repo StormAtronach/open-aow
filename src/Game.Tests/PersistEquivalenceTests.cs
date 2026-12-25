@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Runtime.CompilerServices;
 using System.Text;
 using Aow.Engine;
@@ -99,8 +98,9 @@ public sealed partial class PersistEquivalenceTests
         Check("ControlStyleObject", zeroStyle);
         ControlStyleObject bits = new(null) { Holder = EngineFixture.Engine, ControlStyle = (ControlStyles)0xA5 };
         Check("ControlStyleObject", bits);
-        Check("ResourceEditSettings", new ResourceEditSettings(null) { Holder = EngineFixture.Engine });
-        ResourceEditSettings editors = new(null) { Holder = EngineFixture.Engine, ControlStyle = ControlStyles.None };
+        // The settings stand alone, without an owner.
+        Check("ResourceEditSettings", new ResourceEditSettings(null!) { Holder = EngineFixture.Engine });
+        ResourceEditSettings editors = new(null!) { Holder = EngineFixture.Engine, ControlStyle = ControlStyles.None };
         _ = editors.Editors.AddObject("", item: IntegerObjects.IntToObject(0));
         _ = editors.Editors.AddObject("Gate", item: IntegerObjects.IntToObject(4));
         Check("ResourceEditSettings", editors);
@@ -218,7 +218,7 @@ public sealed partial class PersistEquivalenceTests
             Assert.Equal((MapProgressType.Loading, 150), streamMap.Reports[^1]);
             Assert.Equal(15, fromImage.GetCount());
             Assert.Equal(3, fromImage.GetField(3, 0).GetCount());
-            Assert.Same(fromImage.GetField(3, 0), fromImage.GetField(3, 0).GetChild(0).Owner);
+            Assert.Same(fromImage.GetField(3, 0), fromImage.GetField(3, 0).GetChild(0)!.Owner);
             Assert.Same(fromImage, fromImage.GetField(1, 0).Owner);
             Assert.Same(EngineFixture.Engine, fromImage.GetEngine());
             int streamSaved = streamMap.Reports.Count;
@@ -671,7 +671,7 @@ public sealed partial class PersistEquivalenceTests
         using CommandAbilityData source = Commanding(defaultValue: 0, items: [.. Enumerable.Repeat((byte)0, count: 300)]);
         byte[] image = OriginalBackend.Write(classValue: s_schema.Get("CommandAbilityData"), node: TreeWriter.Write(source, Factory), schema: s_schema, engine: "game");
         Assert.Equal(Image(source), image);
-        JsonArray? stored = (JsonArray?)PilotImage.Decode(image, className: "CommandAbilityData")["CommandedUnits"];
+        JsonArray stored = (JsonArray)PilotImage.Decode(image, className: "CommandAbilityData")["CommandedUnits"]!;
         Assert.Equal(300, stored.Items.Count);
         // The default, the count 300, then a run of 255 and a run of 45.
         byte[] runs = [0, 44, 1, 0, 0, 0, 255, 0, 45];
@@ -740,7 +740,7 @@ public sealed partial class PersistEquivalenceTests
         using Item source = AbilityItem(withData: true);
         JsonObject document = PilotImage.Decode(Image(source), className: "Item");
         // AbilityDataIds names slot 33 and an absent slot 99, and leaves the stored slot 47 unread.
-        JsonArray? ids = (JsonArray?)document["AbilityDataIds"];
+        JsonArray ids = (JsonArray)document["AbilityDataIds"]!;
         ids.Items.Clear();
         ids.Items.Add(new JsonInteger(33));
         ids.Items.Add(new JsonInteger(99));
@@ -773,13 +773,13 @@ public sealed partial class PersistEquivalenceTests
         control.RegisterItem(PlainItem(itemId: 9, name: "Shield"));
         control.RegisterItem(PlainItem(itemId: 11, name: "Ring"));
         JsonObject document = PilotImage.Decode(Image(control), className: "ItemControl");
-        JsonArray? items = (JsonArray?)document["Items"];
+        JsonArray items = (JsonArray)document["Items"]!;
         // Slots 0 and 2 stay. Both loads stop at the gap at slot 1.
         items.Items.RemoveAt(1);
         _ = Original((JsonObject)items.Items[1]).Add("$slot", new JsonInteger(2));
         SameLoad("ItemControl", document);
         JsonObject nil = PilotImage.Decode(Image(control), className: "ItemControl");
-        JsonArray? first = (JsonArray?)nil["Items"];
+        JsonArray first = (JsonArray)nil["Items"]!;
         first.Items[0] = new JsonObject().Add("$class", new JsonNull());
         SameLoad("ItemControl", document: nil);
     }
@@ -929,10 +929,10 @@ public sealed partial class PersistEquivalenceTests
         using UnitSpellCombatAction spell = new(null) { Holder = EngineFixture.Engine };
         SchemaClass classValue = s_schema.Get("UnitSpellCombatAction");
         ObjectNode tree = TreeWriter.Write(spell, Factory);
-        ListNode? list = (ListNode?)tree.Find("SpellData");
+        ListNode list = (ListNode)tree.Find("SpellData")!;
         list.Items.Add(new IntegerNode(4, signed: true, value: 1));
         JsonObject document = DocumentBackend.Write(tree, classValue, s_schema, engine: "game");
-        Assert.Equal(3, ((JsonArray)document["SpellData"]).Items.Count);
+        Assert.Equal(3, ((JsonArray)document["SpellData"]!).Items.Count);
         ConversionException error = Assert.Throws<ConversionException>(() => OriginalBackend.Write(tree, classValue, s_schema, engine: "game"));
         Assert.Equal(Codes.Range, error.Diagnostic.Code);
         Assert.Equal("root.SpellData", error.Diagnostic.Path);
@@ -1381,7 +1381,7 @@ public sealed partial class PersistEquivalenceTests
     private static GlobalMagicControl Faulted(int sentinel)
     {
         GlobalMagicControl control = new(null) { Holder = EngineFixture.Engine };
-        control.Enchantments?.Dispose();
+        control.Enchantments.Dispose();
         control.Enchantments = new ThrowingEnchantments(null) { Holder = EngineFixture.Engine };
         control.NextEnchantmentId = sentinel;
         return control;
@@ -1396,10 +1396,10 @@ public sealed partial class PersistEquivalenceTests
         BehaviorProbe probe = new() { Behavior = behavior };
         SchemaClass classValue = s_schema.Get("PlayerSetupSettings");
         ObjectNode tree = TreeWriter.Write(probe, Factory);
-        JsonObject? stored = (JsonObject?)DocumentBackend.Write(tree, classValue, s_schema, engine: "game")["Behavior"];
+        JsonObject stored = (JsonObject)DocumentBackend.Write(tree, classValue, s_schema, engine: "game")["Behavior"]!;
         Assert.Equal(["PlayerType", "Flags"], stored.Members.Select(member => member.Name).ToList());
-        Assert.Equal(2, ((JsonInteger)stored["PlayerType"]).Value);
-        Assert.Equal(9, ((JsonInteger)stored["Flags"]).Value);
+        Assert.Equal(2, ((JsonInteger)stored["PlayerType"]!).Value);
+        Assert.Equal(9, ((JsonInteger)stored["Flags"]!).Value);
         byte[] imageBytes = OriginalBackend.Write(tree, classValue, s_schema, engine: "game");
         // Put nonzero padding bytes into the stored 8-byte behavior record and verify load ignores them.
         byte[] withPadding = [.. imageBytes];
@@ -1411,15 +1411,15 @@ public sealed partial class PersistEquivalenceTests
         TreeReader.Read(back, objectValue: loaded, Factory);
         Assert.Equal(behavior, loaded.Behavior);
         Assert.Equal(imageBytes, OriginalBackend.Write(back, classValue, s_schema, engine: "game"));
-        Assert.Equal(["PlayerType", "Flags"], ((JsonObject)PilotImage.Decode(withPadding, className: "PlayerSetupSettings")["Behavior"]).Members.Select(member => member.Name).ToList());
+        Assert.Equal(["PlayerType", "Flags"], ((JsonObject)PilotImage.Decode(withPadding, className: "PlayerSetupSettings")["Behavior"]!).Members.Select(member => member.Name).ToList());
 
         using PlayerSetupSettings settings = new(null) { Holder = EngineFixture.Engine };
         settings.Behavior = behavior;
         settings.OriginalBehavior = behavior with { PlayerType = 5 };
         byte[] image = Image(settings);
         JsonObject document = PilotImage.Decode(image, className: "PlayerSetupSettings");
-        EqualJson(new JsonObject().Add("Behavior", stored), new JsonObject().Add("Behavior", document["Behavior"]), label: "PlayerSetupSettings behavior");
-        Assert.Equal(["PlayerType", "Flags"], ((JsonObject)document["OriginalBehavior"]).Members.Select(member => member.Name).ToList());
+        EqualJson(new JsonObject().Add("Behavior", stored), new JsonObject().Add("Behavior", document["Behavior"]!), label: "PlayerSetupSettings behavior");
+        Assert.Equal(["PlayerType", "Flags"], ((JsonObject)document["OriginalBehavior"]!).Members.Select(member => member.Name).ToList());
         using PlayerSetupSettings read = new(null) { Holder = EngineFixture.Engine };
         Load(read, image);
         Assert.Equal(settings.Behavior, read.Behavior);
@@ -1451,7 +1451,7 @@ public sealed partial class PersistEquivalenceTests
 
             SchemaClass classValue = s_schema.Get("CustomAbilityList");
             JsonObject document = DocumentBackend.Write(TreeWriter.Write(target, Factory), classValue, s_schema, engine: "game");
-            JsonArray? storedBits = (JsonArray?)document["AbilityBits"];
+            JsonArray storedBits = (JsonArray)document["AbilityBits"]!;
             Assert.Equal([0L, 7L], storedBits.Items.Select(item => ((JsonInteger)item).Value).ToList());
 
             using AbilityOwner reloaded = new(null) { Holder = EngineFixture.Engine };
@@ -1602,7 +1602,7 @@ public sealed partial class PersistEquivalenceTests
             Assert.Same(list, owned.Owner);
             Assert.Same(other, elsewhere.Owner);
             JsonObject expected = PilotImage.Decode(image, className: "CombatActionList");
-            Assert.Equal(2, ((JsonArray)expected["Items"]).Items.Count);
+            Assert.Equal(2, ((JsonArray)expected["Items"]!).Items.Count);
             EqualJson(expected, DocumentBackend.Write(tree, classValue, s_schema, engine: "game"), label: "reference list write");
             EqualBytes(image, OriginalBackend.Write(tree, classValue, s_schema, engine: "game"), label: "reference list original");
             CombatActionList viaReadWrite = (CombatActionList)Blank("CombatActionList");
@@ -1811,7 +1811,7 @@ public sealed partial class PersistEquivalenceTests
         public void Persist(IPersister persister) => GamePersistence.UnitIndexList(persister, name: "ItemIds", list: Units);
     }
 
-    private static byte[] Image(EngineObject? objectValue)
+    private static byte[] Image(EngineObject objectValue)
     {
         ObjectNode root = TreeWriter.Write(objectValue, factory: Factory);
         SchemaClass classValue = s_schema.Get(Factory.ClassName(objectValue));

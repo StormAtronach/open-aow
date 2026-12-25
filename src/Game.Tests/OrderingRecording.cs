@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Collections;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -77,7 +76,8 @@ internal static class OrderingRecording
             EngineFixture.SetMap(null);
             if (type != typeof(ArmyHexSprite))
             {
-                EngineFixture.GlobalPack.UnitGraphicsResources = null;
+                // The pack holds no unit graphics here, as before the game data loads.
+                EngineFixture.GlobalPack!.UnitGraphicsResources = null!;
             }
 
             DelphiRandom.RandSeed = 123456789;
@@ -103,6 +103,7 @@ internal static class OrderingRecording
         {
             Engine.Dispose();
             EngineFixture.Engine.Dictionary = Dictionary;
+            // The constructor sets null for every type but the army sprite.
             EngineFixture.GlobalPack?.UnitGraphicsResources?.Dispose();
             _setScope.Dispose();
             _mapScope.Dispose();

@@ -29,7 +29,7 @@ public sealed class HeadlessSpellBoundaryTests
         try
         {
             Player player = map.Players.GetPlayers(1) ?? throw new InvalidOperationException("player 1 is missing");
-            DirectedInputs inputs = new(map, items: false, spell: request.GlobalSpell, dispel: request.Dispel, endEnchantment: null!, leaderAttack: null, captureLocations: 0);
+            DirectedInputs inputs = new(map, items: false, spell: request.GlobalSpell, dispel: request.Dispel, endEnchantment: null, leaderAttack: null, captureLocations: 0);
 
             InvalidOperationException initialError = Assert.Throws<InvalidOperationException>(inputs.Initial);
             Assert.Contains("--global-spell spell 500 is not registered", initialError.Message);
@@ -58,7 +58,7 @@ public sealed class HeadlessSpellBoundaryTests
         using IDisposable mapScope = EngineFixture.UseMap(map);
         try
         {
-            DirectedInputs inputs = new(map, items: false, spell: request.GlobalSpell, dispel: request.Dispel, endEnchantment: null!, leaderAttack: null, captureLocations: 0);
+            DirectedInputs inputs = new(map, items: false, spell: request.GlobalSpell, dispel: request.Dispel, endEnchantment: null, leaderAttack: null, captureLocations: 0);
 
             InvalidOperationException initialError = Assert.Throws<InvalidOperationException>(inputs.Initial);
             Assert.Contains("--dispel spell 51 is not registered", initialError.Message);

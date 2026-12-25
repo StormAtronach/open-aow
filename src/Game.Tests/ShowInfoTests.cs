@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Buffers.Binary;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -314,7 +313,7 @@ public sealed class ShowInfoTests(ITestOutputHelper output)
         int from = 0;
         for (int i = 0; i < library.Count; i++)
         {
-            if (library.Images[i].Image is { } image)
+            if (library.Images![i].Image is { } image)
             {
                 from = CheckImage(file, bytes, image, from, tally);
             }
@@ -327,7 +326,7 @@ public sealed class ShowInfoTests(ITestOutputHelper output)
         {
             for (int i = 0; i < node.Count; i++)
             {
-                from = CheckImage(file, bytes, image: node.Images[i], from, tally);
+                from = CheckImage(file, bytes, image: node.Images![i], from, tally);
             }
 
             return from;

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Text.Json;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -39,7 +38,8 @@ internal static class LocalizationFrameChecks
             ui.Fonts.Age15BlackOnBrown, ui.Fonts.Age10List, ui.Fonts.Age10Bold, ui.Fonts.Age10BoldShadow ];
         List<object> coverage = [.. fonts.Select(font =>
         {
-            byte[] missing = [.. germanBytes.Where(code => !font.ImageExist(code) || font[code].Width <= 0 || font[code].Height <= 0)];
+            // ImageExist is true only for a glyph the font has.
+            byte[] missing = [.. germanBytes.Where(code => !font.ImageExist(code) || font[code]!.Width <= 0 || font[code]!.Height <= 0)];
             return (object)new { font = font.Name, missing = missing.Select(static glyph => (int)glyph).ToArray() };
         })];
         string undead = ui.Engine.TranslateResourceString("Undead(plural)");
@@ -52,11 +52,12 @@ internal static class LocalizationFrameChecks
         }
         // The file dialog title holds the one German text with a byte from 128 to 159 (ResStr.mld,
         // "Spiel speichern unter" and the ellipsis 0x85), shown by the languages-de-save fixture.
-        string dialogTitle = ui.Find<FileDialogWindow>()?.TitleLabel?.Text ?? "";
+        string dialogTitle = ui.Find<FileDialogWindow>()?.TitleLabel.Text ?? "";
         SortedSet<string> required = [with(StringComparer.Ordinal)];
         // A byte that no installed font draws, such as the ellipsis 0x85, leaves the original's
         // 5 pixel gap. The frame comparison checks that gap, so it is recorded, not a missing glyph.
-        HashSet<int> absentEverywhere = [.. Enumerable.Range(128, count: 128).Where(code => fonts.All(font => !font.ImageExist(code) || font[code].Width <= 0 || font[code].Height <= 0))];
+        // ImageExist is true only for a glyph the font has.
+        HashSet<int> absentEverywhere = [.. Enumerable.Range(128, count: 128).Where(code => fonts.All(font => !font.ImageExist(code) || font[code]!.Width <= 0 || font[code]!.Height <= 0))];
         SortedSet<string> absent = [with(StringComparer.Ordinal)];
         foreach (Component module in layouts.Modules.Values)
         {
@@ -88,7 +89,8 @@ internal static class LocalizationFrameChecks
                             continue;
                         }
 
-                        bool missing = !font.ImageExist(code) || font[code].Width <= 0 || font[code].Height <= 0;
+                        // ImageExist is true only for a glyph the font has.
+                        bool missing = !font.ImageExist(code) || font[code]!.Width <= 0 || font[code]!.Height <= 0;
                         if (missing && absentEverywhere.Contains(code))
                         {
                             _ = absent.Add($"{font.Name}:{code}");

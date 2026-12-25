@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Runtime.CompilerServices;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -39,7 +38,7 @@ public sealed class ObjectLifetimeTests
         Assert.True(attacker.ExecuteRound());
         Assert.Equal(6, target.HitPoints);
         (WeakReference, WeakReference) result = (new WeakReference(attacker), new WeakReference(target));
-        attacker?.Dispose();
+        attacker.Dispose();
         return result;
     }
 
@@ -68,7 +67,7 @@ public sealed class ObjectLifetimeTests
         Assert.Equal(-1, target.TargetedBy.FindIndex(attacker, match: static (sought, entry) => ReferenceEquals(entry.Attacker, sought)));
         attacker.AddTarget(target, combatValue: 3, wallCombatValue: 0, damageValue: 1);
         (WeakReference, WeakReference) result = (new WeakReference(attacker), new WeakReference(target));
-        attacker?.Dispose();
+        attacker.Dispose();
         target.SetOwner(null);
         Assert.Equal(0, owner.Count);
         return result;
@@ -89,7 +88,7 @@ public sealed class ObjectLifetimeTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference ShowParticle()
     {
-        WorldEffectHexSprite particle = new(null!) { Holder = EngineFixture.Engine, EffectType = WorldEffectType.EMParticle, Frame = 0 };
+        WorldEffectHexSprite particle = new(null) { Holder = EngineFixture.Engine, EffectType = WorldEffectType.EMParticle, Frame = 0 };
         particle.Path.Add(new Point3D { X = 1, Y = 2, Z = 3 });
         RtlHost.Dialogs = null;
         particle.Show(0, 0, lockedSurface: default);
@@ -111,7 +110,7 @@ public sealed class ObjectLifetimeTests
         finally
         {
             control.UnregisterSpell(spell);
-            spell?.Dispose();
+            spell.Dispose();
         }
         Collect();
         Assert.False(particle.IsAlive);

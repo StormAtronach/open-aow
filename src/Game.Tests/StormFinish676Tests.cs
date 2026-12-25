@@ -845,9 +845,9 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
         Sample sound = Sample.Create(data);
         CombatAbilityRangedTokenEvent tokenEvent = new(null) { Holder = form.UI.Engine.StrategicMap };
         Sound(tokenEvent) = sound;
-        Assert.Contains(sound, collection: AudioHost.SampleList!);
+        Assert.Contains(sound, collection: AudioHost.SampleList);
         _ = tokenEvent.Release();
-        bool isPlaying = AudioHost.SampleList!.Contains(sound);
+        bool isPlaying = AudioHost.SampleList.Contains(sound);
         _ = report.AppendLine($"sound after the event: {isPlaying}");
         Assert.False(isPlaying);
     });

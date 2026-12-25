@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;

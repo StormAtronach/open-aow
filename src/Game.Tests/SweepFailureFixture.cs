@@ -1,5 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
-
 using Aow.Engine.Nodes;
 
 using Aow.Game.Magic.Spells;
@@ -24,18 +22,18 @@ internal static class SweepFailureFixture
 
         private EngineObject? _last;
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
             _last = child;
-            Events.Add($"insert:{EngineFixture.Forwards(child.Owner, recorder: this)}");
+            Events.Add($"insert:{EngineFixture.Forwards(child!.Owner, recorder: this)}"); // No test adds null.
             _ = base.AddChild(child);
             return reject ? throw new InvalidDataException("owner rejects after insertion") : Members.Count - 1;
         }
 
-        public override int RemoveChild(EngineObject child)
+        public override int RemoveChild(EngineObject? child)
         {
             Events.Add($"remove:{ReferenceEquals(_last, child)}");
-            int index = Members.IndexOf(child);
+            int index = Members.IndexOf(child!); // No test removes null.
             _ = base.RemoveChild(child);
             return index;
         }

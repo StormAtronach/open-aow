@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Buffers.Binary;
 using Aow.Game.Draw;
 using Aow.Graphics;
@@ -62,9 +61,10 @@ public sealed class BlitterTests
         ("BlendSurface565", 2, (s, d, w, h) => Blit.BlendSurface565(ViewOf(s), d: ViewOf(d), w, h, t: s_blend)),
         ("BlendColorKey555", 2, (s, d, w, h) => Blit.BlendColorKey555(ViewOf(s), d: ViewOf(d), w, h, k: 0x1234, t: s_blend)),
         ("BlendColorKey565", 2, (s, d, w, h) => Blit.BlendColorKey565(ViewOf(s), d: ViewOf(d), w, h, k: 0x1234, t: s_blend)),
-        ("RemapSurface08to24", 1, (s, d, w, h) => PixelRemap.RemapSurface08To24(ViewOf(s), destination: ViewOf(d), w, h, s_palette)),
-        ("RemapSurface08to555", 1, (s, d, w, h) => PixelRemap.RemapSurface08To555(ViewOf(s), destination: ViewOf(d), w, h, s_palette)),
-        ("RemapSurface08to565", 1, (s, d, w, h) => PixelRemap.RemapSurface08To565(ViewOf(s), destination: ViewOf(d), w, h, s_palette)),
+        // The palette is made after this list and before a test calls these.
+        ("RemapSurface08to24", 1, (s, d, w, h) => PixelRemap.RemapSurface08To24(ViewOf(s), destination: ViewOf(d), w, h, s_palette!)),
+        ("RemapSurface08to555", 1, (s, d, w, h) => PixelRemap.RemapSurface08To555(ViewOf(s), destination: ViewOf(d), w, h, s_palette!)),
+        ("RemapSurface08to565", 1, (s, d, w, h) => PixelRemap.RemapSurface08To565(ViewOf(s), destination: ViewOf(d), w, h, s_palette!)),
     ];
 
     // The six converters between 16-bit and 24 or 32-bit pixels. Before GP-2 each one raised

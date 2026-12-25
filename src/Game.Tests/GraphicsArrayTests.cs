@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using LibraryImage = Aow.Game.Draw.Images.LibraryImage;
@@ -21,7 +20,7 @@ public sealed class GraphicsArrayTests
         library.SetImageReference(0, reference: 5);
         Assert.Equal(1, library.Count);
         Assert.Equal(7, library.Capacity);
-        Assert.Equal(7, library.Images.Length);
+        Assert.Equal(7, library.Images!.Length);
         Assert.All(library.Images.Skip(1), item => Assert.Equal(-1, item.Reference));
         library.SetImageReference(1, reference: 6);
         library.SetImageReference(2, reference: 7);
@@ -59,7 +58,7 @@ public sealed class GraphicsArrayTests
             Assert.Equal([images[3], images[0], images[2], images[1]], node.Images);
             node.Delete(1);
             Assert.Equal(3, node.Count);
-            Assert.Equal(new LibraryImage[] { images[3], images[2], images[1] }, node.Images.Take(3));
+            Assert.Equal(new LibraryImage[] { images[3], images[2], images[1] }, node.Images!.Take(3));
             Assert.Equal(1, node.IndexOf(images[2]));
             Assert.Equal(-1, node.IndexOf(images[0]));
             Assert.Same(images[1], node.GetImage(2));
@@ -92,13 +91,13 @@ public sealed class GraphicsArrayTests
             Assert.Equal(4, list.Capacity);
             list[6] = 9;
             Assert.Equal((7, 7), (list.Count, list.Capacity));
-            Assert.Equal([5, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 9], list.List);
+            Assert.Equal([5, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 9], list.List!);
             list.Insert(0, imageIndex: 1);
             Assert.Equal((8, 11), (list.Count, list.Capacity));
-            Assert.Equal([1, 5, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 9], list.List.Take(8));
+            Assert.Equal([1, 5, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 9], list.List!.Take(8));
             list.Delete(1);
             list.Delete(1);
-            Assert.Equal([1, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 9], list.List.Take(list.Count));
+            Assert.Equal([1, 0x07070707, 0x07070707, 0x07070707, 0x07070707, 9], list.List!.Take(list.Count));
             for (int i = 0; i < 6; i++)
             {
                 _ = list.Add(i);
@@ -109,7 +108,7 @@ public sealed class GraphicsArrayTests
             Assert.Equal((12, 12), (copy.Count, copy.Capacity));
             Assert.True(copy.Compare(list));
             copy.Sort((a, b) => a.CompareTo(b));
-            Assert.Equal([0, 1, 1, 2, 3, 4, 5, 9, 0x07070707, 0x07070707, 0x07070707, 0x07070707], copy.List);
+            Assert.Equal([0, 1, 1, 2, 3, 4, 5, 9, 0x07070707, 0x07070707, 0x07070707, 0x07070707], copy.List!);
             Assert.False(copy.Compare(list));
             Assert.Equal(1, list.IndexOf(0x07070707));
             list.Clear();
@@ -129,7 +128,7 @@ public sealed class GraphicsArrayTests
     public void MatrixKeepsItsValuesRowByRow()
     {
         Matrix matrix = new(4, 3);
-        Assert.Equal(12, matrix.Data.Length);
+        Assert.Equal(12, matrix.Data!.Length);
         Assert.All(matrix.Data, value => Assert.Equal(0, value));
         matrix.SetValue(1, 2, value: 5);
         matrix.SetValue(3, 0, value: 1);

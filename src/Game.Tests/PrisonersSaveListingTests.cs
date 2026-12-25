@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -101,7 +100,7 @@ public sealed class PrisonersSaveListingTests
                 Surface(engine, file: saved);
             }
 
-            Item item = PrisonerItem(opened);
+            Item item = PrisonerItem(opened!);
             Assert.Equal("Blade", item.Name);
             Assert.Equal(7, item.ItemId);
             Assert.Equal(-2, item.Attack);
@@ -117,14 +116,14 @@ public sealed class PrisonersSaveListingTests
             Assert.EndsWith(".HeroesOrder", prepared.ImageRefusal.Path);
             Assert.Equal("1073741829", prepared.ImageRefusal.Value);
             Assert.Contains("Player.HeroesOrder", prepared.ImageRefusal.Message);
-            byte[] canonical = GameFiles.Write(prepared.Document);
+            byte[] canonical = GameFiles.Write(prepared.Document!);
             Assert.Equal(EngineServices.GetCrc32(canonical, size: canonical.Length), FileBoundary.ImageCrc32(saved, profile: GameProfile.WorldMap));
             ConversionException refused = Assert.Throws<ConversionException>(() => FileBoundary.LoadOrRaise(saved, profile: GameProfile.WorldMap));
             Assert.Equal(Codes.Unrepresentable, refused.Diagnostic.Code);
             Assert.EndsWith(".HeroesOrder", refused.Diagnostic.Path);
             Assert.Equal("1073741829", refused.Diagnostic.Value);
             Assert.Contains("Player.HeroesOrder", refused.Diagnostic.Message);
-            ConversionException items = Assert.Throws<ConversionException>(() => GameFiles.ExportAllowingProjections(prepared.Document));
+            ConversionException items = Assert.Throws<ConversionException>(() => GameFiles.ExportAllowingProjections(prepared.Document!));
             Assert.Equal(Codes.Unrepresentable, items.Diagnostic.Code);
             Assert.EndsWith(".Items", items.Diagnostic.Path);
             Assert.Equal("1073741824", items.Diagnostic.Value);
@@ -213,7 +212,7 @@ public sealed class PrisonersSaveListingTests
                 Surface(engine, file: source);
             }
 
-            Item planted = PrisonerItem(live);
+            Item planted = PrisonerItem(live!);
             planted.Attack = -2;
             planted.LibraryId = 3;
 
@@ -228,17 +227,17 @@ public sealed class PrisonersSaveListingTests
             Assert.EndsWith(".HeroesOrder", prepared.ImageRefusal.Path);
             Assert.Equal("1073741829", prepared.ImageRefusal.Value);
             Assert.Contains("Player.HeroesOrder", prepared.ImageRefusal.Message);
-            ConversionException exported = Assert.Throws<ConversionException>(() => GameFiles.Export(prepared.Document));
+            ConversionException exported = Assert.Throws<ConversionException>(() => GameFiles.Export(prepared.Document!));
             Assert.Equal(prepared.ImageRefusal.Path, exported.Diagnostic.Path);
             Assert.Equal(Codes.Unrepresentable, exported.Diagnostic.Code);
-            ConversionException items = Assert.Throws<ConversionException>(() => GameFiles.ExportAllowingProjections(prepared.Document));
+            ConversionException items = Assert.Throws<ConversionException>(() => GameFiles.ExportAllowingProjections(prepared.Document!));
             Assert.Equal(Codes.Unrepresentable, items.Diagnostic.Code);
             Assert.EndsWith(".Items", items.Diagnostic.Path);
             Assert.Equal("1073741824", items.Diagnostic.Value);
             Assert.Contains("PrisonersArmy.Items", items.Diagnostic.Message);
 
             engine.LoadCampaign(saved);
-            Assert.True(engine.Campaign.Map?.Own);
+            Assert.True(engine.Campaign!.Map?.Own);
             engine.LoadCampaignMap(null);
             StrategicMap? opened = engine.HexSpriteMap as StrategicMap;
             Assert.NotNull(opened);
@@ -300,7 +299,8 @@ public sealed class PrisonersSaveListingTests
 
         try
         {
-            return (map.Players.GetCount() - 1, map.MapContainer.Width, map.StructureControl.CityCount, map.Day);
+            // Surface always throws, so the map is not null here.
+            return (map!.Players.GetCount() - 1, map.MapContainer.Width, map.StructureControl.CityCount, map.Day);
         }
         finally
         {
@@ -340,7 +340,7 @@ public sealed class PrisonersSaveListingTests
     }
 
     // A hex sprite accepts only a field as its owner, so the dungeon stands on the one field.
-    private static Item PrisonerItem(StrategicMap? map)
+    private static Item PrisonerItem(StrategicMap map)
     {
         MapLevel level = map.MapContainer[0];
         for (int fieldIndex = 0; fieldIndex < level.GetCount(); fieldIndex++)

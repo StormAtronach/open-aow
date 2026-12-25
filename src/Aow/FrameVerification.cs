@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Text.Json;
 using Aow.Game.Draw;
 using Aow.Game.Host;
@@ -33,8 +32,9 @@ internal static class FrameVerification
             display.EventSink = host;
             Check(display.ActivateDisplayController(controller) == 0, label: "activation");
             Check(controller.GetStatus().Contains(DisplayControllerStatuses.Activated) && controller.GetStatus().Contains(DisplayControllerStatuses.Windowed), label: "controller status");
-            Surface screen = controller.GetSurface(0);
-            Surface back = controller.GetSurface(1);
+            // The activation makes both surfaces.
+            Surface screen = controller.GetSurface(0)!;
+            Surface back = controller.GetSurface(1)!;
             Check(screen.Width == 640 && screen.Height == 480 && back.Width == 640 && back.Height == 480, label: "screen and back sizes");
             Check(controller.SurfaceCount == 1 && controller.GetSurface(2) is null, label: "double buffering");
             LockedSurface lockedSurface = default;
@@ -88,8 +88,8 @@ internal static class FrameVerification
         }
         finally
         {
-            display?.Dispose();
-            controller?.Dispose();
+            display.Dispose();
+            controller.Dispose();
             RtlHost.Clock = savedClock;
         }
         Console.WriteLine($"Frame display PASS: {checks} checks, memory surfaces, focus, fullscreen, limiter, headless rows, no window");
@@ -97,7 +97,7 @@ internal static class FrameVerification
 
     private sealed class TestDisplay : Display
     {
-        public TestDisplay() : base(null!) { }
+        public TestDisplay() : base(null) { }
 
         public void SetUpdate(Action<object, DisplayController, int> action) => SetUpdateFrameHandler(action);
     }

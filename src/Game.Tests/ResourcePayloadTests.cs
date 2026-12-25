@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Buffers.Binary;
 using System.Text;
 using Aow.Engine;
@@ -127,8 +126,8 @@ public sealed class ResourcePayloadTests
         byte[] payload = Flat(-1, items);
         Assert.Equal(payload, Payload("StructureResource", property: "Defenders", tree: written));
         JsonObject document = DocumentBackend.Write(written, classValue: s_schema.Get("StructureResource"), s_schema, engine: "game");
-        Assert.Equal("[[198, 201, 199], [203, 200]]", Compact(document["Defenders"]));
-        Assert.Equal("""{"count": 10}""", Compact(((JsonObject)document["$original"])["Defenders"]));
+        Assert.Equal("[[198, 201, 199], [203, 200]]", Compact(document["Defenders"]!));
+        Assert.Equal("""{"count": 10}""", Compact(((JsonObject)document["$original"]!)["Defenders"]!));
         foreach (ObjectNode tree in Backends("StructureResource", tree: Stored("StructureResource", property: "Defenders", payload)))
         {
             using UnitIndexListCollection loaded = new();
@@ -280,20 +279,20 @@ public sealed class ResourcePayloadTests
     // The tree of one stored payload, read by the direct path from its bytes.
     private static ObjectNode Stored(string className, string property, byte[] payload)
     {
-        SchemaProperty? prop = s_schema.Get(className).PropertyByName(property);
+        SchemaProperty prop = s_schema.Get(className).PropertyByName(property)!;
         DecodeContext context = new(payload, s_schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
         ObjectNode node = new(null, slot: null);
-        node.Add(property, prop.Codec.ReadImage(context, start: 0, end: payload.Length, frame: new ImageFrame { Property = prop, Id = prop.Id.Value, Path = DocumentNodePath.Root.Member(property) }));
+        node.Add(property, prop.Codec.ReadImage(context, start: 0, end: payload.Length, frame: new ImageFrame { Property = prop, Id = prop.Id!.Value, Path = DocumentNodePath.Root.Member(property) }));
         return node;
     }
 
     // The bytes the direct path writes for one member of a tree.
     private static byte[] Payload(string className, string property, ObjectNode tree)
     {
-        SchemaProperty? prop = s_schema.Get(className).PropertyByName(property);
+        SchemaProperty prop = s_schema.Get(className).PropertyByName(property)!;
         EncodeContext context = new(s_schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);
         ByteBuffer data = new();
-        prop.Codec.WriteImage(tree.Find(property), context, data, frame: new ImageFrame { Property = prop, Id = prop.Id.Value, Path = DocumentNodePath.Root.Member(property) });
+        prop.Codec.WriteImage(tree.Find(property)!, context, data, frame: new ImageFrame { Property = prop, Id = prop.Id!.Value, Path = DocumentNodePath.Root.Member(property) });
         return data.ToArray();
     }
 
@@ -388,7 +387,7 @@ public sealed class ResourcePayloadTests
         return memory.ToArray();
     }
 
-    private static string Compact(JsonValue? value)
+    private static string Compact(JsonValue value)
     {
         StringBuilder text = new();
         JsonWriter.WriteCompact(text, value);

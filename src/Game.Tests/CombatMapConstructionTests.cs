@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Diagnostics;
 
 using System.Text;
@@ -21,14 +20,14 @@ public sealed class CombatMapConstructionTests
     {
         internal List<bool> PublishedAtInsertion { get; } = [];
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
             _ = base.AddChild(child);
             PublishedAtInsertion.Add(ReferenceEquals(EngineFixture.GlobalCombatMap, child));
             return reject ? throw new InvalidDataException("owner rejects after insertion") : Members.Count - 1;
         }
 
-        public override int RemoveChild(EngineObject child) => base.RemoveChild(child) < 0 ? -1 : 0;
+        public override int RemoveChild(EngineObject? child) => base.RemoveChild(child) < 0 ? -1 : 0;
     }
 
     // On the base commit set AOW_COMBAT_MAP_RECORD to the baseline's full path to regenerate.
@@ -75,7 +74,7 @@ public sealed class CombatMapConstructionTests
                             setScope.Dispose();
                         }
                         Assert.Equal(failure == 0, actual: value is not null);
-                        CombatMap published = EngineFixture.GlobalCombatMap;
+                        CombatMap? published = EngineFixture.GlobalCombatMap;
                         Assert.NotNull(published);
                         if (owner is not null)
                         {

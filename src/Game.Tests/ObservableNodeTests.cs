@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Engine.Nodes;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Units;
@@ -152,7 +151,7 @@ public sealed class ObservableNodeTests
     [Fact]
     public void EventListRaisesItsMulticastBeforeTheCollectionEvent()
     {
-        ObservableEventList list = new(null!) { Holder = EngineFixture.Engine };
+        ObservableEventList list = new(null) { Holder = EngineFixture.Engine };
         List<string> trace = [];
         list.Changed += (_, _) => trace.Add("events");
         list.CollectionChanged += (_, e) => trace.Add(e.Change.Kind.ToString());
@@ -175,7 +174,7 @@ public sealed class ObservableNodeTests
 
     private static int Tag(EngineObject? item) => item is Leaf leaf ? leaf.Tag : 0;
 
-    private static EngineObject[] Children(ObservableNode node)
+    private static EngineObject?[] Children(ObservableNode node)
         => [.. Enumerable.Range(0, node.Count).Select(node.GetChild)];
 
     private static string[] Calls(params string[] events)
@@ -216,7 +215,7 @@ public sealed class ObservableNodeTests
         private static string Format(ObservableChange change)
             => $"{change.Kind}:{change.Index}:{change.NewIndex}:{Label(change.Item)}:{Label(change.Previous)}";
 
-        private static string Label(EngineObject item) => item is Leaf leaf ? leaf.Tag.ToString() : "-";
+        private static string Label(EngineObject? item) => item is Leaf leaf ? leaf.Tag.ToString() : "-";
     }
 
     private sealed class KeepingNode : RecordingNode

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Sound.pas.
 using Aow.Rtl;
 using static Aow.Rtl.DelphiTextCompare;
@@ -12,7 +11,8 @@ public sealed class SoundSystemList : DelphiList<SoundSystemClass>
     public SoundSystemClass? Find(string name)
     {
         int index = 0;
-        while (index != Count && CompareText(name, List[index].Name) != 0)
+        // Only classes are registered, so every slot below the count holds one.
+        while (index != Count && CompareText(name, List[index]!.Name) != 0)
         {
             index += 1;
         }

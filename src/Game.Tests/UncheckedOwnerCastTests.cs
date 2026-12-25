@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Magic;
@@ -75,19 +74,19 @@ public sealed class UncheckedOwnerCastTests
     [Fact]
     public void EnchantedWeaponPriorityIsZeroForAnItem()
     {
-        EnchantedWeaponAbility ability = new(null!, holder: EngineFixture.Engine);
-        Assert.Equal(0, ability.GetAIUpkeepPriority(new Item(null!) { Holder = EngineFixture.Engine }));
-        Assert.Equal(225, ability.GetAIUpkeepPriority(new Troop(null!) { Holder = EngineFixture.Engine }));
+        EnchantedWeaponAbility ability = new(null, holder: EngineFixture.Engine);
+        Assert.Equal(0, ability.GetAIUpkeepPriority(new Item(null) { Holder = EngineFixture.Engine }));
+        Assert.Equal(225, ability.GetAIUpkeepPriority(new Troop(null) { Holder = EngineFixture.Engine }));
     }
 
     [Fact]
     public void CrusaderRemoveSkipsKilledOnAnItem()
     {
-        CrusaderAbility ability = new(null!, holder: EngineFixture.Engine);
-        Assert.False(ability.Remove(new Item(null!) { Holder = EngineFixture.Engine }));
+        CrusaderAbility ability = new(null, holder: EngineFixture.Engine);
+        Assert.False(ability.Remove(new Item(null) { Holder = EngineFixture.Engine }));
 
         RecordingUnit unit = new();
-        DurationAbilityData data = new(null!)
+        DurationAbilityData data = new(null)
         {
             Holder = EngineFixture.Engine,
             AbilityId = (ushort)ability.AbilityId.Value
@@ -110,7 +109,7 @@ public sealed class UncheckedOwnerCastTests
             UnitSelectionActivation info = (UnitSelectionActivation)e.Activation;
             fired = true;
             id = info.UnitId;
-            source = info.UnitSelector.SourceUnitId;
+            source = info.UnitSelector!.SourceUnitId;
         };
         HealingAbility ability = new(null, holder: EngineFixture.Engine);
         string reason = "";
@@ -159,14 +158,15 @@ public sealed class UncheckedOwnerCastTests
         scope.Map.UnitControl.RegisterUnit(hero);
 
         HeroUpgradeTokenEvent skipped = new(null) { Holder = EngineFixture.Engine, UnitId = 42, Player = PlayerId.Independent, Attack = 1 };
-        Assert.Equal(ExecuteResult.Done, skipped.Execute(null));
+        // The event reads no executor.
+        Assert.Equal(ExecuteResult.Done, skipped.Execute(null!));
         Assert.Null(scope.Map.UnitControl.FindUnit<Hero>(42));
         Assert.Equal(4, unit.AbilityAttack);
         Assert.Equal(0, hero.UnitAttack);
         Assert.True(hero.UpgradePending);
 
         HeroUpgradeTokenEvent applied = new(null) { Holder = EngineFixture.Engine, UnitId = 43, Player = PlayerId.Independent, Attack = 1 };
-        Assert.Equal(ExecuteResult.Done, applied.Execute(null));
+        Assert.Equal(ExecuteResult.Done, applied.Execute(null!));
         Assert.False(hero.UpgradePending);
         Assert.Equal(1, hero.UnitAttack);
     }

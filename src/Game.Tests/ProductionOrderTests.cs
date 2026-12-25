@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Commands;
@@ -115,7 +114,7 @@ public sealed class ProductionOrderTests
             loaded.Dispose();
 
             ProductionTokenEvent loadedEvent = Read<ProductionTokenEvent>(engine, hex: eventBytes);
-            Assert.Equal(Expected(id, parameter, groupId), loadedEvent.Item.Order);
+            Assert.Equal(Expected(id, parameter, groupId), loadedEvent.Item!.Order);
             Assert.Equal(eventBytes, Write(engine, value: loadedEvent));
             loadedEvent.Dispose();
         }

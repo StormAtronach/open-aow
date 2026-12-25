@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Combat;
 using Aow.Game.Draw.Images;
 using Aow.Game.Layout;
@@ -68,7 +67,7 @@ public sealed class LocalPlayerInputTests
 
         public void Dispose()
         {
-            UI?.Dispose();
+            UI.Dispose();
             ImageLibraries.BaseImageLibraryPath = _previousImagePath;
             LegacyApplication.MessageHandler = _previousMessage;
         }

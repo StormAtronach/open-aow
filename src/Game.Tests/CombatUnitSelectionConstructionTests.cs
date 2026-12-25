@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
@@ -36,11 +35,11 @@ public sealed class CombatUnitSelectionConstructionTests
         {
             using OrderingRecording.Fixture fixture = new();
             ImageLibraryManagerObject entry = fixture.Manager.DiskList.AddImageLibraryFile("TargHex.ILB");
-            entry.ImageLibrary = new ImageLibrary(null!);
+            entry.ImageLibrary = new ImageLibrary(null);
             IDisposable setScope = EngineFixture.UsePack(GamePack.Current);
             if (fail == 1)
             {
-                EngineFixture.SetPack(null!);
+                EngineFixture.SetPack(null);
             }
 
             int before = entry.RefCount;
