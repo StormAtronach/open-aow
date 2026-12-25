@@ -10,7 +10,7 @@ namespace Aow.Formats;
 public static class OwnFormat
 {
     public const string FormatName = "OpenAoW";
-    public const int CurrentVersion = 12;
+    public const int CurrentVersion = 13;
 }
 
 /// <summary>What content detection found (own-formats.md 2.9).</summary>
@@ -210,8 +210,19 @@ public static class GameFiles
                 continue;
             }
 
+            // The names of the mods and of the record of a save are taken. Their content is not decided.
+            if (m.Name is "$mods" or "$record")
+            {
+                if (m.Name == "$mods" ? m.Value is JsonArray : m.Value is JsonObject)
+                {
+                    continue;
+                }
+
+                throw Fail(Codes.Type, message: m.Name == "$mods" ? "$mods is a list." : "$record is an object.", at: m.Value, path: m.Name);
+            }
+
             throw new ConversionException(new FormatDiagnostic(m.Name.StartsWith('$') ? Codes.ReservedMember : Codes.UnknownMember,
-                Message: m.Name is "$mods" or "$ext" ? $"Reserved member \"{m.Name}\" is not accepted in version {OwnFormat.CurrentVersion}." : $"The document has no member \"{m.Name}\".")
+                Message: m.Name == "$ext" ? $"Reserved member \"{m.Name}\" is not accepted in version {OwnFormat.CurrentVersion}." : $"The document has no member \"{m.Name}\".")
             { File = fileName, Span = m.NameSpan, Path = m.Name, Value = m.Name });
         }
         if (document["$format"] is not JsonString { Value: OwnFormat.FormatName })
@@ -334,6 +345,9 @@ public static class GameFiles
         (FileProfile? profile, string? kind, JsonObject _, JsonValue _) = Envelope(read.Document, fileName);
         ExportResult exported = Export(read.Document, fileName, limits);
         ImportResult imported = Import(exported.Bytes, profile, kind, fileName, limits);
+        // The original format has no place for the mods and the record. They stand before the container.
+        int at = imported.Document.Members.FindIndex(static member => member.Name == "$container");
+        imported.Document.Members.InsertRange(at, collection: read.Document.Members.Where(static member => member.Name is "$mods" or "$record").OrderBy(static member => Array.IndexOf(Reserved.Order, value: member.Name)));
         return Write(imported.Document);
     }
 

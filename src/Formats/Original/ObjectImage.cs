@@ -46,17 +46,17 @@ internal sealed class ObjectWriter
 internal static class ObjectImage
 {
     /// <summary>Checks the members of an object against its class and the allowed reserved names.</summary>
-    public static void CheckMembers(EncodeContext context, JsonObject objectValue, SchemaClass classValue, DocumentNodePath path, params string[] reserved)
+    public static void CheckMembers(EncodeContext context, JsonObject objectValue, SchemaClass classValue, DocumentNodePath path, params ReadOnlySpan<string> reserved)
     {
         foreach (JsonMember m in objectValue.Members)
         {
+            if (reserved.Contains(m.Name))
+            {
+                continue;
+            }
+
             if (m.Name.StartsWith('$'))
             {
-                if (Array.IndexOf(reserved, value: m.Name) >= 0)
-                {
-                    continue;
-                }
-
                 throw new ConversionException(new FormatDiagnostic(Codes.ReservedMember,
                     Message: Reserved.IsKnown(m.Name) ? $"Reserved member \"{m.Name}\" is not allowed here." : $"Unknown reserved member \"{m.Name}\".")
                 {
@@ -66,7 +66,7 @@ internal static class ObjectImage
                     Value = m.Name,
                 });
             }
-            if (classValue.PropertyByName(m.Name) is null)
+            if (classValue.PropertyByDocumentName(m.Name) is null)
             {
                 throw new ConversionException(new FormatDiagnostic(Codes.UnknownMember, Message: $"Class {classValue.Name} has no member \"{m.Name}\".")
                 {
@@ -92,7 +92,7 @@ internal static class ObjectImage
 /// <summary>The reserved members and their total order (own-formats.md 2.4).</summary>
 public static class Reserved
 {
-    public static string[] Order { get; } = ["$format", "$version", "$kind", "$container", "$mods", "$class", "$case", "$slot", "$ext", "$padding", "$bits", "$ilb", "$text"];
+    public static string[] Order { get; } = ["$format", "$version", "$kind", "$mods", "$record", "$container", "$class", "$case", "$ext", "$padding", "$bits", "$ilb", "$text", "$original", "$slot", "$absent"];
 
     public static bool IsKnown(string name) => Array.IndexOf(Order, value: name) >= 0;
 }

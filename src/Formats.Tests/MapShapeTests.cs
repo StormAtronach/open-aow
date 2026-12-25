@@ -66,14 +66,14 @@ public sealed class MapShapeTests : FormatsTest
         SchemaClass classValue = Schema.Get("MapLevel");
         ObjectNode tree = TreeWriter.Write(new LevelProbe(), s_factory);
         JsonObject document = DocumentBackend.Write(tree, classValue, Schema, engine: "game");
-        Assert.Equal("""{"Fields":[]}""", Compact(document));
+        Assert.Equal(Compact(OnlyStated("MapLevel", json: """{"Fields":[]}""")), Compact(document));
         byte[] image = OriginalBackend.Write(tree, classValue, Schema, engine: "game");
         Assert.Equal(image, PilotImage.Encode(document, className: "MapLevel"));
         LevelProbe loaded = new();
         TreeReader.Read(OriginalBackend.Read(image, classValue, Schema, engine: "game"), objectValue: loaded, s_factory);
         Assert.Empty(loaded.Fields);
         LevelProbe untouched = Level(width: 1, height: 1, spritesPerField: [1]);
-        TreeReader.Read(DocumentBackend.Read((JsonObject)JsonReader.Parse("""{"Width":1,"Height":1}"""u8, file: "map.json"), classValue: classValue, schema: Schema, engine: "game"), objectValue: untouched, s_factory);
+        TreeReader.Read(DocumentBackend.Read(OnlyStated("MapLevel", json: """{"Width":1,"Height":1}"""), classValue: classValue, schema: Schema, engine: "game"), objectValue: untouched, s_factory);
         _ = Assert.Single(untouched.Fields[0].Sprites);
         Assert.Equal(0, untouched.Visited);
     }
@@ -82,7 +82,7 @@ public sealed class MapShapeTests : FormatsTest
     public void AStoredNullSpriteRoundTripsAndLoadsNothing()
     {
         SchemaClass classValue = Schema.Get("MapLevel");
-        JsonObject document = (JsonObject)JsonReader.Parse("""{"Width":1,"Height":1,"Fields":[[{"HexSpriteList":[{"$class":null},{"$class":"FrozenWaterHexSprite","DaysRemaining":2}]}]]}"""u8, file: "map.json");
+        JsonObject document = OnlyStated("MapLevel", json: """{"Width":1,"Height":1,"Fields":[[{"HexSpriteList":[{"$class":null},{"$class":"FrozenWaterHexSprite","DaysRemaining":2}]}]]}""");
         ObjectNode tree = DocumentBackend.Read(document, classValue, Schema, engine: "game");
         Assert.Equal(Compact(document), Compact(DocumentBackend.Write(tree, classValue, Schema, engine: "game")));
         byte[] image = OriginalBackend.Write(tree, classValue, Schema, engine: "game");
@@ -165,7 +165,8 @@ public sealed class MapShapeTests : FormatsTest
         ObjectNode read = OriginalBackend.Read(image, classValue, Schema, engine: "campaign");
         CampaignProbe loaded = new();
         TreeReader.Read(read, objectValue: loaded, s_factory);
-        Assert.Equal(nested, loaded.Map);
+        Assert.Equal(nested, FileOf(loaded.Map!));
+        Assert.False(loaded.Map!.Own);
         Assert.Equal("Fixture campaign", loaded.Name);
         ObjectNode tree = TreeWriter.Write(loaded, s_factory);
         Assert.Equal(image, OriginalBackend.Write(tree, classValue, Schema, engine: "campaign"));
@@ -173,7 +174,8 @@ public sealed class MapShapeTests : FormatsTest
         Assert.Equal(Compact(imported), Compact(document));
         CampaignProbe again = new();
         TreeReader.Read(DocumentBackend.Read(document, classValue, Schema, engine: "campaign"), objectValue: again, s_factory);
-        Assert.Equal(nested, again.Map);
+        Assert.True(again.Map!.Own);
+        Assert.True(again.Map.ValueEquals(loaded.Map));
         Assert.Equal(image, OriginalBackend.Write(TreeWriter.Write(again, s_factory), classValue, Schema, engine: "campaign"));
     }
 
@@ -192,10 +194,9 @@ public sealed class MapShapeTests : FormatsTest
         byte[] nested = [.. Cfs.Magic, 2, .. buffer.ToArray()];
         Assert.NotEqual(nested, Cfs.Wrap(payload, level: 2));
         // Build a campaign save image carrying the non-canonical compressed bytes directly.
-        ObjectNode probeTree = TreeWriter.Write(new CampaignProbe { Name = "Fixture campaign", Map = nested }, s_factory);
         ByteBuffer body = new();
         body.Int32(classValue.Id!.Value);
-        body.Bytes(OriginalBackend.Write(probeTree, classValue, Schema, engine: "campaign"));
+        body.Bytes(CampaignImage(nested));
         ByteBuffer fileBuffer = new();
         FileProfile.WriteTop(new EncodeContext(Schema, engine: "campaign", profile: "campaign", file: null, limits: FormatLimits.Default), root: body.ToArray(), output: fileBuffer);
         byte[] file = fileBuffer.ToArray();
@@ -213,19 +214,19 @@ public sealed class MapShapeTests : FormatsTest
         ObjectNode direct = DocumentBackend.Read(DocumentBackend.Write(tree, classValue, Schema, engine: "campaign"), classValue, Schema, engine: "campaign");
         CampaignProbe loaded = new();
         TreeReader.Read(direct, objectValue: loaded, s_factory);
-        Assert.Equal(Cfs.Wrap(payload, level: 2), loaded.Map);
+        Assert.Equal(Cfs.Wrap(payload, level: 2), FileOf(loaded.Map!));
     }
 
     [Fact]
-    public void AnEmptyCampaignMapIsOmittedAndAnAbsentOneIsEmpty()
+    public void ACampaignWithoutAMapStoresNoneAndLoadsNone()
     {
         SchemaClass classValue = Schema.Get("Campaign");
         ObjectNode tree = TreeWriter.Write(new CampaignProbe { Name = "Empty" }, s_factory);
         Assert.Null(tree.Find("Map"));
-        Assert.Equal("""{"Name":"Empty"}""", Compact(DocumentBackend.Write(tree, classValue, Schema, engine: "campaign")));
-        CampaignProbe loaded = new() { Map = [1, 2, 3] };
+        Assert.Equal(Compact(OnlyStated("Campaign", json: """{"Name":"Empty"}""", engine: "campaign")), Compact(DocumentBackend.Write(tree, classValue, Schema, engine: "campaign")));
+        CampaignProbe loaded = new() { Map = MapNode() };
         TreeReader.Read(OriginalBackend.Read(OriginalBackend.Write(tree, classValue, Schema, engine: "campaign"), classValue, Schema, engine: "campaign"), objectValue: loaded, s_factory);
-        Assert.Empty(loaded.Map);
+        Assert.Null(loaded.Map);
     }
 
     [Theory]
@@ -257,7 +258,7 @@ public sealed class MapShapeTests : FormatsTest
             .Add("HeroControl", new JsonObject().Add("HeroOrder", new JsonArray().Add(new JsonInteger(1))));
         Assert.True(CampaignMapCodec.HoldsDroppedMember(map, Schema));
 
-        string text = """{"Map":{"$container":{"profile":"world-hsm","compression":"none"},"root":{"$class":"StrategicMap","Players":{"Children":[{"$class":"Player","StructureOrder":[3]}]}}}}""";
+        string text = """{"Map":{"$container":{"profile":"world-hsm","compression":"none"},"root":{"$class":"StrategicMap","Players":[{"$class":"Player","StructureOrder":[3]}]}}}""";
         JsonObject document = (JsonObject)JsonReader.Parse(Encoding.UTF8.GetBytes(text), file: "campaign.json");
         int refusals = 0;
         void Watch(object? sender, FirstChanceExceptionEventArgs args)
@@ -328,7 +329,7 @@ public sealed class MapShapeTests : FormatsTest
     public void AMalformedCampaignMapIsRefusedOnTheImage()
     {
         SchemaClass classValue = Schema.Get("Campaign");
-        byte[] image = OriginalBackend.Write(TreeWriter.Write(new CampaignProbe { Map = NestedMap("none", level: 0) }, s_factory), classValue, Schema, engine: "campaign");
+        byte[] image = OriginalBackend.Write(TreeWriter.Write(new CampaignProbe { Map = MapNode() }, s_factory), classValue, Schema, engine: "campaign");
         // The table holds the size (id 5) at offset 0 and the bytes (id 6) at offset 4.
         Assert.Equal([2, 5, 0, 6, 4], image[..5]);
         byte[] bigger = [.. image];
@@ -338,10 +339,10 @@ public sealed class MapShapeTests : FormatsTest
         byte[] half = [1, 5, 0, .. image[5..9]];
         ConversionException alone = Assert.Throws<ConversionException>(() => OriginalBackend.Read(half, classValue, Schema, engine: "campaign"));
         Assert.Equal((Codes.Corrupt, "root.Map"), (alone.Diagnostic.Code, alone.Diagnostic.Path));
-        // The document backend imports the stored file through its profile, which refuses a file that is not a map.
-        ObjectNode stored = TreeWriter.Write(new CampaignProbe { Map = [9] }, s_factory);
-        ConversionException junk = Assert.Throws<ConversionException>(() => DocumentBackend.Write(stored, classValue, Schema, engine: "campaign"));
+        // The profile of the map reads the stored file and refuses one that is not a map.
+        ConversionException junk = Assert.Throws<ConversionException>(() => OriginalBackend.Read(CampaignImage([9]), classValue, Schema, engine: "campaign"));
         Assert.Equal(Codes.Truncated, junk.Diagnostic.Code);
+        Assert.Contains("root.Map", junk.Diagnostic.Message, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]
@@ -358,10 +359,10 @@ public sealed class MapShapeTests : FormatsTest
 
     // A sign is a sprite of a field. Its bit list of the text seen by each player is on the direct path too.
     [Theory]
-    [InlineData("""{"TextSeen":{"default":false,"count":10,"bits":[1,9]}}""")]
-    [InlineData("""{"TextSeen":{"default":true,"count":10,"bits":[1,9]}}""")]
-    [InlineData("""{"TextSeen":{"default":2,"count":0,"bits":[]}}""")]
-    [InlineData("""{"TextSeen":{"default":true,"count":16,"bits":[0,15]}}""")]
+    [InlineData("""{"TextSeen":[1,9],"$original":{"TextSeen":{"count":10}}}""")]
+    [InlineData("""{"TextSeen":[1,9],"$original":{"TextSeen":{"default":true,"count":10}}}""")]
+    [InlineData("""{"$original":{"TextSeen":{"default":2}}}""")]
+    [InlineData("""{"TextSeen":[0,15]}""")]
     public void ABitListRoundTripsThroughBothBackends(string text)
     {
         SchemaClass classValue = Schema.Get("Sign");
@@ -374,11 +375,10 @@ public sealed class MapShapeTests : FormatsTest
     }
 
     [Theory]
-    [InlineData("""{"TextSeen":{"default":false,"count":10,"bits":[10]}}""", Codes.Range, "root.TextSeen.bits[0]")]
-    [InlineData("""{"TextSeen":{"default":false,"count":10,"bits":[],"$reserved":"01"}}""", Codes.ReservedMember, "root.TextSeen.$reserved")]
-    [InlineData("""{"TextSeen":{"default":false,"bits":[]}}""", Codes.Range, "root.TextSeen.count")]
-    [InlineData("""{"TextSeen":{"default":false,"count":1,"bits":[],"extra":1}}""", Codes.UnknownMember, "root.TextSeen.extra")]
-    [InlineData("""{"TextSeen":{"default":false,"count":1000001,"bits":[]}}""", Codes.Limit, "root.TextSeen.count")]
+    [InlineData("""{"TextSeen":[1000001]}""", Codes.Range, "root.TextSeen[0]")]
+    [InlineData("""{"TextSeen":[3,1]}""", Codes.Range, "root.TextSeen[1]")]
+    [InlineData("""{"TextSeen":{"default":false,"bits":[]}}""", Codes.Type, "root.TextSeen")]
+    [InlineData("""{"Text":1,"$original":3}""", Codes.Type, "root.$original")]
     public void AMalformedBitListIsRefusedWithItsPath(string text, string code, string path)
     {
         JsonObject document = (JsonObject)JsonReader.Parse(Encoding.UTF8.GetBytes(text), file: "sign.json");
@@ -421,6 +421,30 @@ public sealed class MapShapeTests : FormatsTest
             .Add("Description", new JsonArray().Add(new JsonString("A nested map")).Add(new JsonString("of a campaign save"))), kind: "map", container: container)).Bytes;
     }
 
+    private static NestedDocumentNode MapNode()
+        => (NestedDocumentNode)OriginalBackend.Read(CampaignImage(NestedMap("none", level: 0)), classValue: Schema.Get("Campaign"), Schema, engine: "campaign").Find("Map")!;
+
+    // The image of a campaign that stores only these map bytes, as the size (id 5) and the bytes (id 6).
+    private static byte[] CampaignImage(byte[] map)
+    {
+        ObjectWriter writer = new();
+        writer.Begin(5, prop: null);
+        writer.Data.Int32(map.Length);
+        writer.End();
+        writer.Begin(6, prop: null);
+        writer.Data.Bytes(map);
+        writer.End();
+        ByteBuffer output = new();
+        ObjectImage.Place(new EncodeContext(Schema, engine: "campaign", profile: "campaign", file: null, limits: FormatLimits.Default), writer: writer, path: DocumentNodePath.Root, output: output);
+        return output.ToArray();
+    }
+
+    private static byte[] FileOf(NestedDocumentNode map)
+    {
+        byte[] image = GameBoundary.WriteImage(map.Root, className: map.ClassName, use: GameProfile.WorldMap);
+        return map.CompressionLevel is int level ? Cfs.Wrap(image, level) : image;
+    }
+
     private static byte[] Payload(byte[] file) => Cfs.HasMagic(file) ? file[5..] : file;
 
     private static byte[] CampaignSave(byte[] nested)
@@ -431,7 +455,8 @@ public sealed class MapShapeTests : FormatsTest
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("Campaign"))
             .Add("Map", nestedMap)
-            .Add("Name", new JsonString("Fixture campaign"));
+            .Add("Name", new JsonString("Fixture campaign"))
+            .Add("$original", OnlyStated("Campaign", json: "{}", engine: "campaign")["$original"]!);
         return GameFiles.Export(Envelope("campaign-save", container, root)).Bytes;
     }
 
@@ -476,6 +501,16 @@ public sealed class MapShapeTests : FormatsTest
     private static string Describe(LevelProbe level, bool storedOnly)
         => level.Width + "x" + level.Height + "@" + level.HexLevel + ":" + string.Join("|", values: level.Fields.Select(field =>
             $"{field.Flags}[{string.Join(",", values: field.Sprites.Where(sprite => !storedOnly || !sprite.Shared).Select(sprite => $"{sprite.DaysRemaining}/{sprite.CasterPlayer}"))}]"));
+
+    /// <summary>The document of an object whose original stores only the members that the text states.</summary>
+    private static JsonObject OnlyStated(string className, string json, string engine = "game")
+    {
+        SchemaClass classValue = Schema.Get(className);
+        JsonObject document = (JsonObject)JsonReader.Parse(json, file: "stated.json");
+        JsonObject original = (JsonObject)DocumentBackend.Write(new ObjectNode(null, slot: null), classValue, Schema, engine)["$original"]!;
+        _ = ((JsonArray)original["$absent"]!).Items.RemoveAll(name => document.Find(((JsonString)name).Value) is not null);
+        return document.Add("$original", original);
+    }
 
     private static string Compact(JsonValue value) => Encoding.UTF8.GetString(JsonWriter.ToUtf8(value)).Replace(" ", "").Replace("\n", "");
 
@@ -569,12 +604,12 @@ public sealed class MapShapeTests : FormatsTest
 
     private sealed class CampaignProbe : IPersistable
     {
-        public byte[] Map { get; set; } = [];
+        public NestedDocumentNode? Map { get; set; }
         public string Name { get; set; } = "";
 
         public void Persist(IPersister persister)
         {
-            Map = persister.NestedDocument("Map", profile: "world-hsm", image: Map);
+            Map = persister.NestedDocument("Map", profile: "world-hsm", document: Map);
             Name = persister.String("Name", Name);
         }
     }

@@ -6,7 +6,7 @@ using Aow.Formats.Tree;
 namespace Aow.Formats.Tests;
 
 /// <summary>
-/// A map position is one document member and up to three original image entries.
+/// A map position is one document member, [x, y] with a level, and up to three original image entries.
 /// Width 1 maps logical -1 to stored 255. Width 4 refuses a value
 /// outside -128 to 127 and names the component.
 /// </summary>
@@ -28,12 +28,13 @@ public sealed class CoordinateTests : FormatsTest
     private static FormatSchema Sample { get; } = FormatSchema.Load(System.Text.Encoding.UTF8.GetBytes(SampleSchema), file: "coordinate.json");
 
     [Fact]
-    public void AnEmptyCoordinateIsOmitted()
+    public void AnEmptyCoordinateIsTheCorner()
     {
         ObjectNode node = new(null, slot: null);
         node.Add("Location", new RecordNode());
         JsonObject document = WriteDocument("Marker", node);
-        Assert.Null(document.Find("Location"));
+        Assert.Equal("""{"Location":[0,0,"Surface"]}""", Compact(document));
+        Assert.Null(ReadDocument("Marker", json: """{"Location":[0,0]}""").Find("Location"));
         ObjectNode read = ReadImage("Marker", image: WriteImage("Marker", node));
         Assert.Null(read.Find("Location"));
     }
@@ -48,15 +49,20 @@ public sealed class CoordinateTests : FormatsTest
         node.Add("Location", location);
 
         JsonObject document = WriteDocument("Marker", node);
-        JsonObject stored = (JsonObject)document["Location"]!;
-        Assert.Equal(0L, ((JsonInteger)stored["X"]!).Value);
-        Assert.Null(stored.Find("Y"));
-        Assert.Equal(2L, ((JsonInteger)stored["MapLevel"]!).Value);
+        Assert.Equal("""{"Location":[0,0,"Depths"],"$original":{"Location":{"X":0,"MapLevel":2}}}""", Compact(document));
 
-        RecordNode read = (RecordNode)ReadImage("Marker", image: WriteImage("Marker", node)).Find("Location")!;
-        Assert.Equal(0L, ((IntegerNode)read.Find("X")!).Value);
-        Assert.Null(read.Find("Y"));
-        Assert.Equal(2L, ((IntegerNode)read.Find("MapLevel")!).Value);
+        foreach (ObjectNode source in (ObjectNode[])[ReadImage("Marker", image: WriteImage("Marker", node)), ReadDocument("Marker", json: Compact(document))])
+        {
+            RecordNode read = (RecordNode)source.Find("Location")!;
+            Assert.Equal(0L, ((IntegerNode)read.Find("X")!).Value);
+            Assert.Null(read.Find("Y"));
+            Assert.Equal(2L, ((IntegerNode)read.Find("MapLevel")!).Value);
+        }
+
+        // The residue of a place that a person moved is left.
+        RecordNode moved = (RecordNode)ReadDocument("Marker", json: """{"Location":[4,0,"Depths"],"$original":{"Location":{"X":0,"MapLevel":2}}}""").Find("Location")!;
+        Assert.Equal(["X", "MapLevel"], moved.Members.Select(static member => member.Name));
+        Assert.Equal(4L, ((IntegerNode)moved.Find("X")!).Value);
     }
 
     [Fact]
@@ -68,10 +74,12 @@ public sealed class CoordinateTests : FormatsTest
         ObjectNode node = new(null, slot: null);
         node.Add("Location", location);
 
-        JsonObject stored = (JsonObject)WriteDocument("Marker", node)["Location"]!;
-        Assert.Equal(-1L, ((JsonInteger)stored["X"]!).Value);
-        Assert.Equal(-1L, ((JsonInteger)stored["Y"]!).Value);
-        Assert.Null(stored.Find("MapLevel"));
+        // -1, -1 on the first level names no cell and is not the usual form of no place.
+        Assert.Equal("""{"$original":{"Location":{"X":-1,"Y":-1}}}""", Compact(WriteDocument("Marker", node)));
+        location.Add("MapLevel", new IntegerNode(1, signed: true, value: -1, mapping: IntegerMapping.TwosComplement));
+        Assert.Equal("{}", Compact(WriteDocument("Marker", node)));
+        RecordNode none = (RecordNode)ReadDocument("Marker", json: "{}").Find("Location")!;
+        Assert.Equal([-1L, -1L, -1L], none.Members.Select(static member => ((IntegerNode)member.Value).Value));
 
         RecordNode read = (RecordNode)ReadImage("Marker", image: WriteImage("Marker", node)).Find("Location")!;
         Assert.Equal(-1L, ((IntegerNode)read.Find("X")!).Value);
@@ -94,7 +102,7 @@ public sealed class CoordinateTests : FormatsTest
         Assert.Equal(Codes.Unrepresentable, image.Diagnostic.Code);
         Assert.Equal("root.Location.X", image.Diagnostic.Path);
 
-        ConversionException document = Assert.Throws<ConversionException>(() => ReadDocument("Spot", json: """{"Location":{"Y":128}}"""));
+        ConversionException document = Assert.Throws<ConversionException>(() => ReadDocument("Spot", json: """{"Location":[0,128]}"""));
         Assert.Equal(Codes.Range, document.Diagnostic.Code);
         Assert.Equal("root.Location.Y", document.Diagnostic.Path);
 
@@ -109,11 +117,13 @@ public sealed class CoordinateTests : FormatsTest
     [Fact]
     public void ANarrowCoordinateRefusesAValueOutsideTheMapRange()
     {
-        ConversionException document = Assert.Throws<ConversionException>(() => ReadDocument("Marker", json: """{"Location":{"X":300,"Y":5}}"""));
+        ConversionException document = Assert.Throws<ConversionException>(() => ReadDocument("Marker", json: """{"Location":[300,5]}"""));
         Assert.Equal(Codes.Range, document.Diagnostic.Code);
         Assert.Equal("root.Location.X", document.Diagnostic.Path);
         Assert.Equal("300", document.Diagnostic.Value);
     }
+
+    private static string Compact(JsonValue value) => JsonWriter.ToMinimalText(value);
 
     private static ObjectNode Spot(int x)
     {

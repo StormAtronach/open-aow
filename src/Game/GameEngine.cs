@@ -438,7 +438,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     // The map is read beside the installed one. Close and install run only after that read returns a map.
     public void LoadCampaignMap(ProgressEvent? progress, ICollection<DroppedObject>? dropped = null)
     {
-        if (Campaign is null || Campaign.Stream is null)
+        if (Campaign is null)
         {
             return;
         }
@@ -446,7 +446,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
         string fileName = Campaign.FileName is { Length: > 0 } name ? name : "campaign-map";
-        GameMap? map = ReadDetachedMap(Campaign.Stream, dropped: drops, fileName: fileName, progress: progress);
+        GameMap? map = ReadDetachedMap(Campaign.Map, dropped: drops, fileName: fileName, progress: progress);
         if (map is null)
         {
             return;
@@ -559,12 +559,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
             bool isModified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
             try
             {
-                Campaign.Stream.Clear();
-                if (StrategicMapOrNull is not null)
-                {
-                    SaveHsmToStream(Campaign.Stream, progress: null);
-                }
-
+                Campaign.Map = StrategicMapOrNull is null ? null : WriteNestedMap(progress: null);
                 StoreInFile(fileName, Campaign, progress: null, profile: GameProfile.Campaign);
             }
             catch
@@ -575,9 +570,8 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         }
     }
 
-    // A postmortem stores the campaign and leaves the live stream bytes, the stream position and the
-    // modified flag as they were, on success and on a throw. The map image is built in another stream.
-    // With no strategic map, the file gets the bytes already in the stream.
+    // A postmortem stores the campaign and leaves its held map and the modified flag as they were, on
+    // success and on a throw. With no strategic map, the file gets the map that the campaign holds.
     internal void WriteCampaignPostmortem(string fileName)
     {
         if (Campaign is null)
@@ -587,29 +581,15 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
         GameMap? map = StrategicMapOrNull;
         bool isModified = map is not null && map.Status.Contains(HexSpriteMapStatuses.Modified);
-        MemoryStream stream = Campaign.Stream;
-        long position = stream.Position;
-        byte[] live = stream.ToArray();
+        NestedDocumentNode? held = Campaign.Map;
         try
         {
-            if (map is null)
-            {
-                StoreInFile(fileName, objectValue: Campaign, progress: null, profile: GameProfile.Campaign);
-                return;
-            }
-
-            using MemoryStream image = new();
-            SaveHsmToStream(image, progress: null);
-            stream.Clear();
-            image.Position = 0;
-            image.CopyTo(stream);
+            Campaign.Map = map is null ? held : WriteNestedMap(progress: null);
             StoreInFile(fileName, objectValue: Campaign, progress: null, profile: GameProfile.Campaign);
         }
         finally
         {
-            stream.Clear();
-            stream.Write(live);
-            stream.Position = position;
+            Campaign.Map = held;
             map?.RestoreModified(isModified);
         }
     }

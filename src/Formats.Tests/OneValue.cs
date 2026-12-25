@@ -6,24 +6,30 @@ using Aow.Formats.Tree;
 namespace Aow.Formats.Tests;
 
 /// <summary>
-/// The document value of the stored bytes of one property, and the bytes of one document value.
+/// The document value of the stored bytes of one property with its residue, and the bytes of one
+/// document value.
 /// Both go through the tree, as import and export do. The owner holds the sibling integers that
 /// give a value its size.
 /// </summary>
 internal static class OneValue
 {
     internal static JsonValue Decode(DecodeContext context, SchemaProperty property, JsonObject? owner = null)
+        => DecodeWithResidue(context, property, owner).Value;
+
+    /// <summary>The document value and what $original holds for it, or null.</summary>
+    internal static (JsonValue Value, JsonValue? Original) DecodeWithResidue(DecodeContext context, SchemaProperty property, JsonObject? owner = null)
     {
         ImageFrame frame = Frame(property, owner);
         TreeValue value = property.Codec.ReadImage(context, start: 0, end: context.Data.Length, frame);
-        return property.Codec.WriteTree(value, site: Site(frame, context: new EncodeContext(context.Schema, context.Engine, context.Profile, context.File, context.Limits), owner))!;
+        DocumentSite site = Site(frame, context: new EncodeContext(context.Schema, context.Engine, context.Profile, context.File, context.Limits), owner);
+        return (property.Codec.WriteTree(value, site)!, property.Codec.WriteResidue(value, site));
     }
 
-    internal static byte[] Encode(EncodeContext context, SchemaProperty property, JsonValue value, JsonObject? owner = null)
+    internal static byte[] Encode(EncodeContext context, SchemaProperty property, JsonValue value, JsonObject? owner = null, JsonValue? original = null)
     {
         ImageFrame frame = Frame(property, owner);
         ByteBuffer data = new();
-        property.Codec.WriteImage(property.Codec.ReadTree(value, site: Site(frame, context, owner))!, context, data, frame);
+        property.Codec.WriteImage(property.Codec.ReadTree(value, site: Site(frame, context, owner, original))!, context, data, frame);
         return data.ToArray();
     }
 
@@ -35,7 +41,7 @@ internal static class OneValue
         Parent = Siblings(owner),
     };
 
-    private static DocumentSite Site(ImageFrame frame, EncodeContext context, JsonObject? owner) => new()
+    private static DocumentSite Site(ImageFrame frame, EncodeContext context, JsonObject? owner, JsonValue? original = null) => new()
     {
         Property = frame.Property,
         Path = frame.Path,
@@ -44,6 +50,7 @@ internal static class OneValue
         Context = context,
         Owner = owner,
         Parent = frame.Parent,
+        Original = original,
     };
 
     private static ObjectNode Siblings(JsonObject? owner)

@@ -25,7 +25,7 @@ public sealed class TreeTests : FormatsTest
     {
         Sample source = Full();
         JsonObject document = Write(source);
-        Assert.Equal(SampleClass.Properties.Select(p => p.Name).Where(name => document.Find(name) is not null), document.Members.Select(m => m.Name));
+        Assert.Equal(SampleClass.Properties.Select(SampleClass.DocumentName).Where(name => document.Find(name) is not null), document.Members.Select(m => m.Name));
         Assert.Equal("0a0b0c0d", ((JsonString)document["Blob"]!).Value);
         Assert.Equal("Jörg", ((JsonString)document["Title"]!).Value);
         Assert.Equal(4, ((JsonInteger)document["Player"]!).Value);
@@ -40,12 +40,8 @@ public sealed class TreeTests : FormatsTest
     public void FallbacksAndEmptyValuesAreAbsent()
     {
         JsonObject document = Write(new Sample());
-        Assert.Equal(["Blob", "Fixed", "Made", "Children", "Pair"], document.Members.Select(m => m.Name).ToList());
+        Assert.Equal(["Blob"], document.Members.Select(m => m.Name).ToList());
         Assert.Equal("00000000", ((JsonString)document["Blob"]!).Value);
-        _ = Assert.IsType<JsonNull>(document["Made"]);
-        Assert.Empty(((JsonObject)document["Fixed"]!).Members);
-        Assert.Empty(((JsonArray)document["Children"]!).Items);
-        Assert.Empty(((JsonObject)document["Pair"]!).Members);
         Sample loaded = new()
         {
             Number = 1,
@@ -280,7 +276,7 @@ public sealed class TreeTests : FormatsTest
         Assert.Equal(Codes.UnknownMember, error.Diagnostic.Code);
         Assert.Equal("root.Nope", error.Diagnostic.Path);
         JsonObject nested = Write(new Sample());
-        _ = ((JsonObject)nested["Fixed"]!).Add("Nope", new JsonInteger(1));
+        _ = nested.Add("Fixed", new JsonObject().Add("Nope", new JsonInteger(1)));
         ConversionException nestedError = Assert.Throws<ConversionException>(() => DocumentBackend.Read(nested, classValue: SampleClass, Schema, engine: "game"));
         Assert.Equal("root.Fixed.Nope", nestedError.Diagnostic.Path);
     }
@@ -289,7 +285,7 @@ public sealed class TreeTests : FormatsTest
     public void ADuplicateMemberIsRefused()
     {
         JsonObject document = Write(new Sample());
-        _ = document.Add("Fixed", new JsonObject());
+        _ = document.Add("Fixed", new JsonObject()).Add("Fixed", new JsonObject());
         ConversionException error = Assert.Throws<ConversionException>(() => DocumentBackend.Read(document, classValue: SampleClass, Schema, engine: "game"));
         Assert.Equal(Codes.Duplicate, error.Diagnostic.Code);
         Assert.Equal("root.Fixed", error.Diagnostic.Path);

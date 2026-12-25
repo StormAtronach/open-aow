@@ -64,9 +64,8 @@ public sealed class LevelCapTests(ITestOutputHelper output)
     {
         JsonObject unit = new JsonObject()
             .Add("Level", new JsonInteger(5))
-            .Add("$class", new JsonString("UnitResource"))
-            .Add("$slot", new JsonInteger(0));
-        JsonObject root = new JsonObject().Add("UnitResources", new JsonObject().Add("Children", new JsonArray().Add(unit)));
+            .Add("$class", new JsonString("UnitResource"));
+        JsonObject root = new JsonObject().Add("UnitResources", new JsonArray().Add(unit));
         GameFileResult result = GameBoundary.PrepareLoad(GameFiles.Write(Envelope(root)), fileName: "probe.hss", use: GameProfile.ScenarioSet, FormatMapping.Validators);
         Assert.Equal(Codes.Range, result.Report.Error?.Code);
         Assert.Contains("Level 5", result.Report.Error!.Message);
@@ -84,9 +83,8 @@ public sealed class LevelCapTests(ITestOutputHelper output)
 
         JsonObject city = new JsonObject()
             .Add("TerrainList", pairs)
-            .Add("$class", new JsonString("Resource"))
-            .Add("$slot", new JsonInteger(0));
-        JsonObject root = new JsonObject().Add("MapObjectResourceList", new JsonObject().Add("Children", new JsonArray().Add(city)));
+            .Add("$class", new JsonString("Resource"));
+        JsonObject root = new JsonObject().Add("MapObjectResourceList", new JsonArray().Add(city));
         GameFileResult result = GameBoundary.PrepareLoad(GameFiles.Write(Envelope(root)), fileName: "probe.hss", use: GameProfile.ScenarioSet, FormatMapping.Validators);
         Assert.Equal(Codes.Range, result.Report.Error?.Code);
         Assert.Contains("Size 5", result.Report.Error!.Message);
@@ -421,9 +419,9 @@ public sealed class LevelCapTests(ITestOutputHelper output)
     {
         JsonObject root = kind switch
         {
-            "unit" => new JsonObject().Add("UnitResources", new JsonObject().Add("Children", new JsonArray().Add(UnitJson(value).Add("$class", new JsonString("UnitResource")).Add("$slot", new JsonInteger(0))))),
-            "spell" => new JsonObject().Add("SpellControl", new JsonObject().Add("RegisteredSpells", new JsonArray().Add(SpellJson(value).Add("$slot", new JsonInteger(104))))),
-            "city" => new JsonObject().Add("MapObjectResourceList", new JsonObject().Add("Children", new JsonArray().Add(CityJson(value).Add("$class", new JsonString("Resource")).Add("$slot", new JsonInteger(0))))),
+            "unit" => new JsonObject().Add("UnitResources", new JsonArray().Add(UnitJson(value).Add("$class", new JsonString("UnitResource")))),
+            "spell" => new JsonObject().Add("SpellControl", new JsonObject().Add("RegisteredSpells", new JsonArray().Add(SpellJson(value).Add("Spell", new JsonInteger(104))))),
+            "city" => new JsonObject().Add("MapObjectResourceList", new JsonArray().Add(CityJson(value).Add("$class", new JsonString("Resource")))),
             _ => throw new ArgumentException(kind),
         };
 
@@ -463,7 +461,7 @@ public sealed class LevelCapTests(ITestOutputHelper output)
         JsonObject copy = new();
         foreach (JsonMember member in source.Members)
         {
-            if (member.Name is "$class" or "$slot")
+            if (member.Name == "$class")
             {
                 continue;
             }

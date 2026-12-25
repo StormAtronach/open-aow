@@ -24,6 +24,7 @@ public sealed partial class PersistEquivalenceTests
     // X 5, Y -2, level 1 with fourth byte $A5, and the same location with fourth byte 0.
     private const int PackedWithFourthByte = unchecked((int)0xA501_FE05);
     private const int PackedWithZeroFourthByte = 0x0001_FE05;
+    private const int MapCoordinateLimit = 0xFF_FFFF;
 
     [Theory]
     [InlineData("PatrolAIGroup", 40)]
@@ -46,13 +47,11 @@ public sealed partial class PersistEquivalenceTests
         {
             blank = Blank(className);
             JsonObject inputDocument = PilotImage.Decode(Image(blank), className);
-            _ = inputDocument.Remove(property.Name);
-            _ = inputDocument.Add(property.Name, new JsonInteger(PackedWithFourthByte));
+            SetPacked(inputDocument, name: property.Name, stored: PackedWithFourthByte);
             byte[] inputImage = PilotImage.Encode(inputDocument, className);
 
             JsonObject expectedDocument = PilotImage.Decode(Image(blank), className);
-            _ = expectedDocument.Remove(property.Name);
-            _ = expectedDocument.Add(property.Name, new JsonInteger(PackedWithZeroFourthByte));
+            SetPacked(expectedDocument, name: property.Name, stored: PackedWithZeroFourthByte);
             byte[] expectedImage = PilotImage.Encode(expectedDocument, className);
 
             loaded = Blank(className);
@@ -89,6 +88,22 @@ public sealed partial class PersistEquivalenceTests
         }
     }
 
+    // The document has a place for the packed values that are one. It says no place for the others and keeps them as residue.
+    private static void SetPacked(JsonObject document, string name, int stored)
+    {
+        _ = document.Remove(name);
+        JsonObject original = Original(document);
+        _ = original.Remove(name);
+        if (stored is > 0 and < MapCoordinateLimit)
+        {
+            _ = document.Add(name, new JsonArray().Add(new JsonInteger(stored & 0xFF)).Add(new JsonInteger((stored >> 8) & 0xFF)).Add(new JsonInteger(stored >> 16)));
+            return;
+        }
+
+        _ = document.Add(name, new JsonNull());
+        _ = original.Add(name, new JsonInteger(stored));
+    }
+
     [Fact]
     public void GuardLocationRoundTripsWithZeroFourthByteAndRefusesNonZero()
     {
@@ -111,8 +126,7 @@ public sealed partial class PersistEquivalenceTests
         {
             blank = Blank("GuardAreaAIGroup");
             JsonObject document = PilotImage.Decode(Image(blank), className: "GuardAreaAIGroup");
-            _ = document.Remove("GuardLocation");
-            _ = document.Add("GuardLocation", new JsonInteger(stored));
+            SetPacked(document, name: "GuardLocation", stored: stored);
             byte[] image = PilotImage.Encode(document, className: "GuardAreaAIGroup");
             loaded = Blank("GuardAreaAIGroup");
             InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Load(loaded, image));
@@ -204,8 +218,7 @@ public sealed partial class PersistEquivalenceTests
         {
             blank = Blank("AIGroup");
             JsonObject document = PilotImage.Decode(Image(blank), className: "AIGroup");
-            _ = document.Remove("TargetLocation");
-            _ = document.Add("TargetLocation", new JsonInteger(stored));
+            SetPacked(document, name: "TargetLocation", stored: stored);
             byte[] image = PilotImage.Encode(document, className: "AIGroup");
             loaded = Blank("AIGroup");
             InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Load(loaded, image));

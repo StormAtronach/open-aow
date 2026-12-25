@@ -2,6 +2,7 @@ using System.Reflection;
 using Aow.Engine;
 using Aow.Formats;
 using Aow.Formats.Json;
+using Aow.Formats.Tree;
 using Aow.Game.Audio;
 using Aow.Game.Saves;
 using Aow.Game.Session;
@@ -96,14 +97,14 @@ public sealed class WorldMapLoadFailureTests : IDisposable
         using (ui)
         {
             RecordingSoundSystem sound = (RecordingSoundSystem)AudioHost.SoundSystem!;
-            byte[] mapBytes = GameFiles.Write(MapDocument());
-            campaign.Stream.Write(mapBytes);
+            NestedDocumentNode held = NestedMaps.FromDocument(MapDocument());
+            campaign.Map = held;
             for (int attempt = 0; attempt < 2; attempt++)
             {
                 campaign.SelectNextScenario(1);
                 campaign.State = state;
                 world.UpdateCampaignState();
-                Assert.Equal(mapBytes, campaign.Stream.ToArray());
+                Assert.Same(held, campaign.Map);
                 Assert.Equal(0, campaign.CurrentScenarioId);
                 Assert.Equal(-1, campaign.NextScenarioId);
             }
@@ -116,11 +117,12 @@ public sealed class WorldMapLoadFailureTests : IDisposable
             Assert.NotNull(loaded);
             try
             {
-                JsonObject document = GameFiles.Import(loaded!.Stream.ToArray(), GameProfile.WorldMap.Profile, kind: "save").Document;
+                Assert.NotNull(loaded.Map);
+                JsonObject document = GameBoundary.PrepareSave(loaded.Map.Root, className: loaded.Map.ClassName, fileName: null, use: GameProfile.WorldMap, validators: []).Document!;
                 JsonObject root = (JsonObject)document["root"]!;
-                JsonObject mapContainer = (JsonObject)((JsonArray)root["Children"]!).Items[0]!;
+                JsonObject mapContainer = (JsonObject)root["Map"]!;
                 Assert.Equal(1, ((JsonInteger)mapContainer["LevelCount"]!).Value);
-                _ = Assert.Single(((JsonArray)mapContainer["Children"]!).Items);
+                _ = Assert.Single(((JsonArray)mapContainer["Levels"]!).Items);
             }
             finally
             {
@@ -133,26 +135,24 @@ public sealed class WorldMapLoadFailureTests : IDisposable
     {
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("MapLevel"))
-            .Add("$slot", new JsonInteger(0))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
             .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
-            .Add("$slot", new JsonInteger(6))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
             .Add("LevelCount", new JsonInteger(1))
-            .Add("Children", new JsonArray().Add(level));
-        JsonObject players = new JsonObject().Add("Children", new JsonArray()
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(0)).Add("PlayerIndex", new JsonInteger(0)))
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("$slot", new JsonInteger(1)).Add("PlayerIndex", new JsonInteger(1))));
+            .Add("Levels", new JsonArray().Add(level));
+        JsonArray players = new JsonArray()
+            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(0)))
+            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(1)));
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("StrategicMap"))
             .Add("Day", new JsonInteger(4))
             .Add("Players", players)
             .Add("StructureControl", new JsonObject().Add("CityCount", new JsonInteger(2)))
-            .Add("Children", new JsonArray().Add(container));
+            .Add("Map", container);
         return new JsonObject()
             .Add("$format", new JsonString(OwnFormat.FormatName))
             .Add("$version", new JsonInteger(OwnFormat.CurrentVersion))

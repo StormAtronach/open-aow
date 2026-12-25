@@ -435,7 +435,7 @@ internal sealed class MemberPersister : IPersister
         }
         if (lines.Count > 0)
         {
-            Store(name, LinesNode.FromLines(lines is List<string> list ? list : [.. lines]));
+            Store(name, LinesNode.FromLines([.. lines]));
         }
     }
 
@@ -483,7 +483,7 @@ internal sealed class MemberPersister : IPersister
             throw TreeErrors.Fail(Codes.Corrupt, message: $"The text has {lines.Count} lines and {objects.Count} object values.", path: _path.Member(name));
         }
 
-        Store(name, LinesWithValuesNode.FromLines(lines is List<string> list ? list : [.. lines], objects: objects is List<int> ids ? ids : [.. objects]));
+        Store(name, LinesWithValuesNode.FromLines([.. lines], objects: [.. objects]));
     }
 
     public void Bytes(string name, Span<byte> data)
@@ -1041,7 +1041,7 @@ internal sealed class MemberPersister : IPersister
                 }
                 if (children.MaximumSlot is int maximumSlot && slot > maximumSlot)
                 {
-                    ConversionException error = TreeErrors.Fail(Codes.Limit, message: "A collection has too many items.", path: _path.Member(name).Item(slot).Member("$slot"), value: slot.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"a slot of at most {maximumSlot}");
+                    ConversionException error = TreeErrors.Fail(Codes.Limit, message: "A collection has too many items.", path: _path.Member(name).Item(slot), value: slot.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"a slot of at most {maximumSlot}");
                     error.Data[TreeErrors.NarrowModelDataKey] = true;
                     throw error;
                 }
@@ -1223,23 +1223,24 @@ internal sealed class MemberPersister : IPersister
         }
     }
 
-    public byte[] NestedDocument(string name, string profile, byte[] image)
+    public NestedDocumentNode? NestedDocument(string name, string profile, NestedDocumentNode? document)
     {
         if (Loading)
         {
             TreeValue? found = Take(name);
             return found is null
-                ? []
+                ? null
                 : found is not NestedDocumentNode node || node.Profile != profile
                 ? throw Type(name, expected: $"a nested {profile} document")
-                : node.Image;
-        }
-        if (image.Length != 0)
-        {
-            Store(name, new NestedDocumentNode(profile, image));
+                : node;
         }
 
-        return image;
+        if (document is not null)
+        {
+            Store(name, document);
+        }
+
+        return document;
     }
 
     public int Reference(string name, string domain, int key, int fallback = 0)

@@ -8,7 +8,7 @@ namespace Aow.Game.Saves;
 /// <summary>The container and its levels describe one nonempty byte-sized map.</summary>
 public sealed class MapDimensionsRule : ContentRule
 {
-    public override IEnumerable<string> Members => ["Width", "Height", "LevelCount", "Children"];
+    public override IEnumerable<string> Members => ["Width", "Height", "LevelCount"];
 
     public override IEnumerable<FormatDiagnostic> Check(ContentScope scope, JsonObject value, DocumentNodePath path)
     {
@@ -35,21 +35,9 @@ public sealed class MapDimensionsRule : ContentRule
         {
             yield return Outside(value, at: path, member: "LevelCount", actual: levelCount, ownerName: "MapContainer");
         }
-        if (value["Children"] is not JsonArray children)
-        {
-            yield break;
-        }
-
         int levelIndex = 0;
-        for (int i = 0; i < children.Items.Count; i++)
+        foreach ((JsonObject level, DocumentNodePath at) in ContentChildren.Of(value, path, family: "MapLevel"))
         {
-            if (children.Items[i] is not JsonObject level || level["$class"] is not JsonString name
-                || GameFiles.Schema.Find(name.Value) is not { } schemaClass || !schemaClass.InheritsFrom("MapLevel"))
-            {
-                continue;
-            }
-
-            DocumentNodePath at = path.Member("Children").Item(i);
             long levelWidth = LevelRuleText.IntegerOrZero(level, member: "Width");
             long levelHeight = LevelRuleText.IntegerOrZero(level, member: "Height");
             long hexLevel = LevelRuleText.IntegerOrZero(level, member: "HexLevel");

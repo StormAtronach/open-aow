@@ -4,14 +4,14 @@ using Aow.Formats.Json;
 
 namespace Aow.Game.Saves;
 
-/// <summary>A list member ({ "default", "items" }) whose items name identities of a domain.</summary>
+/// <summary>A list member whose items name identities of a domain.</summary>
 public sealed class ReferenceList(string member, ReferenceDomain domain) : ContentRule
 {
     public override IEnumerable<string> Members => [member];
 
     public override IEnumerable<FormatDiagnostic> Check(ContentScope scope, JsonObject value, DocumentNodePath path)
     {
-        if (value[member] is not JsonObject list || list["items"] is not JsonArray items)
+        if (value[member] is not JsonArray items)
         {
             yield break;
         }
@@ -20,7 +20,7 @@ public sealed class ReferenceList(string member, ReferenceDomain domain) : Conte
         {
             if (items.Items[i] is JsonInteger target && !scope.Identities(domain).Contains(target.Value))
             {
-                yield return Reference.Dangling(scope, target, at: path.Member(member).Member("items").Item(i), domain);
+                yield return Reference.Dangling(scope, target, at: path.Member(member).Item(i), domain);
             }
         }
     }

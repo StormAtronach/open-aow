@@ -8,7 +8,7 @@ using Aow.Formats.Tree;
 namespace Aow.Formats.Tests;
 
 /// <summary>
-/// A list with a stored default round-trips through the document and the canonical runs of the
+/// A list with a stored default that its member does not declare round-trips through the document and the canonical runs of the
 /// original image at widths 1 and 4. A keyed dynamic member stores its created objects at their
 /// slots. Each shape refuses a malformed value with its path.
 /// </summary>
@@ -51,10 +51,9 @@ public sealed class ListAndSlotTests : FormatsTest
         source.Small.AddRange([.. Enumerable.Repeat((byte)0, count: 300), 255, .. Enumerable.Repeat((byte)0, count: 600)]);
         ObjectNode tree = TreeWriter.Write(source, s_factory);
         JsonObject document = DocumentBackend.Write(tree, classValue, schema, engine: "game");
-        JsonObject numbers = (JsonObject)document["Numbers"]!;
-        Assert.Equal(-1, ((JsonInteger)numbers["default"]!).Value);
-        Assert.Equal(6, ((JsonArray)numbers["items"]!).Items.Count);
-        Assert.Equal(901, ((JsonArray)((JsonObject)document["Small"]!)["items"]!).Items.Count);
+        Assert.Equal("{\"Numbers\":{\"default\":-1}}", Compact(document["$original"]!));
+        Assert.Equal(6, ((JsonArray)document["Numbers"]!).Items.Count);
+        Assert.Equal(901, ((JsonArray)document["Small"]!).Items.Count);
         byte[] image = OriginalBackend.Write(tree, classValue, schema, engine: "game");
         byte[] numberImage =
         [
@@ -78,14 +77,14 @@ public sealed class ListAndSlotTests : FormatsTest
     }
 
     [Fact]
-    public void AnEmptyListIsStoredAndAnAbsentListIsLeft()
+    public void AnEmptyListIsLeftOutAndAnAbsentOneIsNamed()
     {
         FormatSchema schema = Sample;
         SchemaClass classValue = schema.Get("TLists");
         Lists empty = new() { NumbersDefault = 7, SmallDefault = 3 };
         ObjectNode tree = TreeWriter.Write(empty, s_factory);
         JsonObject document = DocumentBackend.Write(tree, classValue, schema, engine: "game");
-        Assert.Equal("{\"Numbers\":{\"default\":7,\"items\":[]},\"Small\":{\"default\":3,\"items\":[]}}", Encoding.UTF8.GetString(JsonWriter.ToUtf8(document)).Replace(" ", "").Replace("\n", ""));
+        Assert.Equal("{\"$original\":{\"Numbers\":{\"default\":7},\"Small\":{\"default\":3}}}", Compact(document));
         byte[] image = OriginalBackend.Write(tree, classValue, schema, engine: "game");
         Lists loaded = new() { NumbersDefault = 1, SmallDefault = 1 };
         loaded.Numbers.Add(9);
@@ -96,21 +95,24 @@ public sealed class ListAndSlotTests : FormatsTest
         Lists untouched = new() { NumbersDefault = 1, SmallDefault = 2 };
         untouched.Numbers.Add(9);
         untouched.Small.Add(4);
-        TreeReader.Read(DocumentBackend.Read(new JsonObject(), classValue, schema, engine: "game"), objectValue: untouched, s_factory);
+        JsonObject absent = DocumentBackend.Write(new ObjectNode(null, slot: null), classValue, schema, engine: "game");
+        Assert.Equal("{\"$original\":{\"$absent\":[\"Numbers\",\"Small\"]}}", Compact(absent));
+        TreeReader.Read(DocumentBackend.Read(absent, classValue, schema, engine: "game"), objectValue: untouched, s_factory);
         Assert.Equal(1, untouched.NumbersDefault);
         Assert.Equal([9], untouched.Numbers);
         Assert.Equal(2, untouched.SmallDefault);
         Assert.Equal<byte>([4], untouched.Small);
+        TreeReader.Read(DocumentBackend.Read(new JsonObject(), classValue, schema, engine: "game"), objectValue: untouched, s_factory);
+        Assert.Empty(untouched.Numbers);
+        Assert.Equal(0, untouched.NumbersDefault);
     }
 
     [Theory]
-    [InlineData("{\"Small\":{\"default\":0,\"items\":[256]}}", Codes.Range, "root.Small.items[0]")]
-    [InlineData("{\"Small\":{\"default\":-1,\"items\":[]}}", Codes.Range, "root.Small.default")]
-    [InlineData("{\"Numbers\":{\"default\":0,\"items\":[\"1\"]}}", Codes.Type, "root.Numbers.items[0]")]
-    [InlineData("{\"Numbers\":{\"default\":0,\"items\":[2147483648]}}", Codes.Range, "root.Numbers.items[0]")]
-    [InlineData("{\"Numbers\":{\"default\":0}}", Codes.MissingMember, "root.Numbers")]
-    [InlineData("{\"Numbers\":{\"default\":0,\"items\":[],\"count\":0}}", Codes.UnknownMember, "root.Numbers.count")]
-    [InlineData("{\"Numbers\":[1,2]}", Codes.Type, "root.Numbers")]
+    [InlineData("{\"Small\":[256]}", Codes.Range, "root.Small[0]")]
+    [InlineData("{\"Numbers\":[\"1\"]}", Codes.Type, "root.Numbers[0]")]
+    [InlineData("{\"Numbers\":[2147483648]}", Codes.Range, "root.Numbers[0]")]
+    [InlineData("{\"Numbers\":{\"default\":0,\"items\":[]}}", Codes.Type, "root.Numbers")]
+    [InlineData("{\"Numbers\":3}", Codes.Type, "root.Numbers")]
     public void AMalformedListIsRefusedWithItsPath(string text, string code, string path)
     {
         JsonObject document = (JsonObject)JsonReader.Parse(Encoding.UTF8.GetBytes(text), file: "lists.json");
@@ -146,8 +148,8 @@ public sealed class ListAndSlotTests : FormatsTest
         JsonObject document = DocumentBackend.Write(tree, classValue, schema, engine: "game");
         JsonArray parts = (JsonArray)document["Parts"]!;
         Assert.Equal(3, parts.Items.Count);
-        Assert.Equal("{\"$class\":\"TPart\",\"$slot\":3,\"Value\":30}", Compact(parts.Items[0]));
-        Assert.Equal("{\"$class\":null,\"$slot\":0}", Compact(parts.Items[1]));
+        Assert.Equal("{\"$class\":\"TPart\",\"Value\":30,\"$original\":{\"$slot\":3}}", Compact(parts.Items[0]));
+        Assert.Equal("{\"$class\":null,\"$original\":{\"$slot\":0}}", Compact(parts.Items[1]));
         byte[] image = OriginalBackend.Write(tree, classValue, schema, engine: "game");
         foreach (ObjectNode? read in new[] { OriginalBackend.Read(image, classValue, schema, engine: "game"), DocumentBackend.Read(document, classValue, schema, engine: "game") })
         {
@@ -193,19 +195,28 @@ public sealed class ListAndSlotTests : FormatsTest
     }
 
     [Theory]
-    [InlineData("{\"Parts\":[{\"$class\":\"TPart\",\"$slot\":1},{\"$class\":\"TPart\",\"$slot\":1}]}", Codes.Slot, "root.Parts[1]")]
-    [InlineData("{\"Parts\":[{\"$class\":\"TPart\",\"$slot\":-1}]}", Codes.Range, "root.Parts[0].$slot")]
-    [InlineData("{\"Parts\":[{\"$class\":\"TPart\",\"$slot\":150000000}]}", Codes.Limit, "root.Parts[0].$slot")]
-    [InlineData("{\"Parts\":[{\"$class\":\"TPart\"}]}", Codes.MissingMember, "root.Parts[0]")]
-    [InlineData("{\"Parts\":[{\"$class\":null,\"$slot\":0,\"Value\":1}]}", Codes.UnknownMember, "root.Parts[0].Value")]
-    [InlineData("{\"Parts\":[{\"$class\":\"TSlotted\",\"$slot\":0}]}", Codes.ClassFamily, "root.Parts[0]")]
-    [InlineData("{\"Parts\":{\"$class\":\"TPart\",\"$slot\":0}}", Codes.Type, "root.Parts")]
+    [InlineData("{\"Parts\":[{\"$class\":\"TPart\",\"$original\":{\"$slot\":-1}}]}", Codes.Range, "root.Parts[0].$original.$slot")]
+    [InlineData("{\"Parts\":[{\"$class\":\"TPart\",\"$original\":{\"$slot\":150000000}}]}", Codes.Limit, "root.Parts[0]")]
+    [InlineData("{\"Parts\":[{\"$class\":\"TPart\",\"$slot\":0}]}", Codes.ReservedMember, "root.Parts[0].$slot")]
+    [InlineData("{\"Parts\":[{}]}", Codes.MissingMember, "root.Parts[0]")]
+    [InlineData("{\"Parts\":[{\"$class\":null,\"Value\":1}]}", Codes.UnknownMember, "root.Parts[0].Value")]
+    [InlineData("{\"Parts\":[{\"$class\":\"TSlotted\"}]}", Codes.ClassFamily, "root.Parts[0]")]
+    [InlineData("{\"Parts\":{\"$class\":\"TPart\"}}", Codes.Type, "root.Parts")]
     public void AMalformedSlotIsRefusedWithItsPath(string text, string code, string path)
     {
         JsonObject document = (JsonObject)JsonReader.Parse(Encoding.UTF8.GetBytes(text), file: "slots.json");
         ConversionException error = Assert.Throws<ConversionException>(() => DocumentBackend.Read(document, classValue: Sample.Get("TSlotted"), schema: Sample, engine: "game"));
         Assert.Equal(code, error.Diagnostic.Code);
         Assert.Equal(path, error.Diagnostic.Path);
+    }
+
+    // A person deletes the first of three items. The slot of another item then no longer describes the list.
+    [Fact]
+    public void AResidueSlotThatIsTakenTwiceIsLeft()
+    {
+        JsonObject document = (JsonObject)JsonReader.Parse("""{"Parts":[{"$class":"TPart","$original":{"$slot":1}},{"$class":"TPart"}]}""", file: "slots.json");
+        SlotListNode parts = (SlotListNode)DocumentBackend.Read(document, classValue: Sample.Get("TSlotted"), schema: Sample, engine: "game").Find("Parts")!;
+        Assert.Equal([0, 1], parts.Entries.Select(static entry => entry.Slot));
     }
 
     [Theory]
@@ -230,7 +241,7 @@ public sealed class ListAndSlotTests : FormatsTest
         ConversionException error = Assert.Throws<ConversionException>(() => OriginalBackend.Read(
             image.ToArray(), classValue: Sample.Get(className), schema: Sample, engine: "game"));
         Assert.Equal(Codes.Limit, error.Diagnostic.Code);
-        Assert.EndsWith("[0].$slot", error.Diagnostic.Path, comparisonType: StringComparison.Ordinal);
+        Assert.EndsWith("[0]", error.Diagnostic.Path, comparisonType: StringComparison.Ordinal);
         Assert.Equal("150000000", error.Diagnostic.Value);
     }
 
@@ -256,7 +267,7 @@ public sealed class ListAndSlotTests : FormatsTest
         ObjectNode tree = TreeWriter.Write(new FixedSlots(), s_factory);
         SchemaClass classValue = schema.Get("TFixedSlots");
         ConversionException document = Assert.Throws<ConversionException>(() => DocumentBackend.Write(tree, classValue, schema, engine: "game"));
-        Assert.Equal("Version 3 stores no slot of Fixed.", document.Diagnostic.Message);
+        Assert.Equal("An item of Fixed is a fixed object at its slot.", document.Diagnostic.Message);
         ConversionException image = Assert.Throws<ConversionException>(() => OriginalBackend.Write(tree, classValue, schema, engine: "game"));
         Assert.Equal("An item of Fixed is a fixed object at its slot.", image.Diagnostic.Message);
         Assert.Equal("root.Fixed[0]", image.Diagnostic.Path);

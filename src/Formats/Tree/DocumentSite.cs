@@ -23,13 +23,24 @@ internal sealed class DocumentSite
     /// <summary>The class of the object being read or written. A map level's class names its field class.</summary>
     public SchemaClass? OwnerClass { get; init; }
 
+    /// <summary>The level of the map that the object stands on, or null when it stands on no level.</summary>
+    public int? Level { get; init; }
+
+    /// <summary>The object is a plain list, and its children stand at its own path.</summary>
+    public bool PlainList { get; init; }
+
+    /// <summary>What the residue of the holder says about the member that is read.</summary>
+    public JsonValue? Original { get; init; }
+
     public DocumentSite For(SchemaProperty property) => For(property, Parent, OwnerClass);
 
     /// <summary>The site of a member of <paramref name="parent"/>, an object of <paramref name="ownerClass"/>.</summary>
-    public DocumentSite For(SchemaProperty property, ObjectNode? parent, SchemaClass? ownerClass) => new()
+    public DocumentSite For(SchemaProperty property, ObjectNode? parent, SchemaClass? ownerClass, JsonValue? original = null) => new()
     {
         Property = property,
-        Path = Path.Member(property.Name),
+        Path = ownerClass?.MemberPath(Path, property, PlainList) ?? Path.Member(property.Name),
+        Level = Level,
+        Original = original,
         Schema = Schema,
         Engine = Engine,
         Context = Context,
@@ -46,11 +57,14 @@ internal sealed class DocumentSite
         Engine = Engine,
         Context = Context,
         Element = element,
+        Level = Level,
+        PlainList = PlainList,
         Owner = Owner,
         Parent = Parent,
         OwnerClass = OwnerClass,
     };
 
+    /// <summary>The site of an object that is read, on its own level or on the level around it.</summary>
     public DocumentSite WithOwner(JsonObject owner) => new()
     {
         Property = Property,
@@ -59,7 +73,30 @@ internal sealed class DocumentSite
         Engine = Engine,
         Context = Context,
         Element = Element,
+        Level = Level,
+        PlainList = PlainList,
         Owner = owner,
+        Parent = Parent,
+        OwnerClass = OwnerClass,
+    };
+
+    /// <summary>The site of an object whose children stand on a level of the map.</summary>
+    public DocumentSite OnLevel(int level) => Copy(level, PlainList);
+
+    /// <summary>The site of an object whose document value is its list.</summary>
+    public DocumentSite AsPlainList() => Copy(Level, plainList: true);
+
+    private DocumentSite Copy(int? level, bool plainList) => new()
+    {
+        Property = Property,
+        Path = Path,
+        Schema = Schema,
+        Engine = Engine,
+        Context = Context,
+        Element = Element,
+        Level = level,
+        PlainList = plainList,
+        Owner = Owner,
         Parent = Parent,
         OwnerClass = OwnerClass,
     };

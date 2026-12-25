@@ -59,7 +59,7 @@ public sealed class NarrowModelLoadTests
         byte[] bytes = Encoding.UTF8.GetBytes("""{"$format":"OpenAoW","$version":11}""");
         ConversionException error = Assert.Throws<ConversionException>(() => GameFiles.Read(bytes, fileName: "old.oasg"));
         Assert.Contains("version 11", error.Message, comparisonType: StringComparison.Ordinal);
-        Assert.Contains("version 12", error.Message, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("version 13", error.Message, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class NarrowModelLoadTests
         player.SetPlayerIndex(PlayerId.Player2);
         ObjectNode tree = TreeWriter.Write(player, factory);
         JsonObject document = DocumentBackend.Write(tree, classValue: FormatSchema.Current.Get("Player"), schema: FormatSchema.Current, engine: "game");
-        Assert.Equal(200L, ((JsonInteger)((JsonObject)document["View"]!)["X"]!).Value);
+        Assert.Equal(200L, ((JsonInteger)((JsonArray)document["View"]!).Items[0]).Value);
         ObjectNode read = DocumentBackend.Read(document, classValue: FormatSchema.Current.Get("Player"), schema: FormatSchema.Current, engine: "game");
         using Player loaded = new(null) { Holder = EngineFixture.Engine };
         TreeReader.Read(read, objectValue: loaded, factory);
@@ -110,8 +110,8 @@ public sealed class NarrowModelLoadTests
     {
         ImportResult imported = GameFiles.Import(File.ReadAllBytes(InstalledSave.Save), GameProfile.WorldMap.Profile, kind: "save", fileName: "wide.oasg");
         JsonObject root = (JsonObject)imported.Document["root"]!;
-        JsonObject player = (JsonObject)((JsonArray)((JsonObject)root["Players"]!)["Children"]!).Items[0];
-        JsonObject view = new JsonObject().Add("X", new JsonInteger(200)).Add("Y", new JsonInteger(5)).Add("MapLevel", new JsonInteger(0));
+        JsonObject player = (JsonObject)((JsonArray)root["Players"]!).Items[0];
+        JsonArray view = new JsonArray().Add(new JsonInteger(200)).Add(new JsonInteger(5)).Add(new JsonString("Surface"));
         if (player.Find("View") is { } storedView)
         {
             storedView.Value = view;

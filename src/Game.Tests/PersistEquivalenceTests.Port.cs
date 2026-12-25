@@ -22,7 +22,7 @@ public sealed partial class PersistEquivalenceTests
             SchemaClass classValue = s_schema.Get("PrisonersArmy");
             ObjectNode tree = TreeWriter.Write(army, factory: Factory);
             JsonObject document = DocumentBackend.Write(tree, classValue: classValue, schema: s_schema, engine: "game");
-            JsonObject stored = Assert.Single(((JsonArray)((JsonObject)document["Items"]!)["Children"]!).Items.Cast<JsonObject>());
+            JsonObject stored = Assert.Single(((JsonArray)document["Items"]!).Items.Cast<JsonObject>());
             Assert.Equal("Blade", ((JsonString)stored["Name"]!).Value);
             Assert.Equal(7L, ((JsonInteger)stored["ItemId"]!).Value);
 

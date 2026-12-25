@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using Aow.Formats.Json;
+using Aow.Formats.Mapping;
 using Aow.Formats.Tree;
 using Aow.Rtl;
 
@@ -16,6 +17,8 @@ namespace Aow.Formats.Original;
 /// </summary>
 internal sealed class SingleCodec : PropertyCodec
 {
+    internal override JsonValue? DefaultDocument(DocumentSite site) => Zero;
+
     internal override void WriteImage(TreeValue value, EncodeContext context, ByteBuffer data, ImageFrame frame)
     {
         if (value is not SingleNode node)
@@ -106,6 +109,8 @@ internal sealed class SingleCodec : PropertyCodec
 /// </summary>
 internal sealed class TerrainListCodec : PropertyCodec
 {
+    internal override JsonValue? DefaultDocument(DocumentSite site) => EmptyList;
+
     internal override bool AcceptsDocumentArray(int version) => true;
 
     internal override void WriteImage(TreeValue value, EncodeContext context, ByteBuffer data, ImageFrame frame)
@@ -750,14 +755,16 @@ internal sealed class ImageLibraryCodec : PropertyCodec
 /// indices) for the modes FrameTable and RandomFrameTable, then a has-next byte. From version 5
 /// the document is an array with null for a nil entry and otherwise the chain's layers, each
 /// <c>{"Library", "Layer", "Speed", "Mode", "ImageIndex", "OffsetX", "OffsetY", "Frames"}</c>
-/// with zero members omitted, <c>Mode</c> a SequenceMode name and <c>Frames</c>
-/// <c>{"default", "items"}</c> on a frame-table layer only. A nil or has-next byte other than 0
+/// with zero members omitted, <c>Mode</c> a SequenceMode name and <c>Frames</c> the list of the
+/// image indices on a frame-table layer only. A default of that list that is not zero is residue. A nil or has-next byte other than 0
 /// reads as true on import and writes back as 1. The tree holds an
 /// <see cref="ImageSequenceListNode"/>.
 /// </summary>
 internal sealed class ImageSequencesCodec : PropertyCodec
 {
-    private static readonly string[] s_members = ["Library", "Layer", "Speed", "Mode", "ImageIndex", "OffsetX", "OffsetY", "Frames"];
+    private static readonly string[] s_members = ["Library", "Layer", "Speed", "Mode", "ImageIndex", "OffsetX", "OffsetY", "Frames", Residue.Member];
+
+    internal override JsonValue? DefaultDocument(DocumentSite site) => EmptyList;
 
     private static readonly EnumCodec s_mode = new("SequenceMode", width: 1, signed: false);
 
@@ -1014,7 +1021,11 @@ internal sealed class ImageSequencesCodec : PropertyCodec
                     JsonArray items = new();
                     items.Items.AddRange(frames.Items.Select(static frame => new JsonInteger(frame)));
 
-                    _ = item.Add("Frames", new JsonObject().Add("default", new JsonInteger(frames.Default)).Add("items", items));
+                    _ = item.Add("Frames", items);
+                    if (frames.Default != 0)
+                    {
+                        _ = item.Add(Residue.Member, new JsonObject().Add("Frames", new JsonObject().Add("default", new JsonInteger(frames.Default))));
+                    }
                 }
                 _ = chain.Add(item);
             }
@@ -1100,7 +1111,7 @@ internal sealed class ImageSequencesCodec : PropertyCodec
                 throw context.Fail(Codes.UnknownMember, message: "Frames belongs only to a FrameTable or RandomFrameTable layer.", at: framesValue, path: path.Member("Frames"), value: "Frames");
             }
 
-            frames = Frames(context, value: framesValue, path: path.Member("Frames"));
+            frames = Frames(context, value: framesValue, residue: layer[Residue.Member], path: path.Member("Frames"));
         }
         else if (SequenceLayer.HasFrameTable(mode))
         {
@@ -1120,37 +1131,26 @@ internal sealed class ImageSequencesCodec : PropertyCodec
         };
     }
 
-    private static FrameTable Frames(EncodeContext context, JsonValue value, DocumentNodePath path)
+    private static FrameTable Frames(EncodeContext context, JsonValue value, JsonValue? residue, DocumentNodePath path)
     {
-        if (value is not JsonObject table)
+        if (value is not JsonArray items)
         {
-            throw context.Fail(Codes.Type, message: "Frames is { \"default\": ..., \"items\": [...] }.", at: value, path, value: value.KindName);
+            throw context.Fail(Codes.Type, message: "Frames is a list of image indices.", at: value, path, value: value.KindName);
         }
 
-        foreach (JsonMember member in table.Members)
-        {
-            if (member.Name is not ("default" or "items"))
-            {
-                throw context.Fail(member.Name.StartsWith('$') ? Codes.ReservedMember : Codes.UnknownMember,
-                    message: $"Member \"{member.Name}\" is not allowed in a frame table.", at: member.Value, path: path.Member(member.Name), value: member.Name);
-            }
-        }
-
-        int defaultValue = (int)Integer(context, value: table["default"] ?? throw context.Fail(Codes.MissingMember, message: "Frames needs default.", at: table, path),
-            path: path.Member("default"), min: int.MinValue, max: int.MaxValue);
-        JsonArray items = table["items"] as JsonArray ?? throw context.Fail(Codes.MissingMember, message: "items is an array.", at: table, path);
         if (items.Items.Count > context.Limits.CollectionItems)
         {
-            throw context.Fail(Codes.Limit, message: "A collection has too many items.", at: items, path: path.Member("items"), value: null, constraint: $"at most {context.Limits.CollectionItems} items");
+            throw context.Fail(Codes.Limit, message: "A collection has too many items.", at: items, path, value: null, constraint: $"at most {context.Limits.CollectionItems} items");
         }
 
         int[] frames = new int[items.Items.Count];
         for (int k = 0; k < frames.Length; k++)
         {
-            frames[k] = (int)Integer(context, value: items.Items[k], path: path.Member("items").Item(k), min: int.MinValue, max: int.MaxValue);
+            frames[k] = (int)Integer(context, value: items.Items[k], path: path.Item(k), min: int.MinValue, max: int.MaxValue);
         }
 
-        return new FrameTable(defaultValue, Items: frames);
+        JsonValue? defaultValue = ((residue as JsonObject)?["Frames"] as JsonObject)?["default"];
+        return new FrameTable((int)Integer(context, value: defaultValue, path, min: int.MinValue, max: int.MaxValue), Items: frames);
     }
 
     private static long Integer(EncodeContext context, JsonValue? value, DocumentNodePath path, long min, long max)

@@ -671,8 +671,8 @@ public sealed partial class PersistEquivalenceTests
         using CommandAbilityData source = Commanding(defaultValue: 0, items: [.. Enumerable.Repeat((byte)0, count: 300)]);
         byte[] image = OriginalBackend.Write(classValue: s_schema.Get("CommandAbilityData"), node: TreeWriter.Write(source, Factory), schema: s_schema, engine: "game");
         Assert.Equal(Image(source), image);
-        JsonObject? stored = (JsonObject?)PilotImage.Decode(image, className: "CommandAbilityData")["CommandedUnits"];
-        Assert.Equal(300, ((JsonArray)stored["items"]).Items.Count);
+        JsonArray? stored = (JsonArray?)PilotImage.Decode(image, className: "CommandAbilityData")["CommandedUnits"];
+        Assert.Equal(300, stored.Items.Count);
         // The default, the count 300, then a run of 255 and a run of 45.
         byte[] runs = [0, 44, 1, 0, 0, 0, 255, 0, 45];
         Assert.True(image.AsSpan().IndexOf(runs) >= 0);
@@ -682,13 +682,15 @@ public sealed partial class PersistEquivalenceTests
     public void AnAbsentRunListLeavesTheListAsItWas()
     {
         SchemaClass classValue = s_schema.Get("SummonSpellTokenEvent");
-        byte[] image = PilotImage.Encode(new JsonObject(), className: "SummonSpellTokenEvent");
+        JsonObject document = new();
+        _ = Original(document).Add("$absent", new JsonArray().Add(new JsonString("UnitIndices")));
+        byte[] image = PilotImage.Encode(document, className: "SummonSpellTokenEvent");
         using SummonSpellTokenEvent viaReadWrite = Summoning(defaultValue: 5, 5, 6, 5);
         Load(viaReadWrite, image);
         using SummonSpellTokenEvent viaImage = Summoning(defaultValue: 5, 5, 6, 5);
         TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: viaImage, Factory);
         using SummonSpellTokenEvent viaDocument = Summoning(defaultValue: 5, 5, 6, 5);
-        TreeReader.Read(DocumentBackend.Read(new JsonObject(), classValue, s_schema, engine: "game"), objectValue: viaDocument, Factory);
+        TreeReader.Read(DocumentBackend.Read(document, classValue, s_schema, engine: "game"), objectValue: viaDocument, Factory);
         Assert.Equal(5, viaReadWrite.UnitIndices.Default);
         Assert.Equal(3, viaReadWrite.UnitIndices.Count);
         EqualBytes(Image(viaReadWrite), Image(viaImage), label: "absent list original read");
@@ -701,9 +703,9 @@ public sealed partial class PersistEquivalenceTests
         SchemaClass classValue = s_schema.Get("ItemExplorationSiteEventLog");
         UnitIndexProbe source = new();
         source.Units.Items.AddRange([4, -1, -1]);
-        JsonObject expected = new JsonObject().Add("ItemIds", new JsonObject()
-            .Add("default", new JsonInteger(-1))
-            .Add("items", new JsonArray().Add(new JsonInteger(4)).Add(new JsonInteger(-1)).Add(new JsonInteger(-1))));
+        JsonObject expected = new JsonObject()
+            .Add("ItemIds", new JsonArray().Add(new JsonInteger(4)).Add(new JsonInteger(-1)).Add(new JsonInteger(-1)))
+            .Add("$original", new JsonObject().Add("ItemIds", new JsonObject().Add("default", new JsonInteger(-1))));
         byte[] image = OriginalBackend.Write(TreeWriter.Write(source, Factory), classValue, s_schema, engine: "game");
         EqualBytes(PilotImage.Encode(expected, className: "ItemExplorationSiteEventLog"), image, label: "unit index list original");
         UnitIndexProbe loaded = new();
@@ -738,14 +740,17 @@ public sealed partial class PersistEquivalenceTests
         using Item source = AbilityItem(withData: true);
         JsonObject document = PilotImage.Decode(Image(source), className: "Item");
         // AbilityDataIds names slot 33 and an absent slot 99, and leaves the stored slot 47 unread.
-        JsonArray? ids = (JsonArray?)((JsonObject)document["AbilityDataIds"])["items"];
+        JsonArray? ids = (JsonArray?)document["AbilityDataIds"];
         ids.Items.Clear();
         ids.Items.Add(new JsonInteger(33));
         ids.Items.Add(new JsonInteger(99));
         SameLoad("Item", document);
         JsonObject noBits = PilotImage.Decode(Image(source), className: "Item");
         // ReadWrite tests the ability bits (property 3), not the count.
-        Assert.True(noBits.Remove("AbilityBits"));
+        _ = noBits.Remove("AbilityBits");
+        _ = Original(noBits).Remove("AbilityBits");
+        _ = Original(noBits).Remove("$absent");
+        _ = Original(noBits).Add("$absent", new JsonArray().Add(new JsonString("AbilityBits")));
         SameLoad("Item", document: noBits);
     }
 
@@ -771,10 +776,11 @@ public sealed partial class PersistEquivalenceTests
         JsonArray? items = (JsonArray?)document["Items"];
         // Slots 0 and 2 stay. Both loads stop at the gap at slot 1.
         items.Items.RemoveAt(1);
+        _ = Original((JsonObject)items.Items[1]).Add("$slot", new JsonInteger(2));
         SameLoad("ItemControl", document);
         JsonObject nil = PilotImage.Decode(Image(control), className: "ItemControl");
         JsonArray? first = (JsonArray?)nil["Items"];
-        first.Items[0] = new JsonObject().Add("$class", new JsonNull()).Add("$slot", new JsonInteger(0));
+        first.Items[0] = new JsonObject().Add("$class", new JsonNull());
         SameLoad("ItemControl", document: nil);
     }
 
@@ -830,6 +836,18 @@ public sealed partial class PersistEquivalenceTests
         item.AddAbilityData(new PossessedAbilityData(null) { Holder = EngineFixture.Engine, SourceExperience = 300 });
         item.AddAbilityData(new CommandedAbilityData(null) { Holder = EngineFixture.Engine, AbilityId = AbilityId.FromInt32(33), CommandAbilityId = AbilityId.Entangle, SourceId = 2, OriginalCombatPlayer = 1 });
         return item;
+    }
+
+    /// <summary>The residue of an object of a document, which gets one when it has none.</summary>
+    private static JsonObject Original(JsonObject item)
+    {
+        if (item["$original"] is not JsonObject original)
+        {
+            original = new JsonObject();
+            _ = item.Add("$original", original);
+        }
+
+        return original;
     }
 
     // The engine load, the original backend load and the document load of one document write the same image.
@@ -935,9 +953,9 @@ public sealed partial class PersistEquivalenceTests
                 UserMode = ArmyUserModes.Guard
             };
             SchemaClass classValue = s_schema.Get("Army");
-            JsonObject document = DocumentBackend.Write(TreeWriter.Write(army, Factory), classValue, s_schema, engine: "game");
-            Assert.Null(document.Find("Destination"));
-            Assert.Null(document.Find("UserMode"));
+            ObjectNode stored = TreeWriter.Write(army, Factory);
+            Assert.Null(stored.Find("Destination"));
+            Assert.Null(stored.Find("UserMode"));
             Check("Army", army);
 
             map.ConnectionType = PlayerConnectionType.Local;
@@ -1584,7 +1602,7 @@ public sealed partial class PersistEquivalenceTests
             Assert.Same(list, owned.Owner);
             Assert.Same(other, elsewhere.Owner);
             JsonObject expected = PilotImage.Decode(image, className: "CombatActionList");
-            Assert.Equal(2, ((JsonArray)expected["Children"]).Items.Count);
+            Assert.Equal(2, ((JsonArray)expected["Items"]).Items.Count);
             EqualJson(expected, DocumentBackend.Write(tree, classValue, s_schema, engine: "game"), label: "reference list write");
             EqualBytes(image, OriginalBackend.Write(tree, classValue, s_schema, engine: "game"), label: "reference list original");
             CombatActionList viaReadWrite = (CombatActionList)Blank("CombatActionList");

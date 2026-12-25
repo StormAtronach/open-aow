@@ -167,15 +167,15 @@ public sealed class GamePathRoundTripTests : IDisposable
             _ = rows.Add(row);
         }
         JsonObject level = new JsonObject()
-            .Add("$class", new JsonString("CombatMapLevel")).Add("$slot", new JsonInteger(0))
-            .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2)).Add("Fields", rows).Add("Children", new JsonArray());
+            .Add("$class", new JsonString("CombatMapLevel"))
+            .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2)).Add("Fields", rows);
         JsonObject container = new JsonObject()
-            .Add("$class", new JsonString("MapContainer")).Add("$slot", new JsonInteger(6))
+            .Add("$class", new JsonString("MapContainer"))
             .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2)).Add("LevelCount", new JsonInteger(1))
-            .Add("Children", new JsonArray().Add(level));
+            .Add("Levels", new JsonArray().Add(level));
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("CombatMap")).Add("ViewPixelX", new JsonInteger(12)).Add("ViewPixelY", new JsonInteger(8))
-            .Add("Children", new JsonArray().Add(container));
+            .Add("Map", container);
         byte[] constructed = GameFiles.Write(new JsonObject()
             .Add("$format", new JsonString(OwnFormat.FormatName)).Add("$version", new JsonInteger(OwnFormat.CurrentVersion)).Add("$kind", new JsonString("map"))
             .Add("$container", new JsonObject().Add("profile", new JsonString("tactical-hsm")).Add("compression", new JsonString("cfs")).Add("level", new JsonInteger(2)))

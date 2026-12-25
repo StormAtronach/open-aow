@@ -73,10 +73,12 @@ public sealed class RecordShapeTests : FormatsTest
         Assert.Equal(["None", 7L], Items(document["Marks"]!));
         Assert.Equal(4, ((JsonInteger)document["AbCount"]!).Value);
         Assert.Equal([0L, 7L], Items(document["Bits"]!));
-        Assert.Equal(0, ((JsonInteger)document["Raw"]!).Value);
+        // The original stores these zeros, and so the document leaves them out without any residue.
+        Assert.Null(document.Find("Raw"));
         Assert.Equal(-1, ((JsonInteger)document["Signed"]!).Value);
-        Assert.Equal(0, ((JsonInteger)document["Wide"]!).Value);
-        Assert.False(((JsonBoolean)document["Flag"]!).Value);
+        Assert.Null(document.Find("Wide"));
+        Assert.Null(document.Find("Flag"));
+        Assert.Null(document.Find("$original"));
 
         byte[] image = OriginalBackend.Write(node, classValue, schema, engine: "game");
         JsonObject back = DocumentBackend.Write(OriginalBackend.Read(image, classValue, schema, engine: "game"), classValue, schema, engine: "game");
@@ -130,10 +132,7 @@ public sealed class RecordShapeTests : FormatsTest
         SchemaClass classValue = schema.Get("THolder");
         Holder source = new() { AbilityCount = 8, Bits = new byte[1], Marks = new SamplePacked { Value = SampleRanks.None } };
         JsonObject document = DocumentBackend.Write(TreeWriter.Write(source, s_factory), classValue, schema, engine: "game");
-        Assert.Empty(((JsonObject)document["Behavior"]!).Members);
-        Assert.Empty(((JsonArray)document["Marks"]!).Items);
-        Assert.Empty(((JsonArray)document["Bits"]!).Items);
-        Assert.False(document["Bits"] is JsonObject);
+        Assert.Equal(["AbCount"], document.Members.Select(static member => member.Name));
         byte[] image = OriginalBackend.Write(TreeWriter.Write(source, s_factory), classValue, schema, engine: "game");
         Holder loaded = new();
         TreeReader.Read(OriginalBackend.Read(image, classValue, schema, engine: "game"), objectValue: loaded, s_factory);

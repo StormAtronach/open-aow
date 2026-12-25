@@ -35,7 +35,7 @@ public sealed class PortProjectionTests : FormatsTest
         AssertDrop("Player", member: "ArmyOrder", id: 1_073_741_833, documentValue: EmptyOrder());
         AssertDrop("PlayerMagicControl", member: "EnchantmentOrder", id: 1_073_741_830, documentValue: EmptyOrder());
         AssertDrop("UnitControl", member: "UnitOrder", id: 1_073_741_831, documentValue: EmptyOrder());
-        JsonObject prisoners = new JsonObject().Add("Items", new JsonObject());
+        JsonObject prisoners = new JsonObject().Add("Items", new JsonArray());
         List<string> losses = [];
         EncodeContext lossy = Lossy(losses);
         ConversionException error = Assert.Throws<ConversionException>(() => Export(lossy, document: prisoners, className: "PrisonersArmy"));
@@ -80,7 +80,7 @@ public sealed class PortProjectionTests : FormatsTest
         ImageTree.WriteBody(node, classValue, context, data: new ByteBuffer(), path: DocumentNodePath.Root, allowIdentity: false);
     }
 
-    private static JsonObject EmptyOrder() => new JsonObject().Add("default", new JsonInteger(0)).Add("items", new JsonArray());
+    private static JsonArray EmptyOrder() => new();
 
     private static EncodeContext Strict()
         => new(Schema, engine: "game", profile: "game", file: null, limits: FormatLimits.Default);

@@ -120,7 +120,7 @@ public abstract class FileProfile
     internal JsonObject DecodeRoot(DecodeContext context, int start, int end, SchemaClass classValue)
     {
         ObjectNode tree = ImageTree.Read(context, start, end, classValue);
-        EncodeContext writing = new(context.Schema, Engine, profile: Name, context.File, context.Limits) { Import = context };
+        EncodeContext writing = new(context.Schema, Engine, profile: Name, context.File, context.Limits);
         return WriteRoot(tree, classValue, context: writing);
     }
 
@@ -136,9 +136,9 @@ public abstract class FileProfile
     }
 
     /// <summary>The document root of a tree, with $class first when the profile stores the class.</summary>
-    internal JsonObject WriteRoot(ObjectNode tree, SchemaClass classValue, EncodeContext context)
+    internal JsonObject WriteRoot(ObjectNode tree, SchemaClass classValue, EncodeContext context, DocumentNodePath? path = null)
     {
-        JsonObject root = DocumentBackend.WriteObject(tree, classValue, site: RootSite(context, path: DocumentNodePath.Root), created: false, slotted: false);
+        JsonObject root = DocumentBackend.WriteObject(tree, classValue, site: RootSite(context, path: path ?? DocumentNodePath.Root), created: false);
         if (RootHasClass)
         {
             root.Members.Insert(0, item: new JsonMember("$class", new JsonString(classValue.Name)));
@@ -159,7 +159,7 @@ public abstract class FileProfile
             body.Members.AddRange(root.Members.Where(static member => member.Name != "$class"));
         }
 
-        return DocumentBackend.ReadObject(body, classValue, site: RootSite(context, path), created: false, slotted: false);
+        return DocumentBackend.ReadObject(body, classValue, site: RootSite(context, path), created: false);
     }
 
     private DocumentSite RootSite(EncodeContext context, DocumentNodePath path) => new()
@@ -309,36 +309,43 @@ public sealed class HsmProfile(string name, string engine, string[] kinds, strin
 
     internal override (JsonObject Container, JsonObject Root) Import(byte[] file, ImportSession session)
     {
-        JsonObject container;
-        byte[] payload;
-        bool inflated = false;
-        if (Cfs.HasMagic(file))
-        {
-            int level = file[4];
-            if (level > 3)
-            {
-                throw new ConversionException(new FormatDiagnostic(Codes.Compression, Message: $"CFS level {level} is not 0, 1, 2 or 3.") { File = session.File, Offset = 4, Profile = Name });
-            }
+        (byte[] payload, int? level, bool inflated) = Unpack(file, session);
+        return ImportPayload(payload, container: Container(level), inflated, session);
+    }
 
-            container = NewContainer("cfs", level);
-            if (level == 0)
-            {
-                payload = file[5..];
-            }
-            else
-            {
-                long remaining = Math.Max(0, session.Limits.DecompressedBytes - session.Budget.Bytes);
-                payload = Cfs.Inflate(file.AsSpan(5), limit: Math.Min(session.Limits.DecompressedBytes, remaining),
-                    m => new ConversionException(new FormatDiagnostic(Codes.Compression, Message: m) { File = session.File, Offset = 5, Profile = Name }));
-                inflated = true;
-            }
-        }
-        else
+    /// <summary>The $container of a file with a CFS level, or without compression.</summary>
+    internal JsonObject Container(int? level) => NewContainer(level is null ? "none" : "cfs", level);
+
+    /// <summary>The tree of a file, the class of its root and its CFS level, null without compression.</summary>
+    internal (ObjectNode, SchemaClass Class, int? Level) ReadFile(byte[] file, ImportSession session)
+    {
+        (byte[] payload, int? level, bool inflated) = Unpack(file, session);
+        (DecodeContext context, SchemaClass classValue, int start) = OpenPayload(payload, inflated, session);
+        return (ImageTree.Read(context, start, end: payload.Length, classValue), classValue, level);
+    }
+
+    private (byte[], int? Level, bool Inflated) Unpack(byte[] file, ImportSession session)
+    {
+        if (!Cfs.HasMagic(file))
         {
-            container = NewContainer("none", level: null);
-            payload = file;
+            return (file, null, false);
         }
-        return ImportPayload(payload, container, inflated, session);
+
+        int level = file[4];
+        if (level > 3)
+        {
+            throw new ConversionException(new FormatDiagnostic(Codes.Compression, Message: $"CFS level {level} is not 0, 1, 2 or 3.") { File = session.File, Offset = 4, Profile = Name });
+        }
+
+        if (level == 0)
+        {
+            return (file[5..], level, false);
+        }
+
+        long remaining = Math.Max(0, session.Limits.DecompressedBytes - session.Budget.Bytes);
+        byte[] payload = Cfs.Inflate(file.AsSpan(5), limit: Math.Min(session.Limits.DecompressedBytes, remaining),
+            m => new ConversionException(new FormatDiagnostic(Codes.Compression, Message: m) { File = session.File, Offset = 5, Profile = Name }));
+        return (payload, level, true);
     }
 
     /// <summary>The game writes its map and save images in CFS level 2 (TCompressStream.SaveToFile).</summary>
@@ -408,6 +415,13 @@ public sealed class HsmProfile(string name, string engine, string[] kinds, strin
 
     private (JsonObject Container, JsonObject Root) ImportPayload(byte[] payload, JsonObject container, bool inflated, ImportSession session)
     {
+        (DecodeContext context, SchemaClass classValue, int start) = OpenPayload(payload, inflated, session);
+        return (container, DecodeRoot(context, start, end: payload.Length, classValue));
+    }
+
+    // Checks the header of an inflated image and finds its root object.
+    private (DecodeContext, SchemaClass Class, int Start) OpenPayload(byte[] payload, bool inflated, ImportSession session)
+    {
         DecodeContext context = Context(payload, session, inflated);
         if (payload.Length < 16)
         {
@@ -431,13 +445,9 @@ public sealed class HsmProfile(string name, string engine, string[] kinds, strin
 
         SchemaClass classValue = session.Schema.Resolve(Engine, classId)
             ?? throw context.Fail(Codes.UnknownClass, message: $"Root class id {classId} is not in the {Engine} engine table.", offset: 12, path: DocumentNodePath.Root, value: classId.ToString(CultureInfo.InvariantCulture));
-        if (!classValue.InheritsFrom(RootFamily))
-        {
-            throw context.Fail(Codes.ClassFamily, message: $"Root class {classValue.Name} is not a {RootFamily}.", offset: 12, path: DocumentNodePath.Root, value: classValue.Name, constraint: RootFamily);
-        }
-
-        JsonObject root = DecodeRoot(start: ReadTop(context, start: size, end: payload.Length), context: context, end: payload.Length, classValue: classValue);
-        return (container, root);
+        return classValue.InheritsFrom(RootFamily)
+            ? (context, classValue, ReadTop(context, start: size, end: payload.Length))
+            : throw context.Fail(Codes.ClassFamily, message: $"Root class {classValue.Name} is not a {RootFamily}.", offset: 12, path: DocumentNodePath.Root, value: classValue.Name, constraint: RootFamily);
     }
 
     internal byte[] ExportPayload(JsonObject container, JsonValue root, EncodeContext context, DocumentNodePath path, ObjectNode? tree, out string compression, out int level)

@@ -1,4 +1,5 @@
 using Aow.Formats.Json;
+using Aow.Formats.Mapping;
 using Aow.Formats.Tree;
 
 namespace Aow.Formats.Original;
@@ -72,4 +73,38 @@ internal sealed class RecordListElement : ListElement
 
     // A list item is no property of its own.
     private static ImageFrame Frame(DocumentNodePath path) => new() { Property = null!, Id = 0, Path = path };
+}
+
+/// <summary>
+/// A step of a move path: <c>[x, y, "Surface"]</c>, or <c>[x, y, "Surface", 4]</c> with the move
+/// cost of the step in the high byte of the number. A step that names no cell is its number.
+/// </summary>
+internal sealed class PlaceListElement : ListElement
+{
+    internal override JsonValue Write(long value, EncodeContext context, DocumentNodePath path)
+    {
+        JsonArray? place = PackedPlace.Text(value & 0xFF_FFFF, holderLevel: null);
+        long cost = value >> 24;
+        return place is null ? new JsonInteger(value) : cost == 0 ? place : place.Add(new JsonInteger(cost));
+    }
+
+    internal override long Read(JsonValue value, EncodeContext context, DocumentNodePath path)
+    {
+        if (value is JsonInteger { Value: >= int.MinValue and <= int.MaxValue } number)
+        {
+            return number.Value;
+        }
+
+        DocumentSite site = new ImageFrame { Property = null!, Id = 0, Path = path }.Document(context);
+        if (value is not JsonArray { Items.Count: 4 } step)
+        {
+            return PackedPlace.Number(value, site);
+        }
+
+        JsonArray place = new() { Span = step.Span };
+        place.Items.AddRange(step.Items.Take(3));
+        return step.Items[3] is JsonInteger { Value: >= sbyte.MinValue and <= sbyte.MaxValue } cost
+            ? PackedPlace.Number(place, site) | (cost.Value << 24)
+            : throw site.Fail(Codes.Range, message: "The move cost of a step is an integer.", at: step.Items[3], value: null, constraint: "-128 to 127");
+    }
 }

@@ -58,7 +58,7 @@ internal static class ImageTree
 
             if (node.Slot is not null)
             {
-                throw context.Fail(Codes.ReservedMember, message: "Reserved member \"$slot\" is not allowed here.", at: null, path, value: "$slot");
+                throw context.Fail(Codes.ReservedMember, message: "An object outside a list has no slot.", at: null, path);
             }
         }
         context.Enter(s_marker, path);
@@ -72,7 +72,7 @@ internal static class ImageTree
                 continue;
             }
 
-            DocumentNodePath memberPath = path.Member(prop.Name);
+            DocumentNodePath memberPath = classValue.MemberPath(path, property: prop, plainList: !allowIdentity && classValue.IsPlainList);
             // Every original image refuses a member whose stored id sits in the port range or the
             // mod range. The own document keeps that member. Absence is not state.
             if (TransportProfile.Dropped(context, classValue, property: prop, path: memberPath))
@@ -216,7 +216,7 @@ internal static class ImageTree
                 last++;
             }
 
-            DocumentNodePath memberPath = path.Member(prop.Name);
+            DocumentNodePath memberPath = classValue.MemberPath(path, property: prop, plainList: className is null && classValue.IsPlainList);
             if (prop.IsDynamic)
             {
                 // The entries in data order, the order the document lists them.

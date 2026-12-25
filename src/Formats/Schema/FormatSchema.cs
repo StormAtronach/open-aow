@@ -1,7 +1,9 @@
 
 using System.Security.Cryptography;
 using Aow.Formats.Json;
+using Aow.Formats.Mapping;
 using Aow.Formats.Original;
+using Aow.Formats.Tree;
 using Aow.Rtl;
 
 namespace Aow.Formats.Schema;
@@ -242,6 +244,7 @@ public sealed class SchemaClass
     private readonly HashSet<int> _skippedIds = [];
     private readonly Dictionary<string, SchemaProperty> _byName = [with(StringComparer.Ordinal)];
     private readonly List<SchemaProperty> _dynamic = [];
+    private readonly Dictionary<string, SchemaProperty> _byDocumentName = [with(StringComparer.Ordinal)];
     private readonly string? _parentName;
     private bool _completed;
 
@@ -270,6 +273,8 @@ public sealed class SchemaClass
         KeepsChildren = source["children"] is not JsonBoolean { Value: false };
         FieldClassName = (source["fieldClass"] as JsonString)?.Value;
         Mapping = source["mapping"] is JsonObject mapping ? new SchemaMapping(mapping) : null;
+        OwnListName = (source["list"] as JsonString)?.Value;
+        OwnSlots = source["slots"] is { } slots ? SlotForm.Parse(slots, path: Name) : null;
         if (source["properties"] is JsonArray properties)
         {
             _own.AddRange(properties.Items.Select(item => new SchemaProperty((JsonObject)item, owner: this, schema: schema)));
@@ -303,6 +308,25 @@ public sealed class SchemaClass
 
     /// <summary>The case table of a class whose document form is a unit mapping, or null.</summary>
     public SchemaMapping? Mapping { get; }
+
+    private string? OwnListName { get; }
+
+    private SlotForm? OwnSlots { get; }
+
+    /// <summary>The member of the document that holds the children of a node of this class.</summary>
+    internal string ListName => OwnListName ?? Parent?.ListName ?? "Items";
+
+    /// <summary>What the slot of a child of this class means.</summary>
+    internal SlotForm Slots => OwnSlots ?? Parent?.Slots ?? SlotForm.Position;
+
+    /// <summary>
+    /// The class holds nothing but its children and facts of the class. A member of this class has
+    /// the list itself in the document, without an object around it.
+    /// </summary>
+    internal bool IsPlainList { get; private set; }
+
+    /// <summary>The class is a level of a map. The places below it leave out its level.</summary>
+    internal bool HoldsCells { get; private set; }
 
     /// <summary>The class of the fields of a map level, inherited along the chain.</summary>
     public string? FieldClass => FieldClassName ?? Parent?.FieldClass;
@@ -472,6 +496,16 @@ public sealed class SchemaClass
                 _dynamic.Add(property);
             }
         }
+        foreach (SchemaProperty property in _effective)
+        {
+            if (!property.IsClassFact && !_byDocumentName.TryAdd(DocumentName(property), property))
+            {
+                throw new InvalidOperationException($"Class {Name} has two document members named {DocumentName(property)}.");
+            }
+        }
+
+        IsPlainList = _effective.Exists(static property => property.IsChildrenPhase) && _effective.TrueForAll(static property => property.IsChildrenPhase || property.IsClassFact);
+        HoldsCells = _effective.Exists(static property => property.Codec is MapFieldsCodec);
         _dynamic.Sort((left, right) => right.DynamicMinimum!.Value.CompareTo(left.DynamicMinimum!.Value));
         foreach (SchemaClass schemaClass in chain)
         {
@@ -517,6 +551,43 @@ public sealed class SchemaClass
     /// <summary>The property of that stored name.</summary>
     public SchemaProperty? PropertyByName(string name) => _byName.GetValueOrDefault(name);
 
+    /// <summary>The property that a member of the document names.</summary>
+    internal SchemaProperty? PropertyByDocumentName(string name) => _byDocumentName.GetValueOrDefault(name);
+
+    /// <summary>The name of a member in the document. The children of a node take the name that the class gives its list.</summary>
+    internal string DocumentName(SchemaProperty property) => property.DocumentName ?? (property.IsChildrenPhase ? ListName : property.Name);
+
+    /// <summary>
+    /// The path of a member in the document. The list of a plain list stands at the path of its
+    /// object. The root of a document is always an object.
+    /// </summary>
+    internal DocumentNodePath MemberPath(DocumentNodePath path, SchemaProperty property, bool plainList)
+        => plainList && property.IsChildrenPhase && !path.IsRoot ? path : path.Member(DocumentName(property));
+
+    /// <summary>
+    /// The document value of a member that is left out, or null when the member has none and its
+    /// absence is a value of its own. That is so for a kind without a zero, for the stored members
+    /// of a case, and for each member that only the port stores: the load computes it when it is
+    /// left out.
+    /// </summary>
+    internal JsonValue? DefaultOf(SchemaProperty property, DocumentSite site)
+    {
+        if (property.IsPortOnly || property.IsOptional || Mapping?.StoredMembers.Contains(property.Name) == true)
+        {
+            return null;
+        }
+
+        for (SchemaClass? schemaClass = this; property.IsClassFact && schemaClass is not null; schemaClass = schemaClass.Parent)
+        {
+            if ((schemaClass._source["defaults"] as JsonObject)?[property.Name] is { } value)
+            {
+                return value;
+            }
+        }
+
+        return property.Default ?? property.Codec.DefaultDocument(site);
+    }
+
     public int Ordinal(SchemaProperty property) => _effective.IndexOf(property);
 
     public override string ToString() => Name;
@@ -536,6 +607,16 @@ public sealed class SchemaProperty
         Codec = PropertyCodec.Create(source, schema, path: $"{owner.Name}.{Name}");
         Projection = source["projection"] is JsonString projection ? projection.Value : null;
         ImageIds = ImageIdList(Id, DataId, Codec);
+        DocumentName = (source["document"] as JsonString)?.Value;
+        Default = source["default"];
+        IsWritten = source["written"] is JsonBoolean { Value: true };
+        IsUnstored = source["unstored"] is JsonBoolean { Value: true };
+        IsOptional = source["optional"] is JsonBoolean { Value: true };
+        IsClassFact = source["classFact"] is JsonBoolean { Value: true };
+        Slots = SlotForm.Parse(source["slots"], path: $"{owner.Name}.{Name}");
+        Place = source["place"] is JsonBoolean { Value: true } && Codec is IntegerCodec packed
+            ? new PackedPlace(packed, absent: source["none"] is JsonInteger none ? none.Value : PackedPlace.None)
+            : Codec is CoordinateCodec coordinates ? new CoordinatePlace(coordinates, cornerIsDefault: Default is not null) : null;
     }
 
     private static int[] ImageIdList(int? id, int? dataId, PropertyCodec codec)
@@ -579,7 +660,49 @@ public sealed class SchemaProperty
     /// <summary>The lossy export projection, or null when strict export must keep the member.</summary>
     public string? Projection { get; }
 
+    /// <summary>
+    /// Whether only the port stores the member. An empty value and an absent one differ, so the
+    /// document writes the member whenever it is stored. The ids of the original lie below.
+    /// </summary>
+    internal bool IsPortOnly => Id >= 0x4000_0000;
+
     public bool IsDynamic => DynamicMinimum is not null;
+
+    /// <summary>The name in the document, when it is not the original one.</summary>
+    internal string? DocumentName { get; }
+
+    /// <summary>
+    /// The document value of a member that is left out, when it is not the zero of the type. It is
+    /// also the value that the original does not store. Every such member has both the same.
+    /// </summary>
+    internal JsonValue? Default { get; }
+
+    /// <summary>The writer keeps the member at its default, so that a document reads without the schema.</summary>
+    internal bool IsWritten { get; }
+
+    /// <summary>Whether the original leaves out this member at its default, although it stores the default of other members of the kind.</summary>
+    internal bool IsUnstored { get; }
+
+    /// <summary>Whether neither the document nor the original says anything about the member when it is at its default.</summary>
+    internal bool IsSilentAtDefault => Place is null && !IsWritten && !IsClassFact && (IsUnstored || Codec.LeavesDefaultOut);
+
+    /// <summary>Whether the original stores the member at its default. The other case is residue.</summary>
+    internal bool StoresDefault(DocumentSite site) => !IsUnstored && Codec.StoresDefault(site);
+
+    /// <summary>
+    /// Whether the game does something else when the original does not store the member, so an empty
+    /// value and an absent one differ and the document writes the member whenever it is stored.
+    /// </summary>
+    internal bool IsOptional { get; }
+
+    /// <summary>The value is a fact of the class. The class declares it in its defaults.</summary>
+    internal bool IsClassFact { get; }
+
+    /// <summary>What the slot of an item of a dynamic member means.</summary>
+    internal SlotForm Slots { get; }
+
+    /// <summary>The rule of a member that holds a place of the map, or null.</summary>
+    internal PlaceRule? Place { get; }
 
     public override string ToString() => $"{Owner.Name}.{Name}";
 }

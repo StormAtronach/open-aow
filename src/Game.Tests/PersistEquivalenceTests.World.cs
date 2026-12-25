@@ -207,7 +207,7 @@ public sealed partial class PersistEquivalenceTests
         Assert.Equal(32, loaded.TextSeen.Count);
         Assert.Equal([1, 8, 9, 24, 25, 26, 27, 28], SetBits(loaded.TextSeen));
         JsonObject document = DocumentBackend.Write(tree, classValue, s_schema, engine: "game");
-        Assert.Equal("""{"default":false,"count":2,"bits":[1]}""", CompactJson(document["TextSeen"]!));
+        Assert.Equal("""{"TextSeen":[1],"$original":{"TextSeen":{"count":2}}}""", CompactJson(document));
         // A save stores the raised count and the bits the load took, as the original's save does.
         BitListNode saved = (BitListNode)TreeWriter.Write(loaded, Factory).Find("TextSeen")!;
         Assert.Equal(32, saved.Count);

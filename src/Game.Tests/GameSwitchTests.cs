@@ -21,14 +21,17 @@ public sealed class GameSwitchTests
 
     private static JsonObject Root(JsonObject document) => (JsonObject)document["root"]!;
 
-    private static JsonArray Children(JsonObject value) => (JsonArray)value["Children"]!;
+    private static JsonArray Players(JsonObject root) => (JsonArray)root["Players"]!;
+
+    // The document leaves out the number of the first player.
+    private static long PlayerIndex(JsonObject player) => ((JsonInteger?)player["PlayerIndex"])?.Value ?? 0;
 
     private static JsonObject Player(JsonObject document, long slot)
-        => Children((JsonObject)Root(document)["Players"]!).Items.Cast<JsonObject>().Single(p => ((JsonInteger)p["$slot"]!).Value == slot);
+        => Players(Root(document)).Items.Cast<JsonObject>().Single(player => PlayerIndex(player) == slot);
 
-    private static JsonObject Container(JsonObject document) => (JsonObject)Children(Root(document)).Items[0];
+    private static JsonObject Container(JsonObject document) => (JsonObject)Root(document)["Map"]!;
 
-    private static JsonObject Level(JsonObject document) => (JsonObject)Children(Container(document)).Items[0];
+    private static JsonObject Level(JsonObject document) => (JsonObject)((JsonArray)Container(document)["Levels"]!).Items[0];
 
     private static void Replace(JsonObject value, string member, JsonValue replacement) => value.Find(member)!.Value = replacement;
 
@@ -55,7 +58,7 @@ public sealed class GameSwitchTests
     private static void Edit(JsonObject document, string edit)
     {
         JsonObject root = Root(document);
-        JsonArray players = Children((JsonObject)root["Players"]!);
+        JsonArray players = Players(root);
         switch (edit)
         {
             case "removed-referenced-child":
@@ -70,7 +73,7 @@ public sealed class GameSwitchTests
                 Replace(root, member: "$class", replacement: new JsonString("GamePack"));
                 break;
             case "duplicate-slot":
-                Replace(Player(document, slot: 3), member: "$slot", replacement: new JsonInteger(2));
+                Replace(Player(document, slot: 3), member: "PlayerIndex", replacement: new JsonInteger(2));
                 break;
             case "row-length":
                 ((JsonArray)((JsonArray)Level(document)["Fields"]!).Items[0]).Items.RemoveAt(0);
@@ -88,10 +91,10 @@ public sealed class GameSwitchTests
                 _ = Player(document, slot: 2).Add("$slott", new JsonInteger(2));
                 break;
             case "missing-required-child":
-                Children(root).Items.Clear();
+                Replace(root, member: "Map", replacement: new JsonArray());
                 break;
             case "dangling-turn-order":
-                ((JsonArray)((JsonObject)root["TurnOrder"]!)["items"]!).Items.Add(new JsonInteger(40));
+                ((JsonArray)root["TurnOrder"]!).Items.Add(new JsonInteger(40));
                 break;
             case "container-width-zero":
                 Replace(Container(document), member: "Width", replacement: new JsonInteger(0));
@@ -167,8 +170,9 @@ public sealed class GameSwitchTests
         JsonObject map = GameFiles.Import(File.ReadAllBytes(Path.Combine(campaignDirectory, "Halfling1.csm")), GameProfile.WorldMap.Profile, kind: "campaign-map").Document;
         JsonObject mapRoot = Root(map);
         JsonArray items = new JsonArray().Add(new JsonInteger(0)).Add(new JsonInteger(1)).Add(new JsonInteger(2));
-        Replace(mapRoot, member: "TurnOrder", replacement: new JsonObject().Add("default", new JsonInteger(0)).Add("items", items));
-        Assert.Equal([0L, 1L, 2L], Children((JsonObject)mapRoot["Players"]!).Items.Cast<JsonObject>().Select(p => ((JsonInteger)p["$slot"]!).Value));
+        _ = mapRoot.Remove("TurnOrder");
+        _ = mapRoot.Add("TurnOrder", items);
+        Assert.Equal([0L, 1L, 2L], Players(mapRoot).Items.Cast<JsonObject>().Select(PlayerIndex));
         Root(campaign).Members.Insert(1, item: new JsonMember("Map", new JsonObject().Add("$container", map["$container"]!).Add("root", mapRoot)));
         Replace(campaign, member: "$kind", replacement: new JsonString("campaign-save"));
         byte[] image = GameFiles.ExportImage(GameFiles.Read(GameFiles.Write(campaign)).Document);
@@ -183,8 +187,8 @@ public sealed class GameSwitchTests
         _ = items.Add(new JsonInteger(7));
         GameFileResult refused = GameBoundary.PrepareLoad(GameFiles.Write(campaign), fileName: "autosave.acg", use: GameProfile.Campaign, FormatMapping.Validators);
         Assert.Equal(Codes.Reference, refused.Report.Error!.Code);
-        Assert.Equal("root.Map.root.TurnOrder.items[3]", refused.Report.Error.Path);
-        Assert.Contains("root.Map.root.Players.Children", refused.Report.Error.Message);
+        Assert.Equal("root.Map.root.TurnOrder[3]", refused.Report.Error.Path);
+        Assert.Contains("root.Map.root.Players", refused.Report.Error.Message);
     }
 
     [PlayedSaveFact]
@@ -197,23 +201,23 @@ public sealed class GameSwitchTests
         Assert.Equal("refused", result.Report.Validation);
         Assert.Equal("root.CurrentPlayer", result.Report.Error!.Path);
         Assert.Equal("1", result.Report.Error.Value);
-        Assert.Contains("root.Players.Children", result.Report.Error.Message);
+        Assert.Contains("root.Players", result.Report.Error.Message);
     }
 
     [PlayedSaveFact]
     public void RemovedUnreferencedChildIsAccepted()
     {
-        // own-formats.md 2.7: a surviving slot keeps its number. Slot 12 is in TurnOrder, so the
+        // own-formats.md 2.7: a surviving player keeps its number. Player 12 is in TurnOrder, so the
         // turn order loses it too.
         JsonObject document = ShippedSave();
         JsonObject root = Root(document);
-        _ = Children((JsonObject)root["Players"]!).Items.Remove(Player(document, slot: 12));
-        ((JsonArray)((JsonObject)root["TurnOrder"]!)["items"]!).Items.RemoveAt(12);
+        _ = Players(root).Items.Remove(Player(document, slot: 12));
+        ((JsonArray)root["TurnOrder"]!).Items.RemoveAt(12);
         GameFileResult result = GameBoundary.PrepareLoad(GameFiles.Write(document), fileName: "edited.asg", use: GameProfile.WorldMap, FormatMapping.Validators);
         Assert.True(result.Succeeded, userMessage: result.Report.Error?.ToString());
         JsonObject image = GameFiles.ImportImage(result.Bytes!, GameProfile.WorldMap.Profile, kind: "save").Document;
         Assert.Equal(Enumerable.Range(0, count: 12).Select(i => (long)i),
-            Children((JsonObject)Root(image)["Players"]!).Items.Cast<JsonObject>().Select(p => ((JsonInteger)p["$slot"]!).Value));
+            Players(Root(image)).Items.Cast<JsonObject>().Select(PlayerIndex));
     }
 
     // own-formats.md 2.10 and 5.2: a valid hand edit reaches the engine image, and the image read
@@ -237,16 +241,16 @@ public sealed class GameSwitchTests
 
     // own-formats.md 4.1: the CRC forms of in-scope files cover the engine image, so a user copy
     // in the own format gives the CRC of its original.
-    private static JsonArray Groups(JsonObject document) => Children((JsonObject)Root(document)["AIGroupManager"]!);
+    private static JsonArray Groups(JsonObject document) => (JsonArray)((JsonObject)Root(document)["AIGroupManager"]!)["Groups"]!;
 
     private static GameFileResult Prepare(JsonObject document)
         => GameBoundary.PrepareLoad(GameFiles.Write(document), fileName: "edited.asg", use: GameProfile.WorldMap, FormatMapping.Validators);
 
     [PlayedSaveTheory]
-    [InlineData("container-width-zero", "root.Children[0].Width")]
-    [InlineData("container-width-mismatch", "root.Children[0].Children[0].Width")]
-    [InlineData("level-count-mismatch", "root.Children[0].LevelCount")]
-    [InlineData("level-index-mismatch", "root.Children[0].Children[0].HexLevel")]
+    [InlineData("container-width-zero", "root.Map.Width")]
+    [InlineData("container-width-mismatch", "root.Map.Levels[0].Width")]
+    [InlineData("level-count-mismatch", "root.Map.LevelCount")]
+    [InlineData("level-index-mismatch", "root.Map.Levels[0].HexLevel")]
     public void AMapDimensionRefusalNamesTheMember(string edit, string path)
     {
         JsonObject document = ShippedSave();
@@ -273,27 +277,35 @@ public sealed class GameSwitchTests
         Assert.Equal(before.Replace("\"PassiveAIGroup\"", "\"FortifyAIGroup\""), Encoding.UTF8.GetString(JsonWriter.ToUtf8(reread.Items[passive])));
 
         document = ShippedSave();
-        JsonObject area = Groups(document).Items.Cast<JsonObject>().First(g => g["$class"] is JsonString { Value: "GuardAreaAIGroup" } && g["GuardLocation"] is not null);
+        JsonObject area = Groups(document).Items.Cast<JsonObject>().First(g => g["$class"] is JsonString { Value: "GuardAreaAIGroup" });
+        _ = area.Remove("GuardLocation");
+        _ = area.Add("GuardLocation", new JsonArray().Add(new JsonInteger(3)).Add(new JsonInteger(4)));
         Replace(area, member: "$class", replacement: new JsonString("PassiveAIGroup"));
         GameFileResult refused = Prepare(document);
         Assert.Equal(Codes.UnknownMember, refused.Report.Error!.Code);
         Assert.EndsWith(".GuardLocation", refused.Report.Error.Path);
     }
 
-    // own-formats.md 2.7, removed property: an absent rwData member is absent from the engine
-    // image, and the engine's read of an absent rwData id leaves the constructor's value, not 0.
+    // own-formats.md 2.4: a removed member takes its default. A member that $absent names is absent
+    // from the engine image, and the engine's read of an absent rwData id leaves the
+    // constructor's value, not 0.
     [PlayedSaveFact]
-    public void RemovedReadWriteDataPropertyKeepsTheConstructorDefault()
+    public void AnAbsentReadWriteDataPropertyKeepsTheConstructorDefault()
     {
         JsonObject document = ShippedSave();
         JsonArray groups = Groups(document);
         int index = groups.Items.FindIndex(g => ((JsonObject)g)["IndependentRelation"] is not null);
         Assert.True(index >= 0, userMessage: "a stored AI group relation");
-        _ = ((JsonObject)groups.Items[index]).Remove("IndependentRelation");
+        JsonObject edited = (JsonObject)groups.Items[index];
+        _ = edited.Remove("IndependentRelation");
+        _ = edited.Remove("$original");
+        _ = edited.Add("$original", new JsonObject().Add("$absent", new JsonArray().Add(new JsonString("IndependentRelation"))));
         GameFileResult result = Prepare(document);
         Assert.True(result.Succeeded, userMessage: result.Report.Error?.ToString());
         JsonArray reread = Groups(GameFiles.ImportImage(result.Bytes!, GameProfile.WorldMap.Profile, kind: "save").Document);
-        Assert.Null(((JsonObject)reread.Items[index])["IndependentRelation"]);
+        JsonObject kept = (JsonObject)reread.Items[index];
+        Assert.Null(kept["IndependentRelation"]);
+        Assert.Contains(((JsonArray)((JsonObject)kept["$original"]!)["$absent"]!).Items, static name => name is JsonString { Value: "IndependentRelation" });
 
         // The id table is weak since C12, so the unlinked group needs no teardown.
         PassiveAIGroup group = new(null!) { Holder = EngineFixture.Engine };

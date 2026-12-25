@@ -112,7 +112,7 @@ public sealed class UserLibraryVersionRefusalTests
         }
 
         string memberName = heroes ? "Player" : "ItemType";
-        JsonObject item = (JsonObject)((JsonArray)root["Children"]!).Items[0];
+        JsonObject item = (JsonObject)((JsonArray)root[heroes ? "Heroes" : "Items"]!).Items[0];
         if (item.Find(memberName) is { } member)
         {
             member.Value = new JsonInteger(300);
