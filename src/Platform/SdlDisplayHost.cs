@@ -90,7 +90,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         }
 
         _input = new InputMapper();
-        _touch = new TouchGestures(_input);
+        _touch = new TouchGestures(_input, isPhone: IsMobile);
         // The game leaves the guard unset and pays one null check here.
         SdlTestStartGuard.Guard?.Invoke(SdlSubsystemStart.Video);
 
@@ -794,6 +794,16 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
         // The player may have closed the keyboard, which SDL does not always hear of. A new start shows it again.
         Check(SDL_StopTextInput(_window));
+        if (OperatingSystem.IsIOS())
+        {
+            // SDL knows the height of this keyboard and moves its view up when it covers the field.
+            float left, right, upper, lower;
+            Check(SDL_RenderCoordinatesToWindow(_renderer, x: 0, y: _view.GlassRow(top, Viewport), window_x: &left, window_y: &upper));
+            Check(SDL_RenderCoordinatesToWindow(_renderer, x: Viewport.OutputWidth, y: _view.GlassRow(bottom, Viewport), window_x: &right, window_y: &lower));
+            SDL_Rect area = new() { x = (int)left, y = (int)upper, w = (int)(right - left), h = (int)(lower - upper) };
+            Check(SDL_SetTextInputArea(_window, rect: &area, cursor: 0));
+        }
+
         SDL_PropertiesID properties = SDL_CreateProperties();
         try
         {
@@ -806,7 +816,10 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             SDL_DestroyProperties(properties);
         }
 
-        _view.LiftAbove(top, bottom, Viewport);
+        if (!OperatingSystem.IsIOS())
+        {
+            _view.LiftAbove(top, bottom, Viewport);
+        }
     }
 
     public void HideTextInput()

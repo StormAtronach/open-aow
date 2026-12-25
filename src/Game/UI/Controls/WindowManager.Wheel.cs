@@ -10,11 +10,20 @@ public sealed partial class WindowManager
     // A window under it does not, including when the upper window handles nothing.
     public override bool CheckMouseWheel(int steps, ShiftStates shift, int x, int y)
     {
-        if (steps == 0)
+        if (steps == 0 || WindowUnder(x, y) is not { } window)
         {
             return false;
         }
 
+        _ = window.CheckMouseWheel(steps, shift, x, y);
+        return true;
+    }
+
+    public override int WheelStepHeight(int X, int Y) => WindowUnder(X, Y)?.WheelStepHeight(X, Y) ?? 0;
+
+    /// <summary>The topmost visible window at the point, or null where there is none or a modal window keeps the pointer.</summary>
+    public UIComponent? WindowUnder(int x, int y)
+    {
         for (int i = Children.Count - 1; i >= 0; i--)
         {
             UIComponent? c = Children[i];
@@ -27,16 +36,15 @@ public sealed partial class WindowManager
             {
                 if (c is WindowControl { Modal: true })
                 {
-                    return false;
+                    return null;
                 }
 
                 continue;
             }
 
-            _ = c.CheckMouseWheel(steps, shift, x, y);
-            return true;
+            return c;
         }
 
-        return false;
+        return null;
     }
 }

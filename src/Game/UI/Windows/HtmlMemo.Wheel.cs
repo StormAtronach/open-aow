@@ -37,4 +37,7 @@ public sealed partial class HtmlMemo
         _topItem = bar.Position;
         return true;
     }
+
+    public override int WheelStepHeight(int X, int Y)
+        => ContainsPoint(X, Y) ? BarStepHeight(WheelScrollBar ?? _verticalScrollBar, areaHeight: WinHeight) : 0;
 }

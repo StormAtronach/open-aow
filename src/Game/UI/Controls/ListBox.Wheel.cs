@@ -58,4 +58,9 @@ public partial class ListBox
 
         return true;
     }
+
+    public override int WheelStepHeight(int X, int Y)
+        => !ContainsPoint(X, Y) ? 0
+            : (WheelScrollBar ?? _verticalScrollBar) is { } bar ? (bar.HasWheelRange() ? ItemHeight * bar.SmallChange : 0)
+            : _items.Count > VisibleRows ? ItemHeight : 0;
 }

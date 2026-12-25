@@ -560,16 +560,36 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         }
     }
 
-    /// <summary>Two fingers move the map under them, where no dialog is above it.</summary>
+    // What the fingers moved the map that made no whole step yet.
+    private int _panX, _panY;
+
+    private bool MapFollowsFingers => UI.Engine.StrategicMapOrNull is not null && !General.HasModalWindow(UI.General);
+
+    /// <summary>One finger moves the map or the list under it. Elsewhere it is the left button of a mouse.</summary>
+    public FingerDrag DragAt(int x, int y)
+        => UI.General.Manager.WheelStepHeight(x, y) is > 0 and var stepHeight
+            ? new FingerDrag(FingerDragTarget.List, stepHeight)
+            : MapFollowsFingers && ReferenceEquals(UI.General.Manager.WindowUnder(x, y), objB: UI.MapWindow.MainWindow)
+                ? new FingerDrag(FingerDragTarget.Map)
+                : default;
+
+    /// <summary>The map follows the fingers, where no dialog is above it.</summary>
     public void Pan(int x, int y)
     {
-        if (UI.Engine.StrategicMapOrNull is null || General.HasModalWindow(UI.General))
+        if (!MapFollowsFingers)
         {
             return;
         }
 
-        UI.MapWindow.MapViewer.SceneX -= x;
-        UI.MapWindow.MapViewer.SceneY -= y;
+        // The fog and the shadows are a checkerboard of single pixels that belongs to the map. A move by
+        // an odd number of pixels swaps its two colors on the screen, which flickers.
+        const int Grain = 2;
+        _panX += x;
+        _panY += y;
+        (int stepsX, _panX) = Math.DivRem(_panX, Grain);
+        (int stepsY, _panY) = Math.DivRem(_panY, Grain);
+        UI.MapWindow.MapViewer.SceneX -= stepsX * Grain;
+        UI.MapWindow.MapViewer.SceneY -= stepsY * Grain;
         UI.ScannerWindow.Scanner.SetTLeft((UI.MapWindow.MapViewer.SceneX / 32) - 6);
         UI.ScannerWindow.Scanner.SetTTop((UI.MapWindow.MapViewer.SceneY / 32) - 6);
     }

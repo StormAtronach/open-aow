@@ -1,29 +1,38 @@
 using Aow.Game.Host;
+using Aow.Rtl;
 
 namespace Aow.Platform;
 
 /// <summary>
 /// One finger as a two-button mouse. A tap is a left click, a finger that stays down is the right
-/// button until it lifts, and a finger that moves first drags with the left button. The press waits
-/// until the gesture is known, so a hold never clicks left. Coordinates are output pixels.
+/// button until it lifts. A finger that moves first scrolls the map or the list under it, and drags
+/// with the left button elsewhere. The press waits until the gesture is known, so a hold never clicks
+/// left. Coordinates are output pixels. On a phone the finger is the pointer from the start, and no
+/// mouse pointer shows before the first touch.
 /// </summary>
-public sealed class TouchGestures(InputMapper input)
+public sealed class TouchGestures(InputMapper input, bool isPhone = false)
 {
     public const int HoldMilliseconds = 450;
     public const int DoubleTapMilliseconds = 500;
     private const byte LeftButton = 1, RightButton = 3;
 
+    private readonly bool _isPhone = isPhone;
     private Phase _phase;
     private ulong _finger;
     private ulong _start;
     private float _startX, _startY, _x, _y;
     private (ulong Time, float X, float Y)? _lastTap;
+    private FingerDrag _drag;
+    // Where the finger started, in image pixels, and the part of its way that made no whole step yet.
+    private int _dragX, _dragY;
+    private float _restX, _restY;
 
     private enum Phase
     {
         Idle,
         Undecided,
         Dragging,
+        Scrolling,
         Holding,
         // The left button is down since the last pump. The next one releases it, so the game draws the press.
         Tapped,
@@ -33,10 +42,10 @@ public sealed class TouchGestures(InputMapper input)
     public float Magnification { get; set; } = 1;
 
     /// <summary>True while no button is down, so a second finger may start a pinch.</summary>
-    public bool CanYield => _phase is Phase.Idle or Phase.Undecided;
+    public bool CanYield => _phase is Phase.Idle or Phase.Undecided or Phase.Scrolling;
 
     /// <summary>True after a finger was the last pointer. A mouse event ends it.</summary>
-    public bool IsActive { get; private set; }
+    public bool IsActive { get; private set; } = isPhone;
 
     /// <summary>The finger's place, or null when it left the image's edge, where the map scrolls.</summary>
     public (float X, float Y)? Pointer { get; private set; }
@@ -45,7 +54,7 @@ public sealed class TouchGestures(InputMapper input)
     {
         _phase = Phase.Idle;
         _lastTap = null;
-        IsActive = false;
+        IsActive = _isPhone;
         Pointer = null;
     }
 
@@ -95,8 +104,28 @@ public sealed class TouchGestures(InputMapper input)
                 return;
             }
 
+            (_dragX, _dragY, bool inside) = viewport.Map(_startX, _startY);
+            _drag = inside ? sink.DragAt(_dragX, _dragY) : default;
+            if (_drag.Target != FingerDragTarget.Mouse)
+            {
+                _phase = Phase.Scrolling;
+                _lastTap = null;
+                (_restX, _restY) = (0, 0);
+                // The finger points at nothing while it scrolls, and does not scroll the map at the edge too.
+                Pointer = null;
+                input.Leave(sink);
+                Scroll(x, y, viewport, sink);
+                return;
+            }
+
             _phase = Phase.Dragging;
             input.Button(LeftButton, down: true, milliseconds: _start, _startX, _startY, viewport, sink);
+        }
+
+        if (_phase == Phase.Scrolling)
+        {
+            Scroll(x, y, viewport, sink);
+            return;
         }
 
         (_x, _y) = (x, y);
@@ -125,6 +154,9 @@ public sealed class TouchGestures(InputMapper input)
                 break;
             case Phase.Dragging:
                 Release(LeftButton, milliseconds, viewport, sink);
+                break;
+            case Phase.Scrolling:
+                _phase = Phase.Idle;
                 break;
             case Phase.Holding:
                 Release(RightButton, milliseconds, viewport, sink);
@@ -158,6 +190,10 @@ public sealed class TouchGestures(InputMapper input)
             _lastTap = null;
             LeaveEdge(viewport, sink);
         }
+        else if (_phase == Phase.Scrolling)
+        {
+            _phase = Phase.Idle;
+        }
     }
 
     /// <summary>Runs once before each drain of the event queue.</summary>
@@ -170,6 +206,33 @@ public sealed class TouchGestures(InputMapper input)
             _phase = Phase.Holding;
             _lastTap = null;
             input.Button(RightButton, down: true, milliseconds: milliseconds, _x, _y, viewport, sink);
+        }
+    }
+
+    private void Scroll(float x, float y, DisplayViewport viewport, IDisplayEvents sink)
+    {
+        _restX += (x - _x) / viewport.Scale;
+        _restY += (y - _y) / viewport.Scale;
+        (_x, _y) = (x, y);
+        if (_drag.Target == FingerDragTarget.Map)
+        {
+            int wholeX = (int)_restX, wholeY = (int)_restY;
+            _restX -= wholeX;
+            _restY -= wholeY;
+            if (wholeX != 0 || wholeY != 0)
+            {
+                sink.Pan(wholeX, wholeY);
+            }
+
+            return;
+        }
+
+        // A finger that moves down brings back what is above, as a wheel that rolls away from the user.
+        int steps = (int)(_restY / _drag.StepHeight);
+        if (steps != 0)
+        {
+            _restY -= steps * _drag.StepHeight;
+            sink.MouseWheel(steps, shift: ShiftStates.None, _dragX, _dragY);
         }
     }
 

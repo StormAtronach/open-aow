@@ -10,7 +10,9 @@ State: the game starts and plays on a device.
 | tap | left click |
 | two taps | double click |
 | tap and hold | right button, until the finger lifts |
-| drag | drag with the left button |
+| drag on the map | scroll the map |
+| drag on a list or a text | scroll it |
+| drag elsewhere, such as on a scroll bar | drag with the left button |
 | hold at the edge of the screen | scroll the map |
 | pinch | zoom the whole screen, up to four times |
 | drag with two fingers | move the zoomed view, and the map when the view is at its end |

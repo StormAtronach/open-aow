@@ -31,6 +31,28 @@ public partial class UIComponent
 
     public virtual bool CheckMouseWheel(int steps, ShiftStates shift, int X, int Y) => false;
 
+    // The height in pixels that one wheel step scrolls at this point, or 0 where the wheel scrolls
+    // nothing. A finger that drags a list takes its steps from it.
+    public virtual int WheelStepHeight(int X, int Y) => 0;
+
+    // The height for a bar that moves an area of the given height.
+    protected static int BarStepHeight(VerticalScrollBar? bar, int areaHeight)
+        => bar is null || !bar.HasWheelRange() ? 0 : Math.Max(1, areaHeight * bar.SmallChange / Math.Max(1, bar.NumberVisible));
+
+    // For a component with children: the child decides, then the component's own bar. A finger on a
+    // scroll bar holds its tab, so nothing scrolls under it.
+    protected int ChildStepHeight(int X, int Y)
+    {
+        UIComponent? child = TopWheelChild(X, Y);
+        if (child is ScrollBar)
+        {
+            return 0;
+        }
+
+        int height = child is null ? 0 : child.WheelStepHeight(X, Y);
+        return height > 0 ? height : OwnedBar() is { } bar ? BarStepHeight(bar, areaHeight: bar.WinHeight) : 0;
+    }
+
     internal VerticalScrollBar? WheelScrollBar
     {
         get => FindLink() is WheelLink link ? link.Bar : null;
@@ -59,15 +81,20 @@ public partial class UIComponent
     // bar, exactly one visible enabled vertical scroll bar among the direct children is used.
     protected bool ScrollOwnedBar(int steps)
     {
+        if (OwnedBar() is not { } bar)
+        {
+            return false;
+        }
+
+        bar.ScrollSteps(steps);
+        return true;
+    }
+
+    private VerticalScrollBar? OwnedBar()
+    {
         if (FindLink() is WheelLink link && link.Bar is not null)
         {
-            if (!link.Bar._visible || !link.Bar.CaptureInput)
-            {
-                return false;
-            }
-
-            link.Bar.ScrollSteps(steps);
-            return true;
+            return link.Bar._visible && link.Bar.CaptureInput ? link.Bar : null;
         }
 
         VerticalScrollBar? bar = null;
@@ -77,19 +104,13 @@ public partial class UIComponent
             {
                 if (bar is not null)
                 {
-                    return false;
+                    return null;
                 }
 
                 bar = candidate;
             }
         }
 
-        if (bar is null)
-        {
-            return false;
-        }
-
-        bar.ScrollSteps(steps);
-        return true;
+        return bar;
     }
 }

@@ -117,8 +117,8 @@ public sealed class ScreenView
     /// <summary>Raises the view so that the keyboard does not cover the image rows from top to bottom.</summary>
     public void LiftAbove(int top, int bottom, DisplayViewport viewport)
     {
-        float glassTop = ((viewport.Top + (top * viewport.Scale)) * Zoom) + _offsetY;
-        float glassBottom = ((viewport.Top + (bottom * viewport.Scale)) * Zoom) + _offsetY;
+        float glassTop = GlassRow(top, viewport);
+        float glassBottom = GlassRow(bottom, viewport);
         // A keyboard in landscape covers a little more than the lower half.
         _lift = glassBottom > viewport.OutputHeight * 0.35f ? Math.Max(0, glassTop - (viewport.OutputHeight * 0.1f)) : 0;
     }
@@ -126,6 +126,9 @@ public sealed class ScreenView
     public void Lower() => _lift = 0;
 
     public (float X, float Y) ToImage(float x, float y) => ((x - _offsetX) / Zoom, (y + _lift - _offsetY) / Zoom);
+
+    /// <summary>The glass row of an image row.</summary>
+    public float GlassRow(int row, DisplayViewport viewport) => ((viewport.Top + (row * viewport.Scale)) * Zoom) + _offsetY;
 
     /// <summary>The image's place on the glass.</summary>
     public (float X, float Y, float Width, float Height) Place(DisplayViewport viewport)

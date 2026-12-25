@@ -34,3 +34,28 @@ xcrun simctl launch --console-pty booted io.github.int19h.OpenAoW
 ```
 
 Saves, settings and the log go to `Library/Application Support/OpenAoW` in the container.
+
+## Touch
+
+| gesture | effect |
+|---|---|
+| tap | left click |
+| two taps | double click |
+| tap and hold | right button, until the finger lifts |
+| drag on the map, a list or a text | scroll it |
+| drag elsewhere, such as on a scroll bar | drag with the left button |
+| pinch | zoom the whole screen, up to four times |
+| drag with two fingers | move the zoomed view, and the map when the view is at its end |
+
+A tap in a text field opens the on-screen keyboard, and SDL moves the view up when the keyboard
+covers the field. The selection rectangle of a tactical battle has no gesture yet.
+
+The touch code is `TouchGestures` and `ScreenView` in `src/Platform`, from the Android work of
+[StormAtronach's fork](https://github.com/StormAtronach/open-aow).
+
+In the simulator SDL sees the computer's keyboard. The on-screen keyboard then stays hidden, and
+its Backspace does nothing. This shows it anyway:
+
+```sh
+xcrun simctl spawn booted defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool false
+```
