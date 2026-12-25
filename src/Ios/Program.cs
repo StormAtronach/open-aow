@@ -46,8 +46,9 @@ internal static unsafe class Program
                 ImportScreen.Run(gameRoot, log: error => HostLog.HostError(logger, error: error, location: "Ios.ImportScreen"));
             }
 
-            // Scale 3 is one game pixel per point on a 3x iPhone.
-            using SdlHost host = new(gameRoot, userDirectory: userDirectory, scale: 3, fullscreen: false, loggerFactory: loggerFactory, displayModeForced: true, minimumImage: (734, 372));
+            // One game pixel for one point: 3 on an iPhone 15 Pro, 2 on an iPad.
+            int scale = Math.Max(1, (int)Math.Round(UITraitCollection.CurrentTraitCollection.DisplayScale));
+            using SdlHost host = new(gameRoot, userDirectory: userDirectory, scale: scale, fullscreen: false, loggerFactory: loggerFactory, displayModeForced: true, minimumImage: (734, 372));
             RtlHost.InstallHost(host);
             using MainForm form = MainForm.Create(host.Display, argument: "", mute: true, audioOutput: true);
             form.Run();

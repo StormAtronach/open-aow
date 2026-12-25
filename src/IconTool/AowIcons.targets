@@ -7,7 +7,7 @@
     <AowIconWebp>$(MSBuildThisFileDirectory)../../assets/icon/openaow.webp</AowIconWebp>
   </PropertyGroup>
   <ItemGroup>
-    <AowIconEdge Include="16;22;24;32;48;64;128;256;512;1024" />
+    <AowIconEdge Include="16;22;24;32;48;64;128;256;512;1024;ios;icon_background;icon_foreground" />
   </ItemGroup>
 
   <Target Name="ResolveAowIconTool">

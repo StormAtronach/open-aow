@@ -35,4 +35,12 @@
     <!-- Named here too, so that this project takes the package's android build with SDL's Java classes. -->
     <PackageReference Include="ppy.SDL3-CS" Version="2026.1002.1" />
   </ItemGroup>
+  <!-- The pictures come from assets/icon through the icon tool, as the desktop's icons do. -->
+  <Import Project="../IconTool/AowIcons.targets" />
+  <Target Name="AddAppIcon" BeforeTargets="_ComputeAndroidResourcePaths" DependsOnTargets="GenerateAowIcons">
+    <ItemGroup>
+      <AndroidResource Include="$(AowIconDir)/icon_background.png" Link="Resources/drawable-nodpi/icon_background.png" />
+      <AndroidResource Include="$(AowIconDir)/icon_foreground.png" Link="Resources/drawable-nodpi/icon_foreground.png" />
+    </ItemGroup>
+  </Target>
 </Project>

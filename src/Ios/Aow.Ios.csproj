@@ -12,10 +12,19 @@
     <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
     <!-- The game reaches types through reflection, so nothing is trimmed until that is mapped. -->
     <MtouchLink>None</MtouchLink>
+    <AppIcon>AppIcon</AppIcon>
+    <CompileImageAssetsDependsOn>$(CompileImageAssetsDependsOn);AddAppIcon</CompileImageAssetsDependsOn>
   </PropertyGroup>
   <ItemGroup>
     <!-- vcpkg_installed holds the music libraries of the desktop. The iOS linker refuses them, so the
          app is silent until libopenmpt is built for iOS. -->
     <ProjectReference Include="..\Platform\Aow.Platform.csproj" AdditionalProperties="AowVcpkgTriplet=none" />
   </ItemGroup>
+  <!-- The picture comes from assets/icon through the icon tool, as the desktop's icons do. -->
+  <Import Project="..\IconTool\AowIcons.targets" />
+  <Target Name="AddAppIcon" DependsOnTargets="GenerateAowIcons">
+    <ItemGroup>
+      <ImageAsset Include="$(AowIconDir)/ios.png" LogicalName="Assets.xcassets/AppIcon.appiconset/ios.png" Link="Assets.xcassets/AppIcon.appiconset/ios.png" />
+    </ItemGroup>
+  </Target>
 </Project>
