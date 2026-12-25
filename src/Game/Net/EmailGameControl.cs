@@ -14,8 +14,9 @@ using static Aow.Rtl.DelphiTextCompare;
 namespace Aow.Game.Net;
 
 // Why an attachment is not taken this poll. None means the destination is set. File means the
-// bytes are not a due turn. Game means the same bytes pass when the local address or the local
-// games change. Unstable means this read did not see a finished file, and the next poll tries again.
+// bytes were read completely and are not a turn this game takes for a reason in the file. Game
+// means the same bytes pass when the local address or the stored games change. Unstable means
+// the read did not finish, and the next poll tries again.
 internal enum IncomingRejection
 {
     None,
@@ -154,6 +155,13 @@ public sealed class EmailGameControl : EngineObject
         => ValidateIncomingGame(fileName, destination: destination, onFailure: null).Destination;
 
     internal IncomingMail ValidateIncomingGame(string fileName, string destination, Action<Exception>? onFailure)
+        => ValidateIncoming(destination, onFailure: onFailure, loadIncoming: () => GetEngine().CreatePreviewHsm<StrategicMap>(fileName, profile: GameProfile.WorldMap));
+
+    // The bytes were already read. The preview does not open fileName.
+    internal IncomingMail ValidateIncomingGame(byte[] bytes, string fileName, string destination, Action<Exception>? onFailure)
+        => ValidateIncoming(destination, onFailure: onFailure, loadIncoming: () => GetEngine().CreatePreviewHsm<StrategicMap>(bytes, fileName: fileName, profile: GameProfile.WorldMap));
+
+    private IncomingMail ValidateIncoming(string destination, Action<Exception>? onFailure, Func<StrategicMap?> loadIncoming)
     {
         StrategicMap? incomingMap = null;
         StrategicMap? previousMap = null;
@@ -162,7 +170,7 @@ public sealed class EmailGameControl : EngineObject
         try
         {
             destination = "";
-            incomingMap = GetEngine().CreatePreviewHsm<StrategicMap>(fileName, profile: GameProfile.WorldMap);
+            incomingMap = loadIncoming();
             bool isCurrentPlayerValid = incomingMap is not null && incomingMap.ConnectionType == PlayerConnectionType.Email && PlayerIdExtensions.ToOriginal(incomingMap.CurrentPlayer) > 0;
             if (isCurrentPlayerValid)
             {

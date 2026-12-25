@@ -33,7 +33,7 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
 
     // A file that was no turn, or a turn this game does not take yet. The path key is form C and
     // ordinal, so two names that differ only in case stay two files. DependsOnGame is set when the
-    // address or the stored day is what rejected the file. ResetSearch leaves this memory in place.
+    // address or the stored day is what rejected the file. ResetSearch clears this memory.
     private readonly record struct RejectedAttachment(FileStamp Stamp, bool DependsOnGame, string GameKey);
 
     // AoWPOP3Dlg.pas:64
@@ -43,6 +43,7 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
         _reportedStaged.Clear();
         _reportedFailures.Clear();
         _refusedMoves.Clear();
+        _notTurns.Clear();
         FoundEmailGamesList.Items.Clear();
         ExitPanel.Visible = true;
         StartExitPanel.Visible = false;
@@ -71,8 +72,8 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
     // left, until ResetSearch or a changed file at that name, and counts 0. A file that is no
     // turn is not copied. It is remembered by path, length and last change time, and a later poll
     // skips it until one of those changes. A turn of another game, and a turn that is not due yet,
-    // are read again when the local address or the stored games change. ResetSearch does not
-    // forget those files.
+    // are read again when the local address or the stored games change. ResetSearch clears the
+    // memory, so opening the window again reads each file once more.
     public int CheckAttachments()
     {
         int result = 0;
@@ -181,7 +182,8 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
                 }
 
                 IncomingMail mail = UI.Engine.EmailGames.ValidateIncomingGame(
-                    name,
+                    bytes,
+                    fileName: name,
                     destination: "",
                     onFailure: error => LogFailureOnce(name, error: error, location: nameof(EmailGameControl.ValidateIncomingGame)));
                 if (RtlHost.Files.LastWriteTime(name) != stamp.Modified)
@@ -206,7 +208,7 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
                 }
 
                 _ = _notTurns.Remove(key);
-                if (MoveAttachment(name, staged: staged, stamp: stamp, bytes: bytes) is { } destinationName)
+                if (MoveAttachment(name, staged: staged, stamp: stamp, bytes: bytes, destination: mail.Destination) is { } destinationName)
                 {
                     if (FoundEmailGamesList.Items.IndexOf(destinationName) == -1)
                     {
@@ -222,32 +224,22 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
     }
 
     // One move, whole or not at all. The original skips a file it cannot open for reading and
-    // writing with no sharing (AoWPOP3Dlg.pas:101), which also skips a read-only file. The caller
-    // already read the bytes that way. Those bytes go to a staged copy in EmailIn,
-    // the validation reads that copy, and the copy becomes the turn file. The original is deleted
+    // writing (AoWPOP3Dlg.pas:101), which also skips a read-only file. The caller already holds
+    // the bytes of that read, and those bytes were checked. They go to a staged copy in EmailIn,
+    // and the copy becomes the turn file. The original is deleted
     // before the staged copy takes its name, so a folder that refuses the delete leaves the file
     // where it was and nothing in EmailIn. A failed rename writes the bytes back. When that write
     // fails too, the staged copy moves to a kept name staging never uses (or stays if that rename
     // also fails) and the player is told where it is. A refused delete, and a refused move into
     // EmailIn that the write-back undoes, record the stamp the attachment sits at, so the next
     // poll skips it. The name of the turn file in EmailIn is the result, or null when nothing moved.
-    private string? MoveAttachment(string name, string staged, FileStamp stamp, byte[] bytes)
+    private string? MoveAttachment(string name, string staged, FileStamp stamp, byte[] bytes, string destination)
     {
         IFileSystem files = RtlHost.Files;
         // A shipped file is not the player's, and the game never deletes it. The caller already
         // read the bytes and found a destination, so this writes the staged copy and moves it.
         if (files.Layer(name) == "root" || !WriteStaged(staged, bytes: bytes))
         {
-            return null;
-        }
-
-        string destination = UI.Engine.EmailGames.ValidateIncomingGame(
-            staged,
-            destination: "",
-            onFailure: error => LogFailureOnce(staged, error: error, location: nameof(EmailGameControl.ValidateIncomingGame))).Destination;
-        if (IsEmpty(destination))
-        {
-            Discard(staged);
             return null;
         }
 
@@ -280,11 +272,19 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
         return ExtractFileName(destination);
     }
 
-    // Opens the attachment the way the original does. The bytes are kept only when the read returns
-    // the listed length and the last change time is the same after the handle closes. A file that
-    // is still being written, or that cannot be opened, is left for the next poll.
+    // Opens the attachment for reading and writing while other readers are allowed.
+    // ShareDenyWrite is FileShare.Read, so a writer is refused and a reader is not.
+    // The bytes are kept only when the read returns the listed length and the last change
+    // time is the same after the handle closes. A listed size above 128 MiB, a negative
+    // listed size, a file that is still being written, and any failed read are left for the next poll.
     private byte[]? ReadAttachment(string name, FileStamp stamp)
     {
+        if ((uint)stamp.Size > MaximumAttachmentBytes)
+        {
+            LogFailureOnce(name, error: new IOException($"The attachment lists {stamp.Size.ToString(CultureInfo.InvariantCulture)} bytes, past {MaximumAttachmentBytes.ToString(CultureInfo.InvariantCulture)}."));
+            return null;
+        }
+
         byte[] bytes;
         try
         {
@@ -314,7 +314,7 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
                 return null;
             }
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception error)
         {
             LogFailureOnce(name, error: error);
             return null;
@@ -414,6 +414,10 @@ public sealed partial class Pop3Dialog(UIContext ui) : UIModule(ui)
     public const string KeptTurnFileFormat = "Check E-mail did not finish moving the turn file. The copy is still at {0}.";
 
     private const string StagingSuffix = ".openaow-incoming";
+
+    // The same ceiling as FormatLimits.DecompressedBytes (item k671). A listed size above it,
+    // and a size the directory entry stores as a negative int, is not allocated.
+    private const int MaximumAttachmentBytes = 128 * 1_024 * 1_024;
 
     private const string StagedCopyExistsFormat = "Check E-mail skipped {1} because an earlier copy is still at {0}. Move that file out of EmailIn to receive {1}.";
 

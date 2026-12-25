@@ -242,7 +242,7 @@ public sealed class PbemCheckEmailTests
 
     // A file that is no turn stays in the attachment folder. The next poll does not open it.
     // Replacing it with the same length and a new last-change time opens it again. ResetSearch
-    // does not forget the remembered file.
+    // reads it again, because opening the window asks for a new look.
     [PbemSendHostTests.PbemTurnFact]
     public void AFileThatIsNoTurnIsSkippedUntilItsLengthOrLastChangeChanges()
     {
@@ -266,7 +266,8 @@ public sealed class PbemCheckEmailTests
 
         check.Dialog.ResetSearch();
         Assert.Equal(0, check.Dialog.CheckAttachments());
-        Assert.Equal(opens, files.OpenCount);
+        Assert.True(files.OpenCount > opens);
+        opens = files.OpenCount;
 
         File.WriteAllBytes(check.Attachment, bytes: replacement);
         Assert.Equal(0, check.Dialog.CheckAttachments());
@@ -501,6 +502,70 @@ public sealed class PbemCheckEmailTests
         Assert.Equal(1, check.Dialog.CheckAttachments());
         Assert.False(File.Exists(check.Attachment));
         Assert.Equal(check.GameName + ".asg", Assert.Single(check.Dialog.FoundEmailGamesList.Items));
+    }
+
+    // On Windows a real handle with FileShare.None blocks the second open of the turn.
+    // On Linux and macOS the same handle is taken during that open, and those systems do not
+    // have to block it. The poll reads the bytes once and takes the turn, so the second open
+    // does not run on any system.
+    [PbemSendHostTests.PbemTurnFact]
+    public void AWindowsShareNoneLockOnTheSecondOpenDoesNotKeepTheTurn()
+    {
+        using CheckEmail check = new(localAddress: null);
+        ShareLockOnOpen files = new(RtlHost.Files, lockedOpen: 2);
+        RtlHost.Files = files;
+
+        int moved = check.Dialog.CheckAttachments();
+        bool attachmentThere = File.Exists(check.Attachment);
+        Assert.True(
+            moved == 1 && files.Opens == 1 && !attachmentThere,
+            userMessage: $"moved {moved}, attachment opens {files.Opens}, attachment there {attachmentThere}");
+        Assert.Equal(check.GameName + ".asg", Assert.Single(check.Dialog.FoundEmailGamesList.Items));
+    }
+
+    // Opening the window again clears the memory of files that were no turn, so the next poll reads them.
+    [PbemSendHostTests.PbemTurnFact]
+    public void ResetSearchReadsARememberedNonTurnAgain()
+    {
+        using CheckEmail check = new(localAddress: null);
+        File.WriteAllText(check.Attachment, contents: "not a turn file");
+        CountingFiles files = new(RtlHost.Files);
+        RtlHost.Files = files;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        int opens = files.OpenCount;
+        Assert.True(opens > 0);
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(opens, files.OpenCount);
+
+        check.Dialog.ResetSearch();
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.True(files.OpenCount > opens, userMessage: $"opens before ResetSearch {opens}, after {files.OpenCount}");
+        Assert.Equal(0, files.StagedWriteCount);
+        Assert.True(File.Exists(check.Attachment));
+    }
+
+    // A listed size of int.MinValue is what a file of 2 GiB through 4 GiB minus one byte stores
+    // in the directory entry. The poll does not throw, and a file that sorts after it is read.
+    [PbemSendHostTests.PbemTurnFact]
+    public void AListedFileOfTwoGigabytesDoesNotEndThePoll()
+    {
+        using CheckEmail check = new(localAddress: null);
+        File.Delete(check.Attachment);
+        string folder = Path.GetDirectoryName(check.Attachment)!;
+        File.WriteAllText(Path.Combine(folder, "aaa-before.asg"), contents: "not a turn");
+        File.WriteAllBytes(Path.Combine(folder, "m-two-gigabytes.asg"), bytes: [1, 2, 3]);
+        File.WriteAllText(Path.Combine(folder, "zzz-after.asg"), contents: "not a turn either");
+        ListedSizeFiles files = new(RtlHost.Files, name: "m-two-gigabytes.asg", listedSize: int.MinValue);
+        RtlHost.Files = files;
+
+        Exception? error = Record.Exception(() => check.Dialog.CheckAttachments());
+        bool after = files.Opened.Exists(static name => string.Equals(name, "zzz-after.asg", comparisonType: StringComparison.OrdinalIgnoreCase));
+        bool hugeOpened = files.Opened.Exists(static name => string.Equals(name, "m-two-gigabytes.asg", comparisonType: StringComparison.OrdinalIgnoreCase));
+        Assert.True(
+            error is null && after && !hugeOpened,
+            userMessage: $"error {(error is null ? "none" : error.GetType().Name + " " + error.Message)} opened [{string.Join(separator: ", ", values: files.Opened)}]");
+        Assert.Equal(0, check.Dialog.FoundEmailGamesList.Items.Count);
     }
 
     // A folder's read-only attribute does not refuse a delete on Windows. On Linux and macOS,
@@ -1128,6 +1193,61 @@ public sealed class PbemCheckEmailTests
             }
 
             return base.Open(path, mode: mode);
+        }
+
+        private static string Tail(string path)
+        {
+            int slash = path.LastIndexOfAny(['\\', '/']);
+            return slash < 0 ? path : path[(slash + 1)..];
+        }
+    }
+
+    // The numbered open of the attachment meets a real handle that shares nothing. The handle
+    // stays open while that open runs, then closes.
+    private sealed class ShareLockOnOpen(IFileSystem inner, int lockedOpen) : DelegatingFileSystem(inner)
+    {
+        public int Opens { get; private set; }
+
+        public override Stream Open(string path, FileOpenMode mode)
+        {
+            if (IsAttachment(path))
+            {
+                Opens++;
+                if (Opens == lockedOpen)
+                {
+                    string lockedPath = Path.Combine(RtlHost.Files.UserDirectory!, "Attachments", AttachmentName);
+                    using FileStream other = new(lockedPath, mode: FileMode.Open, access: FileAccess.Read, share: FileShare.None);
+                    return base.Open(path, mode: mode);
+                }
+            }
+
+            return base.Open(path, mode: mode);
+        }
+
+        private static bool IsAttachment(string path)
+            => path.EndsWith(AttachmentName, comparisonType: StringComparison.OrdinalIgnoreCase)
+                && path.Contains("Attachments", comparisonType: StringComparison.OrdinalIgnoreCase);
+    }
+
+    // One listed name keeps a chosen size. The file on disk stays small. The poll sees the listed size.
+    private sealed class ListedSizeFiles(IFileSystem inner, string name, int listedSize) : DelegatingFileSystem(inner), IFileSystem
+    {
+        public List<string> Opened { get; } = [];
+
+        public override Stream Open(string path, FileOpenMode mode)
+        {
+            Opened.Add(Tail(path));
+            return base.Open(path, mode: mode);
+        }
+
+        IEnumerable<RtlFileEntry> IFileSystem.Enumerate(string directory)
+        {
+            foreach (RtlFileEntry entry in Inner.Enumerate(directory))
+            {
+                yield return string.Equals(entry.Name, name, comparisonType: StringComparison.Ordinal)
+                    ? new RtlFileEntry(entry.Name, Size: listedSize, Attribute: entry.Attribute, Modified: entry.Modified)
+                    : entry;
+            }
         }
 
         private static string Tail(string path)

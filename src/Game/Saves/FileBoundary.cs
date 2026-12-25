@@ -46,12 +46,18 @@ public static class FileBoundary
     /// game and the file untouched.
     /// </summary>
     public static GameFileTree? Open(string fileName, GameProfile profile, string operation = "open")
-    {
-        if (Prepare(fileName, profile: profile, operation: operation) is not { } prepared)
-        {
-            return null;
-        }
+        => Prepare(fileName, profile: profile, operation: operation) is { } prepared
+            ? Tree(prepared, fileName: fileName, profile: profile)
+            : null;
 
+    // The bytes are already in hand, so this does not open the file.
+    internal static GameFileTree? Open(byte[] bytes, string fileName, GameProfile profile, string operation)
+        => Prepare(bytes, fileName: fileName, profile: profile, operation: operation) is { } prepared
+            ? Tree(prepared, fileName: fileName, profile: profile)
+            : null;
+
+    private static GameFileTree? Tree(Prepared prepared, string fileName, GameProfile profile)
+    {
         try
         {
             return prepared.Result is { } result
@@ -108,6 +114,13 @@ public static class FileBoundary
             Record(report: new GameFileReport { Operation = operation, Profile = profile, Error = new FormatDiagnostic(Codes.Output, Message: $"The file cannot be read: {e.Message}") { File = fileName } }, files: files, fileName: fileName);
             return null;
         }
+
+        return Prepare(bytes, fileName: fileName, profile: profile, operation: operation);
+    }
+
+    private static Prepared? Prepare(byte[] bytes, string fileName, GameProfile profile, string operation)
+    {
+        IFileSystem files = RtlHost.Files;
         string layer = LayerOf(files, fileName);
         // Previews and listings reuse a validated image of the same bytes (own-formats.md 4.3).
         // A final open always validates the actual bytes. A document the original image cannot
