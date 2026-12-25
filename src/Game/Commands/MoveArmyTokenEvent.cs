@@ -8,11 +8,13 @@ using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Commands;
 
@@ -48,6 +50,31 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
 
     // MoveT.PAS:2066
     public override void Dispose() => base.Dispose();
+
+    // The game catches a failure of the move and goes on, so the army stops first. FinishMove then joins it with an
+    // army of its player on the hex, or takes it from the hex of another army (deviations.md sections 182 and 220).
+    public override ExecuteResult Execute(TokenExecutor executor)
+    {
+        try
+        {
+            return base.Execute(executor);
+        }
+        catch
+        {
+            // An army that is gone has nothing to stop, and the failure of the move is the one to report.
+            if (ArmyHexSpriteOrNull is { ArmyOrNull: { } army } armyHexSprite)
+            {
+                army.Mode &= ~ArmyModes.Moving;
+                armyHexSprite.CancelMove();
+                if (armyHexSprite.OwnerOrNull is not null)
+                {
+                    TeardownSequence.RunRelease(name: "move", release: FinishMove);
+                }
+            }
+
+            throw;
+        }
+    }
 
     // MoveT.PAS:2093
     public override void PersistFields(IPersister persister)
@@ -188,10 +215,23 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         if (ArmyHexSpriteOrNull is not null)
         {
             bool isSelected = ArmyHexSprite.GetSelected();
-            MapField? field = ArmyHexSprite.Owner;
-            ArmyHexSprite.SetOwner(null);
-            ArmyHexSprite? armyHexSprite = GetNoneMovingArmyHexSprite(field);
-            ArmyHexSprite.SetOwner(field);
+            ArmyHexSprite? armyHexSprite = FindRestingArmy();
+            // The original does not ask for the player or the room of the army (deviations.md section 220).
+            if (!GateSwitches.EmulateOriginalBugs && armyHexSprite is not null && !CanJoin(armyHexSprite))
+            {
+                LeaveSharedHex();
+                if (ArmyHexSpriteOrNull is null)
+                {
+                    return;
+                }
+
+                armyHexSprite = FindRestingArmy();
+                if (armyHexSprite is not null && !CanJoin(armyHexSprite))
+                {
+                    armyHexSprite = null;
+                }
+            }
+
             if (armyHexSprite is not null)
             {
                 ArmyHexSprite armyHexSprite2 = ArmyHexSprite;
@@ -223,6 +263,53 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                     GetEngine().StrategicMap.Selection.SelectLocationHex(hexX, hexY, hexLevel);
                 }
             }
+        }
+    }
+
+    // The army on the hex of this one that does not move.
+    private ArmyHexSprite? FindRestingArmy()
+    {
+        MapField field = ArmyHexSprite.Owner!;
+        ArmyHexSprite.SetOwner(null);
+        ArmyHexSprite? restingArmyHexSprite = GetNoneMovingArmyHexSprite(field);
+        ArmyHexSprite.SetOwner(field);
+        return restingArmyHexSprite;
+    }
+
+    protected bool CanJoin(ArmyHexSprite restingArmyHexSprite)
+        => restingArmyHexSprite.Army.Player == ArmyHexSprite.Army.Player
+            && restingArmyHexSprite.Army.CanAddUnitSelection(ArmyHexSprite.Army.Units, selection: 255) == AddUnitsResult.Ok;
+
+    // The one rule for an army that arrives on the hex of an army that it cannot join (deviations.md section 220).
+    // It goes back along its path to the last hex where it can stand, if possible one that does not hurt it, or
+    // else to the nearest free hex. A hex of the path that hurts it can kill it.
+    private void LeaveSharedHex()
+    {
+        ArmyHexSprite armyHexSprite = ArmyHexSprite;
+        List<MapField> wayBack = [];
+        for (int stepIndex = MoveIndex + 1; stepIndex < Path.Count; stepIndex++)
+        {
+            MapField field = GetMapField(Path[stepIndex].Location);
+            bool canStand = GetNoneMovingArmyHexSprite(field) is { } restingArmyHexSprite
+                ? CanJoin(restingArmyHexSprite)
+                : field.GetPlayer() is null || field.GetPlayer() == armyHexSprite.Army.Player;
+            if (canStand)
+            {
+                wayBack.Add(field);
+            }
+        }
+
+        MapField? backField = wayBack.Find(field => !armyHexSprite.IsEndangeredOn(field)) ?? wayBack.FirstOrDefault();
+        if (backField is null)
+        {
+            _ = armyHexSprite.Place(armyHexSprite.HexX, armyHexSprite.HexY, mapLevel: armyHexSprite.HexLevel, mode: ArmyPlaceModes.ScanArea | ArmyPlaceModes.EnableOwnPlayerLocation);
+            return;
+        }
+
+        _ = armyHexSprite.MoveTo(backField, moveCost: 0);
+        if (backField.FindChildIndex(armyHexSprite) == -1)
+        {
+            ArmyHexSprite = null;
         }
     }
 

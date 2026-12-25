@@ -10,6 +10,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Commands;
 
@@ -243,7 +244,7 @@ public partial class ArmyCombatMoveTokenEvent
                     ArmyHexSprite = movedArmyHexSprite;
                     movedArmyHexSprite.Army.Mode |= ArmyModes.Moving;
                     Selection = 255;
-                    if (combatResult is CombatResult.Victory or CombatResult.NoDefenders || base.CanMoveNext())
+                    if ((combatResult is CombatResult.Victory or CombatResult.NoDefenders && IsWonHexOpen(field)) || base.CanMoveNext())
                     {
                         int direction = GetDirection(MoveIndex);
                         _ = (sbyte)ArmyHexSprite.MoveFirst(direction, instant: false);
@@ -282,6 +283,11 @@ public partial class ArmyCombatMoveTokenEvent
             ArmyHexSprite = null;
         }
     }
+
+    // A unit that changed sides in the battle can stand on the hex of the battle. The original moves the
+    // winners in without a test, and two armies share the hex. The port asks the test of an ordinary move
+    // then, so winners that do not fit beside it stay where they are (deviations.md section 220).
+    private bool IsWonHexOpen(MapField field) => GateSwitches.EmulateOriginalBugs || GetNoneMovingArmyHexSprite(field) is null;
 
     // The game stores a fast battle when the probe finds no defender (MoveT.PAS:2710).
     // A test mode asks for a tactical battle only when that probe finds one.

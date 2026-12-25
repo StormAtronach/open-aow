@@ -117,7 +117,14 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
             LevelCap.Require(field: "UpgradeLevel", value: UpgradeLevel, objectName: Name.Length > 0 ? Name : "City");
         }
         persister.Object("Production", objectValue: Production);
-        Mode = persister.Set("Mode", value: Mode);
+        // A quake passes, so no save stores it, and a save that has it loads with the city at rest
+        // (deviations.md section 183).
+        Modes storedMode = persister.Set("Mode", value: Mode & ~Modes.TownQuake);
+        if (persister.Loading)
+        {
+            Mode = storedMode & ~Modes.TownQuake;
+        }
+
         _defendersMode = persister.Enum("DefendersMode", value: _defendersMode);
         persister.Object("EnchantmentList", objectValue: _enchantmentList);
     }

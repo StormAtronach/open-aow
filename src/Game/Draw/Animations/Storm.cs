@@ -15,6 +15,9 @@ public class Storm(CustomNode owner) : Animation(owner)
 {
     public PlayerId? Player { get; private set; } = PlayerId.Independent;
 
+    // The map whose event windows wait for this storm. Null before the start and after the end.
+    private StrategicMap? _lockedMap;
+
     // Storms.pas:34
     public virtual StormDamageInfo GetTargetDamageInfo(PlayerId? player, int x, int y, int mapLevel, StormDamageInfo info) => throw AbstractErrorException.Create("Abstract Error");
 
@@ -30,14 +33,49 @@ public class Storm(CustomNode owner) : Animation(owner)
     {
         Player = player;
         AnimationLevel = 28;
-        StrategicMap.Current.LockExecuteEventLog();
+        StrategicMap map = StrategicMap.Current;
+        map.LockExecuteEventLog();
+        _lockedMap = map;
+        map.MapDestroying += EndWithMap;
     }
 
     // Storms.pas:216
     public virtual bool UpdateStorm() => false;
 
     // Storms.pas:221
-    public virtual void FinalizeStorm() => StrategicMap.Current.UnlockExecuteEventLog();
+    // The lock goes back once. A closing map opens no window any more (deviations.md section 180).
+    public virtual void FinalizeStorm()
+    {
+        if (_lockedMap is not { } map)
+        {
+            return;
+        }
+
+        _lockedMap = null;
+        map.MapDestroying -= EndWithMap;
+        if (!map.Status.Contains(HexSpriteMapStatuses.Destroying))
+        {
+            map.UnlockExecuteEventLog();
+        }
+    }
+
+    // A storm whose event fails and a storm on a closing map end here, before their last frame.
+    public override void Dispose()
+    {
+        try
+        {
+            if (_lockedMap is not null)
+            {
+                TeardownSequence.RunRelease(name: "storm", release: FinalizeStorm);
+            }
+        }
+        finally
+        {
+            base.Dispose();
+        }
+    }
+
+    private void EndWithMap(object? sender, EventArgs e) => Dispose();
 
     // Storms.pas:226
     public void ShowTargetSelection(TargetSelectionControl selection, int hexNumber, int x, int y, in LockedSurface lockedSurface)

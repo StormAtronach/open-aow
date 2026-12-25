@@ -2761,3 +2761,140 @@ After a failure in the setup or in the fight that happens once, every unit is ba
 | product tests | `FailedBattle624Tests` lets a unit of either side throw once while the battle is set up, in the fight and at the first step after it, and runs the next battle. It also has an attacker that cannot stop. A later failure in the end of the battle has no test. `MapSlotTeardownTests` has the search of a site, fast and tactical |
 | oracle, scenarios, frames | unaffected. No compared run has a battle that fails |
 | persistence | unaffected |
+
+## 180. A storm gives the event windows back however it ends (issue 676)
+
+**Original.** `TStorm.InitializeStorm` (`Storms.pas` 219) holds the event windows back and `FinalizeStorm` (231) lets them open again. The event of the spell and the event of the altar call `FinalizeStorm` only after the last frame. The token executer catches a failure inside an event, shows a message and goes on (`Network/NetworkE.pas` 1444). A storm that fails on its way then stays on the map as a still picture, and no event window opens for the rest of the game. A map that closes during a storm also leaves the storm: the image library of an ice, death, divine or lightning storm keeps one link too many.
+
+A storm that kills its caster ends in the original too. A dead hero stays registered (section 141), so the event finds him on its next run.
+
+**Port.** The storm remembers the map that waits for it. `Storm.FinalizeStorm` gives the lock and the images back once, and `Storm.Dispose` calls it for a storm that did not reach its last frame. `StormSpellTokenEvent` and `Altar` dispose of the storm when a run fails, and the failure goes on to the executor as before. A map that closes disposes of the storm on it, and no event window opens on that map any more.
+
+No save stores a storm, in the original and in the port. A save from a game with a storm that stayed loads without it.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests` plays the whole game with a display that shows nothing. `AStormThatFailsGivesTheWindowsBack` and `AMapThatClosesInAStormGivesTheImagesBack` failed before the change. `AFireStormThatKillsItsCasterEnds`, `AStormThatKillsTheLeaderOfItsCasterEnds`, `ALeaderWhoDiesOfHisOwnStormEndsTheGame` and `ASaveWithAStormOnTheMapLoadsWithoutIt` passed before it too |
+| oracle, scenarios, frames | unaffected. No compared run has a storm that fails or a map that closes in a storm, so there is no emulation |
+| persistence | unaffected. A storm is not stored |
+
+## 181. A choice of a target does not touch the storm that runs (issue 676)
+
+**Original.** An altar keeps one storm field (`Altar.pas` 21) for two things: the storm that runs, and the storm whose hexes the choice of a target shows. In a simultaneous game the event of the altar waits while another player moves, and `Target` (164) opens a second choice in that time. The event then puts its storm into the same field. The end of the second choice frees it (`OnTargetSelectionChange`, 128): the mana is spent, the altar starts to charge, no damage happens, and no event window opens for the rest of the game. When the mana is gone before the event runs, the event finds the storm of the choice in the field, runs it without a start and fails with an error message.
+
+A click that the altar or a storm spell refuses, because an event of the player still waits, also removes the handler of the choice. The target cursor stays, and every later click does nothing until a right click ends the choice.
+
+**Port.** `Altar` has `_runningStorm` and `_previewStorm`. The choice shows and ends only the second one, and `Target` opens no choice while either exists. A refused click leaves the choice as it was, for the altar and for the storm spells, as the city spells do in the original. The next click counts.
+
+The price of an altar falls with its charge, and a storm takes the charge. A choice that opened at a lower price than the altar has after the start of its storm closes at that start. A choice that showed a price of 0 thus never costs the 500 mana of an empty altar. A choice that opened at the price that the altar has after that start stays open.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests` has six tests in a simultaneous game, and each failed before the change: `ACancelledSecondTargetLeavesTheStormOfTheAltar`, `AFreeChoiceOfTheAltarClosesWhenItsStormStarts`, `ASecondTargetOfTheAltarLeavesTheStorm`, `AnAltarThatCannotPayLeavesItsNextTarget`, `ARefusedTargetOfTheAltarKeepsTheChoice` and `ARefusedTargetOfASpellKeepsTheChoice` |
+| oracle, scenarios, frames | unaffected. No compared run opens a second choice, so there is no emulation |
+| persistence | unaffected. Neither storm is stored |
+
+## 182. An event that ends early gives back what it holds (issue 676)
+
+**Original.** Five more events hold something from one frame to the next, and only their last step gives it back. The executer drops an event that fails without that step.
+
+- An army that moves has a mark that hides it from the other armies on its hex (`GetNoneMovingArmyHS`). When a frame of the move fails, the army keeps the mark, and the next army on its hex does not join it. Units that leave an army are a second army on the same hex from the first frame of the move, and only `FinishMove` joins the two again when the move ends there.
+- Tremors and the insect swarm play a looped sound in battle. A battle that closes before their last step leaves the sound on.
+- The tornado, the vortex and the healing showers keep one picture on the map. When their event fails, the picture stays until the map closes.
+
+**Port.** `MoveArmyTokenEvent.Execute` takes the mark and the movement from the army when a frame fails, and then calls `FinishMove`, as after every other move. Section 220 has the rule for an army that cannot join the other one. The failure goes on to the executor, also when the army is gone. `CombatAbilityRangedTokenEvent.Dispose` ends the sound, and `Dispose` of the three spell events ends the picture.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests.AMoveThatFailsFreesItsArmy`, `AMoveThatFailsJoinsItsSplitArmyAgain`, `AMoveThatFailsWithoutItsArmyKeepsItsError`, `ABattleSpellThatIsClosedStopsItsLoopedSound` and `ASpellThatIsDroppedTakesItsPicture` failed before the change |
+| oracle, scenarios, frames | unaffected. No compared run has an event that fails, and none closes a battle in an effect |
+| persistence | unaffected. A load already clears the mark of a moving army |
+
+## 183. No save stores a Town Quake (issue 676)
+
+**Original.** `TTownQuake` puts a mode on the city at its first frame and takes it away at frame 50, and the city shakes in between. `TCity` stores its modes. The normal save waits for the end of the spell, but the save at the exit of the game does not. A city from such a save shakes until another Town Quake on it ends.
+
+**Port.** The quake is a passing mode. `City.PersistFields` leaves it out of a save and takes it out at a load, so an older save with it, from the original or from the port, loads with the city at rest. The other modes stay. The format has no new version. The spell itself does not go on after the load, as before: the event is not stored.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests.ASaveInATownQuakeLoadsWithTheCityAtRest` saves and loads in the quake and loads a city that has the mode stored. It failed before the change |
+| oracle, scenarios, frames | unaffected. No compared save is made in a quake, so there is no emulation |
+| persistence | the mode is absent from every new save, in the own and in the original format |
+
+## 220. One army on a hex (issue 682)
+
+**Original.** A unit that changes sides in a quick battle in the open is placed on the hex of the battle as an army. The winners move in after a victory without the test of an ordinary move (`TArmyCombatMoveTE.ExecuteCombat`). When both do not fit in one army, the end of the move (`TMoveArmyTE.FinishMove`) ignores the refusal and two armies stand on the hex. The next load keeps the one that the hex shows and frees the other with its units (`TArmyHS.Activate`). When the unit belongs to an ally of the attacker, the end of the move gives it to the attacker. An army can also cross the hex of an ally or of a full army of its own player. When the move fails there (section 182), it takes the units of the ally, or two armies stay on the hex. The Town Gate spell has a loss of its own. A part of an army that goes through the gate to a hex with an army of the same player is placed as a second army, the map refuses it, and the units are gone.
+
+**Port.** No army is lost to another one on its hex, and no hex keeps two armies.
+
+- After a victory the winners move in when nobody stands on the hex. When an army stands there, the test of an ordinary move decides. Winners that do not fit, or that find the unit of an ally, stay on the hex from which they attacked. That is the rule of the tactical battle, which orders an ordinary move after a victory.
+- The end of a move joins an army only when it belongs to the same player and takes every unit. Otherwise the arriving army goes back along its path to the last hex where it can stand, if possible one without fire, poison or other ground that hurts it. A hex that hurts it is taken only when the path has no other one, and it hurts the army again. The army joins the rest of its units there. When it can stand on no hex of its path, it goes to the nearest free hex that does not hurt it. The move points of the way stay spent.
+- No path attacks from the hex of an ally: its last hex before the enemy is a free one. `ArmyCombatMoveTokenEvent.CanMoveNext` also refuses such a battle. This is a guard, because `ExecuteCombat` takes every unit on the hex of the attacker into the battle.
+- A loaded save with two armies on a hex keeps both. The army that the hex shows stays, and the other one goes to the nearest free hex. The start of a new map is unchanged.
+- The units that go through a Town Gate join the army at the target. The spell asks before that they fit.
+
+| way to two armies on a hex | handling |
+|---|---|
+| a taken unit and the winners, quick battle | happened, the winners stay |
+| a taken unit of an ally and the winners, quick battle | the attacker received the unit, the winners stay |
+| the same two after a tactical battle | the test of an ordinary move was there. The move after a victory now also stops at the unit of an ally |
+| a part of an army through a Town Gate | the units were lost, they join |
+| the end of a move without room, or on the army of another player | happened after a failure, the arriving army goes back |
+| a loaded save | both armies stay, on two hexes |
+| prisoners, a summon, an arriving or joining hero, production, rebels, deserters, negotiation, the units of a battle that go home | placed through `Troop.Place`, `ArmyHexSprite.Place` or `PlaceHex`, which join with a test or search a free hex |
+| tornado and Warp Party | the target has no army |
+| a retreat | the army does not move |
+| network and e-mail play | the same events run on each computer |
+
+| layer | handling |
+|---|---|
+| product tests | `OneArmyPerHex682Tests` fights quick and tactical battles with eight attackers and a taken defender, with a save and a load, with six attackers that fit, and with the taken unit of an ally. It opens a save with two armies on a hex in the port and under emulation, ends a move without room, and casts Town Gate with a part of an army. `StormFinish676Tests` fails a move on the hex of an ally, of an enemy, of an independent army and of a full army, with fire on the way back, with fire on every hex of the way back and with no way back. It tests the guard with an army that the test puts in the way |
+| oracle, scenarios, frames | emulated |
+| persistence | the format is unchanged. The load of a save with two armies on a hex differs as described |
+
+## 221. The items of a hero that dies without a place (issue 682)
+
+**Original.** `THero.Killed` drops the items at the place of the hero. A hero that Decay ends after a battle is on no map, and neither is a hero below deck when the ship sinks in a tactical battle. The items stay with the dead hero and nobody finds them.
+
+**Port.** The items that a hero of a battle still holds after its death go where the items of the battlefield go: on the hex of the battle, or to the list of an exploration site. A won dungeon gives that list to the hex.
+
+| layer | handling |
+|---|---|
+| product tests | `HeroItems682Tests` has Decay after a quick and a tactical battle, a sunk ship in both, and the list of a site |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |
+
+## 222. The stay of siege shooters counts the rounds of the battle (issue 681)
+
+**Port only.** Section 7 lets a shooter of a computer player stay at a wall for three rounds without damage. The count read the round of the battle map, which advances when the first attacking player starts a turn. When all units of that player are gone and an ally fights on, that counter stops and the stay never ended. The count now reads the round of the battle. Both counters are equal while the first attacking player has units.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules681Tests.TheStayOfAnAlliedShooterEndsAfterThreeRoundsWithoutDamage` |
+| oracle, scenarios, frames | unaffected. The stay is off under emulation |
+| persistence | unaffected |
+
+## 223. No battle window for a capture without defenders (issue 681)
+
+**Original.** `TCombatEventLog.Execute` refuses the window for a battle without defenders. It reads a result in the logbook that nothing sets (`Combat2.pas` 497), so it never refuses. In an e-mail game that asks for the kind of battle, the owner of a captured structure sees the window of a battle in which nobody fought.
+
+**Port.** The test reads the result of the final data, which the end of the battle sets. The entry in the logbook stays, and a click opens it. The unused member `CombatLogbook.CombatResult` is gone.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules681Tests.ACaptureWithoutDefendersOpensNoBattleWindowForTheOwner` reads each kind of connection in the port and under emulation |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected. The member was not stored |
+
+## 224. An ally of the defender does not flee (issue 681)
+
+**Original.** A unit that ends a move on a flee hex leaves the battle when it does not belong to the defending player (`CombatTE.pas` 316). The cursor and the move cost ask for the side (`FleeLoc.pas` 120). So the unit of an ally of the defender leaves at the edge of the field without a sign before.
+
+**Port.** The move asks for the side too. Only units on the side of the attacker flee.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules681Tests.AnAllyOfTheDefenderThatEndsAMoveOnAFleeHexStays` in the port and under emulation |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |

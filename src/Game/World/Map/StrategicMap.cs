@@ -870,6 +870,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 if (!GateSwitches.EmulateOriginalBugs)
                 {
                     ApplyStoredMembers();
+                    SeparateArmies();
                 }
 
                 StartLoadedMap();
@@ -898,6 +899,25 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             for (int armyIndex = armies.Count - 1; armyIndex >= 0; armyIndex--)
             {
                 armies[armyIndex].Update();
+            }
+        }
+    }
+
+    // A save of an older version can hold two armies on a hex. The army that the map shows stays, and
+    // each other one goes to the nearest free hex (deviations.md section 220).
+    private void SeparateArmies()
+    {
+        for (int playerIndex = 0; playerIndex < Players.Count; playerIndex++)
+        {
+            ArmyCollection armies = Players.GetPlayers(playerIndex).Armies;
+            for (int armyIndex = armies.Count - 1; armyIndex >= 0; armyIndex--)
+            {
+                Army army = armies[armyIndex];
+                if (army.GetArmyHexSprite() is { Owner: { } field } shown && shown.Army != army)
+                {
+                    ArmyHexSprite? sprite = field.HexSpriteList.OfType<ArmyHexSprite>().FirstOrDefault(child => child.Owner == field && child.Army == army);
+                    _ = sprite?.Place(field.HexX, field.HexY, field.HexLevel, mode: ArmyPlaceModes.ScanArea | ArmyPlaceModes.EnableOwnPlayerLocation);
+                }
             }
         }
     }
