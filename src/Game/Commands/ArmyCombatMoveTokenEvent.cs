@@ -13,6 +13,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Commands;
 
@@ -119,7 +120,10 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
             sbyte defenderPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(GetMapField(Path[0].Location).GetPlayer());
             if (PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player) != defenderPlayerNumber)
             {
-                return GetEngine().StrategicMap.Players.GetPlayers(ArmyHexSprite.Army.Player).GameOverStatus == GameOverStatus.None;
+                // ExecuteCombat takes the units of the army on the hex into the battle. On the start hex these are the
+                // units that stay behind. After that hex they can belong to an ally (deviations.md section 182).
+                bool canFight = GateSwitches.EmulateOriginalBugs || defenderPlayerNumber == -1 || Path.Count == 2 || GetNoneMovingArmyHexSprite(GetMapField(Path[1].Location)) is not { } restingArmyHexSprite || CanJoin(restingArmyHexSprite);
+                return canFight && GetEngine().StrategicMap.Players.GetPlayers(ArmyHexSprite.Army.Player).GameOverStatus == GameOverStatus.None;
             }
         }
 

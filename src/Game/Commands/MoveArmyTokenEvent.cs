@@ -14,6 +14,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Commands;
 
@@ -50,8 +51,8 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     // MoveT.PAS:2066
     public override void Dispose() => base.Dispose();
 
-    // The game catches a failure of the move and goes on, so the army stops first, and units that were split from an
-    // army on their hex join it again (deviations.md section 182).
+    // The game catches a failure of the move and goes on, so the army stops first. FinishMove then joins it with an
+    // army of its player on the hex, or takes it from the hex of another player (deviations.md section 182).
     public override ExecuteResult Execute(TokenExecutor executor)
     {
         try
@@ -214,10 +215,23 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         if (ArmyHexSpriteOrNull is not null)
         {
             bool isSelected = ArmyHexSprite.GetSelected();
-            MapField? field = ArmyHexSprite.Owner;
-            ArmyHexSprite.SetOwner(null);
-            ArmyHexSprite? armyHexSprite = GetNoneMovingArmyHexSprite(field);
-            ArmyHexSprite.SetOwner(field);
+            ArmyHexSprite? armyHexSprite = FindRestingArmy();
+            // The original does not ask for the player or the room of the army (deviations.md section 182).
+            if (!GateSwitches.EmulateOriginalBugs && armyHexSprite is not null && !CanJoin(armyHexSprite))
+            {
+                LeaveSharedHex();
+                if (ArmyHexSpriteOrNull is null)
+                {
+                    return;
+                }
+
+                armyHexSprite = FindRestingArmy();
+                if (armyHexSprite is not null && !CanJoin(armyHexSprite))
+                {
+                    armyHexSprite = null;
+                }
+            }
+
             if (armyHexSprite is not null)
             {
                 ArmyHexSprite armyHexSprite2 = ArmyHexSprite;
@@ -250,6 +264,47 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                 }
             }
         }
+    }
+
+    // The army on the hex of this one that does not move.
+    private ArmyHexSprite? FindRestingArmy()
+    {
+        MapField field = ArmyHexSprite.Owner!;
+        ArmyHexSprite.SetOwner(null);
+        ArmyHexSprite? restingArmyHexSprite = GetNoneMovingArmyHexSprite(field);
+        ArmyHexSprite.SetOwner(field);
+        return restingArmyHexSprite;
+    }
+
+    protected bool CanJoin(ArmyHexSprite restingArmyHexSprite)
+        => restingArmyHexSprite.Army.Player == ArmyHexSprite.Army.Player
+            && restingArmyHexSprite.Army.CanAddUnitSelection(ArmyHexSprite.Army.Units, selection: 255) == AddUnitsResult.Ok;
+
+    // A hex has room for one army. An order finds only the first one, and a load drops every other one. The army goes
+    // back along its path to the last hex where it can stand, or else to the nearest free hex. A hex of the path can
+    // kill it.
+    private void LeaveSharedHex()
+    {
+        ArmyHexSprite armyHexSprite = ArmyHexSprite;
+        for (int stepIndex = MoveIndex + 1; stepIndex < Path.Count; stepIndex++)
+        {
+            MapField field = GetMapField(Path[stepIndex].Location);
+            bool canStand = GetNoneMovingArmyHexSprite(field) is { } restingArmyHexSprite
+                ? CanJoin(restingArmyHexSprite)
+                : field.GetPlayer() is null || field.GetPlayer() == armyHexSprite.Army.Player;
+            if (canStand)
+            {
+                _ = armyHexSprite.MoveTo(field, moveCost: 0);
+                if (field.FindChildIndex(armyHexSprite) == -1)
+                {
+                    ArmyHexSprite = null;
+                }
+
+                return;
+            }
+        }
+
+        _ = armyHexSprite.Place(armyHexSprite.HexX, armyHexSprite.HexY, mapLevel: armyHexSprite.HexLevel, mode: ArmyPlaceModes.Safe | ArmyPlaceModes.ScanArea | ArmyPlaceModes.EnableOwnPlayerLocation);
     }
 
     // MoveT.PAS:2368

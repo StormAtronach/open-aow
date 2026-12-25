@@ -372,6 +372,248 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
         Assert.Equal(2, actual: Assert.Single(ArmiesOn(map, location: next)).Army.Units.Count);
     });
 
+    // An army crosses the hex of an ally and fails there. The two never become one army, also when the alliance ends
+    // on the way or when the units of the ally become independent. A hex has room for one army, so the mover goes back.
+    [InstalledCreateFact]
+    public Task AMoveThatFailsOnTheHexOfAnotherPlayerTakesNoArmy() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId human = map.SeatedPlayer!.Value;
+        PlayerId other = OtherPlayer(map);
+        List<string> results = [];
+        List<string> expected = [];
+        foreach ((string label, PlayerId? owner, DiplomaticRelation relation) in new (string, PlayerId?, DiplomaticRelation)[] { ("ally", other, DiplomaticRelation.Alliance), ("enemy", other, DiplomaticRelation.War), ("independent", PlayerId.Independent, DiplomaticRelation.Alliance) })
+        {
+            map.Players.SetDiplomaticRelation(human, otherPlayer: other, relation: DiplomaticRelation.Alliance);
+            ArmyHexSprite army = PlaceArmy(map, player: human, troop: null);
+            (MapCoordinate start, MapCoordinate middle, MapCoordinate target) = Line(army);
+            ArmyHexSprite resting = PlaceArmyAt(map, player: other, place: middle);
+            CrossingMove move = new()
+            {
+                Holder = map,
+                OnTheWay = () =>
+                {
+                    map.Players.SetDiplomaticRelation(human, otherPlayer: other, relation: relation);
+                    resting.Army.SetPlayer(owner);
+                    throw new InvalidOperationException("no move");
+                },
+            };
+            Cross(map, army, move: move, start, middle, target);
+            Run(form, count: 100);
+            results.Add($"{label}: {move.StopCount} start {Describe(map, location: start)} middle {Describe(map, location: middle)}");
+            expected.Add($"{label}: 1 start {human}/1/None middle {owner}/1/None");
+            _ = report.AppendLine(results[^1]);
+            foreach (ArmyHexSprite left in ArmiesOn(map, location: start).Concat(ArmiesOn(map, location: middle)).ToList())
+            {
+                left.Dispose();
+            }
+        }
+
+        Assert.Equal(expected, actual: results);
+    });
+
+    // Afterwards both armies obey as before, and the mover can cross the hex of the ally.
+    [InstalledCreateFact]
+    public Task ArmiesMoveAgainAfterAFailureOnTheHexOfAnAlly() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId human = map.SeatedPlayer!.Value;
+        PlayerId ally = OtherPlayer(map);
+        map.Players.SetDiplomaticRelation(human, otherPlayer: ally, relation: DiplomaticRelation.Alliance);
+        ArmyHexSprite army = PlaceArmy(map, player: human, troop: null);
+        Assert.True(army.Army.AddUnit(NewWalker(map, player: human)));
+        (MapCoordinate start, MapCoordinate middle, MapCoordinate target) = Line(army);
+        _ = PlaceArmyAt(map, player: ally, place: middle);
+        CrossingMove failing = new() { Holder = map, OnTheWay = static () => throw new InvalidOperationException("no move") };
+        Cross(map, army, move: failing, start, middle, target, selection: 1);
+        Run(form, count: 100);
+        _ = report.AppendLine($"after the failure: start {Describe(map, location: start)} middle {Describe(map, location: middle)}");
+        Assert.Equal(1, actual: failing.StopCount);
+        Assert.Equal($"{human}/2/None", actual: Describe(map, location: start));
+        Assert.Equal($"{ally}/1/None", actual: Describe(map, location: middle));
+
+        Cross(map, army: Assert.Single(ArmiesOn(map, location: start)), move: new ArmyCombatMoveTokenEvent(null) { Holder = map }, start, middle, target);
+        Run(form, count: 100);
+        _ = report.AppendLine($"after the crossing: start {Describe(map, location: start)} middle {Describe(map, location: middle)} target {Describe(map, location: target)}");
+        Assert.Equal($"{human}/2/None", actual: Describe(map, location: target));
+        Assert.Equal($"{ally}/1/None", actual: Describe(map, location: middle));
+
+        MoveArmyTokenEvent move = new(null) { Holder = map };
+        Assert.True(move.Setup(Assert.Single(ArmiesOn(map, location: middle)), selection: 255, path: [new PathStep(Location: start, MoveCost: 0), new PathStep(Location: middle, MoveCost: 0)], mode: ArmyMoveModes.None));
+        map.TokenManager.TokenExecutor.AddSystemEvent(move);
+        Run(form, count: 100);
+        Assert.Equal($"{ally}/1/None", actual: Describe(map, location: start));
+        Assert.Equal("", actual: Describe(map, location: middle));
+    });
+
+    // Eight units are a full army. A ninth one that fails on their hex stays its own army, and a save has them all.
+    [InstalledCreateFact]
+    public Task AMoveThatFailsOnTheHexOfAFullArmyGoesBack() => RunAlone(static (form, report) =>
+    {
+        UIContext ui = form.UI;
+        StrategicMap map = ui.Engine.StrategicMap;
+        PlayerId human = map.SeatedPlayer!.Value;
+        ArmyHexSprite army = PlaceArmy(map, player: human, troop: null);
+        (MapCoordinate start, MapCoordinate middle, MapCoordinate target) = Line(army);
+        ArmyHexSprite full = PlaceArmyAt(map, player: human, place: middle);
+        while (full.Army.Units.Count < 8)
+        {
+            Assert.True(full.Army.AddUnit(NewWalker(map, player: human)));
+        }
+
+        CrossingMove failing = new() { Holder = map, OnTheWay = static () => throw new InvalidOperationException("no move") };
+        Cross(map, army, move: failing, start, middle, target);
+        Run(form, count: 100);
+        string before = $"start {Describe(map, location: start)} middle {Describe(map, location: middle)}";
+        string name = SaveName(ui);
+        ui.Engine.SaveHsm(name, progress: null, profile: GameProfile.WorldMap);
+        Load(ui, name: name);
+        string after = $"start {Describe(ui.Engine.StrategicMap, location: start)} middle {Describe(ui.Engine.StrategicMap, location: middle)}";
+        _ = report.AppendLine($"before the save: {before}, loaded: {after}");
+        Assert.Equal(1, actual: failing.StopCount);
+        Assert.Equal($"start {human}/1/None middle {human}/8/None", actual: before);
+        Assert.Equal(before, actual: after);
+    });
+
+    // The hex that the army left has another army by now, so it takes the nearest free one.
+    [InstalledCreateFact]
+    public Task AMoveThatFailsWithoutAWayBackTakesAFreeHex() => RunAlone(static (form, report) =>
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId human = map.SeatedPlayer!.Value;
+        PlayerId ally = OtherPlayer(map);
+        map.Players.SetDiplomaticRelation(human, otherPlayer: ally, relation: DiplomaticRelation.Alliance);
+        ArmyHexSprite army = PlaceArmy(map, player: human, troop: null);
+        Troop walker = army.Army.Units.GetUnit(0);
+        (MapCoordinate start, MapCoordinate middle, MapCoordinate target) = Line(army);
+        _ = PlaceArmyAt(map, player: ally, place: middle);
+        CrossingMove failing = new()
+        {
+            Holder = map,
+            OnTheWay = () =>
+            {
+                _ = PlaceArmyAt(map, player: ally, place: start);
+                throw new InvalidOperationException("no move");
+            },
+        };
+        Cross(map, army, move: failing, start, middle, target);
+        Run(form, count: 100);
+        MapCoordinate place = walker.GetLocation();
+        _ = report.AppendLine($"start {Describe(map, location: start)} middle {Describe(map, location: middle)} walker at {place} {Describe(map, location: place)}");
+        Assert.Equal(1, actual: failing.StopCount);
+        Assert.Equal($"{ally}/1/None", actual: Describe(map, location: start));
+        Assert.Equal($"{ally}/1/None", actual: Describe(map, location: middle));
+        Assert.Equal($"{human}/1/None", actual: Describe(map, location: place));
+        Assert.Equal(1, actual: HexGeometry.DeltaHexToRadius(middle.X, middle.Y, place.X, place.Y));
+    });
+
+    // Nothing fails here. An enemy takes the free hex behind the ally, and the move ends early.
+    [InstalledCreateFact]
+    public Task AMoveThatIsBlockedOnTheHexOfAnAllyTakesNoArmy() => RunAlone(static (form, report) => PlayBlocked(form, report, isCombat: false));
+
+    // The same with a move that can fight. The units of the ally do not join the attacker.
+    [InstalledCreateFact]
+    public Task ABattleFromTheHexOfAnAllyTakesNoArmy() => RunAlone(static (form, report) => PlayBlocked(form, report, isCombat: true));
+
+    private static void PlayBlocked(MainForm form, StringBuilder report, bool isCombat)
+    {
+        StrategicMap map = form.UI.Engine.StrategicMap;
+        PlayerId human = map.SeatedPlayer!.Value;
+        PlayerId mover = OtherPlayer(map);
+        map.Players.SetDiplomaticRelation(human, otherPlayer: mover, relation: DiplomaticRelation.Alliance);
+        ArmyHexSprite army = PlaceArmy(map, player: mover, troop: null);
+        (MapCoordinate start, MapCoordinate middle, MapCoordinate target) = Line(army);
+        Troop allied = PlaceArmyAt(map, player: human, place: middle).Army.Units.GetUnit(0);
+        int stopCount = 0;
+        void Block()
+        {
+            stopCount++;
+            _ = PlaceArmyAt(map, player: PlayerId.Independent, place: target);
+        }
+
+        map.GetEngine().Registry.SetCombatResolveMode(GameSettings.CombatResolveMode.AlwaysFastBattle);
+        MoveArmyTokenEvent move = isCombat ? new CrossingCombatMove() { Holder = map, OnTheWay = Block } : new CrossingMove() { Holder = map, OnTheWay = Block };
+        Cross(map, army, move: move, start, middle, target);
+        Run(form, count: 200);
+        _ = report.AppendLine($"stops {stopCount}, start {Describe(map, location: start)} middle {Describe(map, location: middle)} target {Describe(map, location: target)}, the unit of the ally belongs to {(allied.Owner as Army)?.Player}");
+        Assert.Equal(1, actual: stopCount);
+        Assert.Equal($"{human}/1/None", actual: Describe(map, location: middle));
+        Assert.Equal($"{mover}/1/None", actual: Describe(map, location: start));
+        Assert.Equal($"{PlayerId.Independent}/1/None", actual: Describe(map, location: target));
+    }
+
+    private static PlayerId OtherPlayer(StrategicMap map)
+        => Enumerable.Range(1, count: map.Players.Count - 1).Select(static index => PlayerId.FromInt32(index)).First(player => player != map.SeatedPlayer && map.Players.GetPlayers(player).Status == PlayerStatus.Playing);
+
+    // The hex of the army and the next two to the east.
+    private static (MapCoordinate Start, MapCoordinate Middle, MapCoordinate Target) Line(ArmyHexSprite army)
+    {
+        MapCoordinate start = army.Location;
+        return (start, start with { X = (sbyte)(start.X + 1) }, start with { X = (sbyte)(start.X + 2) });
+    }
+
+    private static ArmyHexSprite PlaceArmyAt(StrategicMap map, PlayerId player, MapCoordinate place)
+    {
+        ArmyHexSprite army = new(null) { Holder = map };
+        army.Army.SetPlayer(player);
+        Assert.True(army.Army.AddUnit(NewWalker(map, player)));
+        Assert.True(map.PlaceHex(army, place.X, place.Y, L: place.MapLevel));
+        return army;
+    }
+
+    private static void Cross(StrategicMap map, ArmyHexSprite army, MoveArmyTokenEvent move, MapCoordinate start, MapCoordinate middle, MapCoordinate target, int selection = 255)
+    {
+        // The event refuses a path whose first steps have another price than the map gives them.
+        MoveControlSettings settings = new(null) { Holder = map, MovePointsMax = 100 };
+        settings.SetupArmy(army, selection);
+        settings.Mode |= MoveModes.AI;
+        map.MoveControl.ProcessMove(settings);
+        int middleCost = settings.GetMovePoints(middle.X, middle.Y, middle.MapLevel);
+        Assert.True(move.Setup(army, selection: selection, path: [new PathStep(Location: target, MoveCost: 0), new PathStep(Location: middle, MoveCost: (sbyte)middleCost), new PathStep(Location: start, MoveCost: 0)], mode: ArmyMoveModes.None));
+        // The player of the army does not have to be the one whose turn it is.
+        map.TokenManager.TokenExecutor.AddSystemEvent(move);
+    }
+
+    // Player, number of units and mode of every army on the hex.
+    private static string Describe(StrategicMap map, MapCoordinate location)
+        => string.Join(" + ", values: ArmiesOn(map, location: location).Select(static sprite => $"{sprite.Army.Player}/{sprite.Army.Units.Count}/{sprite.Army.Mode}"));
+
+    // Something happens when the army stands on the hex in the middle of its way.
+    private sealed class CrossingMove() : MoveArmyTokenEvent(null)
+    {
+        public required Action OnTheWay { get; init; }
+        public int StopCount { get; private set; }
+
+        public override MoveStatus ProcessMove()
+        {
+            if (MoveIndex == 1 && StopCount == 0)
+            {
+                StopCount++;
+                OnTheWay();
+            }
+
+            return base.ProcessMove();
+        }
+    }
+
+    private sealed class CrossingCombatMove() : ArmyCombatMoveTokenEvent(null)
+    {
+        private bool _hasStopped;
+
+        public required Action OnTheWay { get; init; }
+
+        public override MoveStatus ProcessMove()
+        {
+            if (MoveIndex == 1 && !_hasStopped)
+            {
+                _hasStopped = true;
+                OnTheWay();
+            }
+
+            return base.ProcessMove();
+        }
+    }
+
     // The army is gone when its move fails. The error of the move leaves, and not one of the cleanup.
     [InstalledCreateFact]
     public Task AMoveThatFailsWithoutItsArmyKeepsItsError() => RunAlone(static (form, report) =>

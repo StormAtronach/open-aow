@@ -2508,7 +2508,7 @@ A click that the altar or a storm spell refuses, because an event of the player 
 
 **Port.** `Altar` has `_runningStorm` and `_previewStorm`. The choice shows and ends only the second one, and `Target` opens no choice while either exists. A refused click leaves the choice as it was, for the altar and for the storm spells, as the city spells do in the original. The next click counts.
 
-The price of an altar falls with its charge, and a storm takes the charge. A choice that opened at a lower price than the altar has after the start of its storm closes at that start. A choice that showed a price of 0 thus never costs the 500 mana of an empty altar. A choice that opened at the full price stays open, because its price does not change.
+The price of an altar falls with its charge, and a storm takes the charge. A choice that opened at a lower price than the altar has after the start of its storm closes at that start. A choice that showed a price of 0 thus never costs the 500 mana of an empty altar. A choice that opened at the price that the altar has after that start stays open.
 
 | layer | handling |
 |---|---|
@@ -2521,15 +2521,16 @@ The price of an altar falls with its charge, and a storm takes the charge. A cho
 **Original.** Five more events hold something from one frame to the next, and only their last step gives it back. The executer drops an event that fails without that step.
 
 - An army that moves has a mark that hides it from the other armies on its hex (`GetNoneMovingArmyHS`). When a frame of the move fails, the army keeps the mark, and the next army on its hex does not join it. Units that leave an army are a second army on the same hex from the first frame of the move, and only `FinishMove` joins the two again when the move ends there.
+- `FinishMove` (`MoveT.PAS` 2221) joins the army with any army on the hex that does not move, and does not ask for its player. An army can cross the hex of an ally. When its way ends there, because the move fails or because another army takes the next hex in the meantime, the units of the ally change sides. An attack from such a hex takes the units of the ally into the battle in the same way (`ExecuteCombat`). An army that crosses a full army of its own player cannot join it, so two armies stay on one hex. An order finds only the first army of a hex, and a load drops every other one with its units.
 - Tremors and the insect swarm play a looped sound in battle. A battle that closes before their last step leaves the sound on.
 - The tornado, the vortex and the healing showers keep one picture on the map. When their event fails, the picture stays until the map closes.
 
-**Port.** `MoveArmyTokenEvent.Execute` takes the mark and the movement from the army when a frame fails, and then calls `FinishMove`, so the army joins another one on its hex as after every other move. The failure goes on to the executor, also when the army is gone. `CombatAbilityRangedTokenEvent.Dispose` ends the sound, and `Dispose` of the three spell events ends the picture.
+**Port.** `MoveArmyTokenEvent.Execute` takes the mark and the movement from the army when a frame fails, and then calls `FinishMove`, as after every other move. `FinishMove` joins two armies only when they have the same player and there is room for all units. Otherwise the army does not stay on the hex. It goes back along its path to the last hex where it can stand, or to the nearest free hex when there is none. The move points of the way are spent. An army that stands on the hex of an ally does not attack from there, so its move ends and it goes back too. After that every hex has one army again, and both armies take orders as before. The failure goes on to the executor, also when the army is gone. `CombatAbilityRangedTokenEvent.Dispose` ends the sound, and `Dispose` of the three spell events ends the picture.
 
 | layer | handling |
 |---|---|
-| product tests | `StormFinish676Tests.AMoveThatFailsFreesItsArmy`, `AMoveThatFailsJoinsItsSplitArmyAgain`, `AMoveThatFailsWithoutItsArmyKeepsItsError`, `ABattleSpellThatIsClosedStopsItsLoopedSound` and `ASpellThatIsDroppedTakesItsPicture` failed before the change |
-| oracle, scenarios, frames | unaffected. No compared run has an event that fails, and none closes a battle in an effect |
+| product tests | `StormFinish676Tests.AMoveThatFailsFreesItsArmy`, `AMoveThatFailsJoinsItsSplitArmyAgain`, `AMoveThatFailsWithoutItsArmyKeepsItsError`, `ABattleSpellThatIsClosedStopsItsLoopedSound` and `ASpellThatIsDroppedTakesItsPicture` failed before the change. So did the six tests of an army on the hex of another one: `AMoveThatFailsOnTheHexOfAnotherPlayerTakesNoArmy`, `ArmiesMoveAgainAfterAFailureOnTheHexOfAnAlly`, `AMoveThatFailsOnTheHexOfAFullArmyGoesBack`, `AMoveThatFailsWithoutAWayBackTakesAFreeHex`, `AMoveThatIsBlockedOnTheHexOfAnAllyTakesNoArmy` and `ABattleFromTheHexOfAnAllyTakesNoArmy` |
+| oracle, scenarios, frames | `GateSwitches.EmulateOriginalBugs` keeps the join of the original. No compared run has an event that fails, and none closes a battle in an effect |
 | persistence | unaffected. A load already clears the mark of a moving army |
 
 ## 183. No save stores a Town Quake (issue 676)
