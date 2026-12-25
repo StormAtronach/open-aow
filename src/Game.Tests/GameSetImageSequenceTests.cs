@@ -37,7 +37,6 @@ public sealed class GameSetImageSequenceTests
         IFileSystem previousFiles = RtlHost.Files;
         string previousImages = ImageLibraries.BaseImageLibraryPath;
         GamePack original = EngineFixture.Engine.GamePack;
-        GamePack? previousCurrent = GamePack.Current;
         GamePack loaded = GamePack.Create(EngineFixture.Engine, holder: EngineFixture.Engine);
         try
         {
@@ -46,7 +45,6 @@ public sealed class GameSetImageSequenceTests
             RtlHost.Files = files;
             ImageLibraries.BaseImageLibraryPath = InstalledSave.Root + Path.DirectorySeparatorChar;
             EngineFixture.Engine.GamePack = loaded;
-            GamePack.Current = loaded;
             EngineFixture.Engine.LoadHss(
                 Path.Combine(InstalledSave.Root, "Release", "Release.hss"),
                 edit: false,
@@ -57,7 +55,6 @@ public sealed class GameSetImageSequenceTests
         finally
         {
             EngineFixture.Engine.GamePack = original;
-            GamePack.Current = previousCurrent;
             RtlHost.Files = previousFiles;
             ImageLibraries.BaseImageLibraryPath = previousImages;
             loaded.Dispose();

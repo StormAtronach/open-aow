@@ -35,8 +35,8 @@ public sealed class RemainingConstructionTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly IDisposable _previousSetScope = EngineFixture.UsePack(GamePack.Current);
-        private readonly IDisposable _previousMapScope = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable _previousSetScope = EngineFixture.UsePack(EngineFixture.Engine.GamePackOrNull);
+        private readonly IDisposable _previousMapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         private readonly ImageLibraryManager _manager = new(null);
         private readonly MapObjectResourceList _combatResources = new(null) { Holder = EngineFixture.Engine };
 
@@ -134,7 +134,7 @@ public sealed class RemainingConstructionTests
             {
                 foreach (FieldInfo field in current.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).OrderBy(MemberNames.Of, comparer: StringComparer.Ordinal))
                 {
-                    if (MemberNames.Of(field) is "_engineClass" or "EngineClass" or "_actionClass" or "ActionClass" or "_groupClass" or "GroupClass" or "Holder" or "_rememberedEngine" or "Aow.Rtl.IAddressed.Address" or "Creator")
+                    if (MemberNames.Of(field) is "_engineClass" or "EngineClass" or "_actionClass" or "ActionClass" or "_groupClass" or "GroupClass" or "Holder" or "_rememberedEngine" or "GameEngine" or "Aow.Rtl.IAddressed.Address" or "Creator")
                     {
                         continue; // the descriptor caches and the link to the engine are not constructor state
                     }

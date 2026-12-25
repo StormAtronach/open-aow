@@ -48,9 +48,6 @@ public sealed partial class EngineFixture : IDisposable
     internal static GameEngine Engine { get; private set; } = null!;
     internal static GamePack GamePack { get; private set; } = null!;
     internal static string Root => s_services.GameRoot;
-    internal static StrategicMap? GlobalMap => StrategicMap.Current;
-    internal static GamePack? GlobalPack => GamePack.Current;
-    internal static CombatMap? GlobalCombatMap => CombatMap.Current;
 
     private sealed class RestoreScope(Action restore) : IDisposable
     {
@@ -65,57 +62,33 @@ public sealed partial class EngineFixture : IDisposable
 
     internal static IDisposable UseMap(StrategicMap? map)
     {
-        StrategicMap? previousGlobal = StrategicMap.Current;
         StrategicMap? previousSlot = Engine.StrategicMap;
         SetMap(map);
-        return new RestoreScope(() =>
-        {
-            Engine.StrategicMap = previousSlot;
-            StrategicMap.Current = previousGlobal;
-        });
+        return new RestoreScope(() => Engine.StrategicMap = previousSlot);
     }
 
     internal static IDisposable UsePack(GamePack? pack)
     {
-        GamePack? previousGlobal = GamePack.Current;
         GamePack? previousSlot = Engine.GamePack;
         SetPack(pack);
-        return new RestoreScope(() =>
-        {
-            Engine.GamePack = previousSlot;
-            GamePack.Current = previousGlobal;
-        });
+        return new RestoreScope(() => Engine.GamePack = previousSlot);
     }
 
     internal static IDisposable UseCombatMap(CombatMap? map)
     {
-        CombatMap? previousGlobal = CombatMap.Current;
         CombatMap? previousSlot = Engine.CombatMap;
         SetCombatMap(map);
-        return new RestoreScope(() =>
-        {
-            Engine.CombatMap = previousSlot;
-            CombatMap.Current = previousGlobal;
-        });
+        return new RestoreScope(() => Engine.CombatMap = previousSlot);
     }
 
     internal static void SetMap(StrategicMap? map)
-    {
-        Engine.StrategicMap = map;
-        StrategicMap.Current = map;
-    }
+        => Engine.StrategicMap = map;
 
     internal static void SetPack(GamePack? pack)
-    {
-        Engine.GamePack = pack;
-        GamePack.Current = pack;
-    }
+        => Engine.GamePack = pack;
 
     internal static void SetCombatMap(CombatMap? map)
-    {
-        Engine.CombatMap = map;
-        CombatMap.Current = map;
-    }
+        => Engine.CombatMap = map;
 
     private static readonly Dictionary<FieldInfo, object?> s_state = [];
 
@@ -125,10 +98,6 @@ public sealed partial class EngineFixture : IDisposable
         {
             pair.Key.SetValue(Engine, pair.Value);
         }
-
-        SetPack(GamePack);
-        SetMap(Engine.StrategicMap);
-        SetCombatMap(Engine.CombatMap);
     }
 
     public EngineFixture()
@@ -136,7 +105,7 @@ public sealed partial class EngineFixture : IDisposable
         RtlHost.InstallHost(_host);
         s_services = _host;
         Engine = GameEngine.Create(null, playerInput: PlayerInput);
-        GamePack = GamePack.Current!; // The engine makes the pack.
+        GamePack = Engine.GamePack;
         for (Type? type = Engine.GetType(); type is not null && type != typeof(object); type = type.BaseType)
         {
             foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))

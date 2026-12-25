@@ -253,7 +253,7 @@ public sealed class Day1LeaderRemovalTests
 
     private sealed class MapScope : IDisposable
     {
-        private readonly IDisposable _previous = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable _previous = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         private static readonly PropertyInfo s_gameType = typeof(StrategicMap).GetProperty(nameof(StrategicMap.GameType))!;
 
         public MapScope(int day, bool fixedLeaders, GameType gameType)

@@ -20,6 +20,7 @@ public partial class UnitHexSprite
         pixelYSurface = pixelY - pixelYSurface;
         ImageSequence? sequence;
         int index;
+        GameEngine engine = GetEngine();
         if (MoveStep != -1)
         {
             int deltaX = default;
@@ -38,7 +39,7 @@ public partial class UnitHexSprite
                 sequence = UnitGraphicsResource.Sequences.List[Direction + 5];
                 if (sequence is not null && GetSelected())
                 {
-                    index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                    index = sequence.GetFrameIndex(engine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                     // sound timing gate
                     if (sequence.SpeedCount == sequence.SequenceSpeed)
                     {
@@ -56,11 +57,11 @@ public partial class UnitHexSprite
             sequence = UnitGraphicsResource.Sequences.List[Direction - 1];
         }
 
-        if (!GetSelected() || (StrategicMap.Current.Frame & 0b0110) != 0b0110)
+        if (!GetSelected() || (engine.StrategicMap.Frame & 0b0110) != 0b0110)
         {
             while (sequence is not null)
             {
-                index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                index = sequence.GetFrameIndex(engine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                 if (index != -1)
                 {
                     ImageDraw.Required(sequence.ImageLibrary, index: index).Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
@@ -91,9 +92,10 @@ public partial class UnitHexSprite
             ? UnitGraphicsResource.Sequences.GetImageSequence(27)
             : UnitGraphicsResource.Sequences.GetImageSequence(Direction + 23);
 
+        GameEngine engine = GetEngine();
         while (sequence is not null)
         {
-            int index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+            int index = sequence.GetFrameIndex(engine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
             ImageDraw.Required(sequence.ImageLibrary, index: index).Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
             sequence = sequence.Next;
         }

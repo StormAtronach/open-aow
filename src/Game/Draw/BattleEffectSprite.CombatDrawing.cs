@@ -17,9 +17,10 @@ public sealed partial class BattleEffectSprite
         ImageSequence? sequence;
         void SelectSequence(int number)
         {
+            GameEngine gameEngine = GetEngine();
             sequence = AbilityIndex == AbilityId.SpellCasting
-                ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[number]
-                : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[number];
+                ? gameEngine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[number]
+                : gameEngine.GamePack.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[number];
         }
 
         int index;
@@ -46,14 +47,15 @@ public sealed partial class BattleEffectSprite
                 BattleEffectType.DamDeath => 45,
                 BattleEffectType.None or BattleEffectType.Arrow or BattleEffectType.Rock or BattleEffectType.Comet or BattleEffectType.Touch or BattleEffectType.Breath or BattleEffectType.CometBall or BattleEffectType.Effect or BattleEffectType.FBExplosion or BattleEffectType.ScreenNESW or BattleEffectType.ScreenNS or BattleEffectType.Ray or BattleEffectType.Chain or BattleEffectType.Swarm or BattleEffectType.ScreenSwarm or BattleEffectType.SFOverlay or BattleEffectType.DamCold or BattleEffectType.SacredWrath or BattleEffectType.SWComet or BattleEffectType.Dispel or BattleEffectType.WallSmoke or BattleEffectType.Blood or BattleEffectType.AltArrow or BattleEffectType.Tremors or BattleEffectType.Geyser or BattleEffectType.GeyserWater or BattleEffectType.HailImpact or BattleEffectType.Cloud or BattleEffectType.CloudPuff or BattleEffectType.HitGround or BattleEffectType.HitWater or BattleEffectType.HighPrayer or BattleEffectType.PrayerGlow or BattleEffectType.Resurrect or BattleEffectType.FrostBeam or BattleEffectType.Frost or BattleEffectType.MindDecay or BattleEffectType.DecayLeg or BattleEffectType.ShockWave or BattleEffectType.DecayComet or BattleEffectType.SacFlame or BattleEffectType.Winds or BattleEffectType.SacFire or BattleEffectType.BreathDam or _ => 46,
             };
-            sequence = GamePack.Current.ImageSequences.ImageSequences[n];
+            sequence = GetEngine().GamePack.ImageSequences.ImageSequences[n];
         }
 
         void ShowMovingLoop()
         {
+            GameEngine gameEngine = GetEngine();
             while (sequence is not null)
             {
-                index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                index = sequence.GetFrameIndex(gameEngine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                 if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                 {
                     Point3D? pathY = Path[Frame];
@@ -303,9 +305,10 @@ public sealed partial class BattleEffectSprite
 
         void ShowAtStartLooped()
         {
+            GameEngine gameEngine = GetEngine();
             while (sequence is not null)
             {
-                index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                index = sequence.GetFrameIndex(gameEngine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                 if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                 {
                     Point3D? pathY = Path[0];
@@ -358,9 +361,10 @@ public sealed partial class BattleEffectSprite
                 alpha = 0;
             }
 
+            GameEngine gameEngine = GetEngine();
             while (sequence is not null)
             {
-                index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                index = sequence.GetFrameIndex(gameEngine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                 if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                 {
                     Point3D? pathX = Path[0];
@@ -497,6 +501,7 @@ public sealed partial class BattleEffectSprite
                 index = 0;
                 int i;
                 int j;
+                GameEngine engine = GetEngine();
                 switch (EffectType)
                 {
                     case BattleEffectType.Arrow:
@@ -556,7 +561,7 @@ public sealed partial class BattleEffectSprite
                         SelectSequence(2);
                         if (sequence is not null)
                         {
-                            index = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                            index = sequence.GetFrameIndex(engine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                             ShowAtStart();
                             FinishPath();
                         }
@@ -657,26 +662,26 @@ public sealed partial class BattleEffectSprite
                         ShowTrail();
                         break;
                     case BattleEffectType.WallSmoke:
-                        sequence = GamePack.Current.ImageSequences.ImageSequences[5];
+                        sequence = engine.GamePack.ImageSequences.ImageSequences[5];
                         SelectFrame();
                         ShowAtStart();
                         FinishSequence();
                         break;
                     case BattleEffectType.HitGround:
-                        sequence = GamePack.Current.ImageSequences.ImageSequences[9];
+                        sequence = engine.GamePack.ImageSequences.ImageSequences[9];
                         SelectFrame();
                         ShowAtStart();
                         FinishSequence();
                         break;
                     case BattleEffectType.HitWater:
-                        sequence = GamePack.Current.ImageSequences.ImageSequences[10];
+                        sequence = engine.GamePack.ImageSequences.ImageSequences[10];
                         SelectFrame();
                         ShowAtStart();
                         FinishSequence();
                         break;
                     case BattleEffectType.Blood:
                         Point3D? path = Path[0];
-                        sequence = GamePack.Current.ImageSequences.ImageSequences[path.Z];
+                        sequence = engine.GamePack.ImageSequences.ImageSequences[path.Z];
                         SelectFrame();
                         ShowAtStart();
                         FinishSequence();

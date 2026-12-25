@@ -182,7 +182,6 @@ public sealed class EngineStartupTests
                 {
                     x.Call,
                     x.Argument,
-                    x.Set,
                     x.DestroyFrames
                 }));
                 actual.Add(route, result);

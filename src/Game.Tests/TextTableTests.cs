@@ -105,7 +105,6 @@ public sealed partial class TextTableTests
         Add(shapes, reason: descriptor, type: "Aow.Game.Audio.NullSoundSystem", "Descriptor", "Samples");
         Add(shapes, reason: descriptor, type: "Aow.Game.Audio.Sample", "Descriptor");
         Add(shapes, reason: descriptor, type: "Aow.Game.Audio.SampleData", "Descriptor");
-        Add(shapes, reason: live, type: "Aow.Game.Combat.CombatMap", "Current");
         Add(shapes, reason: "The image file classes GFXE registers at startup. Each entry is a class descriptor, not game text.", type: "Aow.Game.Draw.GraphicsState", "ImageFileClassList");
         Add(shapes, reason: catalog, type: "Aow.Game.Draw.ImageFileClass", "s_catalog");
         Add(shapes, reason: descriptor, type: "Aow.Game.Draw.Images.BitMask+GrabInfo", "Descriptor");
@@ -131,12 +130,10 @@ public sealed partial class TextTableTests
         Add(shapes, reason: catalog, type: "Aow.Game.UI.Dialogs.InfoWindow", "StructurePanels", "StructureButtons");
         Add(shapes, reason: catalog, type: "Aow.Game.UI.Dialogs.MapEvents", "StructureScreens", "SpellCasterScreens", "EventRenderers");
         Add(shapes, reason: generic, type: "Aow.Game.World.Map.FootprintCell`1", "Outside", "Keep");
-        Add(shapes, reason: live, type: "Aow.Game.World.Map.GamePack", "Current");
         Add(shapes, reason: notice, type: "Aow.Game.World.Map.IEditorDropTarget", "EditDropNotice");
         Add(shapes, reason: notice, type: "Aow.Game.World.Map.IMapRelease", "ReleaseMapNotice");
         Add(shapes, reason: notice, type: "Aow.Game.World.Map.IMapValidation", "ValidateMapNotice");
         Add(shapes, reason: live, type: "Aow.Game.World.Map.MapField", "s_loadedList");
-        Add(shapes, reason: live, type: "Aow.Game.World.Map.StrategicMap", "Current");
         Add(shapes, reason: live, type: "Aow.Game.World.Structures.City", "s_sortingCity");
         Add(shapes, reason: catalog, type: "Aow.Game.World.Structures.ProductionOrder", "s_kinds");
         Add(shapes, reason: viewKey, type: "Aow.Game.World.Structures.StructureView", "None", "CityScreen", "ProductionScreen", "Generic", "Building", "Razed", "OtherPlayer", "City", "WarCity", "Production", "ProductionIncome", "Mine", "PowerNode", "Farm", "WatchTower", "Altar", "Sign", "Cave", "Teleport", "ExplorationSite", "WizardsTower", "Arena");
@@ -372,7 +369,7 @@ public sealed partial class TextTableTests
         RtlHost.Settings = new MemorySettingsStore();
         EngineFixture.Engine.Registry = new GameSettings();
         EngineFixture.Engine.Registry.SetCombatResolveMode(GameSettings.CombatResolveMode.AlwaysTacticalBattle);
-        using IDisposable mapScope = EngineFixture.UseMap(StrategicMap.Current);
+        using IDisposable mapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         EngineFixture.SetMap(MapWithOnePlayer());
         WithModule(ui => new GamePlayDialog(ui), body: dialog =>
         {
@@ -408,7 +405,7 @@ public sealed partial class TextTableTests
             (StrategicMapVictoryCondition.AccumulateMana, PlayerConnectionType.Network, false, "Objective: Accumulate mana", "Game type: Internet/Lan"),
             (StrategicMapVictoryCondition.None, PlayerConnectionType.Email, false, "Objective: Conquer the map", "Game type: Play by email"),
         ];
-        using IDisposable mapScope = EngineFixture.UseMap(StrategicMap.Current);
+        using IDisposable mapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         GameEngine engine = EngineFixture.Engine;
         EngineClass[] hostClasses =
         [

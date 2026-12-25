@@ -2,7 +2,6 @@
 using System.Globalization;
 using Aow.Engine.Collections;
 using Aow.Game.Magic;
-using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.LegacyApplication;
@@ -28,13 +27,13 @@ public sealed class UnitIndexList
     public int GetUnitIndex(int index) => Items.ItemOrDefault(index, defaultValue: Default);
 
     // UnitRes.PAS:231
-    public void VerifyUnits(bool showErrors)
+    public void VerifyUnits(bool showErrors, GameEngine engine)
     {
         // The list is verified for a loaded game set.
         foreach (CatalogSlot<int> unitRow in CatalogSequence.Reverse(Items))
         {
             int unitIndex = unitRow.Entry;
-            if (unitIndex != -1 && GamePack.Current!.UnitResources.GetUnitResourceOrNull(unitIndex) is null)
+            if (unitIndex != -1 && engine.GamePack.UnitResources.GetUnitResourceOrNull(unitIndex) is null)
             {
                 if (showErrors)
                 {
@@ -55,15 +54,15 @@ public sealed class UnitIndexList
     }
 
     // UnitRes.PAS:262
-    public void SortUnits()
+    public void SortUnits(GameEngine engine)
     {
-        if (GamePack.Current is not null)
+        if (engine.GamePackOrNull is { } gamePack)
         {
             // TIntegerList.Pack (Engine.pas:3410) deletes every item equal to the default.
             _ = Items.RemoveAll(unitIndex => unitIndex == Default);
             try
             {
-                Items.SortDelphi(CompareUnitIndexes);
+                Items.SortDelphi((leftUnitIndex, rightUnitIndex) => CompareUnitIndexes(gamePack.UnitResources, leftUnitIndex, rightUnitIndex));
             }
             catch (Exception error)
             {
@@ -72,13 +71,12 @@ public sealed class UnitIndexList
         }
     }
 
-    private static int CompareUnitIndexes(int leftUnitIndex, int rightUnitIndex)
+    private static int CompareUnitIndexes(UnitResourceList unitResources, int leftUnitIndex, int rightUnitIndex)
     {
         // UnitRes.PAS:256 tests the first item twice.
-        // SortUnits tested the game set.
-        Assert(GamePack.Current!.UnitResources.GetUnitResourceOrNull(leftUnitIndex) is not null, message: "Undefined UnitResource Used!", file: "UnitRes.PAS", line: 256);
-        UnitResource rightResource = GamePack.Current.UnitResources.GetUnitResource(rightUnitIndex);
-        UnitResource leftResource = GamePack.Current.UnitResources.GetUnitResource(leftUnitIndex);
+        Assert(unitResources.GetUnitResourceOrNull(leftUnitIndex) is not null, message: "Undefined UnitResource Used!", file: "UnitRes.PAS", line: 256);
+        UnitResource rightResource = unitResources.GetUnitResource(rightUnitIndex);
+        UnitResource leftResource = unitResources.GetUnitResource(leftUnitIndex);
         return rightResource.Level - leftResource.Level;
     }
 }

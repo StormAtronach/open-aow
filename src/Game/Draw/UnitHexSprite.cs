@@ -205,7 +205,7 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
 
     public virtual void ClearTerrain(MapFieldVisit visit)
     {
-        if (visit.HexNumber == 0 && StrategicMap.Current.Status.Contains(HexSpriteMapStatuses.Editting))
+        if (visit.HexNumber == 0 && GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             Dispose();
         }
@@ -379,7 +379,7 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
             DestroyShadow();
         }
 
-        if (StrategicMap.Current.ShowUnitShadows)
+        if (GetEngine().StrategicMap.ShowUnitShadows)
         {
             _shadow = new UnitShadowHexSprite(null)
             {
@@ -423,7 +423,8 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
             UnitGraphicsResource? previousResource = UnitGraphicsResource;
             _ = (previousResource?.Release());
 
-            resource = GamePack.Current.UnitGraphicsResources.GetUnitGraphicsResource(index);
+            // Dispose passes -1 for a sprite that never reached an engine. It has no resource.
+            resource = FindEngine()?.GamePack.UnitGraphicsResources.GetUnitGraphicsResource(index);
             _ = (resource?.AddRef());
             UnitGraphicsResource = resource;
         }

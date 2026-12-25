@@ -5,11 +5,8 @@ using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using Aow.Engine;
 
-using Aow.Game.Combat;
-
 using Aow.Game.Magic.Spells;
 using Aow.Game.UI.Dialogs;
-using Aow.Game.World.Map;
 
 namespace Aow.Game.Tests;
 
@@ -34,8 +31,8 @@ public sealed class UIConstructionTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly IDisposable _previousMapScope = EngineFixture.UseMap(StrategicMap.Current);
-        private readonly IDisposable _previousCombatScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        private readonly IDisposable _previousMapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
+        private readonly IDisposable _previousCombatScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         private readonly Delegate? _loaded;
         private readonly Delegate? _closed;
 
@@ -126,7 +123,7 @@ public sealed class UIConstructionTests
             {
                 foreach (FieldInfo field in current.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).OrderBy(MemberNames.Of, comparer: StringComparer.Ordinal))
                 {
-                    if (MemberNames.Of(field) is "_engineClass" or "EngineClass" or "Holder" or "_rememberedEngine" or "Aow.Rtl.IAddressed.Address" or "Creator")
+                    if (MemberNames.Of(field) is "_engineClass" or "EngineClass" or "Holder" or "_rememberedEngine" or "GameEngine" or "Aow.Rtl.IAddressed.Address" or "Creator")
                     {
                         continue; // the descriptor cache and the link to the engine are not constructor state
                     }

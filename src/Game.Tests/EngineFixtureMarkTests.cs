@@ -2,7 +2,6 @@ using System.Reflection;
 using Aow.Game.Audio;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
-using Aow.Game.World.Map;
 
 namespace Aow.Game.Tests;
 
@@ -24,8 +23,6 @@ public sealed class EngineFixtureMarkTests
         SampleDataList? savedSampleData = AudioHost.SampleDataList;
         object? savedClasses = Classes();
         Dictionary<PropertyInfo, object?> savedGraphics = GraphicsProperties();
-        GamePack? savedPack = GamePack.Current;
-        StrategicMap? savedMap = StrategicMap.Current;
         try
         {
             AudioHost.SoundSystems = null;
@@ -88,9 +85,6 @@ public sealed class EngineFixtureMarkTests
             {
                 Startup.SetUnitInitialized(index, value: savedMarks[index]);
             }
-
-            GamePack.Current = savedPack;
-            StrategicMap.Current = savedMap;
         }
     }
 

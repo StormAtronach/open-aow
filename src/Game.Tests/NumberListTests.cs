@@ -133,7 +133,7 @@ public sealed class NumberListTests
         {
             UnitIndexList list = new();
             list.Items.AddRange([0, -1, 1, 2, -1, 3]);
-            list.SortUnits();
+            list.SortUnits(EngineFixture.Engine);
             Assert.Equal([2, 0, 3, 1], list.Items);
         }
         finally

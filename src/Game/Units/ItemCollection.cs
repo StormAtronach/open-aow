@@ -4,8 +4,6 @@ using Aow.Engine.Nodes;
 
 using Aow.Game.Magic.Abilities;
 
-using Aow.Game.World.Map;
-
 namespace Aow.Game.Units;
 
 /// <summary>
@@ -63,13 +61,14 @@ public readonly struct ItemCollection : IReadOnlyList<Item>
     // Army.PAS:4622
     public void RegisterItems()
     {
+        GameEngine engine = Holder.GetEngine();
         for (int i = Count - 1; i >= 0; i--)
         {
             Item? item = this[i];
             if (item is not null && !item.Status.Contains(ItemStatuses.Registered))
             {
-                // Items register while their map is the current one.
-                StrategicMap.Current!.ItemControl.RegisterItem(item);
+                // Items register with the map of the engine that holds them.
+                engine.StrategicMap.ItemControl.RegisterItem(item);
             }
         }
     }

@@ -19,7 +19,7 @@ public sealed class StructureShadow(CustomNode? owner) : HexSprite(owner)
     {
         if (ShadowStatus.Contains(StructureShadowStatuses.Visible))
         {
-            _ = StrategicMap.Current.StaticVisibleHexSprite.RemoveChild(this);
+            _ = GetEngine().StrategicMap.StaticVisibleHexSprite.RemoveChild(this);
         }
 
         base.Dispose();

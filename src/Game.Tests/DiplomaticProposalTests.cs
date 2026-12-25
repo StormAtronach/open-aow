@@ -513,7 +513,7 @@ public sealed class DiplomaticProposalTests
     [Fact]
     public void ProposalsAnswerAsTheOldSwitches()
     {
-        IDisposable previousMapScope = EngineFixture.UseMap(StrategicMap.Current);
+        IDisposable previousMapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         EngineFixture.SetMap(new StrategicMap(null, holder: EngineFixture.Engine));
         TextControl control = TextControl();
         try

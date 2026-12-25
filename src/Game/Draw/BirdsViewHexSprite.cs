@@ -27,7 +27,8 @@ public sealed class BirdsViewHexSprite(CustomNode? owner) : FixedVisibleHexSprit
     // GlobalSpells.pas:451
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
-        if (StrategicMap.Current.ViewMapLevel == _layer)
+        GameEngine engine = GetEngine();
+        if (engine.StrategicMap.ViewMapLevel == _layer)
         {
             _frame += 1;
             int intensity = 100 - (_frame * 2);
@@ -41,10 +42,10 @@ public sealed class BirdsViewHexSprite(CustomNode? owner) : FixedVisibleHexSprit
                 HexGeometry.HexNumberToPixel(_hexes[i], ref imageX, ref imageY);
                 imageX += pixelX;
                 imageY += pixelY;
-                ImageDraw.Required(GamePack.Current.GeneralImages, index: 5).ShowBlended(imageX, imageY, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
+                ImageDraw.Required(engine.GamePack.GeneralImages, index: 5).ShowBlended(imageX, imageY, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
             }
 
-            PresentationRandom.Seed = StrategicMap.Current.InitialRandomSeed;
+            PresentationRandom.Seed = engine.StrategicMap.InitialRandomSeed;
             for (int i = 0; i <= 200; i++)
             {
                 int radius = PresentationRandom.Draw(448);
@@ -53,7 +54,7 @@ public sealed class BirdsViewHexSprite(CustomNode? owner) : FixedVisibleHexSprit
                 if (_frame - delay >= 0)
                 {
                     AbilityRules.PolarToCartesian(direction, radius, out int x, out int y);
-                    _ = GamePack.Current.SpellControl[SpellId.Watcher].CastImages.Show(0, pixelX + x, pixelY + y, frame: _frame - delay, lockedSurface);
+                    _ = engine.GamePack.SpellControl[SpellId.Watcher].CastImages.Show(0, pixelX + x, pixelY + y, frame: _frame - delay, lockedSurface);
                 }
             }
 
@@ -71,14 +72,16 @@ public sealed class BirdsViewHexSprite(CustomNode? owner) : FixedVisibleHexSprit
         _y = y;
         _layer = layer;
         _frame = 0;
-        _ = GamePack.Current.SpellControl[SpellId.BirdsView].CastSounds.Play(0);
+        GameEngine engine = GetEngine();
+        _ = engine.GamePack.SpellControl[SpellId.BirdsView].CastSounds.Play(0);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
-        MapLevel level = StrategicMap.Current.MapContainer.MapLevels[layer];
+        StrategicMap strategicMap = engine.StrategicMap;
+        MapLevel level = strategicMap.MapContainer.MapLevels[layer];
         while (walk.Radius <= radius)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
-                if (!level.GetField(walk.X, walk.Y).GetExplored(StrategicMap.Current.SeatedPlayer))
+                if (!level.GetField(walk.X, walk.Y).GetExplored(strategicMap.SeatedPlayer))
                 {
                     _hexes.Add(walk.HexNumber);
                 }
@@ -87,14 +90,15 @@ public sealed class BirdsViewHexSprite(CustomNode? owner) : FixedVisibleHexSprit
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
 
-        _ = StrategicMap.Current.DynamicFixedVisibleHexSprite.AddChild(this);
+        _ = strategicMap.DynamicFixedVisibleHexSprite.AddChild(this);
     }
 
     // GlobalSpells.pas:444
     public void StopAnimation()
     {
-        _ = StrategicMap.Current.DynamicFixedVisibleHexSprite.RemoveChild(this);
-        _ = StrategicMap.Current.DynamicVisibleHexSprite.RemoveChild(this);
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        _ = strategicMap.DynamicFixedVisibleHexSprite.RemoveChild(this);
+        _ = strategicMap.DynamicVisibleHexSprite.RemoveChild(this);
         Dispose();
     }
 }

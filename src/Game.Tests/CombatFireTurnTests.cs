@@ -19,7 +19,7 @@ public sealed class CombatFireTurnTests
     {
         StrategicMap map = new(null, holder: EngineFixture.Engine);
         IDisposable restoreMap = EngineFixture.UseMap(map);
-        IDisposable restoreCombat = EngineFixture.UseCombatMap(CombatMap.Current);
+        IDisposable restoreCombat = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         CombatMap combat = new(null, holder: EngineFixture.Engine);
         try
         {

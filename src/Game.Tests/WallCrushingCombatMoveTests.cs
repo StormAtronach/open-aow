@@ -31,7 +31,7 @@ public sealed class WallCrushingCombatMoveTests
 
     private sealed class MapScope : IDisposable
     {
-        private readonly IDisposable _previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable _previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
 
         public MapScope()
         {
@@ -63,7 +63,7 @@ public sealed class WallCrushingCombatMoveTests
     {
         using MapScope scope = new();
         using IDisposable packScope = EngineFixture.UsePack(CreateCombatPack());
-        IDisposable previousCombatScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        IDisposable previousCombatScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         CombatMap map = new(null, holder: EngineFixture.Engine);
         try
         {

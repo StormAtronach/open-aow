@@ -283,7 +283,7 @@ public sealed class ProductionOrderTests
     [Fact]
     public void OrdersAnswerAsTheOldSwitches()
     {
-        IDisposable previousMapScope = EngineFixture.UseMap(StrategicMap.Current);
+        IDisposable previousMapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         StrategicMap map = new(null, holder: EngineFixture.Engine);
         EngineFixture.SetMap(map);
         EngineFixture.FieldOwner owner = new(new EngineFixture.Owner());

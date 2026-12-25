@@ -54,14 +54,14 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
     public override void Activate()
     {
         base.Activate();
-        CombatMap.Current.FrameStarted += NewFrame;
+        GetEngine().CombatMap.FrameStarted += NewFrame;
         Frame = -1;
     }
 
     // AoWTC.pas:5208
     public override void Deactivate()
     {
-        CombatMap.Current.FrameStarted -= NewFrame;
+        GetEngine().CombatMap.FrameStarted -= NewFrame;
         base.Deactivate();
     }
 
@@ -72,9 +72,10 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
         int j = default;
         void MakeCloud(int count, int radius)
         {
+            GameEngine gameEngine = GetEngine();
             for (int n = 1; n <= count - 1; n++)
             {
-                effect = CombatMap.Current.AddEffect(BattleEffectType.CloudPuff);
+                effect = gameEngine.CombatMap.AddEffect(BattleEffectType.CloudPuff);
                 effect.AbilityIndex = AbilityIndex;
                 effect.SpellIndex = SpellIndex;
                 Point3D xyz = new();
@@ -105,15 +106,16 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
             effect = null;
             Point3D? pathY = Path[Frame];
             HexGeometry.PixelToHex(Path[Frame].X, vertical: pathY.Y, out i, out j);
-            if (CombatMap.Current.MapContainer.MapLevels[0].Field[i, j].TerrainNumber == TerrainType.Water.ToOriginal())
+            CombatMap combatMap = GetEngine().CombatMap;
+            if (combatMap.MapContainer.MapLevels[0].Field[i, j].TerrainNumber == TerrainType.Water.ToOriginal())
             {
-                effect = CombatMap.Current.AddEffect(BattleEffectType.HitWater);
+                effect = combatMap.AddEffect(BattleEffectType.HitWater);
             }
             else
             {
-                if (CombatMap.Current.MapContainer.MapLevels[0].Field[i, j].OverlayType != OverlayType.Obstacle && CombatMap.Current.MapContainer.MapLevels[0].Field[i, j].FindOwnedChild(World.Terrain.CityWall.ClassId) is null && CombatMap.Current.MapContainer.MapLevels[0].Field[i, j].FindOwnedChild(2_229_510) is null)
+                if (combatMap.MapContainer.MapLevels[0].Field[i, j].OverlayType != OverlayType.Obstacle && combatMap.MapContainer.MapLevels[0].Field[i, j].FindOwnedChild(World.Terrain.CityWall.ClassId) is null && combatMap.MapContainer.MapLevels[0].Field[i, j].FindOwnedChild(2_229_510) is null)
                 {
-                    effect = CombatMap.Current.AddEffect(BattleEffectType.HitGround);
+                    effect = combatMap.AddEffect(BattleEffectType.HitGround);
                 }
             }
 
@@ -154,6 +156,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                 float speed;
                 float vz;
                 float gravity;
+                GameEngine engine = GetEngine();
                 switch (EffectType)
                 {
                     case BattleEffectType.Arrow:
@@ -196,18 +199,18 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 break;
                         }
 
-                        if (Frame == 0 && CombatMap.Current.PlaySounds && AbilityIndex == AbilityId.SpellCasting && SpellId.FromRawOrNull(SpellIndex) == SpellId.Stoning)
+                        if (Frame == 0 && engine.CombatMap.PlaySounds && AbilityIndex == AbilityId.SpellCasting && SpellId.FromRawOrNull(SpellIndex) == SpellId.Stoning)
                         {
-                            _ = GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0);
+                            _ = engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0);
                         }
 
                         int count = Path.Count;
                         int difference = TacticalArithmetic.Subtract(count, right: 1, procedure: "TfxHS.NewFrame");
                         if (Frame >= difference)
                         {
-                            if (CombatMap.Current.PlaySounds)
+                            if (engine.CombatMap.PlaySounds)
                             {
-                                _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                             }
 
                             int difference2 = TacticalArithmetic.Subtract(Path.Count, right: 1, procedure: "TfxHS.NewFrame");
@@ -222,23 +225,23 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             Point3D? pathZ = Path[Frame];
                             int difference3 = TacticalArithmetic.Subtract(pathY.Y, right: pathZ.Z, procedure: "TfxHS.NewFrame");
                             HexGeometry.PixelToHex(Path[Frame].X, vertical: difference3, out i, out j);
-                            CombatMap.Current.MakeVisible(i, j, 0, radius: 2);
+                            engine.CombatMap.MakeVisible(i, j, 0, radius: 2);
                         }
 
                         break;
                     case BattleEffectType.DecayComet:
-                        if (Frame == 0 && CombatMap.Current.PlaySounds && AbilityIndex == AbilityId.SpellCasting)
+                        if (Frame == 0 && engine.CombatMap.PlaySounds && AbilityIndex == AbilityId.SpellCasting)
                         {
-                            _ = GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0);
+                            _ = engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0);
                         }
 
                         int fPathCount = Path.Count;
                         int difference4 = TacticalArithmetic.Subtract(fPathCount, right: 1, procedure: "TfxHS.NewFrame");
                         if (Frame >= difference4)
                         {
-                            if (CombatMap.Current.PlaySounds)
+                            if (engine.CombatMap.PlaySounds)
                             {
-                                _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                             }
 
                             int difference5 = TacticalArithmetic.Subtract(Path.Count, right: 1, procedure: "TfxHS.NewFrame");
@@ -248,9 +251,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                         break;
                     case BattleEffectType.AltArrow:
-                        if (Frame == 0 && CombatMap.Current.PlaySounds && AbilityIndex == AbilityId.SpellCasting)
+                        if (Frame == 0 && engine.CombatMap.PlaySounds && AbilityIndex == AbilityId.SpellCasting)
                         {
-                            _ = GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0);
+                            _ = engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds.Play(0);
                         }
 
                         {
@@ -262,9 +265,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         int difference6 = TacticalArithmetic.Subtract(count2, right: 1, procedure: "TfxHS.NewFrame");
                         if (Frame >= difference6)
                         {
-                            if (CombatMap.Current.PlaySounds)
+                            if (engine.CombatMap.PlaySounds)
                             {
-                                _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                             }
 
                             int difference7 = TacticalArithmetic.Subtract(Path.Count, right: 1, procedure: "TfxHS.NewFrame");
@@ -279,7 +282,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             Point3D? pathZ = Path[Frame];
                             int difference8 = TacticalArithmetic.Subtract(pathY.Y, right: pathZ.Z, procedure: "TfxHS.NewFrame");
                             HexGeometry.PixelToHex(Path[Frame].X, vertical: difference8, out i, out j);
-                            CombatMap.Current.MakeVisible(i, j, 0, radius: 2);
+                            engine.CombatMap.MakeVisible(i, j, 0, radius: 2);
                         }
 
                         break;
@@ -294,15 +297,15 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         int difference9 = TacticalArithmetic.Subtract(count3, right: 1, procedure: "TfxHS.NewFrame");
                         if (Frame >= difference9)
                         {
-                            if (CombatMap.Current.PlaySounds)
+                            if (engine.CombatMap.PlaySounds)
                             {
-                                _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                             }
 
                             int difference10 = TacticalArithmetic.Subtract(Path.Count, right: 1, procedure: "TfxHS.NewFrame");
                             Frame = difference10;
                             Done = true;
-                            effect = CombatMap.Current.AddEffect(BattleEffectType.HailImpact);
+                            effect = engine.CombatMap.AddEffect(BattleEffectType.HailImpact);
                             effect.AbilityIndex = AbilityIndex;
                             effect.SpellIndex = SpellIndex;
                             Point3D xyz = new();
@@ -320,8 +323,8 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         break;
                     case BattleEffectType.HailImpact:
                         sequence = AbilityIndex == AbilityId.SpellCasting
-                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[2]
-                            : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[2];
+                            ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[2]
+                            : engine.GamePack.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[2];
 
                         if (sequence is not null)
                         {
@@ -342,8 +345,8 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         break;
                     case BattleEffectType.PrayerGlow:
                         sequence = AbilityIndex == AbilityId.SpellCasting
-                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[1]
-                            : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[1];
+                            ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[1]
+                            : engine.GamePack.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[1];
 
                         if (sequence is not null)
                         {
@@ -383,9 +386,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         int difference17 = TacticalArithmetic.Subtract(count5, right: 1, procedure: "TfxHS.NewFrame");
                         if (Frame >= difference17)
                         {
-                            if (CombatMap.Current.PlaySounds)
+                            if (engine.CombatMap.PlaySounds)
                             {
-                                _ = (Target is not null && AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                _ = (Target is not null && AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                             }
 
                             int difference18 = TacticalArithmetic.Subtract(Path.Count, right: 1, procedure: "TfxHS.NewFrame");
@@ -404,9 +407,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         int difference19 = TacticalArithmetic.Subtract(count6, right: 1, procedure: "TfxHS.NewFrame");
                         if (Frame >= difference19)
                         {
-                            if (CombatMap.Current.PlaySounds)
+                            if (engine.CombatMap.PlaySounds)
                             {
-                                _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                             }
 
                             int difference20 = TacticalArithmetic.Subtract(Path.Count, right: 1, procedure: "TfxHS.NewFrame");
@@ -440,7 +443,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = j;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int random = DelphiRandom.Random(100);
@@ -466,7 +469,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = j;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int sum8 = TacticalArithmetic.Add(PresentationRandom.Draw(50), right: 20, procedure: "TfxHS.NewFrame");
@@ -492,7 +495,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = j;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int random = DelphiRandom.Random(100);
@@ -518,7 +521,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = j;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int sum14 = TacticalArithmetic.Add(PresentationRandom.Draw(50), right: 20, procedure: "TfxHS.NewFrame");
@@ -541,7 +544,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = j;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int sum16 = TacticalArithmetic.Add(PresentationRandom.Draw(20), right: 20, procedure: "TfxHS.NewFrame");
@@ -590,7 +593,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = j;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int sum20 = TacticalArithmetic.Add(PresentationRandom.Draw(20), right: 20, procedure: "TfxHS.NewFrame");
@@ -615,9 +618,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                                 break;
                             case 3_000:
-                                if (CombatMap.Current.PlaySounds)
+                                if (engine.CombatMap.PlaySounds)
                                 {
-                                    _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                    _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                                 }
 
                                 {
@@ -626,7 +629,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = difference43;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.Frost);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int sum22 = TacticalArithmetic.Add(PresentationRandom.Draw(25), right: 25, procedure: "TfxHS.NewFrame");
@@ -651,7 +654,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = j;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.Frost);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int sum25 = TacticalArithmetic.Add(PresentationRandom.Draw(50), right: 50, procedure: "TfxHS.NewFrame");
@@ -686,16 +689,16 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         switch (Frame)
                         {
                             case >= 0 and <= 29:
-                                if (Frame == 0 && CombatMap.Current.PlaySounds)
+                                if (Frame == 0 && engine.CombatMap.PlaySounds)
                                 {
-                                    _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(0);
+                                    _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(0);
                                 }
 
                                 {
                                     i = 1;
                                     for (; i <= 20; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int random = PresentationRandom.Draw(360);
@@ -719,7 +722,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     i = 1;
                                     for (; i <= 20; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int random = PresentationRandom.Draw(360);
@@ -744,7 +747,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     i = 1;
                                     for (; i <= 20; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int random = PresentationRandom.Draw(360);
@@ -769,7 +772,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     i = 1;
                                     for (; i <= 20; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int random = PresentationRandom.Draw(360);
@@ -790,9 +793,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                                 break;
                             case 150:
-                                if (CombatMap.Current.PlaySounds)
+                                if (engine.CombatMap.PlaySounds)
                                 {
-                                    _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                    _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                                 }
 
                                 x = 200;
@@ -802,7 +805,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     i = 0;
                                     for (; i <= 359; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         {
@@ -833,7 +836,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                             k = 1;
                                             for (; k <= 10; k += 1)
                                             {
-                                                BattleEffectSprite effect2 = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                                BattleEffectSprite effect2 = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                                 effect2.AbilityIndex = AbilityIndex;
                                                 effect2.SpellIndex = SpellIndex;
                                                 int count7 = effect.Path.Count;
@@ -863,7 +866,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     for (; i <= 36; i += 1)
                                     {
                                         HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref j, ref k);
-                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.Shake(1, visit: visit));
+                                        engine.CombatMap.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.Shake(1, visit: visit));
                                     }
                                 }
 
@@ -877,7 +880,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     for (; i <= 36; i += 1)
                                     {
                                         HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref j, ref k);
-                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.Shake(2, visit: visit));
+                                        engine.CombatMap.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.Shake(2, visit: visit));
                                     }
                                 }
 
@@ -890,7 +893,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     for (; i <= 36; i += 1)
                                     {
                                         HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref j, ref k);
-                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.Shake(3, visit: visit));
+                                        engine.CombatMap.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.Shake(3, visit: visit));
                                     }
                                 }
 
@@ -903,7 +906,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     for (; i <= 36; i += 1)
                                     {
                                         HexGeometry.CenterHexNumberToHex(x, y, hexNumber: i, ref j, ref k);
-                                        CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.StopShaking(visit));
+                                        engine.CombatMap.MapContainer.MapLevels[0].Field[j, k].Visit<TacticalBattleUnitHexSprite>(static (unit, visit) => unit.StopShaking(visit));
                                     }
                                 }
 
@@ -924,9 +927,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 {
                                     if (Target is not null && Target.GetEnabled())
                                     {
-                                        if (CombatMap.Current.PlaySounds)
+                                        if (engine.CombatMap.PlaySounds)
                                         {
-                                            _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                            _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                                         }
 
                                         int count8 = Path.Count;
@@ -935,7 +938,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         int count9 = Path.Count;
                                         int difference55 = TacticalArithmetic.Subtract(count9, right: 1, procedure: "TfxHS.NewFrame");
                                         HexGeometry.PixelToHex(Path[difference55].X, vertical: path.Y, out j, out k);
-                                        MapField mapField = CombatMap.Current.MapContainer.MapLevels[0].Field[j, k];
+                                        MapField mapField = engine.CombatMap.MapContainer.MapLevels[0].Field[j, k];
                                         _ = Target.UnitHexSprite.MoveTo(mapField, moveCost: 0);
                                         Target.UnitHexSprite.OffsetX = 0;
                                         Target.UnitHexSprite.OffsetY = 0;
@@ -946,9 +949,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 }
                                 else
                                 {
-                                    if (CombatMap.Current.PlaySounds && (Frame == TargetX || Frame == TargetY))
+                                    if (engine.CombatMap.PlaySounds && (Frame == TargetX || Frame == TargetY))
                                     {
-                                        _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(0);
+                                        _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(0);
                                     }
 
                                     if (Target is not null && Target.GetEnabled())
@@ -995,7 +998,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                                         if (condition)
                                         {
-                                            effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                            effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                             effect.AbilityIndex = AbilityIndex;
                                             effect.SpellIndex = SpellIndex;
                                             int random = PresentationRandom.Draw(360);
@@ -1030,9 +1033,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         switch (Frame)
                         {
                             case >= 0 and <= 99:
-                                if (Frame == 0 && CombatMap.Current.PlaySounds)
+                                if (Frame == 0 && engine.CombatMap.PlaySounds)
                                 {
-                                    _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(0);
+                                    _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(0);
                                 }
 
                                 int sum51 = TacticalArithmetic.Add(DelphiRandom.Random(6), right: 10, procedure: "TfxHS.NewFrame");
@@ -1045,7 +1048,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = difference68;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.Frost);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int sum52 = TacticalArithmetic.Add(PresentationRandom.Draw(25), right: 25, procedure: "TfxHS.NewFrame");
@@ -1075,9 +1078,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     case 94:
                                     case 97:
                                     case 99:
-                                        if (CombatMap.Current.PlaySounds)
+                                        if (engine.CombatMap.PlaySounds)
                                         {
-                                            _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                            _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                                         }
 
                                         int sum56 = TacticalArithmetic.Add(DelphiRandom.Random(10), right: 100, procedure: "TfxHS.NewFrame");
@@ -1087,7 +1090,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                             int last = j;
                                             for (; i <= last; i += 1)
                                             {
-                                                effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
+                                                effect = engine.CombatMap.AddEffect(BattleEffectType.Frost);
                                                 effect.AbilityIndex = AbilityIndex;
                                                 effect.SpellIndex = SpellIndex;
                                                 int sum57 = TacticalArithmetic.Add(PresentationRandom.Draw(50), right: 50, procedure: "TfxHS.NewFrame");
@@ -1116,12 +1119,12 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     Point3D? path = Path[0];
                                     HexGeometry.PixelToHex(Path[0].X, vertical: path.Y, out i, out j);
                                     int difference69 = TacticalArithmetic.Subtract(j, right: 3, procedure: "TfxHS.NewFrame");
-                                    CombatMap.Current.CenterViewTo(i, difference69, 0);
+                                    engine.CombatMap.CenterViewTo(i, difference69, 0);
                                 }
 
-                                if (CombatMap.Current.PlaySounds)
+                                if (engine.CombatMap.PlaySounds)
                                 {
-                                    _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                    _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                                 }
 
                                 int sum61 = TacticalArithmetic.Add(DelphiRandom.Random(6), right: 10, procedure: "TfxHS.NewFrame");
@@ -1142,7 +1145,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = difference72;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.Frost);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int sum64 = TacticalArithmetic.Add(PresentationRandom.Draw(50), right: 25, procedure: "TfxHS.NewFrame");
@@ -1165,7 +1168,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = j;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.Frost);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.Frost);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int sum67 = TacticalArithmetic.Add(PresentationRandom.Draw(50), right: 50, procedure: "TfxHS.NewFrame");
@@ -1203,7 +1206,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         int limit = i / 25;
                                         for (; j <= limit; j += 1)
                                         {
-                                            effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                            effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                             effect.AbilityIndex = AbilityIndex;
                                             effect.SpellIndex = SpellIndex;
                                             int random = PresentationRandom.Draw(360);
@@ -1234,7 +1237,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         int last = i / 25;
                                         for (; j <= last; j += 1)
                                         {
-                                            effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                            effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                             effect.AbilityIndex = AbilityIndex;
                                             effect.SpellIndex = SpellIndex;
                                             int random = PresentationRandom.Draw(360);
@@ -1261,10 +1264,10 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                         // The comets strike their units in the order of their path lengths, and each strike rolls. The
                                         // lengths follow the seed of the map, which this event alone moves (deviations.md section 230).
                                         // The frame gives each comet a path of its own.
-                                        DelphiRandom.RandSeed = StrategicMap.Current.DefendersSeed ^ Frame;
+                                        DelphiRandom.RandSeed = engine.StrategicMap.DefendersSeed ^ Frame;
                                     }
 
-                                    effect = CombatMap.Current.AddEffect(BattleEffectType.DecayComet);
+                                    effect = engine.CombatMap.AddEffect(BattleEffectType.DecayComet);
                                     effect.AbilityIndex = AbilityIndex;
                                     effect.SpellIndex = SpellIndex;
                                     Point3D? pathY = Path[0];
@@ -1317,7 +1320,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: difference86 / 5, ref j, ref k);
                                     // { Original swaps the converted hex coordinates. }
                                     HexGeometry.HexToPixel(j, k, out x, out y);
-                                    TacticalBattleUnitHexSprite unitHexSprite = CombatMap.Current.MapContainer.MapLevels[0].Field[j, k].FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
+                                    TacticalBattleUnitHexSprite unitHexSprite = engine.CombatMap.MapContainer.MapLevels[0].Field[j, k].FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
                                     effect.Target = unitHexSprite is not null && unitHexSprite.Unit.Side != Target.Side
                                         ? unitHexSprite.Unit
                                         : null;
@@ -1448,29 +1451,29 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                         if (Path[Frame].Z == 15)
                         {
-                            if (CombatMap.Current.PlaySounds)
+                            if (engine.CombatMap.PlaySounds)
                             {
-                                _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                             }
 
                             Point3D? pathY = Path[Frame];
                             Point3D? pathZ = Path[Frame];
                             int difference116 = TacticalArithmetic.Subtract(pathY.Y, right: pathZ.Z, procedure: "TfxHS.NewFrame");
                             HexGeometry.PixelToHex(Path[Frame].X, vertical: difference116, out i, out j);
-                            CombatMap.Current.MakeVisible(i, j, 0, radius: 3);
+                            engine.CombatMap.MakeVisible(i, j, 0, radius: 3);
                         }
 
                         break;
                     case BattleEffectType.Touch:
                     case BattleEffectType.Effect:
-                        if (Frame == 0 && CombatMap.Current.PlaySounds && AbilityIndex == AbilityId.SelfDestruct)
+                        if (Frame == 0 && engine.CombatMap.PlaySounds && AbilityIndex == AbilityId.SelfDestruct)
                         {
-                            _ = GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary.Play(0);
+                            _ = engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary.Play(0);
                         }
 
                         sequence = AbilityIndex == AbilityId.SpellCasting
-                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[0]
-                            : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[0];
+                            ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[0]
+                            : engine.GamePack.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[0];
 
                         if (sequence is not null)
                         {
@@ -1478,9 +1481,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             int difference117 = TacticalArithmetic.Subtract(totalSequenceFrames, right: 1, procedure: "TfxHS.NewFrame");
                             if (Frame >= difference117)
                             {
-                                if (CombatMap.Current.PlaySounds)
+                                if (engine.CombatMap.PlaySounds)
                                 {
-                                    _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                    _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                                 }
 
                                 int difference118 = TacticalArithmetic.Subtract(sequence.TotalSequenceFrames, right: 1, procedure: "TfxHS.NewFrame");
@@ -1496,8 +1499,8 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         break;
                     case BattleEffectType.SacredWrath:
                         sequence = AbilityIndex == AbilityId.SpellCasting
-                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[1]
-                            : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[1];
+                            ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[1]
+                            : engine.GamePack.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[1];
 
                         if (sequence is null)
                         {
@@ -1506,7 +1509,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                         break;
                     case BattleEffectType.FBExplosion:
-                        sequence = GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[1];
+                        sequence = engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[1];
                         if (sequence is not null)
                         {
                             int totalSequenceFrames = sequence.TotalSequenceFrames;
@@ -1598,7 +1601,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                         break;
                     case BattleEffectType.WallSmoke:
-                        sequence = GamePack.Current.ImageSequences.ImageSequences[5];
+                        sequence = engine.GamePack.ImageSequences.ImageSequences[5];
                         if (sequence is null)
                         {
                             Frame = -1;
@@ -1616,7 +1619,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                         break;
                     case BattleEffectType.HitGround:
-                        sequence = GamePack.Current.ImageSequences.ImageSequences[9];
+                        sequence = engine.GamePack.ImageSequences.ImageSequences[9];
                         if (sequence is null)
                         {
                             Frame = -1;
@@ -1634,7 +1637,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                         break;
                     case BattleEffectType.HitWater:
-                        sequence = GamePack.Current.ImageSequences.ImageSequences[10];
+                        sequence = engine.GamePack.ImageSequences.ImageSequences[10];
                         if (sequence is null)
                         {
                             Frame = -1;
@@ -1653,7 +1656,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         break;
                     case BattleEffectType.Blood:
                         Point3D? pathZ2 = Path[0];
-                        sequence = GamePack.Current.ImageSequences.ImageSequences[pathZ2.Z];
+                        sequence = engine.GamePack.ImageSequences.ImageSequences[pathZ2.Z];
                         if (sequence is null)
                         {
                             Frame = -1;
@@ -1678,10 +1681,10 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 Point3D xyz = new();
                                 Path.Add(xyz);
                                 Point3DList path48 = Path;
-                                path48[0].X = CombatMap.Current.ViewPixelX;
+                                path48[0].X = engine.CombatMap.ViewPixelX;
                                 Path = path48;
                                 Point3DList path49 = Path;
-                                path49[0].Y = CombatMap.Current.ViewPixelY;
+                                path49[0].Y = engine.CombatMap.ViewPixelY;
                                 Path = path49;
                                 break;
                             case >= 1 and <= 29:
@@ -1693,7 +1696,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 int difference129 = TacticalArithmetic.Subtract(sum89, right: Frame / 6, procedure: "TfxHS.NewFrame");
                                 int sum88 = TacticalArithmetic.Add(pathX.X, right: random2, procedure: "TfxHS.NewFrame");
                                 int difference128 = TacticalArithmetic.Subtract(sum88, right: Frame / 6, procedure: "TfxHS.NewFrame");
-                                CombatMap.Current.ChangeViewTo(difference128, difference129, mapLevel: CombatMap.Current.ViewMapLevel);
+                                engine.CombatMap.ChangeViewTo(difference128, difference129, mapLevel: engine.CombatMap.ViewMapLevel);
                                 break;
                             case >= 30 and <= 89:
                                 Point3D? path = Path[0];
@@ -1704,7 +1707,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 int difference131 = TacticalArithmetic.Subtract(sum91, right: 5, procedure: "TfxHS.NewFrame");
                                 int sum90 = TacticalArithmetic.Add(path2.X, right: random4, procedure: "TfxHS.NewFrame");
                                 int difference130 = TacticalArithmetic.Subtract(sum90, right: 5, procedure: "TfxHS.NewFrame");
-                                CombatMap.Current.ChangeViewTo(difference130, difference131, mapLevel: CombatMap.Current.ViewMapLevel);
+                                engine.CombatMap.ChangeViewTo(difference130, difference131, mapLevel: engine.CombatMap.ViewMapLevel);
                                 break;
                             case >= 90 and <= 119:
                                 Point3D? path3 = Path[0];
@@ -1719,7 +1722,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 int sum92 = TacticalArithmetic.Add(path4.X, right: random6, procedure: "TfxHS.NewFrame");
                                 int difference134 = TacticalArithmetic.Subtract(119, right: Frame, procedure: "TfxHS.NewFrame");
                                 int difference135 = TacticalArithmetic.Subtract(sum92, right: difference134 / 6, procedure: "TfxHS.NewFrame");
-                                CombatMap.Current.ChangeViewTo(difference135, difference137, mapLevel: CombatMap.Current.ViewMapLevel);
+                                engine.CombatMap.ChangeViewTo(difference135, difference137, mapLevel: engine.CombatMap.ViewMapLevel);
                                 break;
                             case 120:
                                 Frame = -1;
@@ -1753,8 +1756,8 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                         break;
                     case BattleEffectType.CloudPuff:
                         sequence = AbilityIndex == AbilityId.SpellCasting
-                            ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[0]
-                            : GamePack.Current.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[0];
+                            ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[0]
+                            : engine.GamePack.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[0];
 
                         if (sequence is not null)
                         {
@@ -1798,15 +1801,16 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             case 95:
                                 {
                                     i = 0;
-                                    int difference141 = TacticalArithmetic.Subtract(CombatMap.Current.Combat.CombatData.GetCount(), right: 1, procedure: "TfxHS.NewFrame");
+                                    int difference141 = TacticalArithmetic.Subtract(engine.CombatMap.Combat.CombatData.GetCount(), right: 1, procedure: "TfxHS.NewFrame");
                                     int last = difference141;
                                     for (; i <= last; i += 1)
                                     {
-                                        if (CombatMap.Current.Combat.CombatData.GetObjects(i) is CombatUnit && CombatMap.Current.Combat.CombatData.GetObjects(i).GetEnabled() && CombatMap.Current.Combat.CombatData.GetObjects(i).CombatPlayer == Target.CombatPlayer)
+                                        CombatMap engineCombatMap = engine.CombatMap;
+                                        if (engineCombatMap.Combat.CombatData.GetObjects(i) is CombatUnit && engineCombatMap.Combat.CombatData.GetObjects(i).GetEnabled() && engineCombatMap.Combat.CombatData.GetObjects(i).CombatPlayer == Target.CombatPlayer)
                                         {
-                                            effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
-                                            int hexY = CombatMap.Current.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.HexY;
-                                            HexGeometry.HexToPixel(CombatMap.Current.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.HexX, hexY, out j, out k);
+                                            effect = engineCombatMap.AddEffect(BattleEffectType.GeyserWater);
+                                            int hexY = engineCombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.HexY;
+                                            HexGeometry.HexToPixel(engineCombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.HexX, hexY, out j, out k);
                                             int sum94 = TacticalArithmetic.Add(PresentationRandom.Draw(20), right: j, procedure: "TfxHS.NewFrame");
                                             int sum95 = TacticalArithmetic.Add(sum94, right: 6, procedure: "TfxHS.NewFrame");
                                             j = sum95;
@@ -1827,15 +1831,16 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                             case 100:
                                 {
                                     i = 0;
-                                    int difference143 = TacticalArithmetic.Subtract(CombatMap.Current.Combat.CombatData.GetCount(), right: 1, procedure: "TfxHS.NewFrame");
+                                    CombatMap subtractCombatMap = engine.CombatMap;
+                                    int difference143 = TacticalArithmetic.Subtract(subtractCombatMap.Combat.CombatData.GetCount(), right: 1, procedure: "TfxHS.NewFrame");
                                     int last = difference143;
                                     for (; i <= last; i += 1)
                                     {
-                                        if (CombatMap.Current.Combat.CombatData.GetObjects(i) is CombatUnit && CombatMap.Current.Combat.CombatData.GetObjects(i).GetEnabled() && CombatMap.Current.Combat.CombatData.GetObjects(i).CombatPlayer == Target.CombatPlayer)
+                                        if (subtractCombatMap.Combat.CombatData.GetObjects(i) is CombatUnit && subtractCombatMap.Combat.CombatData.GetObjects(i).GetEnabled() && subtractCombatMap.Combat.CombatData.GetObjects(i).CombatPlayer == Target.CombatPlayer)
                                         {
-                                            effect = CombatMap.Current.AddEffect(BattleEffectType.PrayerGlow);
-                                            int hexY = CombatMap.Current.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.HexY;
-                                            HexGeometry.HexToPixel(CombatMap.Current.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.HexX, hexY, out j, out k);
+                                            effect = subtractCombatMap.AddEffect(BattleEffectType.PrayerGlow);
+                                            int hexY = subtractCombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.HexY;
+                                            HexGeometry.HexToPixel(subtractCombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSprite.HexX, hexY, out j, out k);
                                             Point3D xyz = new();
                                             effect.Path.Add(xyz);
                                             Point3DList path51 = effect.Path;
@@ -1848,7 +1853,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                             effect.Path = path52;
                                             effect.AbilityIndex = AbilityIndex;
                                             effect.SpellIndex = SpellIndex;
-                                            effect.Target = CombatMap.Current.Combat.CombatData.GetObjects<TacticalBattleUnit>(i);
+                                            effect.Target = subtractCombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i);
                                         }
                                     }
                                 }
@@ -1883,9 +1888,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                 Frame = -1;
                                 if (Target is not null && Target.GetEnabled())
                                 {
-                                    if (CombatMap.Current.PlaySounds)
+                                    if (engine.CombatMap.PlaySounds)
                                     {
-                                        _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
+                                        _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(1);
                                     }
 
                                     Target.UnitHexSprite.OffsetY = 0;
@@ -1899,9 +1904,9 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
 
                                 break;
                             case >= 0 and <= 99:
-                                if (CombatMap.Current.PlaySounds && Frame % 30 == 29)
+                                if (engine.CombatMap.PlaySounds && Frame % 30 == 29)
                                 {
-                                    _ = (AbilityIndex == AbilityId.SpellCasting ? GamePack.Current.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : GamePack.Current.AbilityControl[AbilityIndex].SfxLibrary).Play(0);
+                                    _ = (AbilityIndex == AbilityId.SpellCasting ? engine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastSounds : engine.GamePack.AbilityControl[AbilityIndex].SfxLibrary).Play(0);
                                 }
 
                                 if (Target is not null && Target.GetEnabled())
@@ -1923,7 +1928,7 @@ public sealed partial class BattleEffectSprite(CustomNode? owner) : FixedVisible
                                     int last = difference146;
                                     for (; i <= last; i += 1)
                                     {
-                                        effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                                        effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                                         effect.AbilityIndex = AbilityIndex;
                                         effect.SpellIndex = SpellIndex;
                                         int sum102 = TacticalArithmetic.Add(PresentationRandom.Draw(10), right: 10, procedure: "TfxHS.NewFrame");

@@ -18,9 +18,11 @@ internal sealed class FrameDiagnostics : IDisposable
     private readonly StreamWriter _writer;
     private readonly Action<RandomTraceEvent>? _previousRandom;
     private readonly Action<int, int>? _previousCost;
+    private readonly Func<StrategicMap?> _currentMap;
 
-    private FrameDiagnostics(string output)
+    private FrameDiagnostics(string output, Func<StrategicMap?> currentMap)
     {
+        _currentMap = currentMap;
         _output = output;
         _writer = new(Path.Combine(output, "diagnostic-trace.jsonl")) { NewLine = "\n", AutoFlush = true };
         _previousRandom = DelphiRandom.RandomTrace;
@@ -29,12 +31,12 @@ internal sealed class FrameDiagnostics : IDisposable
         HeadlessHooks.ProcessCost = Cost;
     }
 
-    public static FrameDiagnostics? Start(string output)
-        => Environment.GetEnvironmentVariable("AOW_FRAME_DIAGNOSTICS") == "1" ? new(output) : null;
+    public static FrameDiagnostics? Start(string output, Func<StrategicMap?> currentMap)
+        => Environment.GetEnvironmentVariable("AOW_FRAME_DIAGNOSTICS") == "1" ? new(output, currentMap) : null;
 
     private void Random(RandomTraceEvent entry)
     {
-        if (entry.Kind == "random" && (StrategicMap.Current is null or { Day: 1, Frame: <= 1 }))
+        if (entry.Kind == "random" && (_currentMap() is null or { Day: 1, Frame: <= 1 }))
         {
             _writer.WriteLine(JsonSerializer.Serialize(new
             {
@@ -49,7 +51,7 @@ internal sealed class FrameDiagnostics : IDisposable
             }));
         }
 
-        if (StrategicMap.Current is not { Day: 2 } map || entry.Kind != "random")
+        if (_currentMap() is not { Day: 2 } map || entry.Kind != "random")
         {
             return;
         }
@@ -77,7 +79,7 @@ internal sealed class FrameDiagnostics : IDisposable
 
     private void Cost(int cost, int used)
     {
-        if (StrategicMap.Current is not { Day: 2 } map)
+        if (_currentMap() is not { Day: 2 } map)
         {
             return;
         }

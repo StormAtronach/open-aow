@@ -64,7 +64,7 @@ public sealed class PartialDisposalTests
     {
         internal static PartialCombatMap? Captured { get; private set; }
 
-        public PartialCombatMap() : base(null, holder: null) { }
+        public PartialCombatMap() : base(null, holder: EngineFixture.Engine) { }
 
         internal static void Reset() => Captured = null;
 
@@ -75,26 +75,25 @@ public sealed class PartialDisposalTests
         }
     }
 
-    // The CombatMap pre-inherited step stores the map in the current slot, and
+    // The CombatMap pre-inherited step stores the map in the engine slot, and
     // the GameMap body then builds its mouse and lists. A mouse failure leaves
     // those lists unset, and disposal of the stored map clears the slot with
     // no second exception.
     [Fact]
     public void PartialCombatMapDisposalClearsTheSlotWithoutASecondException()
     {
-        CombatMap? previousCurrent = CombatMap.Current;
+        using IDisposable combatScope = EngineFixture.UseCombatMap(null);
         PartialCombatMap.Reset();
         try
         {
             _ = Assert.Throws<InvalidOperationException>(() => new PartialCombatMap());
             PartialCombatMap map = PartialCombatMap.Captured!;
-            Assert.Same(map, CombatMap.Current);
+            Assert.Same(map, EngineFixture.Engine.CombatMapOrNull);
             Assert.Null(Record.Exception(map.Dispose));
-            Assert.Null(CombatMap.Current);
+            Assert.Null(EngineFixture.Engine.CombatMapOrNull);
         }
         finally
         {
-            CombatMap.Current = previousCurrent;
             PartialCombatMap.Reset();
         }
     }

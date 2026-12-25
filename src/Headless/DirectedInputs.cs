@@ -119,8 +119,8 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
 
     public bool HasTurnInputs => spell is not null || dispel is not null || endEnchantment is not null || leaderAttack is not null || captureLocations != 0;
 
-    private static Spell RequireRegisteredSpell(SpellId spellId, string option)
-        => GamePack.Current?.SpellControl.FindSpell(spellId) is { } registered
+    private Spell RequireRegisteredSpell(SpellId spellId, string option)
+        => map.GetEngine().GamePack.SpellControl.FindSpell(spellId) is { } registered
             ? registered
             : throw new InvalidOperationException($"{option} spell {spellId} is not registered");
 

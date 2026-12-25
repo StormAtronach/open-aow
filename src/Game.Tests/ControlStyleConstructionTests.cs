@@ -137,7 +137,7 @@ public sealed class ControlStyleConstructionTests
 
         internal ImageLibraryManagerObject Entry { get; }
 
-        private readonly IDisposable _previousScope = EngineFixture.UsePack(GamePack.Current);
+        private readonly IDisposable _previousScope = EngineFixture.UsePack(EngineFixture.Engine.GamePackOrNull);
         private readonly IFileSystem _previousFiles = RtlHost.Files;
         private readonly string _previousStartup = EngineFixture.Engine.StartupDirectory;
         private readonly string _previousSoundPath = AudioHost.BaseSoundEnginePath;

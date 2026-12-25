@@ -18,7 +18,7 @@ public sealed class SiegeAttackTests
 {
     private sealed class Siege : IDisposable
     {
-        private readonly IDisposable _previousCombatScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        private readonly IDisposable _previousCombatScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         private readonly TacticalBattle _combat = new(null) { Holder = EngineFixture.Engine };
 
         public Siege(int round)

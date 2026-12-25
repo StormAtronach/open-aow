@@ -194,7 +194,7 @@ public sealed class CampaignSeatModeTests
 
     private sealed class MapScope : IDisposable
     {
-        private readonly IDisposable _previous = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable _previous = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
 
         public MapScope()
         {

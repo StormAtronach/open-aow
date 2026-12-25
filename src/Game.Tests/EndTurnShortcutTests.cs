@@ -159,8 +159,8 @@ public sealed class EndTurnShortcutTests
 
     private sealed class Play : IDisposable
     {
-        private readonly IDisposable _previousMapScope = EngineFixture.UseMap(StrategicMap.Current);
-        private readonly IDisposable _previousCombatScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        private readonly IDisposable _previousMapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
+        private readonly IDisposable _previousCombatScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         private CombatMap? _combat;
 
         internal UIContext UI { get; } = new(EngineFixture.Engine);
