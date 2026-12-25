@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Formats;
 using Aow.Game.Saves;
 using Aow.Game.Session;
@@ -24,7 +23,7 @@ public sealed class OwnExtensionWriteTests
         _ = Directory.CreateDirectory(Path.Combine(EngineFixture.Root, "Save"));
         GameEngine engine = EngineFixture.Engine;
         StrategicMap map = new(null, holder: EngineFixture.Engine);
-        GameMap previousMap = engine.HexSpriteMap;
+        GameMap? previousMap = engine.HexSpriteMap;
         Action<FileLogRecord>? previousLog = FileBoundary.Log;
         engine.SetHexSpriteMapWithoutCurrentMap(map);
         EngineFixture.SetMap(map);

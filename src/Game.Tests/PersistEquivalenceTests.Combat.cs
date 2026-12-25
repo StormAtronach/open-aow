@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Original;
@@ -102,7 +101,8 @@ public sealed partial class PersistEquivalenceTests
         Assert.Equal(("Belagerung", 4, "Hinterhalt"), (data.Header, data.Round, action.Header));
         _ = action.Release();
 
-        using ResourceEditSettings settings = new(null) { Holder = EngineFixture.Engine };
+        // The settings stand alone, without an owner.
+        using ResourceEditSettings settings = new(null!) { Holder = EngineFixture.Engine };
         Assert.Equal(1, settings.GetEditId("Painter"));
         using PluginControl plugins = new(null) { Holder = EngineFixture.Engine };
         _ = plugins.UsedPlugins.Add("Abilities");

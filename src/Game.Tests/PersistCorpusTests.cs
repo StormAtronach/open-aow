@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -143,7 +142,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
                 }
 
                 ImportResult imported = GameFiles.Import(bytes, found.Profile, found.Kind, fileName: relative);
-                Assert.Equal(OwnFormat.CurrentVersion, ((JsonInteger)imported.Document["$version"]).Value);
+                Assert.Equal(OwnFormat.CurrentVersion, ((JsonInteger)imported.Document["$version"]!).Value);
                 (ObjectNode root, SchemaClass classValue) = RootOf(imported.Document, family: found.Profile.RootFamily, engine: found.Profile.Engine, schema);
                 Walk(root, classValue, found.Profile.Engine, file: relative, schema, factory, counts);
             }
@@ -257,7 +256,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
     // The walk goes over the tree of the document, so every object is one that an image can hold.
     private static (ObjectNode Root, SchemaClass Class) RootOf(JsonObject document, string family, string engine, FormatSchema schema)
     {
-        JsonObject stored = (JsonObject)document["root"];
+        JsonObject stored = (JsonObject)document["root"]!;
         SchemaClass classValue = schema.Get(stored["$class"] is JsonString name ? name.Value : family);
         JsonObject body = new();
         body.Members.AddRange(stored.Members.Where(static member => member.Name != "$class"));
@@ -282,7 +281,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
         {
             ProveLevel(objectValue, classValue, engine, file, schema);
         }
-        else if (classValue.Name != "MapField" && s_engineTypes.TryGetValue(classValue.Name, out Type type) && EngineObject.TreePersistenceRefusal(type) is null)
+        else if (classValue.Name != "MapField" && s_engineTypes.TryGetValue(classValue.Name, out Type? type) && EngineObject.TreePersistenceRefusal(type) is null)
         {
             _ = counts.TryGetValue(classValue.Name, out int seen);
             counts[classValue.Name] = seen + 1;
@@ -510,7 +509,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
         EqualBytes(direct, PilotImage.Encode(expected, className: classValue.Name, engine), label: $"{label} direct canonical");
         EqualJson(expected, DocumentBackend.Write(tree, classValue, schema, engine), label: $"{label} direct document");
         EqualBytes(direct, OriginalBackend.Write(DocumentBackend.Read(expected, classValue, schema, engine), classValue, schema, engine), label: $"{label} direct document read");
-        GridNode? grid = (GridNode?)tree.Find("Fields");
+        GridNode grid = (GridNode)tree.Find("Fields")!;
         long sprites = 0;
         foreach (ObjectNode field in grid.Fields)
         {
@@ -646,7 +645,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
         }
 
         string name = message[prefix.Length..nameEnd];
-        return s_engineTypes.TryGetValue(name, out Type type) && EngineObject.TreePersistenceRefusal(type) == message;
+        return s_engineTypes.TryGetValue(name, out Type? type) && EngineObject.TreePersistenceRefusal(type) == message;
     }
 
     private static void Release(EngineObject objectValue)
@@ -845,7 +844,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
 
         foreach (string name in TestData.PlayedSaveNames)
         {
-            string path = TestData.Save(name);
+            string? path = TestData.Save(name);
             if (path is null || !File.Exists(path))
             {
                 continue;
@@ -864,7 +863,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
 
         foreach (string pattern in s_patterns)
         {
-            string directory = Path.Combine(root, Path.GetDirectoryName(pattern));
+            string directory = Path.Combine(root, Path.GetDirectoryName(pattern)!);
             if (!Directory.Exists(directory))
             {
                 continue;

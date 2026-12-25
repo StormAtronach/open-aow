@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Engine.Nodes;
 using Aow.Engine.Storage;
 using Aow.Formats.Json;
@@ -167,7 +166,7 @@ public sealed partial class PersistEquivalenceTests
             using Hero plain = new(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player5 };
             TreeReader.Read(OriginalBackend.Read(image, classValue, s_schema, engine: "game"), objectValue: plain, Factory);
             Assert.Equal(2, PlayerIdExtensions.ToOriginal(plain.Player));
-            Assert.Equal(9, plain.Inventory.Items.GetItem(0).ItemId);
+            Assert.Equal(9, plain.Inventory.Items.GetItem(0)!.ItemId);
         });
 
         static Hero Updating(sbyte player)

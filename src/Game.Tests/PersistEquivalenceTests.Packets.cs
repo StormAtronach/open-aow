@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -168,7 +167,7 @@ public sealed partial class PersistEquivalenceTests
             viaPersist = Blank(className);
             Load(viaPersist, image: image);
             EqualBytes(image, actual: Image(viaPersist), label: $"{className} read");
-            bool registered = EngineFixture.Engine.ClassTable.TryGetValue(objectValue.EngineClass.ClassId, out EngineClass registeredClass)
+            bool registered = EngineFixture.Engine.ClassTable.TryGetValue(objectValue.EngineClass.ClassId, out EngineClass? registeredClass)
                 && registeredClass is not null
                 && registeredClass.Type == objectValue.GetType();
             if (!registered)

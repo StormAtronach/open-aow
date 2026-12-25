@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -146,7 +145,7 @@ public sealed class OwnershipTroopTests
         Assert.Same(first, army.Units.FindId(1));
         Assert.Equal(0, army.Units.IndexOfId(1));
         Assert.Equal(-1, army.Units.IndexOfId(2));
-        Assert.Null(army.Units.GetUnit(1));
+        Assert.Null(army.Units.GetUnitOrNull(1));
         IOwner<Troop> typed = army;
         Assert.Same(first, typed[0]);
         Assert.Equal(1, typed.Count);
@@ -295,7 +294,7 @@ public sealed class OwnershipTroopTests
         Assert.Same(library, library.Heroes.Holder);
         Assert.Same(stored, library.Heroes.FindHero(3));
         Assert.Same(stored, library.Heroes.GetHero(0));
-        Assert.Null(library.Heroes.GetHero(1));
+        Assert.Null(library.Heroes.GetHeroOrNull(1));
         Assert.Null(stored.ArmyOwner);
         Assert.Null(stored.UnitHolder);
 
@@ -344,19 +343,19 @@ public sealed class OwnershipTroopTests
         list.SetChild(2, child: second);
         _ = list.AddChild(third);
         Assert.Equal(4, list.Count);
-        Assert.Equal(new object[] { first, null, second, third }, ((IOwner)list).Children.Cast<object>());
+        Assert.Equal(new object?[] { first, null, second, third }, ((IOwner)list).Children.Cast<object>());
         Assert.Null(list.GetChild(1));
         Assert.Null(list.GetChildInRange(1));
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => list.GetChildInRange(4));
         Assert.Equal(2, list.IndexOfChild(second));
 
         list.ExchangeChildren(0, second: 3);
-        Assert.Equal(new object[] { third, null, second, first }, ((IOwner)list).Children.Cast<object>());
+        Assert.Equal(new object?[] { third, null, second, first }, ((IOwner)list).Children.Cast<object>());
         list.MoveChild(3, target: 1);
-        Assert.Equal(new object[] { third, first, null, second }, ((IOwner)list).Children.Cast<object>());
+        Assert.Equal(new object?[] { third, first, null, second }, ((IOwner)list).Children.Cast<object>());
         list.SortChildren((left, right) => (left is null ? 0 : left == first ? 1 : left == second ? 2 : 3)
             - (right is null ? 0 : right == first ? 1 : right == second ? 2 : 3));
-        Assert.Equal(new object[] { null, first, second, third }, ((IOwner)list).Children.Cast<object>());
+        Assert.Equal(new object?[] { null, first, second, third }, ((IOwner)list).Children.Cast<object>());
         Assert.Equal(0, list.DropChild(null));
         Assert.Equal(new object[] { first, second, third }, ((IOwner)list).Children.Cast<object>());
         Assert.Equal(-1, list.DropChild(new MoveTarget(null) { Holder = EngineFixture.Engine }));
@@ -373,7 +372,7 @@ public sealed class OwnershipTroopTests
         first.SetOwner(items);
         second.SetOwner(items);
         items.SetChangedHandler(_ => changes++);
-        static int ById(EngineObject? left, EngineObject? right) => ((Item)right).ItemId - ((Item)left).ItemId;
+        static int ById(EngineObject? left, EngineObject? right) => ((Item)right!).ItemId - ((Item)left!).ItemId;
         items.SortChildren(ById);
         items.ExchangeChildren(0, second: 1);
         items.MoveChild(0, target: 1);

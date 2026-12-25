@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Rtl;
 using static Aow.Rtl.DelphiPaths;
 using static Aow.Rtl.DelphiStreams;
@@ -77,7 +75,7 @@ public static class AudioPlayback
         {
             TeardownSequence teardown = new();
             teardown.Step("song", step: static () => _ = AudioHost.SongPlayerOrNull?.Stop(true));
-            teardown.Step("samples", step: static () => AudioHost.SampleList?.Clear());
+            teardown.Step("samples", step: static () => AudioHost.SampleListOrNull?.Clear());
             teardown.Step("sound system", step: AudioHost.SoundSystem.Dispose);
             AudioHost.SoundSystem = null;
             teardown.Finish();
@@ -129,7 +127,7 @@ public static class AudioPlayback
         }
         finally
         {
-            stream?.Dispose();
+            stream.Dispose();
         }
 
         return result;
@@ -137,11 +135,12 @@ public static class AudioPlayback
 
     public static void ProcessSound()
     {
-        if (AudioHost.SampleList is not null)
+        if (AudioHost.SampleListOrNull is not null)
         {
             for (int i = AudioHost.SampleList.Count - 1; i >= 0; i--)
             {
-                AudioHost.SampleList.List[i].Update();
+                // The list holds only live samples.
+                AudioHost.SampleList.List[i]!.Update();
             }
         }
 
@@ -232,7 +231,7 @@ public static class AudioPlayback
     }
 
     // A file that cannot be read is named once.
-    private static HashSet<string> s_unreadableSamples;
+    private static HashSet<string>? s_unreadableSamples;
 
     private static void NoteUnreadableSample(string name)
     {

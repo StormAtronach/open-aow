@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -32,12 +31,12 @@ public sealed class PlayerInputTests
         public void Dispose() => _previousScope.Dispose();
     }
 
-    private sealed class TestSpell(CustomNode owner, EngineObject holder) : Spell(owner, holder: holder, spellId: SpellId.Terror)
+    private sealed class TestSpell(CustomNode? owner, EngineObject holder) : Spell(owner, holder: holder, spellId: SpellId.Terror)
     {
         public override bool CanActivateCombat(Troop source, ref string reason) => true;
     }
 
-    private sealed class TestDisjunction(CustomNode owner, EngineObject holder) : Disjunction(owner, holder: holder)
+    private sealed class TestDisjunction(CustomNode? owner, EngineObject holder) : Disjunction(owner, holder: holder)
     {
         public override bool CanActivate(Troop source, ref string messageText) => true;
     }
@@ -138,14 +137,14 @@ public sealed class PlayerInputTests
     public void EveryCasterKindHasAScreenOrNoView()
     {
         Assert.False(MapEventsCatalogHasNone());
-        foreach (EngineClass engineClass in EngineFixture.Engine.GetDescendantClasses(typeof(SpellCaster)))
+        foreach (EngineClass? engineClass in EngineFixture.Engine.GetDescendantClasses(typeof(SpellCaster)))
         {
-            SpellCaster caster = (SpellCaster)engineClass.CreateInstance(null, holder: EngineFixture.Engine);
+            SpellCaster caster = (SpellCaster)engineClass!.CreateInstance(null, holder: EngineFixture.Engine)!;
             try
             {
-                bool hasScreen = UI.Dialogs.MapEvents.SpellCasterScreens.TryGet(caster.InputView, out UI.Dialogs.MapEvents.SpellCasterScreen screen);
+                bool hasScreen = UI.Dialogs.MapEvents.SpellCasterScreens.TryGet(caster.InputView, out UI.Dialogs.MapEvents.SpellCasterScreen? screen);
                 Assert.True(caster.InputView == SpellCasterView.None
-                    || (hasScreen && screen.CasterType.IsAssignableFrom(caster.GetType())),
+                    || (hasScreen && screen!.CasterType.IsAssignableFrom(caster.GetType())),
                     userMessage: $"{caster.GetType().Name} view {caster.InputView.Name} has no screen for its kind");
             }
             finally

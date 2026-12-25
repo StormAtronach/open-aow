@@ -96,9 +96,12 @@ public sealed partial class TextTableTests
         Add(shapes, reason: live, type: "Aow.Game.AI.AIPlayerControl", "s_reportedThrows");
         Add(shapes, reason: catalog, type: "Aow.Game.AI.Groups.AIGroupClass", "s_catalog");
         Add(shapes, reason: live, type: "Aow.Game.AI.Groups.GroupDefenseSelector", "s_defenseSortUnits");
-        Add(shapes, reason: live, type: "Aow.Game.Audio.AudioHost", "SoundSystem", "SoundSystems", "SampleDataList", "SampleList");
-        Add(shapes, reason: live, type: "Aow.Game.Audio.AudioHost", "<SongPlayer>k__BackingField");
+        Add(shapes, reason: live, type: "Aow.Game.Audio.AudioHost", "SoundSystem");
+        Add(shapes, reason: live, type: "Aow.Game.Audio.AudioHost", "<SongPlayer>k__BackingField", "<SoundSystems>k__BackingField", "<SampleDataList>k__BackingField", "<SampleList>k__BackingField");
         Add(shapes, reason: ViewOver("Aow.Game.Audio.AudioHost.<SongPlayer>k__BackingField", returned: "that field"), type: "Aow.Game.Audio.AudioHost", "SongPlayer", "SongPlayerOrNull");
+        Add(shapes, reason: ViewOver("Aow.Game.Audio.AudioHost.<SoundSystems>k__BackingField", returned: "that field"), type: "Aow.Game.Audio.AudioHost", "SoundSystems", "SoundSystemsOrNull");
+        Add(shapes, reason: ViewOver("Aow.Game.Audio.AudioHost.<SampleDataList>k__BackingField", returned: "that field"), type: "Aow.Game.Audio.AudioHost", "SampleDataList", "SampleDataListOrNull");
+        Add(shapes, reason: ViewOver("Aow.Game.Audio.AudioHost.<SampleList>k__BackingField", returned: "that field"), type: "Aow.Game.Audio.AudioHost", "SampleList", "SampleListOrNull");
         Add(shapes, reason: descriptor, type: "Aow.Game.Audio.NullSoundSystem", "Descriptor", "Samples");
         Add(shapes, reason: descriptor, type: "Aow.Game.Audio.Sample", "Descriptor");
         Add(shapes, reason: descriptor, type: "Aow.Game.Audio.SampleData", "Descriptor");

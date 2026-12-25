@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using System.Collections.Immutable;
 using Aow.Game.Draw.Images;
 using Aow.Game.Layout;
@@ -27,10 +25,11 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
         private readonly Saved _saved = Saved.Capture();
 
         internal UIContext UI { get; } = new(EngineFixture.Engine);
-        internal SpellBook? Spell { get; } = null;
-        internal WorldMap? World { get; } = null;
-        internal FileDialogWindow? Files { get; } = null;
-        internal RealmWindow? Realm { get; } = null;
+        // The constructor loads the four windows.
+        internal SpellBook Spell { get; } = null!;
+        internal WorldMap World { get; } = null!;
+        internal FileDialogWindow Files { get; } = null!;
+        internal RealmWindow Realm { get; } = null!;
 
         public Host()
         {
@@ -74,13 +73,13 @@ public sealed class WheelLayoutTests(WheelLayoutTests.Host host) : IClassFixture
         // The windows the host loads, disposed in this order ahead of the statics.
         internal static ImmutableArray<(string Name, Func<UIContext, IDisposable?> Window)> Windows { get; } =
         [
-            ("spell book", static ui => ui.SpellBook),
-            ("world map", static ui => ui.WorldMap),
-            ("file dialog", static ui => ui.FileDialogWindow),
-            ("realm", static ui => ui.RealmWindow),
-            ("title", static ui => ui.TitleWindow),
-            ("unit banner", static ui => ui.UnitBanner),
-            ("general", static ui => ui.General),
+            ("spell book", static ui => ui.Find<SpellBook>()),
+            ("world map", static ui => ui.Find<WorldMap>()),
+            ("file dialog", static ui => ui.Find<FileDialogWindow>()),
+            ("realm", static ui => ui.Find<RealmWindow>()),
+            ("title", static ui => ui.Find<TitleWindow>()),
+            ("unit banner", static ui => ui.Find<UnitBanner>()),
+            ("general", static ui => ui.Find<General>()),
             ("context", static ui => ui),
         ];
 

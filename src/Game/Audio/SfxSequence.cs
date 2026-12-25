@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Sound.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;

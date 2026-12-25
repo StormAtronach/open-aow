@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.AI.Groups;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
@@ -60,7 +59,7 @@ public sealed class SmallClassTargetTests
             return new TrackedControl(log);
         });
         Assert.Equal(["deactivate", "destroy", "construct", "activate"], log);
-        Assert.Same(executor, executor.Control.Executor);
+        Assert.Same(executor, executor.Control!.Executor);
         Assert.Equal(0, executor.Control.State);
         log.Clear();
         _ = Assert.Throws<InvalidDataException>(() => executor.ActivateMoveExecutorControl(() => throw new InvalidDataException("control")));

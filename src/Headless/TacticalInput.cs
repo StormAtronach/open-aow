@@ -1,5 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
-
 using Aow.Game.Combat;
 using Aow.Game.World.Map;
 
@@ -11,7 +9,7 @@ internal static class TacticalInput
     {
         world.CombatMapCreated += (_, _) =>
         {
-            CombatMap combat = world.CombatMap;
+            CombatMap combat = world.CombatMap!; // The event comes after the map has its combat map.
             viewer.HexSpriteMap = combat;
             // TTBWindow.TCTurnButtonAnimDone completes the turn banner before CPU input.
             combat.TurnChanged += (_, _) => combat.EndTurnPending = true;

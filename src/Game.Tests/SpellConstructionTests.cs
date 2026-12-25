@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat.Actions;
@@ -17,7 +16,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -28,7 +27,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -39,7 +38,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -50,7 +49,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -61,7 +60,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -72,7 +71,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -83,7 +82,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -94,7 +93,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -105,7 +104,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -116,7 +115,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -127,7 +126,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -138,7 +137,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -149,7 +148,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);
@@ -160,7 +159,7 @@ public sealed partial class SpellConstructionTests
     {
         public int OwnerCalls { get; private set; }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             OwnerCalls++;
             base.SetOwner(owner);

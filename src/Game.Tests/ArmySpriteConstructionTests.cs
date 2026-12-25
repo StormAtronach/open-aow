@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -21,14 +20,14 @@ public sealed class ArmySpriteConstructionTests
     {
         internal List<string> Events { get; } = [];
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
             _ = base.AddChild(child);
-            Events.Add(OrderingRecording.Snapshot(child));
+            Events.Add(OrderingRecording.Snapshot(child!)); // No test adds null.
             return Members.Count - 1;
         }
 
-        public override int RemoveChild(EngineObject child)
+        public override int RemoveChild(EngineObject? child)
         {
             Events.Add("remove");
             return base.RemoveChild(child) < 0 ? -1 : 0;
@@ -64,9 +63,9 @@ public sealed class ArmySpriteConstructionTests
                 EngineFixture.SetMap(destroying);
                 // The sprite's army keeps the engine that created it. That engine holds this map too.
                 fixture.Engine.StrategicMap = destroying;
-                value?.SetOwner(null!);
-                value?.Holder = EngineFixture.Engine;
-                value?.Dispose();
+                value.SetOwner(null!);
+                value.Holder = EngineFixture.Engine;
+                value.Dispose();
             }
         }
 
@@ -84,8 +83,8 @@ public sealed class ArmySpriteConstructionTests
     public void SavedArmyReturnsThroughCreateEngineObject()
     {
         using OrderingRecording.Fixture fixture = new(typeof(ArmyHexSprite));
-        EngineObject source = new ArmyHexSprite(null!) { Holder = EngineFixture.Engine };
-        EngineObject loaded = null!;
+        EngineObject source = new ArmyHexSprite(null) { Holder = EngineFixture.Engine };
+        EngineObject? loaded = null;
         try
         {
             ((ArmyHexSprite)source).Army.Player = PlayerId.Player2;
@@ -93,14 +92,14 @@ public sealed class ArmySpriteConstructionTests
             FormatSchema schema = FormatSchema.Current;
             SchemaClass classValue = schema.Get(factory.ClassName(source));
             byte[] image = OriginalBackend.Write(TreeWriter.Write(source, factory: factory), classValue: classValue, schema: schema, engine: "game");
-            loaded = fixture.Engine.CreateEngineObject(ArmyHexSprite.ClassId, owner: null!);
+            loaded = fixture.Engine.CreateEngineObject(ArmyHexSprite.ClassId, owner: null);
             TreeReader.Read(OriginalBackend.Read(image, classValue: classValue, schema: schema, engine: "game"), objectValue: loaded, factory: factory);
             _ = Assert.IsType<ArmyHexSprite>(loaded);
             Assert.Equal(WithoutSetBounds(OrderingRecording.Snapshot(source)), WithoutSetBounds(OrderingRecording.Snapshot(loaded)));
         }
         finally
         {
-            StrategicMap destroying = EngineFixture.Configure(new StrategicMap(null!, holder: EngineFixture.Engine), value => { value.Status = HexSpriteMapStatuses.Destroying; });
+            StrategicMap destroying = EngineFixture.Configure(new StrategicMap(null, holder: EngineFixture.Engine), value => { value.Status = HexSpriteMapStatuses.Destroying; });
             EngineFixture.SetMap(destroying);
             fixture.Engine.StrategicMap = destroying;
             loaded?.Dispose();

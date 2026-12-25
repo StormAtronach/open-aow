@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
 using Aow.Platform;
@@ -207,19 +205,20 @@ public sealed class FileDialogSortTests
         UIContext ui = new(EngineFixture.Engine);
         FileDialogWindow dialog = ui.Add(new FileDialogWindow(ui));
         dialog.Mode = 0;
-        dialog.FileList = new ListBox<FileTime>(null);
-        dialog.SaveList = new ListBox<FileTime>(null);
-        dialog.DateList = new ListBox<FileTime>(null);
+        // The controls stand alone, without an owner.
+        dialog.FileList = new ListBox<FileTime>(null!);
+        dialog.SaveList = new ListBox<FileTime>(null!);
+        dialog.DateList = new ListBox<FileTime>(null!);
         dialog.PathEdit = new Edit(null);
         dialog.SaveFileNameEdit = new Edit(null);
         dialog.FileNameEdit = new Edit(null);
-        dialog.ScenarioPlayersLabel = new Label(null);
-        dialog.ScenarioSizeLabel = new Label(null);
-        dialog.ScenarioTownsLabel = new Label(null);
-        dialog.SavedPlayersLabel = new Label(null);
-        dialog.SavedSizeLabel = new Label(null);
-        dialog.SavedTownsLabel = new Label(null);
-        dialog.SavedTurnsLabel = new Label(null);
+        dialog.ScenarioPlayersLabel = new Label(null!);
+        dialog.ScenarioSizeLabel = new Label(null!);
+        dialog.ScenarioTownsLabel = new Label(null!);
+        dialog.SavedPlayersLabel = new Label(null!);
+        dialog.SavedSizeLabel = new Label(null!);
+        dialog.SavedTownsLabel = new Label(null!);
+        dialog.SavedTurnsLabel = new Label(null!);
         return dialog;
     }
 }

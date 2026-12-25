@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 namespace Aow.Game.Audio;
 
 public sealed class NullSoundSystem : SoundSystem
@@ -12,7 +10,7 @@ public sealed class NullSoundSystem : SoundSystem
     // A host that runs twice in one process finds the system registered by its first run.
     public static void Install()
     {
-        if (AudioHost.SoundSystems?.Find(Name) is null)
+        if (AudioHost.SoundSystemsOrNull?.Find(Name) is null)
         {
             RegisterSoundSystem(Descriptor);
         }
@@ -43,7 +41,8 @@ public sealed class NullSoundSystem : SoundSystem
     {
         for (int i = AudioHost.SampleList.Count - 1; i >= 0; i--)
         {
-            AudioHost.SampleList[i].Update();
+            // The list holds only live samples.
+            AudioHost.SampleList[i]!.Update();
         }
     }
 

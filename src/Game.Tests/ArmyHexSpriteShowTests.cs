@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Game.Draw;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -34,7 +32,7 @@ public sealed class ArmyHexSpriteShowTests
             StrategicMap? previous = engine.StrategicMap;
             StrategicMap destroying = new(null, holder: engine) { Status = HexSpriteMapStatuses.Destroying };
             EngineFixture.SetMap(destroying);
-            UnitGraphicsResource resource = sprite.UnitGraphicsResource;
+            UnitGraphicsResource? resource = sprite.UnitGraphicsResource;
             sprite.SetOwner(null);
             sprite.Dispose();
             resource?.Dispose();

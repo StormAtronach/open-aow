@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Sound.pas.
 using Aow.Rtl;
 
@@ -8,8 +7,8 @@ namespace Aow.Game.Audio;
 // FPauseCount. Plays the songs in turn (Update starts the next one)
 public sealed class SongPlayer
 {
-    private NotifyEvent<SongPlayer> _songChange;
-    private HashSet<string> _droppedSongs;
+    private NotifyEvent<SongPlayer>? _songChange;
+    private HashSet<string>? _droppedSongs;
     private bool _readingSongs;
     private bool _noMusic;
 
@@ -162,7 +161,8 @@ public sealed class SongPlayer
             Status |= Statuses.Paused;
             if (stopMusic)
             {
-                _ = AudioHost.SoundSystem.StopSong();
+                // The original reads the sound system without a test. The only caller passes false.
+                _ = AudioHost.SoundSystem!.StopSong();
             }
         }
 

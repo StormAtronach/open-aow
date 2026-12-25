@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.World.Map;
@@ -41,7 +40,7 @@ public sealed class CombatDataTests
         CombatData data = new(null) { Holder = EngineFixture.Engine };
         if (countCalls)
         {
-            data.CombatObjects?.Dispose();
+            data.CombatObjects.Dispose();
             data.CombatObjects = new ObservedNode();
         }
         OwningNode node = data.CombatObjects;

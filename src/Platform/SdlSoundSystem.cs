@@ -26,7 +26,7 @@ public sealed class SdlSoundSystem : SoundSystem
         s_muted = mute || Environment.GetEnvironmentVariable("AOW_MUTE") == "1";
         s_useOutput = audioOutput;
         // The audio host has made its list of systems before the host installs one.
-        if (AudioHost.SoundSystems!.Find("SDL") is null)
+        if (AudioHost.SoundSystems.Find("SDL") is null)
         {
             NullSoundSystem.RegisterSoundSystem(Descriptor);
         }

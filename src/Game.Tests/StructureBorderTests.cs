@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.World.Structures;
@@ -32,7 +31,7 @@ public sealed class StructureBorderTests
             LockedSurface lockedSurface = default;
             Assert.Equal(GraphicsResult.Ok, surface.Lock(ref lockedSurface));
             Assert.Equal(GraphicsResult.Ok, LibraryImageClass.Of<Picture16>().GrabImages(lockedSurface, grabInfo: grab, imageLibrary: library, onProgress: null));
-            return library[^1];
+            return library[^1]!;
         }
         finally
         {
@@ -58,7 +57,7 @@ public sealed class StructureBorderTests
         // (20 - 5) div 4 = 3, so the loop draws four middle tiles at rows 11, 7, 3 and -1. Only the
         // fourth tile paints rows 1 and 2, so three iterations leave them blank.
         const int height = 20;
-        ImageLibrary library = new(null!);
+        ImageLibrary library = new(null);
         Dib16Surface target = new(Width, height, pixelFormatId: PixelFormat.Rgb565);
         try
         {

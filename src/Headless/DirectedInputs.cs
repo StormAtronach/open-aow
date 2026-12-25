@@ -1,5 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
-
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Magic;
@@ -21,7 +19,7 @@ namespace Aow.Headless;
 //
 // Each input runs as a host action of the token recorder (issue 343). Those that change the game
 // state outside the token stream say so, so their marker line is written even with no add.
-internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spell, SpellId? dispel, string endEnchantment, LeaderAttackTarget? leaderAttack, int captureLocations, TokenRecorder? recorder = null)
+internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spell, SpellId? dispel, string? endEnchantment, LeaderAttackTarget? leaderAttack, int captureLocations, TokenRecorder? recorder = null)
 {
     public List<object> ItemActions { get; } = [];
     public List<object> GlobalRequests { get; } = [];
@@ -66,7 +64,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
     private bool _replayedInitialCast;
     private readonly List<(int Player, int Leader)> _livingLeaders = [];
 
-    public object DispelRecord
+    public object? DispelRecord
     {
         get
         {
@@ -91,7 +89,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         }
     }
 
-    public object EndRecord => endEnchantment is null ? null : new
+    public object? EndRecord => endEnchantment is null ? null : new
     {
         mode = endEnchantment,
         player = _caster,
@@ -101,7 +99,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         requests = EndRequests
     };
 
-    public object AttackRecord => leaderAttack is not { } target ? null : new
+    public object? AttackRecord => leaderAttack is not { } target ? null : new
     {
         player = target.Player,
         target_unit = target.UnitId,
@@ -112,7 +110,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         requests = AttackRequests
     };
 
-    public object CaptureRecord => captureLocations == 0 ? null : new
+    public object? CaptureRecord => captureLocations == 0 ? null : new
     {
         player = captureLocations,
         done = _captureDone,
@@ -122,7 +120,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
     public bool HasTurnInputs => spell is not null || dispel is not null || endEnchantment is not null || leaderAttack is not null || captureLocations != 0;
 
     private static Spell RequireRegisteredSpell(SpellId spellId, string option)
-        => GamePack.Current?.SpellControl[spellId] is Spell registered
+        => GamePack.Current?.SpellControl.FindSpell(spellId) is { } registered
             ? registered
             : throw new InvalidOperationException($"{option} spell {spellId} is not registered");
 
@@ -168,7 +166,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         if (dispel is SpellId dispelSpell && dispelSpellObject is not null)
         {
             _dispeller = SelectDispeller();
-            _dispellerLevel = (byte)map.Players.GetPlayers(_dispeller).Leader.Level;
+            _dispellerLevel = (byte)map.Players.GetPlayers(_dispeller).Leader!.Level; // SelectDispeller takes a player with a leader.
             _baseMana = dispelSpellObject.BaseManaCost;
             _researchCost = dispelSpellObject.ResearchCost;
             Act("research-spell", alwaysMarks: true, outsideStream: true, action: () => _ = map.Players.GetPlayers(_dispeller).MagicControl.ExecuteSpellResearched(dispelSpell));
@@ -213,7 +211,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         if (dispel is not null && dispelSpellObject is not null)
         {
             _dispeller = SelectDispeller();
-            _dispellerLevel = (byte)map.Players.GetPlayers(_dispeller).Leader.Level;
+            _dispellerLevel = (byte)map.Players.GetPlayers(_dispeller).Leader!.Level; // SelectDispeller takes a player with a leader.
             _baseMana = dispelSpellObject.BaseManaCost;
             _researchCost = dispelSpellObject.ResearchCost;
         }
@@ -401,7 +399,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         _dispelManaSampleArmed = true;
     }
 
-    private void OnTokenExecuted(object sender, TokenEventExecutedEventArgs args)
+    private void OnTokenExecuted(object? sender, TokenEventExecutedEventArgs args)
     {
         if (!_watchMana || _manaAfterDispel is not null || args.TokenEvent is not DisjunctionTokenEvent)
         {
@@ -445,7 +443,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
     private void Dispel()
     {
         Player player = map.Players.GetPlayers(_dispeller);
-        Leader hero = player.Leader;
+        Leader? hero = player.Leader;
         if (hero is null || hero.HeroStatus.Contains(HeroStatuses.Died))
         {
             _dispellerDead = true;
@@ -460,7 +458,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
             return;
         }
 
-        GlobalEnchantment target = ForeignEnchantment(_dispeller);
+        GlobalEnchantment? target = ForeignEnchantment(_dispeller);
         if (target is null)
         {
             DispelRequests.Add(new { waiting = true });
@@ -537,7 +535,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
     private void AttackWithLeader(LeaderAttackTarget target)
     {
         Player player = map.Players.GetPlayers(target.Player);
-        Leader hero = player.Leader;
+        Leader? hero = player.Leader;
         if (hero is null || hero.HeroStatus.Contains(HeroStatuses.Died))
         {
             _attackDone = true;
@@ -570,7 +568,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         }
 
         int slot = army.Units.IndexOf(hero);
-        ArmyHexSprite sprite = army.GetArmyHexSprite();
+        ArmyHexSprite? sprite = army.GetArmyHexSprite();
         MapCoordinate here = army.Location;
         MapCoordinate there = targetArmy.Location;
         bool busy = player.GetBusy();
@@ -596,7 +594,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
     // Every leader alive on the first day whose player has since lost or whose leader has died,
     // whichever leader the directed combat killed.
     private object[] LeaderDeaths() => [.. _livingLeaders
-        .Where(entry => map.Players.GetPlayers(entry.Player) is not { } player
+        .Where(entry => map.Players.FindPlayer(entry.Player) is not { } player
             || player.GameOverStatus == GameOverStatus.Lost
             || player.Leader is not { } hero
             || hero.HeroStatus.Contains(HeroStatuses.Died))
@@ -620,7 +618,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
     private void EndEnchantment()
     {
         Player player = map.Players.GetPlayers(_caster);
-        Leader hero = player.Leader;
+        Leader? hero = player.Leader;
         if (hero is null || hero.HeroStatus.Contains(HeroStatuses.Died))
         {
             _casterDead = true;
@@ -628,7 +626,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
             return;
         }
 
-        GlobalEnchantment enchantment = OwnedEnchantment(_caster);
+        GlobalEnchantment? enchantment = OwnedEnchantment(_caster);
         if (enchantment is null)
         {
             EndRequests.Add(new { waiting = true });
@@ -665,15 +663,16 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         });
     }
 
+    // Both selections read the level of a leader that the filter above has seen.
     private int SelectCaster() => Enumerable.Range(1, count: map.Players.GetCount() - 1)
         .Where(playerNumber => map.Players.GetPlayers(playerNumber).Leader is not null)
-        .OrderBy(playerNumber => (byte)map.Players.GetPlayers(playerNumber).Leader.Level).ThenBy(playerNumber => playerNumber).Last();
+        .OrderBy(playerNumber => (byte)map.Players.GetPlayers(playerNumber).Leader!.Level).ThenBy(playerNumber => playerNumber).Last();
 
     private int SelectDispeller() => Enumerable.Range(1, count: map.Players.GetCount() - 1)
         .Where(playerNumber => playerNumber != _caster && map.Players.GetPlayers(playerNumber).Leader is Leader hero && !hero.HeroStatus.Contains(HeroStatuses.Died))
-        .OrderBy(playerNumber => (byte)map.Players.GetPlayers(playerNumber).Leader.Level).ThenBy(playerNumber => -playerNumber).Last();
+        .OrderBy(playerNumber => (byte)map.Players.GetPlayers(playerNumber).Leader!.Level).ThenBy(playerNumber => -playerNumber).Last();
 
-    private GlobalEnchantment ForeignEnchantment(int playerNumber)
+    private GlobalEnchantment? ForeignEnchantment(int playerNumber)
     {
         PlayerId? id = PlayerId.FromOriginal((byte)playerNumber);
         GlobalEnchantmentList list = map.GlobalMagicControl.Enchantments;
@@ -689,7 +688,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
         return null;
     }
 
-    private GlobalEnchantment OwnedEnchantment(int playerNumber)
+    private GlobalEnchantment? OwnedEnchantment(int playerNumber)
     {
         PlayerId? id = PlayerId.FromOriginal((byte)playerNumber);
         GlobalEnchantmentList list = map.GlobalMagicControl.Enchantments;
@@ -825,7 +824,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
     {
         PlayerId playerId = PlayerId.FromOriginal(captureLocations) ?? throw new InvalidOperationException("capture locations names no player");
 
-        StructureControl control = map.StructureControl ?? throw new InvalidOperationException("the map has no structure control");
+        StructureControl control = map.StructureControlOrNull ?? throw new InvalidOperationException("the map has no structure control");
         int locationCount = 0;
         for (int index = 0; index < control.GetCount(); index++)
         {

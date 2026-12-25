@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Reflection;
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -208,29 +207,29 @@ public sealed class ClassFamilyTests
     [Fact]
     public void IsometricHexBuildsItsDynamicSpriteInOneConstructor()
     {
-        using GameMap map = new(null!) { Holder = EngineFixture.Engine };
+        using GameMap map = new(null) { Holder = EngineFixture.Engine };
         using MapContainer container = new(map);
         using MapLevel level = new(container);
         level.CreateMapFieldList(3, 3);
         MapField field = level.GetField(1, 1);
-        using LowerIsometricHex.Resource resource = new(null!) { Holder = EngineFixture.Engine };
-        LowerIsometricHex hex = new(field);
+        using LowerIsometricHex.Resource resource = new(null) { Holder = EngineFixture.Engine };
+        LowerIsometricHex? hex = new(field);
         hex.SetResourceWithoutOverrides(resource);
         try
         {
             hex.UpdateTransitions();
             // no neighbour of its kind: the sides in range are open and the dynamic sprite exists
             Assert.NotEqual(0, hex.OpenSides);
-            DynamicIsometricHex dynamic = hex.Dynamic;
+            DynamicIsometricHex? dynamic = hex.Dynamic;
             Assert.NotNull(dynamic);
-            Assert.Null(dynamic.Owner);
+            Assert.Null(dynamic.OwnerOrNull);
             Assert.Contains(dynamic, collection: field.HexSpriteList.Take(field.StoredCount));
             Assert.Equal((sbyte)field.HexX, dynamic.HexX);
             Assert.Equal((sbyte)field.HexY, dynamic.HexY);
             Assert.Equal((byte)resource.DynamicLevel, (byte)dynamic.Level);
             Assert.Equal(26, dynamic.Level);
             hex.Dispose();
-            hex = null!;
+            hex = null;
             Assert.DoesNotContain(dynamic, collection: field.HexSpriteList.Take(field.StoredCount));
         }
         finally
@@ -242,7 +241,7 @@ public sealed class ClassFamilyTests
     [Fact]
     public void WaterHexReadsTheShoreOfItsOpenSides()
     {
-        using GameMap map = new(null!) { Holder = EngineFixture.Engine };
+        using GameMap map = new(null) { Holder = EngineFixture.Engine };
         using MapContainer container = new(map);
         using MapLevel level = new(container);
         level.CreateMapFieldList(3, 3);
@@ -255,7 +254,7 @@ public sealed class ClassFamilyTests
         }
 
         MapField field = level.GetField(1, 1);
-        using WaterHex.Resource resource = new(null!) { Holder = EngineFixture.Engine };
+        using WaterHex.Resource resource = new(null) { Holder = EngineFixture.Engine };
         using WaterHex water = new(field);
         water.SetResourceWithoutOverrides(resource);
         water.UpdateTransitions();

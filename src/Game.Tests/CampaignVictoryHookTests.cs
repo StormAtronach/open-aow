@@ -135,7 +135,7 @@ public sealed class CampaignVictoryHookTests
             Assert.Equal([1], first.Captors);
             Assert.Empty(middle.Captors);
             Assert.Equal([1], second.Captors);
-            Assert.True(Read<bool>(inputs.CaptureRecord, name: "done"));
+            Assert.True(Read<bool>(inputs.CaptureRecord!, name: "done"));
         }
         finally
         {
@@ -161,7 +161,7 @@ public sealed class CampaignVictoryHookTests
             Assert.Empty(second.Captors);
             Assert.Equal(21, Read<int>(Assert.Single(inputs.CaptureRequests), name: "structure_id"));
             Assert.Equal(StrategicMapGameStatus.Terminated, map.GameStatus);
-            Assert.True(Read<bool>(inputs.CaptureRecord, name: "done"));
+            Assert.True(Read<bool>(inputs.CaptureRecord!, name: "done"));
         }
         finally
         {
@@ -191,7 +191,7 @@ public sealed class CampaignVictoryHookTests
     private static DirectedInputs RunCapture(StrategicMap map)
     {
         map.CurrentPlayer = PlayerId.FromOriginal(1);
-        DirectedInputs inputs = new(map, items: false, spell: null, dispel: null, endEnchantment: null!, leaderAttack: null, captureLocations: 1);
+        DirectedInputs inputs = new(map, items: false, spell: null, dispel: null, endEnchantment: null, leaderAttack: null, captureLocations: 1);
         inputs.DaySaved();
         inputs.BeforeFrame();
         return inputs;

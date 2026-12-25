@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Reflection;
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -284,7 +283,7 @@ public sealed class OfflineStubTests
         menu.SelectedItem = 2;
         popups.HelpMenuSelect(menu);
         Assert.Equal(["http://www.ageofwonders.com"], shell.Urls);
-        text?.Dispose();
+        text.Dispose();
     }
 
     // Row 5: GlobalEnchantmentSpells.pas:1890 walks each view column one row at a time and

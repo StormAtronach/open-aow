@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Engine;
 using Aow.Engine.Nodes;
 
@@ -22,9 +21,9 @@ public sealed class MapNetSoundConstructionTests
 {
     private sealed class MapOwner : EngineFixture.Owner
     {
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
-            Assert.True(EngineFixture.Forwards(child.Owner, recorder: this));
+            Assert.True(EngineFixture.Forwards(child!.Owner, recorder: this)); // No test adds null.
             _ = base.AddChild(child);
             return Members.Count - 1;
         }
@@ -247,17 +246,17 @@ public sealed class MapNetSoundConstructionTests
             1 => new TerrainList(),
             2 => new HexSpriteMapMouse(),
             3 => new MapCoordinateList(),
-            4 => new TokenControl(null!, player: PlayerId.Player7),
-            5 => new TokenExecutor(null!),
-            6 => new TokenManager(null!),
+            4 => new TokenControl(null, player: PlayerId.Player7),
+            5 => new TokenExecutor(null),
+            6 => new TokenManager(null),
             7 => new PlayerCommunicationControl(EngineFixture.Engine),
             8 => new PackageDataList(),
             9 => new RemotePlayerCommunicationControl(EngineFixture.Engine, sendData: (_, _) => false),
             10 => new LocalPlayerCommunicationControl(EngineFixture.Engine),
-            11 => new TokenPackageDistributor(null!),
+            11 => new TokenPackageDistributor(null),
             12 => new SoundSystem(),
             13 => new SfxList(),
-            14 => new UnitSfxManager(null!),
+            14 => new UnitSfxManager(null),
             15 => new SongPlayer(),
             16 => new SampleList(),
             17 => new SampleDataList(),
@@ -344,7 +343,7 @@ public sealed class MapNetSoundConstructionTests
         }
         finally
         {
-            ((value ?? throw new NullReferenceException()) as IDisposable)?.Dispose();
+            (value as IDisposable)?.Dispose();
         }
     }
 

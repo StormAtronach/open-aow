@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Reflection;
 using System.Text;
 using Aow.Engine;
@@ -78,7 +77,7 @@ public sealed class EventLogViewTests(ITestOutputHelper output)
 
             if (negotiateRequestEventLog.Object == NegotiateObject.Army)
             {
-                ArmyHexSprite armyHexSprite = (ArmyHexSprite)EngineFixture.Engine.StrategicMap.MapContainer.GetField(negotiateRequestEventLog.Hex.X, negotiateRequestEventLog.Hex.Y, negotiateRequestEventLog.Hex.MapLevel).FindOwnedChild(131607);
+                ArmyHexSprite? armyHexSprite = (ArmyHexSprite?)EngineFixture.Engine.StrategicMap.MapContainer.GetField(negotiateRequestEventLog.Hex.X, negotiateRequestEventLog.Hex.Y, negotiateRequestEventLog.Hex.MapLevel).FindOwnedChild(131607);
                 if (armyHexSprite is not null)
                 {
                     int joinSelection = armyHexSprite.Army.GetJoinSelection(negotiateRequestEventLog.Player);
@@ -133,7 +132,7 @@ public sealed class EventLogViewTests(ITestOutputHelper output)
         }
         if (eventValue is PrisonersJoinEventLog prisonersJoinEventLog)
         {
-            Troop troopObject = EngineFixture.Engine.StrategicMap.UnitControl.FindUnit(prisonersJoinEventLog.FirstUnitId);
+            Troop? troopObject = EngineFixture.Engine.StrategicMap.UnitControl.FindUnit(prisonersJoinEventLog.FirstUnitId);
             return troopObject is Hero ? "PrisonerHero" : "PrisonersJoin";
         }
         return eventValue is EnterWizardsTowerEventLog

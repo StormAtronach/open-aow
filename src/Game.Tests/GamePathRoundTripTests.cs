@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -99,7 +98,7 @@ public sealed class GamePathRoundTripTests : IDisposable
         string file = Path.Combine(Folder, "Release.ohss");
         Engine.SaveHss(file, progress: null, profile: GameProfile.ScenarioSet);
         JsonObject document = GameFiles.Read(ReadBack(file)).Document;
-        Assert.Equal("scenario-set", ((JsonString)((JsonObject)document["$container"])["profile"]).Value);
+        Assert.Equal("scenario-set", ((JsonString)((JsonObject)document["$container"]!)["profile"]!).Value);
         Engine.LoadHss(file, edit: false, progress: null, profile: GameProfile.ScenarioSet);
         Assert.Same(set, Engine.GamePack);
         Assert.Equal(before, Image(set));

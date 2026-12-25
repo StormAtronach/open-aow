@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Text;
 using Aow.Formats;
 using Aow.Formats.Json;
@@ -135,7 +134,7 @@ public sealed class GameSwitchTests
             value.Day = 7;
             value.MapName = "live";
         });
-        GameMap previous = engine.HexSpriteMap;
+        GameMap? previous = engine.HexSpriteMap;
         engine.SetHexSpriteMapWithoutCurrentMap(live);
         try
         {

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
@@ -52,13 +51,13 @@ public sealed class EventLogConstructionTests
             };
         }
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
-            Last = (EventLog)child;
+            Last = (EventLog)child!; // No test adds null.
             return base.AddChild(child);
         }
 
-        public override int RemoveChild(EngineObject child)
+        public override int RemoveChild(EngineObject? child)
         {
             DestroyEntries = Math.Max(DestroyEntries, new StackTrace().GetFrames().Count(x => x.GetMethod() is { Name: "Dispose", DeclaringType: { } t } && t == typeof(EngineObject)));
             // Record removal notifications without indexing an empty list.
@@ -161,7 +160,7 @@ public sealed class EventLogConstructionTests
                             state = $"{error.GetType().FullName}:{error.Message}";
                         }
                         Assert.NotNull(value);
-                        actual.Add($"{name}.map{mapped}.owner{owned}.route{route}.fail0", JsonSerializer.Serialize(new { State = state, owner?.Observations, owner?.Changes, Count = owner?.GetCount(), owner?.DestroyEntries, (value ?? owner?.Last)?.RefCount }));
+                        actual.Add($"{name}.map{mapped}.owner{owned}.route{route}.fail0", JsonSerializer.Serialize(new { State = state, owner?.Observations, owner?.Changes, Count = owner?.GetCount(), owner?.DestroyEntries, value.RefCount }));
                         EngineFixture.Engine.Dictionary = fixture.Dictionary;
                         StrategicMap destroying = EngineFixture.Configure(new StrategicMap(null!, holder: EngineFixture.Engine), value => { value.Status = HexSpriteMapStatuses.Destroying; });
                         EngineFixture.SetMap(destroying);
@@ -170,12 +169,12 @@ public sealed class EventLogConstructionTests
                         fixture.Engine.StrategicMap = destroying;
                         if (owner is not null)
                         {
-                            _ = (value?.AddRef());
+                            _ = value.AddRef();
                         }
 
                         // A log built with no holder still disposes against the fixture map.
-                        value?.Holder = EngineFixture.Engine;
-                        value?.Dispose();
+                        value.Holder = EngineFixture.Engine;
+                        value.Dispose();
                         owner?.Dispose();
                     }
                 }

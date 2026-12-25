@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Text.Json;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -76,7 +75,7 @@ public sealed class ImageClassTests
             for (int i = 0; i < baseline.Length; i++)
             {
                 Baseline expected = baseline[i];
-                LibraryImage image = loaded[i];
+                LibraryImage image = loaded[i]!;
                 Assert.Equal(expected.Type, image.GetType().FullName);
                 Assert.Equal(expected.ClassVersion, image.ClassVersion());
                 Assert.Equal(expected.Name, image.Name());
@@ -137,8 +136,8 @@ public sealed class ImageClassTests
     [Fact]
     public void GrabImagesUsesTheDescriptorCreationDelegate()
     {
-        ImageLibrary library = new(null!);
-        DataSurface surface = new(2, 3, pixelFormatId: PixelFormat.Rgb555, palette: null!);
+        ImageLibrary library = new(null);
+        DataSurface surface = new(2, 3, pixelFormatId: PixelFormat.Rgb555, palette: null);
         LockedSurface lockedSurface = default;
         GrabInfo grab = new() { FileName = "grab.bmp", FindRectangles = false };
         try
@@ -147,7 +146,7 @@ public sealed class ImageClassTests
             {
                 ImageLibraries.RegisterLibraryImageClasses([LibraryImageClass.Of<Picture16>()]);
                 Assert.Equal(GraphicsResult.Ok, surface.Lock(ref lockedSurface));
-                Assert.Equal(GraphicsResult.Ok, LibraryImageClass.Of<Picture16>().GrabImages(lockedSurface, grabInfo: grab, imageLibrary: library, onProgress: null!));
+                Assert.Equal(GraphicsResult.Ok, LibraryImageClass.Of<Picture16>().GrabImages(lockedSurface, grabInfo: grab, imageLibrary: library, onProgress: null));
                 Picture16 image = Assert.IsType<Picture16>(library[0]);
                 Assert.Equal(2, image.Width);
                 Assert.Equal(3, image.Height);

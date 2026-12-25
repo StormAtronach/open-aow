@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Globalization;
 using System.Reflection;
 using System.Text;
@@ -53,7 +52,7 @@ public sealed class StructureViewTests(ITestOutputHelper output)
             => $"{(Owned ? "owned" : "other")}{(Debug ? ",debug" : "")}{(Building ? ",building" : "")}{(Razed ? ",razed" : "")}{(War ? ",war" : "")}";
     }
 
-    private static bool Razeable(Type type) => type.GetMethod(nameof(Structure.GetRazed)).DeclaringType != typeof(Structure);
+    private static bool Razeable(Type type) => type.GetMethod(nameof(Structure.GetRazed))!.DeclaringType != typeof(Structure);
 
     private static IEnumerable<State> States(Type type)
     {
@@ -286,7 +285,7 @@ public sealed class StructureViewTests(ITestOutputHelper output)
         }
     }
 
-    private static string Declaring(Type type, string method) => type.GetMethod(method).DeclaringType.Name;
+    private static string Declaring(Type type, string method) => type.GetMethod(method)!.DeclaringType!.Name;
 
     private static string Observed(StructureView view, Type type, string method, ArmyOwner owner, int queries, bool cancelled)
         => view != StructureView.None ? view.Name
@@ -523,11 +522,11 @@ public sealed class StructureViewTests(ITestOutputHelper output)
         StringBuilder resolved = new();
         foreach (Type type in StructureTypes())
         {
-            Type? declaring = type.GetMethod(nameof(Structure.CombatMapName)).DeclaringType;
+            Type declaring = type.GetMethod(nameof(Structure.CombatMapName))!.DeclaringType!;
             Assert.True(declaring == type || declaring == typeof(Structure), userMessage: $"{type.Name} inherits CombatMapName from {declaring.Name}");
             MethodInfo? owner = type.GetMethod("OwnerPanel", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic);
             _ = resolved.AppendLine($"{type.Name}: InfoPanel {Declaring(type, method: nameof(Structure.InfoPanel))}" +
-                (owner is null ? "" : $" (OwnerPanel {owner.DeclaringType.Name})") + ", " +
+                (owner is null ? "" : $" (OwnerPanel {owner.DeclaringType!.Name})") + ", " +
                 $"InfoButton {Declaring(type, method: nameof(Structure.InfoButton))}, DoubleClick {Declaring(type, method: nameof(Structure.DoubleClick))}, " +
                 $"CombatMapName {declaring.Name}");
         }

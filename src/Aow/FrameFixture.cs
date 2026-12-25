@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.ExceptionServices;
@@ -230,7 +229,8 @@ internal sealed class FrameFixture
                 titleCapture ? StrategicMap.Current is null && display.Frame - titleOrigin == frame :
                 dayCapture ? StrategicMap.Current?.Day == int.Parse(fixture.Get("day"), provider: CultureInfo.InvariantCulture) && DayFrame() == frame :
                 !worldCapture && (scene == "title" || presentationClock) ? display.Frame == frame :
-                tactical ? tacticalReady && StrategicMap.Current.CombatMap.Frame == frame :
+                // TacticalInitialized sets tacticalReady when the map has its combat map.
+                tactical ? tacticalReady && StrategicMap.Current!.CombatMap!.Frame == frame :
                 StrategicMap.Current is { } map && map.Day == int.Parse(fixture.Get("day"), provider: CultureInfo.InvariantCulture) && map.Frame == frame);
             }
             display.CaptureWhen = () =>
@@ -262,7 +262,7 @@ internal sealed class FrameFixture
                 if (pendingSnapshot is { } snapshot)
                 {
                     diagnostics?.Snapshot(snapshot.Name, ui: form.UI);
-                    StrategicMap.Current.PlayerControl.AutoSave();
+                    StrategicMap.Current!.PlayerControl.AutoSave(); // A snapshot waits for a day of the map.
                     File.Copy(Path.Combine(output, "user", "Save", "autosave.asg"), destFileName: Path.Combine(output, $"snapshot-{snapshot.Name}.asg"), overwrite: true);
                     _ = capturedSnapshots.Add(snapshot.Name);
                     pendingSnapshot = null;
@@ -405,7 +405,7 @@ internal sealed class FrameFixture
             TaskBar taskbar = form.UI.TaskBar;
             ControlWindow controls = form.UI.ControlWindow;
             File.WriteAllText(Path.Combine(output, "controls.json"), contents: $"{JsonSerializer.Serialize(new[] { controls.Unit1CheckBox.Text, controls.Unit2CheckBox.Text, controls.MovesLabel.Text })}\n");
-            ArmyHexSprite? selected = StrategicMap.Current?.SelectedArmy?.ArmyHexSprite;
+            ArmyHexSprite? selected = StrategicMap.Current?.SelectedArmy.ArmyHexSprite;
             if (StrategicMap.Current is { } world)
             {
                 List<object> heroes = [];
@@ -469,7 +469,7 @@ internal sealed class FrameFixture
                 CombatData data = combatMap.Combat.CombatData;
                 for (int i = 0; i < data.GetCount(); i++)
                 {
-                    if (data.GetObjects(i) is TacticalBattleUnit unit && unit.UnitHexSprite is { } sprite)
+                    if (data.GetObjects(i) is TacticalBattleUnit unit && unit.UnitHexSpriteOrNull is { } sprite)
                     {
                         HexGeometry.HexToPixel(sprite.HexX, sprite.HexY, out int x, out int y);
                         units.Add(new
@@ -498,11 +498,11 @@ internal sealed class FrameFixture
             }
             File.WriteAllText(Path.Combine(output, "selection.json"), contents: JsonSerializer.Serialize(new
             {
-                count = StrategicMap.Current?.SelectedArmy?.MoveSettingsList?.Count,
+                count = StrategicMap.Current?.SelectedArmy.MoveSettingsList.Count,
                 x = selected?.HexX,
                 y = selected?.HexY,
                 level = selected?.HexLevel,
-                units = selected?.Army?.Units.Count
+                units = selected?.ArmyOrNull?.Units.Count
             }) + "\n");
             if (fixture._values.GetValueOrDefault("save_state") == "true")
             {

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -58,7 +57,7 @@ internal static class Program
         bool exerciseItems = false;
         int tacticalBattles = 0;
         SpellId? globalSpell = null, dispel = null;
-        string endEnchantment = null;
+        string? endEnchantment = null;
         LeaderAttackTarget? leaderAttack = null;
         int captureLocations = 0;
         PlayerType? campaignSeatType = null;
@@ -74,12 +73,12 @@ internal static class Program
         string? error = null, input = null;
         string movementSpeed = "normal";
         bool cpuHumans = false;
-        string nextScenario = null;
-        string outcome = null;
+        string? nextScenario = null;
+        string? outcome = null;
         bool betweenMaps = false;
         string[] offeredScenarios = [];
-        StrategicMap playedMap = null;
-        RunEnd end = null;
+        StrategicMap? playedMap = null;
+        RunEnd? end = null;
         StreamWriter? fileLog = null;
         StreamWriter? loadProbeLog = null;
         RandomTrace? randomTrace = null;
@@ -91,7 +90,7 @@ internal static class Program
         int? replayStep = null;
         SegmentStart? resumeSegment = null;
         List<SegmentStart> recordedSegments = [];
-        SegmentStateSnapshot pbemLoadedState = null;
+        SegmentStateSnapshot? pbemLoadedState = null;
         MoveSfxDrawTracker moveSfxTracker = new();
         List<(long AddIndex, int Seat, int GroupFrames, int StructureFrames, int GroupSeedDraws, int StructureSeedDraws)> aiActionFrames = [];
         List<int[]> heroEmerges = [];
@@ -120,7 +119,7 @@ internal static class Program
             seed = request.Seed;
             turns = request.Turns;
             string root = request.Root;
-            string settings = request.Settings;
+            string? settings = request.Settings;
             movementSpeed = request.MovementSpeed;
             tactical = request.Tactical;
             exerciseItems = request.ExerciseItems;
@@ -132,8 +131,8 @@ internal static class Program
             captureLocations = request.CaptureLocations;
             campaignSeatType = request.CampaignSeatType;
             campaignVictoryRequested = request.CampaignVictory;
-            string randomTracePath = request.RandomTracePath;
-            string fileLogPath = request.FileLogPath;
+            string? randomTracePath = request.RandomTracePath;
+            string? fileLogPath = request.FileLogPath;
             bool traceMovement = request.TraceMovement;
             bool recordTokens = request.RecordTokens, recordSites = request.RecordSites, recordHashSamples = request.RecordHashSamples;
             replayTokensPath = request.ReplayTokensPath;
@@ -302,7 +301,8 @@ internal static class Program
                         HostLog.Information(logger, text: $"campaign is between maps. Offered: {string.Join(separator: ", ", values: offeredScenarios)}");
                         break;
                     case CampaignStep.StartNext:
-                        _ = CampaignPlay.StartNext(engine, name: nextScenario, dropped: dropped);
+                        // Choose takes this step only with a next scenario.
+                        _ = CampaignPlay.StartNext(engine, name: nextScenario!, dropped: dropped);
                         AcceptLoad();
                         if (campaignSeatType is { } seatType)
                         {
@@ -365,7 +365,7 @@ internal static class Program
                 if (pbem)
                 {
                     // Refused before the activation: any other game never raises the send dialog.
-                    if (PbemTurn.Refusal(map.ConnectionType, mode: map.PlayMode, control: map.PlayerControlOrNull?.GetType(), current: map.Players.GetPlayers(map.CurrentPlayer)?.PlayerType) is { } refusal)
+                    if (PbemTurn.Refusal(map.ConnectionType, mode: map.PlayMode, control: map.PlayerControlOrNull?.GetType(), current: map.Players.FindPlayer(map.CurrentPlayer)?.PlayerType) is { } refusal)
                     {
                         throw new ArgumentException(refusal);
                     }
@@ -606,7 +606,7 @@ internal static class Program
                     };
                     DelphiRandom.SeedAssigned = () =>
                     {
-                        if (map.TokenManager?.TokenExecutor is not { Executing: true } executor)
+                        if (map.TokenManagerOrNull?.TokenExecutor is not { Executing: true } executor)
                         {
                             return;
                         }
@@ -716,15 +716,15 @@ internal static class Program
 
                 int? liveRestoredRandomSeed = null;
                 int? liveRestoredDefendersSeed = null;
-                SegmentStateSnapshot boundaryState = null;
+                SegmentStateSnapshot? boundaryState = null;
                 void RestoreCampaignSeat(StrategicMap loadedMap)
                 {
-                    int? seat = resumeSegment?.CampaignVictorySeat;
+                    int? seat = resumeSegment.CampaignVictorySeat;
                     CampaignSeatMode.RestoreLocal(loadedMap, seat: seat);
                     CampaignSeatMode.SeatCheck check = CampaignSeatMode.Check(
                         loadedMap,
                         restoredSeat: seat,
-                        recordedLocalSeat: resumeSegment?.RecordedLocalSeat);
+                        recordedLocalSeat: resumeSegment.RecordedLocalSeat);
                     if (check.Line.Length != 0)
                     {
                         HostLog.Information(logger, text: check.Line);
@@ -918,7 +918,7 @@ internal static class Program
 
                         // The native frame draws the scene (THSMapViewer.ShowScene), which hands the map the
                         // viewer's size. The headless host draws nothing, so a new width goes to the map here.
-                        pbemTurn?.Layout.Observe(frames, isHumanSeated: map.SeatedPlayer is { } seated && map.Players.GetPlayers(seated)?.PlayerType == PlayerType.Human);
+                        pbemTurn?.Layout.Observe(frames, isHumanSeated: map.SeatedPlayer is { } seated && map.Players.FindPlayer(seated)?.PlayerType == PlayerType.Human);
                         if (pbemTurn?.Layout.Width(viewportWidth) is int width && width != viewer.SceneWidth)
                         {
                             viewer.SceneWidth = width;
@@ -962,7 +962,7 @@ internal static class Program
                     }
                     else
                     {
-                        directed?.AssertKnownResults(turns);
+                        directed.AssertKnownResults(turns);
                     }
                     campaignVictory?.Finish();
                     if (campaignVictory?.FinishedName is { } finishedName)

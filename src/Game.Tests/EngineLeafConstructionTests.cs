@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Engine;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
@@ -14,9 +13,9 @@ public sealed class EngineLeafConstructionTests
 
         internal List<EngineObject> ObservedBeforeLeafBody { get; } = [];
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
-            Assert.Same(this, child.Owner);
+            Assert.Same(this, child!.Owner); // No test adds null.
             if (child is PluginControl plugin)
             {
                 Assert.Null(plugin.UsedPlugins);
@@ -104,24 +103,24 @@ public sealed class EngineLeafConstructionTests
     {
         internal ConvertedNode(CustomNode owner) : base(owner) { }
 
-        public override void SetOwner(CustomNode owner) => base.SetOwner(owner);
+        public override void SetOwner(CustomNode? owner) => base.SetOwner(owner);
 
         public override int GetCount() => 0;
 
         public override EngineObject GetChild(int index) => throw AbstractErrorException.Create("Abstract Error");
 
-        public override void SetChild(int index, EngineObject child) => throw AbstractErrorException.Create("Abstract Error");
+        public override void SetChild(int index, EngineObject? child) => throw AbstractErrorException.Create("Abstract Error");
 
-        public override int AddChild(EngineObject child) => throw AbstractErrorException.Create("Abstract Error");
+        public override int AddChild(EngineObject? child) => throw AbstractErrorException.Create("Abstract Error");
 
-        public override int RemoveChild(EngineObject child) => throw AbstractErrorException.Create("Abstract Error");
+        public override int RemoveChild(EngineObject? child) => throw AbstractErrorException.Create("Abstract Error");
     }
 
     private sealed class ConvertedSort : SortedNode
     {
         internal ConvertedSort(CustomNode owner) : base(owner) { }
 
-        public override void SetOwner(CustomNode owner)
+        public override void SetOwner(CustomNode? owner)
         {
             base.SetOwner(owner);
             Items = new SortItem[1];
@@ -172,7 +171,7 @@ public sealed class EngineLeafConstructionTests
         }
         finally
         {
-            ((value ?? throw new NullReferenceException()) as IDisposable)?.Dispose();
+            (value as IDisposable)?.Dispose();
         }
     }
 }

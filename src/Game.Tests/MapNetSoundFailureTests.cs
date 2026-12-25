@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -16,17 +15,17 @@ public sealed class MapNetSoundFailureTests
 
         internal List<string> Events { get; } = [];
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
             Events.Add("insert");
             _ = base.AddChild(child);
             return Members.Count - 1;
         }
 
-        public override int RemoveChild(EngineObject child)
+        public override int RemoveChild(EngineObject? child)
         {
             Events.Add("remove");
-            int index = Members.IndexOf(child);
+            int index = Members.IndexOf(child!); // No test removes null.
             _ = base.RemoveChild(child);
             return index;
         }
@@ -49,13 +48,13 @@ public sealed class MapNetSoundFailureTests
     {
         private readonly List<string> _events = [];
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
             _events.Add("insert");
             return base.AddChild(child);
         }
 
-        public override int RemoveChild(EngineObject child)
+        public override int RemoveChild(EngineObject? child)
         {
             _events.Add("remove");
             return base.RemoveChild(child);
@@ -118,8 +117,8 @@ public sealed class MapNetSoundFailureTests
     [Fact]
     public void FailedSampleRestoresMembershipAndDataReference()
     {
-        SampleList oldSamples = AudioHost.SampleList;
-        SampleDataList oldData = AudioHost.SampleDataList;
+        SampleList? oldSamples = AudioHost.SampleListOrNull;
+        SampleDataList? oldData = AudioHost.SampleDataListOrNull;
         try
         {
             AudioHost.SampleList = [];
@@ -145,9 +144,9 @@ public sealed class MapNetSoundFailureTests
     [InlineData(true)]
     public void MissingAndCorruptSdlWavesLeaveNoCacheEntryOnRetry(bool corrupt)
     {
-        SampleList oldSamples = AudioHost.SampleList;
-        SampleDataList oldData = AudioHost.SampleDataList;
-        SoundSystemList oldSystems = AudioHost.SoundSystems;
+        SampleList? oldSamples = AudioHost.SampleListOrNull;
+        SampleDataList? oldData = AudioHost.SampleDataListOrNull;
+        SoundSystemList? oldSystems = AudioHost.SoundSystemsOrNull;
         string oldPath = AudioHost.BaseSoundEnginePath;
         IFileSystem oldFiles = RtlHost.Files;
         string path = Path.Combine(AppContext.BaseDirectory, "9.3b-8-corrupt.wav");
@@ -173,7 +172,7 @@ public sealed class MapNetSoundFailureTests
             SampleData? previous = null;
             for (int i = 0; i < 2; i++)
             {
-                Exception error = Record.Exception(() => meta.CreateInstance(path));
+                Exception? error = Record.Exception(() => meta.CreateInstance(path));
                 if (corrupt)
                 {
                     _ = Assert.IsType<InvalidDataException>(error);

@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Audio;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Magic.Abilities;
@@ -151,8 +150,8 @@ public sealed class ObjectCastCrashTests
     public void MasterySettersWriteUpkeepSourceAndResistance()
     {
         SpellControl control = EngineFixture.Engine.GamePack.SpellControl;
-        bool addedStoneSkin = control[SpellId.StoneSkin] is null;
-        bool addedBless = control[SpellId.Bless] is null;
+        bool addedStoneSkin = control.FindSpell(SpellId.StoneSkin) is null;
+        bool addedBless = control.FindSpell(SpellId.Bless) is null;
         if (addedStoneSkin)
         {
             control.RegisterSpell(new StoneSkin(null, holder: EngineFixture.Engine));
@@ -170,9 +169,9 @@ public sealed class ObjectCastCrashTests
             unit.SetFireMasteryProtection();
             unit.SetLifeMasteryBlessing();
 
-            UnitEnchantment? earth = ((UnitEnchantmentAbilityData)unit.GetAbilityData(AbilityId.StoneSkin)).Enchantment;
-            UnitEnchantment? fire = ((UnitEnchantmentAbilityData)unit.GetAbilityData(AbilityId.FireProtectionEnchantment)).Enchantment;
-            UnitEnchantment? life = ((UnitEnchantmentAbilityData)unit.GetAbilityData(AbilityId.Blessed)).Enchantment;
+            UnitEnchantment? earth = ((UnitEnchantmentAbilityData)unit.GetAbilityData(AbilityId.StoneSkin)!).Enchantment;
+            UnitEnchantment? fire = ((UnitEnchantmentAbilityData)unit.GetAbilityData(AbilityId.FireProtectionEnchantment)!).Enchantment;
+            UnitEnchantment? life = ((UnitEnchantmentAbilityData)unit.GetAbilityData(AbilityId.Blessed)!).Enchantment;
             Assert.Equal(0, earth.Upkeep);
             Assert.Equal(-2, earth.Source);
             Assert.Equal(3, earth.DispelResistance);
@@ -185,12 +184,12 @@ public sealed class ObjectCastCrashTests
         }
         finally
         {
-            if (addedStoneSkin && control[SpellId.StoneSkin] is not null)
+            if (addedStoneSkin && control.FindSpell(SpellId.StoneSkin) is not null)
             {
                 control.UnregisterSpellId(SpellId.StoneSkin);
             }
 
-            if (addedBless && control[SpellId.Bless] is not null)
+            if (addedBless && control.FindSpell(SpellId.Bless) is not null)
             {
                 control.UnregisterSpellId(SpellId.Bless);
             }
@@ -308,7 +307,8 @@ public sealed class ObjectCastCrashTests
                 SendBribePanel = new Panel(null),
                 ReceivedMessagePanel = new Panel(null),
                 IncomingInfoPanel = new Panel(null),
-                ActionsList = new ListBox<DiplomaticAction>(null),
+                // The control stands alone, without an owner.
+                ActionsList = new ListBox<DiplomaticAction>(null!),
                 SendMessageMemo = new Memo(null),
                 IncomingMemo = new Memo(null),
                 SelectActionButton = new Button(null)
@@ -367,7 +367,7 @@ public sealed class ObjectCastCrashTests
     public void MasteryGuardianDefaultsNeedNoSummonedSpell()
     {
         // MasterySpellCast and TSummonSpell read these through GetSpell(155), which has no spell.
-        Assert.Null(EngineFixture.Engine.GamePack.SpellControl[SpellId.FromInt32(155)]);
+        Assert.Null(EngineFixture.Engine.GamePack.SpellControl.FindSpell(SpellId.FromInt32(155)));
         Unit unit = new(null)
         {
             Holder = EngineFixture.Engine,

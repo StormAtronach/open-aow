@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using Aow.Game.Draw;
 using Aow.Game.World.Map;
 using Aow.Graphics;
@@ -61,7 +60,7 @@ public sealed class MapViewerCenteringTests
         {
             LockedSurface lockedSurface = default;
             _ = _target.Lock(ref lockedSurface);
-            byte[] data = lockedSurface.Data;
+            byte[] data = lockedSurface.Data!;
             int at = lockedSurface.DataIndex + (y * lockedSurface.Pitch) + (x * 2);
             int value = data[at] | (data[at + 1] << 8);
             _ = _target.Unlock();
@@ -95,7 +94,7 @@ public sealed class MapViewerCenteringTests
         public void Dispose()
         {
             Viewer.Dispose();
-            Map.MapContainer?.Dispose();
+            Map.MapContainerOrNull?.Dispose();
             Map.Dispose();
         }
     }

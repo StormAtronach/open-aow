@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Draw;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
@@ -46,7 +45,8 @@ public sealed class PanelCoordinatesTests
         (int AbsLeft, int AbsTop, Rect Clip)? drawObserved = null;
         (int AbsLeft, int AbsTop)? nestedDrawObserved = null;
 
-        UserDrawBox box = new(null);
+        // The control stands alone, without an owner.
+        UserDrawBox box = new(null!);
         Place(box, owner: panel, 7, 9, 40, 30, priority: 1);
         box.MousePressed += (_, e) =>
         {
@@ -69,7 +69,8 @@ public sealed class PanelCoordinatesTests
             drawObserved = (box.Window.AbsoluteLeft, box.Window.AbsoluteTop, e.Surface.ClipRectangle);
         };
 
-        UserDrawBox nestedBox = new(null);
+        // The control stands alone, without an owner.
+        UserDrawBox nestedBox = new(null!);
         Place(nestedBox, owner: nested, 3, 4, 20, 20);
         nestedBox.Drawn += (_, _) =>
         {
@@ -139,7 +140,8 @@ public sealed class PanelCoordinatesTests
         Place(panel, owner: window, 20, 30, 220, 180);
         panel.Validate();
 
-        UserDrawBox box = new(null);
+        // The control stands alone, without an owner.
+        UserDrawBox box = new(null!);
         Place(box, owner: panel, 7, 9, 40, 30);
         box.MousePressed += (_, _) =>
         {
@@ -168,9 +170,11 @@ public sealed class PanelCoordinatesTests
         // The panel sits at (120, 80) on the screen. The rectangle at (225, 135) covers the far
         // child at the single absolute origin. The original's double add of the window position
         // tests the near child there instead.
-        UserDrawBox nearBox = new(null);
+        // The control stands alone, without an owner.
+        UserDrawBox nearBox = new(null!);
         Place(nearBox, owner: panel, 5, 5, 10, 10);
-        UserDrawBox farBox = new(null);
+        // The control stands alone, without an owner.
+        UserDrawBox farBox = new(null!);
         Place(farBox, owner: panel, 105, 55, 10, 10);
         nearBox.IsDrawn = true;
         farBox.IsDrawn = true;
@@ -197,7 +201,8 @@ public sealed class PanelCoordinatesTests
 
         Control control = new(null);
         Place(control, owner: panel, 5, 5, 40, 20);
-        ToolTip tip = new(null) { ToolTipDelay = 5 };
+        // The control stands alone, without an owner.
+        ToolTip tip = new(null!) { ToolTipDelay = 5 };
         control.ToolTip = tip;
 
         ShiftStates shift = default;
@@ -221,7 +226,8 @@ public sealed class PanelCoordinatesTests
         Panel panel = new(null);
         Place(panel, owner: window, 20, 30, 220, 180);
 
-        MenuBar bar = new(null);
+        // The control stands alone, without an owner.
+        MenuBar bar = new(null!);
         Place(bar, owner: panel, 4, 7, 40, 20);
         _ = bar.Items.Add("Start");
         bar.Selected = 0;
@@ -249,7 +255,8 @@ public sealed class PanelCoordinatesTests
 
         Button nextButton = new(null);
         Place(nextButton, owner: worldPanel, 568, 7, 26, 26);
-        ToolTip tip = new(null) { ToolTipDelay = 1 };
+        // The control stands alone, without an owner.
+        ToolTip tip = new(null!) { ToolTipDelay = 1 };
         tip.SetVisibleWithoutUpdate(false);
         nextButton.ToolTip = tip;
         _ = nextButton.ToolTipText.Add("Selects the next available Unit");

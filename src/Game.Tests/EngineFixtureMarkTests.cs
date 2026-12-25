@@ -70,9 +70,9 @@ public sealed class EngineFixtureMarkTests
                     userMessage: $"unit {Startup.Units[index].Name} ({Startup.Units[index].Initialize?.Method.DeclaringType?.Name}): inSnapshot={inSnapshot[index]} before={before[index]} expected={expected} actual={actual}");
             }
 
-            Assert.Null(AudioHost.SoundSystems);
+            Assert.Null(AudioHost.SoundSystemsOrNull);
             Assert.Null(AudioHost.SongPlayerOrNull);
-            Assert.Null(AudioHost.SampleList);
+            Assert.Null(AudioHost.SampleListOrNull);
             Assert.Null(Classes());
             Assert.Same(savedSampleData, AudioHost.SampleDataList);
         }

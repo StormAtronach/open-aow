@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -33,14 +32,14 @@ public sealed partial class RuleConstructionTests
         private readonly List<string> _observations = [];
         private readonly bool _reject = false;
 
-        public override int AddChild(EngineObject child)
+        public override int AddChild(EngineObject? child)
         {
             _ = base.AddChild(child);
-            _observations.Add(Snapshot(child));
+            _observations.Add(Snapshot(child!)); // No test adds null.
             return _reject ? throw new InvalidOperationException("owner rejects after insertion") : Members.Count - 1;
         }
 
-        public override int RemoveChild(EngineObject child) => base.RemoveChild(child) < 0 ? -1 : 0;
+        public override int RemoveChild(EngineObject? child) => base.RemoveChild(child) < 0 ? -1 : 0;
     }
 
     private sealed class Fixture : IDisposable
@@ -275,7 +274,7 @@ public sealed partial class RuleConstructionTests
             {
                 if (argument is FastBattle or CombatSide)
                 {
-                    ((argument ?? throw new NullReferenceException()) as IDisposable)?.Dispose();
+                    (argument as IDisposable)?.Dispose();
                 }
             }
         }
@@ -347,7 +346,7 @@ public sealed partial class RuleConstructionTests
                     // it on an engine whose map slot is empty. Disposal reads the fixture map.
                     if (value is Player player)
                     {
-                        GameEngine? reached = player.GetEngine();
+                        GameEngine? reached = player.FindEngine();
                         if (reached is null)
                         {
                             player.Holder = EngineFixture.Engine;
@@ -420,7 +419,7 @@ public sealed partial class RuleConstructionTests
 
         public override MoveControlSettings CreateMoveControlSettings()
         {
-            SawPreAssignmentFields = MoveControlSettings is null && MoveSettingsList is null && CurrentMove == 0 && Map is null;
+            SawPreAssignmentFields = MoveControlSettings is null && MoveSettingsList is null && CurrentMove == 0 && MapOrNull is null;
             return base.CreateMoveControlSettings();
         }
     }
@@ -478,7 +477,7 @@ public sealed partial class RuleConstructionTests
             Assert.Equal(0, owner.Removals);
             if (value is ArmyHexSprite army)
             {
-                Assert.NotNull(army.Army);
+                Assert.NotNull(army.ArmyOrNull);
             }
 
             value.SetOwner(null);

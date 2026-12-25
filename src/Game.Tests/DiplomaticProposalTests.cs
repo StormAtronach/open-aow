@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Commands;
@@ -166,7 +165,7 @@ public sealed class DiplomaticProposalTests
         Proposal = Expected(c.Kind, c.Gold, c.Mana) with { Message = c.Message },
     };
 
-    private static void AssertCase(Case c, DiplomaticAction? action)
+    private static void AssertCase(Case c, DiplomaticAction action)
     {
         Assert.Equal(Expected(c.Kind, c.Gold, c.Mana) with { Message = c.Message }, action.Proposal);
         Assert.Equal((c.Source, c.Target, c.Other, c.Reaction), ((sbyte)PlayerIdExtensions.ToOriginal(action.Source), (sbyte)PlayerIdExtensions.ToOriginal(action.Target), (sbyte)PlayerIdExtensions.ToOriginal(action.OtherPlayer), (byte)action.Reaction));
@@ -206,7 +205,7 @@ public sealed class DiplomaticProposalTests
             _ = loaded.Release();
 
             DiplomaticActionTokenEvent loadedEvent = Read<DiplomaticActionTokenEvent>(engine, hex: c.Token);
-            AssertCase(c, loadedEvent.Action);
+            AssertCase(c, loadedEvent.Action!);
             Assert.Equal(c.Token, Write(engine, value: loadedEvent));
             loadedEvent.Dispose();
 
@@ -566,7 +565,7 @@ public sealed class DiplomaticProposalTests
         }
         finally
         {
-            control?.Dispose();
+            control.Dispose();
             previousMapScope.Dispose();
         }
     }
