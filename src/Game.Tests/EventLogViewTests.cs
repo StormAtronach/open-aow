@@ -8,6 +8,7 @@ using Aow.Game.Draw;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
+using Aow.Game.UI.Controls;
 using Aow.Game.UI.Dialogs;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -512,12 +513,20 @@ public sealed class EventLogViewTests(ITestOutputHelper output)
         }
     }
 
-    // None calls no renderer and leaves the event undone, Acknowledge reports it done at once.
-    [Fact]
-    public void TheScreenAcknowledgesUserEventsAndSkipsNone()
+    // Acknowledge reports the event done at once. None calls no renderer. The port reports it done too
+    // (deviations.md section 166), the original leaves it undone.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheScreenAcknowledgesUserEventsAndSkipsNone(bool emulate)
     {
+        using EmulatedOriginalBugs emulation = new(emulate);
         using Scene scene = new();
-        MapEvents screen = new(null);
+        using UIContext ui = new(EngineFixture.Engine);
+        using Component owner = new();
+        ui.Add(new General(ui)).Manager = new WindowManager(owner);
+        MapEvents screen = new(ui);
+        List<EventLog> withoutRenderer = [];
         List<EventLog> done = [];
         EventLog user = scene.Create(typeof(UserEventLog));
         screen.TheMapExecuteEventLog(user, mode: true, done: done.Add);
@@ -530,9 +539,12 @@ public sealed class EventLogViewTests(ITestOutputHelper output)
                 continue;
             }
 
+            withoutRenderer.Add(log);
             screen.TheMapExecuteEventLog(log, mode: true, done: done.Add);
         }
-        Assert.Equal(new[] { user }, done);
+
+        Assert.NotEmpty(withoutRenderer);
+        Assert.Equal(emulate ? [user] : [user, .. withoutRenderer], done);
     }
 
     [Fact]

@@ -305,9 +305,13 @@ public sealed class OriginalDialogBugTests
         }
     }
 
-    [Fact]
-    public void WizardsTowerReleasesTheReplacedEventWithoutCompletingIt()
+    // Issue 680, deviations.md section 168: the first event is also completed, except under emulation.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void WizardsTowerReleasesTheReplacedEvent(bool emulate, int replacedCompletions)
     {
+        using EmulatedOriginalBugs emulation = new(emulate);
         using UnitMapScope scope = new();
         using UIContext ui = new(EngineFixture.Engine);
         using Component owner = new();
@@ -326,11 +330,12 @@ public sealed class OriginalDialogBugTests
 
         Assert.Equal(1, first.ReleaseCount);
         Assert.Equal(0, second.ReleaseCount);
-        Assert.Equal(0, firstCompletions);
+        Assert.Equal(replacedCompletions, firstCompletions);
         Assert.Equal(0, secondCompletions);
+        Assert.True(dialog.Window.Visible);
         dialog.Window.Visible = false;
         Assert.Equal(1, second.ReleaseCount);
-        Assert.Equal(0, firstCompletions);
+        Assert.Equal(replacedCompletions, firstCompletions);
         Assert.Equal(1, secondCompletions);
         Assert.Equal(0, first.Release());
         Assert.Equal(0, second.Release());

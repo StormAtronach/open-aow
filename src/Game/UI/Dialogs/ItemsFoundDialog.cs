@@ -172,6 +172,7 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowItemsFound(ItemsFoundDialog dialog, ItemExplorationSiteEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.Finish);
         dialog.Reset();
         dialog._done = done;
         _ = eventValue.AddRef();

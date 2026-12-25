@@ -89,6 +89,9 @@ public partial class HeroUpgradeEventLog(CustomNode? owner, EngineObject holder)
         }
     }
 
+    public override bool IsDueAfterBattle(PlayerId? seat, bool hasFallen)
+        => base.IsDueAfterBattle(seat, hasFallen) && GetEngine().StrategicMap.UnitControl.FindUnitInPlay<Hero>(UnitId) is { UpgradePending: true } hero && hero.Player == seat;
+
     // Hero.PAS:102
     public override void ViewLocation()
     {

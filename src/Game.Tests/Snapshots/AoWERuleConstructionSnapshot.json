@@ -19088,6 +19088,9 @@
           "StrategicMap._gameOverLockCount": 0,
           "StrategicMap._gameTerminated": null,
           "StrategicMap._independentAIMode": 2,
+          "StrategicMap._isBattleHidingWindows": false,
+          "StrategicMap._isBattleHoldingEventLogs": false,
+          "StrategicMap._isClosing": false,
           "StrategicMap._objectives": {
             "$type": "Aow.Rtl.DelphiStringList",
             "DelphiStringCollection.UpdateCount": 0,
