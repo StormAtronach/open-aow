@@ -30,7 +30,7 @@ public sealed class TacticalBattleBloodHexSprite(CustomNode owner) : SingleHexSp
     // AoWTC.pas:6403
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
-        ImageSequence sequence = GamePack.Current.ImageSequences.ImageSequences[4];
+        ImageSequence sequence = GetEngine().GamePack.ImageSequences.ImageSequences[4];
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
         if (sequence is not null)
         {

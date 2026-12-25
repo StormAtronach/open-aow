@@ -54,7 +54,6 @@ internal static class FrameFixtureChecks
         Check(FrameFixture.FileStampUtc(displayedFileTime, offset: TimeSpan.FromHours(-8)) ==
             new DateTime(2000, 1, 1, 21, 0, 0, kind: DateTimeKind.Utc), label: "standard file stamp preserves captured 1 PM text");
 
-        StrategicMap? oldGlobalMap = StrategicMap.Current;
         StrategicMap? oldSlotMap = startup.Engine.StrategicMap;
         ISettingsStore? oldSettings = RtlHost.Settings;
         try
@@ -84,11 +83,10 @@ internal static class FrameFixtureChecks
             _ = players.AddChild(new Player(null) { Holder = startup.Engine, Status = PlayerStatus.Playing });
             _ = players.AddChild(new Player(null) { Holder = startup.Engine, Status = PlayerStatus.Terminated });
             _ = players.AddChild(new Player(null) { Holder = startup.Engine, Status = PlayerStatus.Playing });
-            StrategicMap.Current = new StrategicMap(null, holder: startup.Engine)
+            startup.Engine.StrategicMap = new StrategicMap(null, holder: startup.Engine)
             {
                 Players = players
             };
-            startup.Engine.StrategicMap = StrategicMap.Current;
             TaskBar bar = new(ui)
             {
                 PlayerIndicatorFrame = new(null) { Aligned = true },
@@ -127,7 +125,6 @@ internal static class FrameFixtureChecks
         }
         finally
         {
-            StrategicMap.Current = oldGlobalMap;
             startup.Engine.StrategicMap = oldSlotMap;
             RtlHost.Settings = oldSettings;
             FrameFixtureInputs.AddressAnimationPhase = null;

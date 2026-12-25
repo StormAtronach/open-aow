@@ -12,6 +12,9 @@ namespace Aow.Game.Draw.Images;
 public sealed class ImageLibraryManager : Component
 {
 
+    /// <summary>The engine of the pack that owns the manager, which each library it creates takes.</summary>
+    internal GameEngine? GameEngine { get; init; }
+
     // ImageLib.pas:8260
     public ImageLibraryManager(Component? owner) : base(owner)
     {
@@ -104,7 +107,7 @@ public sealed class ImageLibraryManager : Component
             result = OwnedList.LinkToImageLibrary(fileName);
             if (result is null)
             {
-                result = new ImageLibrary(null);
+                result = new ImageLibrary(null) { GameEngine = GameEngine };
                 _ = OwnedList.AddImageLibraryManagerObject(fileName, imageLibrary: result);
             }
         }

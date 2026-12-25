@@ -19,8 +19,8 @@ public sealed class TacticalBattleEndTurnTokenEventTests
     [Fact]
     public void EmptyLoadedTurnOrderReachesNewTurnOnTheStoredDefault()
     {
-        IDisposable mapScope = EngineFixture.UseMap(EngineFixture.GlobalMap);
-        IDisposable combatScope = EngineFixture.UseCombatMap(EngineFixture.GlobalCombatMap);
+        IDisposable mapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
+        IDisposable combatScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         SoundSystem? previousSystem = AudioHost.SoundSystem;
         StrategicMap? strategicMap = null;
         CombatMap? combatMap = null;

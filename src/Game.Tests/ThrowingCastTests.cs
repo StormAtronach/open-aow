@@ -26,7 +26,7 @@ public sealed class ThrowingCastTests
 {
     private sealed class MapScope : IDisposable
     {
-        private readonly IDisposable _previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable _previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
 
         public MapScope()
         {
@@ -158,7 +158,7 @@ public sealed class ThrowingCastTests
     [Fact]
     public void SharedWallIdSkipsAStructureAndKeepsADoor()
     {
-        IDisposable previousScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        IDisposable previousScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         CombatMap map = new(null, holder: EngineFixture.Engine);
         try
         {
@@ -197,7 +197,7 @@ public sealed class ThrowingCastTests
     [Fact]
     public void OnlyTheItemsOfTheSiteAreLaidOut()
     {
-        IDisposable previousScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        IDisposable previousScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         using MapScope scope = new();
         try
         {
@@ -275,7 +275,7 @@ public sealed class ThrowingCastTests
         Assert.True(scope.Map.MoveControl.Activate(world));
         Assert.Same(army, scope.Map.MoveControl.ArmyHexSprite);
 
-        IDisposable previousScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        IDisposable previousScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         CombatMap combatMap = new(null, holder: EngineFixture.Engine);
         try
         {

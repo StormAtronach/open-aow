@@ -268,7 +268,7 @@ public sealed class ForcedTacticalCityTests
             Army army = sprite.Army ?? throw new InvalidOperationException("The army is missing.");
             army.SetPlayer(player);
             Assert.True(army.AddUnit(troop));
-            MapContainer container = StrategicMap.Current?.MapContainer ?? throw new InvalidOperationException("The map has no container.");
+            MapContainer container = EngineFixture.Engine.StrategicMapOrNull?.MapContainer ?? throw new InvalidOperationException("The map has no container.");
             MapField field = container.GetField(x, y, level: 0);
             sprite.SetOwnerWithoutNotify(field);
             _ = field.AddHexSprite(sprite, hexNumber: 0);
@@ -440,7 +440,7 @@ public sealed class ForcedTacticalCityTests
     {
         AssertTheSiegeBattleStarts(() =>
         {
-            StrategicMap map = StrategicMap.Current ?? throw new InvalidOperationException("The map is missing.");
+            StrategicMap map = EngineFixture.Engine.StrategicMapOrNull ?? throw new InvalidOperationException("The map is missing.");
             Player player = map.Players.GetPlayers(PlayerId.Player1) ?? throw new InvalidOperationException("Player 1 is missing.");
             player.PlayerType = PlayerType.Human;
             player.MagicControl.CheatEnabled = canCastWallSpell;

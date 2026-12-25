@@ -648,9 +648,6 @@ public sealed class BlankTerrainIndexTests
         private readonly string _savedImagePath = ImageLibraries.BaseImageLibraryPath;
         private readonly string _savedSoundPath = AudioHost.BaseSoundEnginePath;
         private readonly string _savedLocalizationDirectory = LocalizationRuntime.StartupDirectory;
-        private readonly StrategicMap? _savedGlobalMap = EngineFixture.GlobalMap;
-        private readonly GamePack? _savedGlobalPack = EngineFixture.GlobalPack;
-        private readonly CombatMap? _savedGlobalCombatMap = EngineFixture.GlobalCombatMap;
         private readonly StrategicMap? _savedEngineMap = EngineFixture.Engine.StrategicMap;
         private readonly GamePack? _savedEnginePack = EngineFixture.Engine.GamePack;
         private readonly CombatMap? _savedEngineCombatMap = EngineFixture.Engine.CombatMap;
@@ -674,7 +671,6 @@ public sealed class BlankTerrainIndexTests
                 Engine.Registry.SetAutoSave(false);
                 Map = new StrategicMap(null, holder: Engine);
                 Engine.StrategicMap = Map;
-                StrategicMap.Current = Map;
                 MapContainer container = new(null) { Holder = Engine, Map = Map };
                 MapLevel level = new(container) { HexLevel = 0 };
                 level.CreateMapFieldList(64, height: 64);
@@ -725,11 +721,8 @@ public sealed class BlankTerrainIndexTests
                 AudioHost.BaseSoundEnginePath = _savedSoundPath;
                 LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory;
                 EngineFixture.Engine.StrategicMap = _savedEngineMap;
-                StrategicMap.Current = _savedGlobalMap;
                 EngineFixture.Engine.GamePack = _savedEnginePack;
-                GamePack.Current = _savedGlobalPack;
                 EngineFixture.Engine.CombatMap = _savedEngineCombatMap;
-                CombatMap.Current = _savedGlobalCombatMap;
             }
         }
     }

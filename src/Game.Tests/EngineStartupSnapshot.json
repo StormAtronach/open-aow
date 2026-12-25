@@ -3,7 +3,6 @@
     "ExceptionType": null,
     "ExceptionMessage": null,
     "StateAtCaller": {
-      "AoWHSSet": true,
       "BaseImageLibraryPath": "$root/",
       "BaseSoundEnginePath": "$root/",
       "LocalizationStartupDirectory": "$root"
@@ -1286,7 +1285,6 @@
         "Aow.Game.World.Map.GamePack"
       ],
       "Globals": {
-        "AoWHSSet": true,
         "BaseImageLibraryPath": "$root/",
         "BaseSoundEnginePath": "$root/",
         "LocalizationStartupDirectory": "$root"
@@ -75535,7 +75533,6 @@
       }
     },
     "StateAfterDestruction": {
-      "AoWHSSet": true,
       "BaseImageLibraryPath": "$root/",
       "BaseSoundEnginePath": "$root/",
       "LocalizationStartupDirectory": "$root"
@@ -75544,199 +75541,166 @@
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Debug Mode",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/Workspace/Detail Level",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Startup Directory",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "FileExists",
         "Argument": "$root/Dict/ResStr.mld",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "ExpandPath",
         "Argument": "$root/Dict/ResStr.mld",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "CurrentDirectory",
         "Argument": "",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "SetCurrentDirectory",
         "Argument": "$root/IMAGES",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "DirectoryExists",
         "Argument": "$root/IMAGES/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Enumerate",
         "Argument": "$root/IMAGES/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "CurrentDirectory",
         "Argument": "",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "DirectoryExists",
         "Argument": "$root/IMAGES",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Enumerate",
         "Argument": "$root/IMAGES",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "SetCurrentDirectory",
         "Argument": "$root",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "CurrentDirectory",
         "Argument": "",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "SetCurrentDirectory",
         "Argument": "$root/SFX",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "DirectoryExists",
         "Argument": "$root/SFX/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Enumerate",
         "Argument": "$root/SFX/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "CurrentDirectory",
         "Argument": "",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "DirectoryExists",
         "Argument": "$root/SFX",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Enumerate",
         "Argument": "$root/SFX",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "SetCurrentDirectory",
         "Argument": "$root",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "ExpandPath",
         "Argument": "$root/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "ExpandPath",
         "Argument": "$root/SFX/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.FileNotFoundException: Missing IL Resource: Flags.ILB",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.FileNotFoundException: Missing IL Resource: GENERAL.ILB",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.FileNotFoundException: Missing IL Resource: CURSORS.ILB",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.FileNotFoundException: Missing IL Resource: COMBAT.ILB",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "FileExists",
         "Argument": "$root/EmailIn/egames.pfs",
-        "Set": true,
         "DestroyFrames": []
       },
       {
         "Call": "Destroy.begin",
         "Argument": "GameEngine",
-        "Set": true,
         "DestroyFrames": []
       },
       {
         "Call": "Destroy.end",
         "Argument": "GameEngine",
-        "Set": true,
         "DestroyFrames": []
       }
     ]
@@ -75745,7 +75709,6 @@
     "ExceptionType": null,
     "ExceptionMessage": null,
     "StateAtCaller": {
-      "AoWHSSet": true,
       "BaseImageLibraryPath": "$root/",
       "BaseSoundEnginePath": "$root/",
       "LocalizationStartupDirectory": "$root"
@@ -76873,7 +76836,6 @@
     },
     "DestroyExceptionFrames": null,
     "StateAfterDestruction": {
-      "AoWHSSet": true,
       "BaseImageLibraryPath": "$root/",
       "BaseSoundEnginePath": "$root/",
       "LocalizationStartupDirectory": "$root"
@@ -76882,199 +76844,166 @@
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Debug Mode",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/Workspace/Detail Level",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Startup Directory",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "FileExists",
         "Argument": "$root/Dict/ResStr.mld",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "ExpandPath",
         "Argument": "$root/Dict/ResStr.mld",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "CurrentDirectory",
         "Argument": "",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "SetCurrentDirectory",
         "Argument": "$root/IMAGES",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "DirectoryExists",
         "Argument": "$root/IMAGES/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Enumerate",
         "Argument": "$root/IMAGES/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "CurrentDirectory",
         "Argument": "",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "DirectoryExists",
         "Argument": "$root/IMAGES",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Enumerate",
         "Argument": "$root/IMAGES",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "SetCurrentDirectory",
         "Argument": "$root",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "CurrentDirectory",
         "Argument": "",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "SetCurrentDirectory",
         "Argument": "$root/SFX",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "DirectoryExists",
         "Argument": "$root/SFX/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Enumerate",
         "Argument": "$root/SFX/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "CurrentDirectory",
         "Argument": "",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "DirectoryExists",
         "Argument": "$root/SFX",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Enumerate",
         "Argument": "$root/SFX",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "SetCurrentDirectory",
         "Argument": "$root",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "ExpandPath",
         "Argument": "$root/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "ExpandPath",
         "Argument": "$root/SFX/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.FileNotFoundException: Missing IL Resource: Flags.ILB",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.FileNotFoundException: Missing IL Resource: GENERAL.ILB",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.FileNotFoundException: Missing IL Resource: CURSORS.ILB",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.FileNotFoundException: Missing IL Resource: COMBAT.ILB",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "FileExists",
         "Argument": "$root/EmailIn/egames.pfs",
-        "Set": true,
         "DestroyFrames": []
       },
       {
         "Call": "Destroy.begin",
         "Argument": "GameEngine",
-        "Set": true,
         "DestroyFrames": []
       },
       {
         "Call": "Destroy.end",
         "Argument": "GameEngine",
-        "Set": true,
         "DestroyFrames": []
       }
     ]
@@ -77083,7 +77012,6 @@
     "ExceptionType": null,
     "ExceptionMessage": null,
     "StateAtCaller": {
-      "AoWHSSet": false,
       "BaseImageLibraryPath": "",
       "BaseSoundEnginePath": "",
       "LocalizationStartupDirectory": ""
@@ -77113,7 +77041,6 @@
     },
     "DestroyExceptionFrames": null,
     "StateAfterDestruction": {
-      "AoWHSSet": false,
       "BaseImageLibraryPath": "",
       "BaseSoundEnginePath": "",
       "LocalizationStartupDirectory": ""
@@ -77122,13 +77049,11 @@
       {
         "Call": "Destroy.begin",
         "Argument": "GameEngine",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Destroy.end",
         "Argument": "GameEngine",
-        "Set": false,
         "DestroyFrames": []
       }
     ]
@@ -77137,7 +77062,6 @@
     "ExceptionType": "System.IO.InvalidDataException",
     "ExceptionMessage": "injected debug-mode settings failure",
     "StateAtCaller": {
-      "AoWHSSet": false,
       "BaseImageLibraryPath": "",
       "BaseSoundEnginePath": "",
       "LocalizationStartupDirectory": ""
@@ -77145,7 +77069,6 @@
     "ObjectsAtCaller": null,
     "DestroyExceptionFrames": [],
     "StateAfterDestruction": {
-      "AoWHSSet": false,
       "BaseImageLibraryPath": "",
       "BaseSoundEnginePath": "",
       "LocalizationStartupDirectory": ""
@@ -77154,19 +77077,16 @@
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Debug Mode",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.InvalidDataException: injected debug-mode settings failure",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.InvalidDataException: injected debug-mode settings failure",
-        "Set": false,
         "DestroyFrames": []
       }
     ]
@@ -77175,7 +77095,6 @@
     "ExceptionType": "System.IO.InvalidDataException",
     "ExceptionMessage": "Invalid MLD header",
     "StateAtCaller": {
-      "AoWHSSet": false,
       "BaseImageLibraryPath": "$root/",
       "BaseSoundEnginePath": "$root/",
       "LocalizationStartupDirectory": ""
@@ -77183,7 +77102,6 @@
     "ObjectsAtCaller": null,
     "DestroyExceptionFrames": [],
     "StateAfterDestruction": {
-      "AoWHSSet": false,
       "BaseImageLibraryPath": "$root/",
       "BaseSoundEnginePath": "$root/",
       "LocalizationStartupDirectory": ""
@@ -77192,61 +77110,51 @@
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Debug Mode",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/Workspace/Detail Level",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Startup Directory",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "FileExists",
         "Argument": "$root/Dict/ResStr.mld",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Open:0",
         "Argument": "$root/Dict/ResStr.mld",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.InvalidDataException: Invalid MLD header",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.InvalidDataException: Invalid MLD header",
-        "Set": false,
         "DestroyFrames": []
       }
     ]
@@ -77255,7 +77163,6 @@
     "ExceptionType": "System.IO.InvalidDataException",
     "ExceptionMessage": "injected IMAGES search failure",
     "StateAtCaller": {
-      "AoWHSSet": false,
       "BaseImageLibraryPath": "$root/",
       "BaseSoundEnginePath": "$root/",
       "LocalizationStartupDirectory": "$root"
@@ -77263,7 +77170,6 @@
     "ObjectsAtCaller": null,
     "DestroyExceptionFrames": [],
     "StateAfterDestruction": {
-      "AoWHSSet": false,
       "BaseImageLibraryPath": "$root/",
       "BaseSoundEnginePath": "$root/",
       "LocalizationStartupDirectory": "$root"
@@ -77272,91 +77178,76 @@
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Debug Mode",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/Workspace/Detail Level",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Language",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Settings.Read",
         "Argument": "/Software/Triumph Studios/Age of Wonders/General/Startup Directory",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "FileExists",
         "Argument": "$root/Dict/ResStr.mld",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "ExpandPath",
         "Argument": "$root/Dict/ResStr.mld",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "CurrentDirectory",
         "Argument": "",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "SetCurrentDirectory",
         "Argument": "$root/IMAGES",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "DirectoryExists",
         "Argument": "$root/IMAGES/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "Enumerate",
         "Argument": "$root/IMAGES/",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.InvalidDataException: injected IMAGES search failure",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.InvalidDataException: injected IMAGES search failure",
-        "Set": false,
         "DestroyFrames": []
       },
       {
         "Call": "throw",
         "Argument": "System.IO.InvalidDataException: injected IMAGES search failure",
-        "Set": false,
         "DestroyFrames": []
       }
     ]

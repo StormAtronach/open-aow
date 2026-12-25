@@ -71,7 +71,7 @@ public sealed class RandomBattleMapGenerator : IDisposable
     public CombatMap? BuildGuardedPreview(int hexX, int hexY, int hexLevel)
     {
         CombatMap? preview = null;
-        PresentationSeedGuard.ProtectGameSeed(() => preview = RandomMap(null, x: hexX, y: hexY, mapLevel: hexLevel));
+        PresentationSeedGuard.ProtectGameSeed(Creator.FindEngine()?.StrategicMapOrNull, picture: () => preview = RandomMap(null, x: hexX, y: hexY, mapLevel: hexLevel));
         return preview;
     }
 

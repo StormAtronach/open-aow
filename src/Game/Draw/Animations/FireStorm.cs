@@ -25,7 +25,7 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
         HexGeometry.HexToPixel(HexX, hexY, out int x, out int y);
         x = x - pixelXSurface + 8;
         y -= pixelYSurface;
-        ImageSequence? sequence = GamePack.Current.ImageSequences.ImageSequences[0];
+        ImageSequence? sequence = GetEngine().GamePack.ImageSequences.ImageSequences[0];
         while (sequence is not null)
         {
             int frame = sequence.GetUnloopedFrameIndex(FrameCounter);
@@ -49,10 +49,11 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
     public override void UpdateTargetSelection(TargetSelectionControl selection)
     {
         base.UpdateTargetSelection(selection);
+        GameEngine engine = GetEngine();
         // { Original adds to the map selection, without clearing its existing hexes. }
         for (int i = 0, last = HexGeometry.RadiusToHexNumber(3) - 1; i <= last; i++)
         {
-            StrategicMap.Current.TargetSelection.HexNumbers.Add(0);
+            engine.StrategicMap.TargetSelection.HexNumbers.Add(0);
         }
     }
 
@@ -66,25 +67,27 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
         dimensions.Top = -80;
         dimensions.Bottom = 96;
         SetDimensions(dimensions);
-        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L: mapLevel, radius: 2);
-        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, mapLevel);
+        GameEngine engine = GetEngine();
+        StrategicMap strategicMap = engine.StrategicMap;
+        _ = strategicMap.ValidateTerrainObservation(strategicMap.CurrentPlayer, x, y, L: mapLevel, radius: 2);
+        _ = PlaceHex(engine.StrategicMap.MapContainer, x, y, mapLevel);
     }
 
     // Storms.pas:569
     public override bool UpdateStorm()
     {
+        GameEngine engine = GetEngine();
         NewFrame();
         if (FrameCounter == 20)
         {
-            GameEngine engine = GetEngine()!;
             AbilityRules.TriggerStormDamage(mapLevel: HexLevel, y: HexY, storm: StormType.Fire, x: HexX, innerRadius: 0, outerRadius: 2, player: engine.StrategicMap.CurrentPlayer, engine: engine);
             int hexLevel = HexLevel;
             int hexY = HexY;
             int hexX = HexX;
-            _ = StrategicMap.Current.ChangeTerrain(this, hexX, hexY, L: hexLevel, radius: 2, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: null);
+            _ = engine.StrategicMap.ChangeTerrain(this, hexX, hexY, L: hexLevel, radius: 2, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: null);
         }
 
-        ImageSequence? sequence = GamePack.Current.ImageSequences.ImageSequences[0];
+        ImageSequence? sequence = engine.GamePack.ImageSequences.ImageSequences[0];
         int frame = -1;
         while (sequence is not null && frame == -1)
         {
@@ -94,13 +97,14 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
 
         if (frame == 1)
         {
-            bool isVisible = StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer;
+            StrategicMap strategicMap = engine.StrategicMap;
+            bool isVisible = strategicMap.CurrentPlayer == strategicMap.SeatedPlayer;
             if (!isVisible)
             {
                 int hexLevel = HexLevel;
                 int hexY = HexY;
                 int hexX = HexX;
-                isVisible = StrategicMap.Current.TerrainVisible(hexX, hexY, L: hexLevel, radius: 2);
+                isVisible = strategicMap.TerrainVisible(hexX, hexY, L: hexLevel, radius: 2);
             }
 
             if (isVisible)

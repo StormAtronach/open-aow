@@ -1,8 +1,6 @@
 #nullable disable warnings
 // Translated from ImageLib.pas.
 using System.Globalization;
-using Aow.Game.Combat;
-using Aow.Game.World.Map;
 using Aow.Graphics;
 using Aow.Rtl;
 
@@ -180,7 +178,7 @@ public class LibraryImage : Persistent, ILibraryImageClass
     // reopen the library. The editor drops them after the draw that loaded them.
     protected void ReleaseAfterDraw()
     {
-        if (_loadMode != LoadMode.LoadFreeOnDemand || !MapIsEditing())
+        if (_loadMode != LoadMode.LoadFreeOnDemand || !MapIsEditing)
         {
             return;
         }
@@ -188,12 +186,7 @@ public class LibraryImage : Persistent, ILibraryImageClass
         ReleaseDiscardableImageData();
     }
 
-    // Play and the title keep pixels after the last link drops. The editor drops them.
-    internal static bool MapIsEditing()
-    {
-        return (StrategicMap.Current is { } strategic && strategic.Status.Contains(HexSpriteMapStatuses.Editting))
-            || (CombatMap.Current is { } combat && combat.Status.Contains(HexSpriteMapStatuses.Editting));
-    }
+    private bool MapIsEditing => _owner?.GameEngine?.MapIsEditing == true;
 
     // ImageLib.pas:1761
     public virtual void LoadDiscardableImageData()
@@ -210,7 +203,7 @@ public class LibraryImage : Persistent, ILibraryImageClass
         // not editing, and a loaded file name. SetLoadMode takes this path only for LoadAlways.
         // Both SaveToStream paths take it, and each releases this image again after the write
         // when the mode is LoadFreeOnDemand. The title screen takes this path, and so does a draw.
-        if (_owner is { Reloading: true } owner && !MapIsEditing() && owner.LoadedFileName.Length > 0)
+        if (_owner is { Reloading: true } owner && !MapIsEditing && owner.LoadedFileName.Length > 0)
         {
             owner.LoadRemainingDiscardableImageData();
             if (DataLoaded)

@@ -36,7 +36,7 @@ public class IceStorm(CustomNode? owner) : BlastStorm(owner)
                     FrozenWaterHexSprite ice = mapField.FindOwnedHexSprite<FrozenWaterHexSprite>();
                     if (ice is not null)
                     {
-                        ice.DaysRemaining = CountDomain.FitSignedDuration(3 + ((StrategicMap.Current.Random(11) - 5) / 5));
+                        ice.DaysRemaining = CountDomain.FitSignedDuration(3 + ((GetEngine().StrategicMap.Random(11) - 5) / 5));
                         ice.CasterPlayer = Player;
                     }
                 }
@@ -50,13 +50,14 @@ public class IceStorm(CustomNode? owner) : BlastStorm(owner)
         if (mapField.TerrainNumber is (sbyte)TerrainType.Ice or (sbyte)TerrainType.UndergroundIce && (byte)originalTerrainType is not (6 or 13))
         {
             FrozenWaterHexSprite ice = mapField.FindOwnedHexSprite<FrozenWaterHexSprite>();
+            GameEngine engine = GetEngine();
             if (ice is null)
             {
                 ice = new FrozenWaterHexSprite(null) { Holder = CreationHolder() };
-                _ = StrategicMap.Current.PlaceHex(ice, mapField.HexX, mapField.HexY, L: mapField.HexLevel);
+                _ = engine.StrategicMap.PlaceHex(ice, mapField.HexX, mapField.HexY, L: mapField.HexLevel);
             }
 
-            ice.DaysRemaining = CountDomain.FitSignedDuration(3 + ((StrategicMap.Current.Random(11) - 5) / 5));
+            ice.DaysRemaining = CountDomain.FitSignedDuration(3 + ((engine.StrategicMap.Random(11) - 5) / 5));
             ice.CasterPlayer = Player;
         }
     }

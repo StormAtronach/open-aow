@@ -34,11 +34,12 @@ public sealed class TacticalBattleOozeHexSprite(CustomNode? owner) : SingleHexSp
         int raisedY = TacticalArithmetic.Subtract(y, right: 48, procedure: "TCOozeHS.Show");
         int imageY = TacticalArithmetic.Subtract(raisedY, right: pixelYSurface, procedure: "TCOozeHS.Show");
         pixelYSurface = imageY;
+        GameEngine engine = GetEngine();
         ImageSequence sequence = Owner.TerrainNumber switch
         {
-            3 or 6 or 13 => GamePack.Current.ImageSequences.ImageSequences[26],
-            12 => GamePack.Current.ImageSequences.ImageSequences[27],
-            _ => GamePack.Current.ImageSequences.ImageSequences[25],
+            3 or 6 or 13 => engine.GamePack.ImageSequences.ImageSequences[26],
+            12 => engine.GamePack.ImageSequences.ImageSequences[27],
+            _ => engine.GamePack.ImageSequences.ImageSequences[25],
         };
         while (sequence is not null)
         {

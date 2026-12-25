@@ -65,7 +65,7 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
         MapObjectResourceList.SetControlStyle(EngineServices.Stored | EngineServices.Shared);
         ResourceEditSettings = new ResourceEditSettings(this);
         ResourceEditSettings.SetControlStyle(EngineServices.Stored | EngineServices.Shared);
-        ImageLibraryManager = new ImageLibraryManager(null);
+        ImageLibraryManager = new ImageLibraryManager(null) { GameEngine = FindEngine() };
         SfxManager = new SfxManager(null);
 
         CombatResources = new MapObjectResourceList(this);
@@ -540,6 +540,4 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
     private static readonly string s_loadingItemsText = "Loading Items";
 
     private static readonly string s_gamePackLoadedText = "Game Pack Loaded";
-
-    public static GamePack? Current { get; set; }
 }

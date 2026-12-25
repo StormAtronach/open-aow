@@ -16,7 +16,8 @@ public partial class ArmyHexSprite
 {
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
-        if (Owner.FogCount != 0 || !StrategicMap.Current.FogEnabled)
+        GameEngine engine = GetEngine();
+        if (Owner.FogCount != 0 || !engine.StrategicMap.FogEnabled)
         {
             if (Direction >= UnitGraphicsResource.Sequences.Count)
             {
@@ -51,11 +52,12 @@ public partial class ArmyHexSprite
             int frame;
             if (!Army.Status.Contains(ArmyStatuses.Concealed))
             {
-                if (StrategicMap.Current.Status.Contains(HexSpriteMapStatuses.Editting) || StrategicMap.Current.SeatedPlayer != Army.Player || Army.Units.Count != Army.ConcealedUnitsCount())
+                StrategicMap strategicMap = engine.StrategicMap;
+                if (strategicMap.Status.Contains(HexSpriteMapStatuses.Editting) || strategicMap.SeatedPlayer != Army.Player || Army.Units.Count != Army.ConcealedUnitsCount())
                 {
                     while (sequence is not null)
                     {
-                        frame = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                        frame = sequence.GetFrameIndex(engine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                         if (frame != -1)
                         {
                             ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY + _unitYOffset, lockedSurface);
@@ -65,20 +67,20 @@ public partial class ArmyHexSprite
                     }
 
                     ShowEnchantments(pixelXSurface, pixelYSurface + _unitYOffset, lockedSurface);
-                    if (!Army.Status.Contains(ArmyStatuses.Selected) || (StrategicMap.Current.Frame & 0b0110) != 0b0110)
+                    if (!Army.Status.Contains(ArmyStatuses.Selected) || (engine.StrategicMap.Frame & 0b0110) != 0b0110)
                     {
                         if (FlagId == 32)
                         {
                             int count = Army.Units.Count;
-                            ImageDraw.Required(GamePack.Current.FlagControl.Flags, index: count + 39).Show(pixelXSurface - 5, pixelYSurface - 12, lockedSurface);
+                            ImageDraw.Required(engine.GamePack.FlagControl.Flags, index: count + 39).Show(pixelXSurface - 5, pixelYSurface - 12, lockedSurface);
                         }
                         else
                         {
                             int count = Army.Units.Count;
-                            ImageDraw.Required(GamePack.Current.RaceResources.GetRaceResource(FlagId).ImageLibrary, index: count + 29).Show(pixelXSurface - 5, pixelYSurface - 12, lockedSurface);
+                            ImageDraw.Required(engine.GamePack.RaceResources.GetRaceResource(FlagId).ImageLibrary, index: count + 29).Show(pixelXSurface - 5, pixelYSurface - 12, lockedSurface);
                             if (Army.Status.Contains(ArmyStatuses.ShowCrown))
                             {
-                                ImageDraw.Required(GamePack.Current.FlagControl.Flags, index: FlagId + 80).Show(pixelXSurface - 5, pixelYSurface - 14, lockedSurface);
+                                ImageDraw.Required(engine.GamePack.FlagControl.Flags, index: FlagId + 80).Show(pixelXSurface - 5, pixelYSurface - 14, lockedSurface);
                             }
                         }
                     }
@@ -87,7 +89,7 @@ public partial class ArmyHexSprite
                 {
                     while (sequence is not null)
                     {
-                        frame = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                        frame = sequence.GetFrameIndex(engine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                         if (frame != -1)
                         {
                             ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY + _unitYOffset, lockedSurface);
@@ -99,21 +101,21 @@ public partial class ArmyHexSprite
                     ShowEnchantments(pixelXSurface, pixelYSurface + _unitYOffset, lockedSurface);
                     if (Army.Status.Contains(ArmyStatuses.Selected))
                     {
-                        if ((StrategicMap.Current.Frame & 0b0110) != 0b0110)
+                        if ((engine.StrategicMap.Frame & 0b0110) != 0b0110)
                         {
                             if (FlagId != 32)
                             {
                                 int count = Army.Units.Count;
-                                ImageDraw.Required(GamePack.Current.RaceResources.GetRaceResource(FlagId).ImageLibrary, index: count + 29).ShowBlended(pixelXSurface - 5, pixelYSurface - 12, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[50]);
+                                ImageDraw.Required(engine.GamePack.RaceResources.GetRaceResource(FlagId).ImageLibrary, index: count + 29).ShowBlended(pixelXSurface - 5, pixelYSurface - 12, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[50]);
                                 if (Army.Status.Contains(ArmyStatuses.ShowCrown))
                                 {
-                                    ImageDraw.Required(GamePack.Current.FlagControl.Flags, index: FlagId + 80).Show(pixelXSurface - 5, pixelYSurface - 14, lockedSurface);
+                                    ImageDraw.Required(engine.GamePack.FlagControl.Flags, index: FlagId + 80).Show(pixelXSurface - 5, pixelYSurface - 14, lockedSurface);
                                 }
                             }
                             else
                             {
                                 int count = Army.Units.Count;
-                                ImageDraw.Required(GamePack.Current.FlagControl.Flags, index: count + 39).ShowBlended(pixelXSurface - 5, pixelYSurface - 12, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[50]);
+                                ImageDraw.Required(engine.GamePack.FlagControl.Flags, index: count + 39).ShowBlended(pixelXSurface - 5, pixelYSurface - 12, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[50]);
                             }
                         }
                     }
@@ -122,16 +124,16 @@ public partial class ArmyHexSprite
                         if (FlagId != 32)
                         {
                             int count = Army.Units.Count;
-                            ImageDraw.Required(GamePack.Current.RaceResources.GetRaceResource(FlagId).ImageLibrary, index: count + 29).ShowBlended(pixelXSurface - 5, pixelYSurface - 12, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[Math.Abs(((StrategicMap.Current.Frame << 2) % 60) - 30) + 40]);
+                            ImageDraw.Required(engine.GamePack.RaceResources.GetRaceResource(FlagId).ImageLibrary, index: count + 29).ShowBlended(pixelXSurface - 5, pixelYSurface - 12, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[Math.Abs(((engine.StrategicMap.Frame << 2) % 60) - 30) + 40]);
                             if (Army.Status.Contains(ArmyStatuses.ShowCrown))
                             {
-                                ImageDraw.Required(GamePack.Current.FlagControl.Flags, index: FlagId + 80).Show(pixelXSurface - 5, pixelYSurface - 14, lockedSurface);
+                                ImageDraw.Required(engine.GamePack.FlagControl.Flags, index: FlagId + 80).Show(pixelXSurface - 5, pixelYSurface - 14, lockedSurface);
                             }
                         }
                         else
                         {
                             int count = Army.Units.Count;
-                            ImageDraw.Required(GamePack.Current.FlagControl.Flags, index: count + 39).ShowBlended(pixelXSurface - 5, pixelYSurface - 12, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[Math.Abs(((StrategicMap.Current.Frame << 2) % 60) - 30) + 40]);
+                            ImageDraw.Required(engine.GamePack.FlagControl.Flags, index: count + 39).ShowBlended(pixelXSurface - 5, pixelYSurface - 12, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[Math.Abs(((engine.StrategicMap.Frame << 2) % 60) - 30) + 40]);
                         }
                     }
                 }
@@ -142,7 +144,7 @@ public partial class ArmyHexSprite
                 {
                     while (sequence is not null)
                     {
-                        frame = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                        frame = sequence.GetFrameIndex(engine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                         if (frame != -1)
                         {
                             ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY + _unitYOffset, lockedSurface);
@@ -151,22 +153,22 @@ public partial class ArmyHexSprite
                         sequence = sequence.Next;
                     }
 
-                    if (!Army.Status.Contains(ArmyStatuses.Selected) || (StrategicMap.Current.Frame & 0b0110) != 0b0110)
+                    if (!Army.Status.Contains(ArmyStatuses.Selected) || (engine.StrategicMap.Frame & 0b0110) != 0b0110)
                     {
                         if (FlagId == 32)
                         {
                             int count = Army.Units.Count;
                             int concealedUnitsCount = Army.ConcealedUnitsCount();
-                            ImageDraw.Required(GamePack.Current.FlagControl.Flags, index: count - concealedUnitsCount + 39).Show(pixelXSurface - 5, pixelYSurface - 12, lockedSurface);
+                            ImageDraw.Required(engine.GamePack.FlagControl.Flags, index: count - concealedUnitsCount + 39).Show(pixelXSurface - 5, pixelYSurface - 12, lockedSurface);
                         }
                         else
                         {
                             int count = Army.Units.Count;
                             int concealedUnitsCount = Army.ConcealedUnitsCount();
-                            ImageDraw.Required(GamePack.Current.RaceResources.GetRaceResource(FlagId).ImageLibrary, index: count - concealedUnitsCount + 29).Show(pixelXSurface - 5, pixelYSurface - 12, lockedSurface);
+                            ImageDraw.Required(engine.GamePack.RaceResources.GetRaceResource(FlagId).ImageLibrary, index: count - concealedUnitsCount + 29).Show(pixelXSurface - 5, pixelYSurface - 12, lockedSurface);
                             if (Army.Status.Contains(ArmyStatuses.ShowCrown))
                             {
-                                ImageDraw.Required(GamePack.Current.FlagControl.Flags, index: FlagId + 80).Show(pixelXSurface - 5, pixelYSurface - 14, lockedSurface);
+                                ImageDraw.Required(engine.GamePack.FlagControl.Flags, index: FlagId + 80).Show(pixelXSurface - 5, pixelYSurface - 14, lockedSurface);
                             }
                         }
                     }
@@ -177,7 +179,8 @@ public partial class ArmyHexSprite
 
     public override void ShowShadow(int x, int y, in LockedSurface lockedSurface)
     {
-        if ((Owner.FogCount != 0 || !StrategicMap.Current.FogEnabled) && !Army.Status.Contains(ArmyStatuses.FullyConcealed))
+        GameEngine engine = GetEngine();
+        if ((Owner.FogCount != 0 || !engine.StrategicMap.FogEnabled) && !Army.Status.Contains(ArmyStatuses.FullyConcealed))
         {
             HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int pixelX, out int pixelY);
             x = pixelX - x;
@@ -202,7 +205,7 @@ public partial class ArmyHexSprite
 
             while (sequence is not null)
             {
-                int frame = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                int frame = sequence.GetFrameIndex(engine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                 ImageDraw.Required(sequence.ImageLibrary, index: frame).Show(x + sequence.OffsetX, y + sequence.OffsetY, lockedSurface);
                 sequence = sequence.Next;
             }
@@ -217,11 +220,12 @@ public partial class ArmyHexSprite
 
             if (sequence is not null)
             {
+                GameEngine engine = GetEngine();
                 if (HeadlessHooks.MoveSfxOpportunity is { } moveSfxOpportunity)
                 {
                     try
                     {
-                        StrategicMap currentMap = StrategicMap.Current;
+                        StrategicMap currentMap = engine.StrategicMap;
                         moveSfxOpportunity(
                             PlayerIdExtensions.ToOriginal(currentMap.SeatedPlayer),
                             viewHexX: currentMap.ViewHexX,
@@ -236,7 +240,7 @@ public partial class ArmyHexSprite
                     }
                 }
 
-                int frame = sequence.GetFrameIndex(StrategicMap.Current.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
+                int frame = sequence.GetFrameIndex(engine.StrategicMap.Frame, offset: FrameFixtureInputs.AnimationOffset(this));
                 if (sequence.SpeedCount == sequence.SequenceSpeed)
                 {
                     int sfxId = frame % 100;

@@ -99,7 +99,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
     [CorpusFact]
     public void CorpusInstancesMatchTheConverter()
     {
-        IDisposable previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        IDisposable previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         StrategicMap map = new(null, holder: EngineFixture.Engine)
         {
             Status = HexSpriteMapStatuses.Destroying
@@ -650,7 +650,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
 
     private static void Release(EngineObject objectValue)
     {
-        IDisposable previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        IDisposable previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         EngineFixture.SetMap(s_reaper);
         try
         {

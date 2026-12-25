@@ -256,7 +256,7 @@ public sealed class CampaignVictoryHookTests
             Player = player;
             if (EndGame)
             {
-                (StrategicMap.Current ?? throw new InvalidOperationException("the map is missing")).TriggerGameTerminatedEvent();
+                (EngineFixture.Engine.StrategicMapOrNull ?? throw new InvalidOperationException("the map is missing")).TriggerGameTerminatedEvent();
             }
         }
     }

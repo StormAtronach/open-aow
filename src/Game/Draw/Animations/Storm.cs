@@ -33,7 +33,7 @@ public class Storm(CustomNode owner) : Animation(owner)
     {
         Player = player;
         AnimationLevel = 28;
-        StrategicMap map = StrategicMap.Current;
+        StrategicMap map = GetEngine().StrategicMap;
         map.LockExecuteEventLog();
         _lockedMap = map;
         map.MapDestroying += EndWithMap;
@@ -81,7 +81,7 @@ public class Storm(CustomNode owner) : Animation(owner)
     public void ShowTargetSelection(TargetSelectionControl selection, int hexNumber, int x, int y, in LockedSurface lockedSurface)
     {
         hexNumber = HexGeometry.HexNumberToRadius(hexNumber);
-        int intensity = (Math.Abs(((StrategicMap.Current.Frame + hexNumber) % 9) - 4) * 20) + 20;
+        int intensity = (Math.Abs(((GetEngine().StrategicMap.Frame + hexNumber) % 9) - 4) * 20) + 20;
         BlendTable lookupTable = GraphicsState.IntensityBlendTable.GetLookupTables(intensity);
         ImageDraw.Required(selection.ImageLibrary, index: 0).ShowBlended(x - 8, y, lockedSurface, table: lookupTable);
     }

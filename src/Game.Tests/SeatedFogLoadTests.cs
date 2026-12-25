@@ -295,7 +295,7 @@ public sealed class SeatedFogLoadTests
 
         public void Dispose()
         {
-            // Deactivate reads StrategicMap.Current. Release this map before the fixture restores the previous one.
+            // Deactivate reads the map of the engine. Release this map before the fixture restores the previous one.
             try
             {
                 Map.Dispose();

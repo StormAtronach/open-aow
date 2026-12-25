@@ -10,7 +10,11 @@ namespace Aow.Game.Draw;
 /// </summary>
 public static class PresentationSeedGuard
 {
-    public static void ProtectGameSeed(Action picture)
+    /// <summary>
+    /// Runs a picture of a game and restores the game seed and the defenders seed of its map. The
+    /// map is null where the picture runs with no map.
+    /// </summary>
+    public static void ProtectGameSeed(StrategicMap? map, Action picture)
     {
         if (GateSwitches.EmulateOriginalBugs)
         {
@@ -19,7 +23,6 @@ public static class PresentationSeedGuard
         }
 
         int savedSeed = DelphiRandom.RandSeed;
-        StrategicMap? map = StrategicMap.Current;
         int savedDefenders = map is null ? 0 : map.DefendersSeed;
         try
         {
@@ -60,7 +63,7 @@ public static class PresentationSeedGuard
     /// Runs recorded combat actions on one private stream. Each entry swaps in the replay seed
     /// and each exit saves it and restores the live seeds. Emulation runs the actions directly.
     /// </summary>
-    public static void ProtectCombatReplay(ref int replaySeed, ref bool replayStarted, Action replay)
+    public static void ProtectCombatReplay(StrategicMap? map, ref int replaySeed, ref bool replayStarted, Action replay)
     {
         if (GateSwitches.EmulateOriginalBugs)
         {
@@ -69,7 +72,6 @@ public static class PresentationSeedGuard
         }
 
         int savedSeed = DelphiRandom.RandSeed;
-        StrategicMap? map = StrategicMap.Current;
         int savedDefenders = map is null ? 0 : map.DefendersSeed;
         bool savedContinuation = map is not null && map.ReplaySeedContinuation;
         try
@@ -105,8 +107,8 @@ public static class PresentationSeedGuard
     }
 
     /// <summary>Runs a replay action that takes one argument without closing over an in parameter.</summary>
-    public static void ProtectCombatReplay<T>(ref int replaySeed, ref bool replayStarted, T argument, Action<T> replay)
-        => ProtectCombatReplay(ref replaySeed, replayStarted: ref replayStarted, () => replay(argument));
+    public static void ProtectCombatReplay<T>(StrategicMap? map, ref int replaySeed, ref bool replayStarted, T argument, Action<T> replay)
+        => ProtectCombatReplay(map, replaySeed: ref replaySeed, replayStarted: ref replayStarted, replay: () => replay(argument));
 
     private static void RestoreDefenders(StrategicMap? map, int defenders)
     {

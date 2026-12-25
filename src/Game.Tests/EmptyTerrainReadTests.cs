@@ -30,7 +30,7 @@ public sealed class EmptyTerrainReadTests
     [Fact]
     public void EditDropOnABlankFieldPlacesThePositionSprite()
     {
-        IDisposable restoreCombat = EngineFixture.UseCombatMap(CombatMap.Current);
+        IDisposable restoreCombat = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         CombatMap combat = new(null, holder: EngineFixture.Engine);
         try
         {

@@ -20,7 +20,7 @@ public sealed class RelationBandTests
 {
     private sealed class MapScope : IDisposable
     {
-        private readonly IDisposable previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
 
         public MapScope()
         {

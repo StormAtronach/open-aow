@@ -33,7 +33,7 @@ public sealed class TwinkleAnimation : Animation
         pixelYSurface = y - pixelYSurface + 16;
         int hexX = HexX;
         int hexY = HexY;
-        PresentationRandom.Seed = hexX + StrategicMap.Current.InitialRandomSeed + (hexY * 3);
+        PresentationRandom.Seed = hexX + GetEngine().StrategicMap.InitialRandomSeed + (hexY * 3);
         for (int i = 0, last = _count - 1; i <= last; i++)
         {
             int radius = PresentationRandom.Draw(_radius);

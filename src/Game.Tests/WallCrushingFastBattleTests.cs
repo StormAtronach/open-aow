@@ -5,7 +5,6 @@ using Aow.Game.Combat.Actions;
 using Aow.Game.Draw.Images;
 
 using Aow.Game.Magic.Abilities;
-using Aow.Game.World.Map;
 
 namespace Aow.Game.Tests;
 
@@ -17,7 +16,7 @@ public sealed class WallCrushingFastBattleTests
     // TAbility's constructor reads the game set's image library manager.
     private sealed class Fixture : IDisposable
     {
-        private readonly IDisposable _previousSetScope = EngineFixture.UsePack(GamePack.Current);
+        private readonly IDisposable _previousSetScope = EngineFixture.UsePack(EngineFixture.Engine.GamePackOrNull);
         private readonly ImageLibraryManager _manager = new(null);
 
         internal Fixture() => EngineFixture.SetPack(EngineFixture.CreateGamePack(_manager));

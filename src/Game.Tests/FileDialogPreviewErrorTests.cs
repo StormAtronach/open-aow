@@ -907,7 +907,6 @@ public sealed class FileDialogPreviewErrorTests
             Assert.Contains("missing image library", run.Shown[^1], comparisonType: StringComparison.Ordinal);
             Assert.Same(prior, EngineFixture.Engine.StrategicMap);
             Assert.Same(prior, EngineFixture.Engine.HexSpriteMap);
-            Assert.Same(prior, StrategicMap.Current);
             Assert.Same(campaign, EngineFixture.Engine.Campaign);
             Assert.True(run.Ui.MapWindow.MainWindow.Visible);
             Assert.Equal(0, startedCount);
@@ -925,7 +924,6 @@ public sealed class FileDialogPreviewErrorTests
         GameEngine engine = EngineFixture.Engine;
         GameMap? previousHex = engine.HexSpriteMap;
         StrategicMap? previousStrategic = engine.StrategicMap;
-        StrategicMap? previousCurrent = StrategicMap.Current;
         CombatMap? previousCombat = engine.CombatMap;
         CombatMap parked = new(owner: null, holder: engine);
         engine.SetHexSpriteMapWithoutCurrentMap(parked);
@@ -939,7 +937,6 @@ public sealed class FileDialogPreviewErrorTests
             Assert.Null(read);
             Assert.Same(parked, engine.HexSpriteMap);
             Assert.Null(engine.StrategicMap);
-            Assert.Null(StrategicMap.Current);
             _ = parked.Status;
         }
         finally
@@ -947,7 +944,6 @@ public sealed class FileDialogPreviewErrorTests
             engine.FailMapActivation = null;
             engine.SetHexSpriteMapWithoutCurrentMap(previousHex);
             EngineFixture.SetMap(previousStrategic);
-            StrategicMap.Current = previousCurrent;
             if (!ReferenceEquals(parked, previousCombat))
             {
                 parked.Dispose();

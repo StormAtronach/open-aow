@@ -105,7 +105,7 @@ public sealed class RaceResource(CustomNode? owner) : EngineResource(owner), IEn
     }
 
     // PlayerC.PAS:1855
-    public void AttachToEngineAfterChildren(GameEngine engine) => UnitIndexes.VerifyUnits(true);
+    public void AttachToEngineAfterChildren(GameEngine engine) => UnitIndexes.VerifyUnits(true, engine: engine);
 
     // PlayerC.PAS:1818
     public LibraryImage? GetCellImage()

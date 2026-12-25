@@ -375,9 +375,7 @@ public sealed class BattleAIOverflowShapeTests
         GamePack pack = EngineFixture.GamePack;
         FieldInfo sequences = MemberNames.Field(typeof(GamePack), name: "ImageSequences") ?? throw new MissingFieldException("ImageSequences");
         ImageSequenceList original = (ImageSequenceList)sequences.GetValue(pack)!;
-        GamePack? previous = GamePack.Current;
         sequences.SetValue(obj: pack, value: list);
-        GamePack.Current = pack;
         try
         {
             using BattleEffectSprite sprite = new(null) { Holder = EngineFixture.Engine, EffectType = BattleEffectType.WallSmoke };
@@ -394,7 +392,6 @@ public sealed class BattleAIOverflowShapeTests
         finally
         {
             sequences.SetValue(obj: pack, value: original);
-            GamePack.Current = previous;
         }
     }
 
@@ -609,7 +606,6 @@ public sealed class BattleAIOverflowShapeTests
         FieldInfo sequences = MemberNames.Field(typeof(GamePack), name: "ImageSequences") ?? throw new MissingFieldException("ImageSequences");
         ImageSequenceList? originalSequences = useGamePack ? (ImageSequenceList)sequences.GetValue(pack)! : null;
         ImageSequenceList? packList = useGamePack ? new ImageSequenceList(null, imageLibrary: null) : null;
-        GamePack? previousPack = GamePack.Current;
         try
         {
             sprite.UnitGraphicsResource = resource;
@@ -617,7 +613,6 @@ public sealed class BattleAIOverflowShapeTests
             {
                 packList!.SetImageSequence(sequenceIndex, sequence: sequence);
                 sequences.SetValue(obj: pack, value: packList);
-                GamePack.Current = pack;
             }
             else
             {
@@ -646,7 +641,6 @@ public sealed class BattleAIOverflowShapeTests
             if (useGamePack)
             {
                 sequences.SetValue(obj: pack, value: originalSequences);
-                GamePack.Current = previousPack;
                 packList?.Dispose();
             }
 
@@ -684,8 +678,6 @@ public sealed class BattleAIOverflowShapeTests
     private static void ShowThroughAbility(BattleEffectSprite sprite, ImageSequence sequence, Action show)
     {
         GamePack pack = EngineFixture.GamePack;
-        GamePack? previous = GamePack.Current;
-        GamePack.Current = pack;
         int id = pack.AbilityControl.GetCount();
         Ability ability = new(null, holder: EngineFixture.Engine, abilityId: AbilityId.FromInt32(id));
         bool registered = false;
@@ -708,7 +700,6 @@ public sealed class BattleAIOverflowShapeTests
         }
         finally
         {
-            GamePack.Current = previous;
             if (registered)
             {
                 pack.AbilityControl.UnregisterAbility(ability);

@@ -303,7 +303,6 @@ public sealed class RecoveryReview576Tests
     [Fact]
     public void TutorialLoadShowsTheRecoveredTitleAndReturnsADemoMapToTheTitle()
     {
-        StrategicMap? previousCurrent = StrategicMap.Current;
         SongPlayer? previousPlayer = AudioHost.SongPlayer;
         SoundSystem? previousSound = AudioHost.SoundSystem;
         string previousDirectory = RtlHost.Files.CurrentDirectory;
@@ -353,7 +352,6 @@ public sealed class RecoveryReview576Tests
             AudioHost.SongPlayer = previousPlayer;
             AudioHost.SoundSystem = previousSound;
             _ = RtlHost.Files.SetCurrentDirectory(previousDirectory);
-            StrategicMap.Current = previousCurrent;
         }
     }
 

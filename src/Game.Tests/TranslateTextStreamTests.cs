@@ -192,9 +192,6 @@ public sealed class TranslateTextStreamTests
         string imagePath = ImageLibraries.BaseImageLibraryPath;
         string soundPath = AudioHost.BaseSoundEnginePath;
         string localization = LocalizationRuntime.StartupDirectory;
-        StrategicMap? globalMap = EngineFixture.GlobalMap;
-        GamePack? globalPack = EngineFixture.GlobalPack;
-        CombatMap? globalCombat = EngineFixture.GlobalCombatMap;
         StrategicMap? engineMap = EngineFixture.Engine.StrategicMap;
         GamePack? enginePack = EngineFixture.Engine.GamePack;
         CombatMap? engineCombat = EngineFixture.Engine.CombatMap;
@@ -210,9 +207,6 @@ public sealed class TranslateTextStreamTests
         Assert.Equal(imagePath, ImageLibraries.BaseImageLibraryPath);
         Assert.Equal(soundPath, AudioHost.BaseSoundEnginePath);
         Assert.Equal(localization, LocalizationRuntime.StartupDirectory);
-        Assert.Same(globalMap, EngineFixture.GlobalMap);
-        Assert.Same(globalPack, EngineFixture.GlobalPack);
-        Assert.Same(globalCombat, EngineFixture.GlobalCombatMap);
         Assert.Same(engineMap, EngineFixture.Engine.StrategicMap);
         Assert.Same(enginePack, EngineFixture.Engine.GamePack);
         Assert.Same(engineCombat, EngineFixture.Engine.CombatMap);
@@ -412,9 +406,6 @@ public sealed class TranslateTextStreamTests
         private readonly string _soundPath;
         private readonly string _localization;
         private readonly string _currentDirectory;
-        private readonly StrategicMap? _globalMap;
-        private readonly GamePack? _globalPack;
-        private readonly CombatMap? _globalCombat;
         private readonly StrategicMap? _engineMap;
         private readonly GamePack? _enginePack;
         private readonly CombatMap? _engineCombat;
@@ -431,9 +422,6 @@ public sealed class TranslateTextStreamTests
             _soundPath = AudioHost.BaseSoundEnginePath;
             _localization = LocalizationRuntime.StartupDirectory;
             _currentDirectory = Directory.GetCurrentDirectory();
-            _globalMap = EngineFixture.GlobalMap;
-            _globalPack = EngineFixture.GlobalPack;
-            _globalCombat = EngineFixture.GlobalCombatMap;
             _engineMap = EngineFixture.Engine.StrategicMap;
             _enginePack = EngineFixture.Engine.GamePack;
             _engineCombat = EngineFixture.Engine.CombatMap;
@@ -482,11 +470,8 @@ public sealed class TranslateTextStreamTests
                 AudioHost.BaseSoundEnginePath = _soundPath;
                 LocalizationRuntime.StartupDirectory = _localization;
                 EngineFixture.Engine.StrategicMap = _engineMap;
-                StrategicMap.Current = _globalMap;
                 EngineFixture.Engine.GamePack = _enginePack;
-                GamePack.Current = _globalPack;
                 EngineFixture.Engine.CombatMap = _engineCombat;
-                CombatMap.Current = _globalCombat;
                 Directory.Delete(_user, recursive: true);
             }
         }

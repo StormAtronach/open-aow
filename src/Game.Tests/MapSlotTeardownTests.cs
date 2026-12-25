@@ -103,7 +103,6 @@ public sealed class MapSlotTeardownTests : IDisposable
             spare = new CombatMap(owner: null, holder: Engine);
             CombatMap thrownCombat = Assert.IsType<CombatMap>(thrown);
             Engine.CombatMap = thrownCombat;
-            CombatMap.Current = thrownCombat;
             RequireEmptySlotThenLoad(thrown, message: "exception occurred during CloseHSM", next: next, release: () => Engine.InstallReadMap(spare));
         }
         finally
@@ -233,7 +232,6 @@ public sealed class MapSlotTeardownTests : IDisposable
             // The base keeps the field, the combat pointers and the owner, so the next battle returns at once.
             Assert.Null(world.CombatMap);
             Assert.Null(Engine.CombatMap);
-            Assert.Null(CombatMap.Current);
             Assert.Null(thrown.Owner);
             bool started = world.InitializeCombatMap(null!, fileName: "battle.ohsm");
             Assert.True(started);
@@ -382,7 +380,7 @@ public sealed class MapSlotTeardownTests : IDisposable
     }
 
     [Fact]
-    public void DisposingAnOlderCombatMapLeavesTheNewerMapInBothPointers()
+    public void DisposingAnOlderCombatMapLeavesTheNewerMapInTheSlot()
     {
         CombatMap? previousCombat = Engine.CombatMap;
         CombatMap? newer = null;
@@ -391,8 +389,6 @@ public sealed class MapSlotTeardownTests : IDisposable
             CombatMap older = new(owner: null, holder: Engine);
             newer = new CombatMap(owner: null, holder: Engine);
             older.Dispose();
-            // The base clears the static even though the newer map holds it.
-            Assert.Same(newer, CombatMap.Current);
             Assert.Same(newer, Engine.CombatMap);
         }
         finally
@@ -557,7 +553,6 @@ public sealed class MapSlotTeardownTests : IDisposable
         // The base keeps the half-disposed map in the hex slot, the combat pointers and the child list.
         Assert.Null(Engine.HexSpriteMap);
         Assert.Null(Engine.CombatMap);
-        Assert.Null(CombatMap.Current);
         Assert.Null(thrown.Owner);
         Engine.LoadHsm(next, edit: true, progress: null, profile: GameProfile.TacticalMap);
         Assert.NotSame(thrown, Engine.HexSpriteMap);
@@ -946,7 +941,7 @@ public sealed class MapSlotTeardownTests : IDisposable
             Army army = sprite.Army ?? throw new InvalidOperationException("The army is missing.");
             army.SetPlayer(player);
             Assert.True(army.AddUnit(new FixedTroop(owner: null) { Holder = Engine }));
-            MapContainer container = StrategicMap.Current?.MapContainer ?? throw new InvalidOperationException("The map has no container.");
+            MapContainer container = EngineFixture.Engine.StrategicMapOrNull?.MapContainer ?? throw new InvalidOperationException("The map has no container.");
             MapField field = container.GetField(x, y, level: 0);
             sprite.SetOwnerWithoutNotify(field);
             _ = field.AddHexSprite(sprite, hexNumber: 0);

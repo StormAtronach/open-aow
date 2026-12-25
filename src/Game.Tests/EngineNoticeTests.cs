@@ -309,7 +309,7 @@ public sealed class EngineNoticeTests
     [Fact]
     public void ThePlayersChangedWalkRaisesTheMapsVisibilityUpdate()
     {
-        using IDisposable previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        using IDisposable previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         StrategicMap map = new(null, holder: EngineFixture.Engine);
         EngineFixture.SetMap(map);
         int raised = 0;

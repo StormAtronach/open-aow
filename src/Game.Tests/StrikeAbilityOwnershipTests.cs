@@ -5,8 +5,8 @@ using Aow.Game.World.Map;
 namespace Aow.Game.Tests;
 
 // Second-engine pack ownership (issue 335, decision of 2026-11-24). Removing strike from an owner
-// walks the ability control of the owner's engine. The strike ability itself and the legacy global
-// both belong to another engine, whose pack has no strike enhancement.
+// walks the ability control of the owner's engine. The strike ability itself belongs to another
+// engine, whose pack has no strike enhancement.
 [Collection("Engine")]
 [EngineState]
 public sealed class StrikeAbilityOwnershipTests
@@ -38,20 +38,10 @@ public sealed class StrikeAbilityOwnershipTests
         otherPack.AbilityControl.RegisterAbility(otherStrike);
         Assert.Same(otherEngine, otherPack.GetEngine());
         Assert.Same(otherEngine, otherStrike.GetEngine());
-        // The strike was built while the global held the fixture's pack. Its image sequences still
-        // take the image library manager of its own engine's pack.
+        // Its image sequences take the image library manager of its own engine's pack.
         Assert.Same(otherPack.ImageLibraryManager, otherStrike.ImageSequences.ImageLibraryManager);
         Assert.NotSame(engine.GamePack.ImageLibraryManager, otherStrike.ImageSequences.ImageLibraryManager);
-        GamePack? previousPack = GamePack.Current;
-        GamePack.Current = otherPack;
-        try
-        {
-            Assert.True(otherStrike.Remove(owner));
-        }
-        finally
-        {
-            GamePack.Current = previousPack;
-        }
+        Assert.True(otherStrike.Remove(owner));
 
         Assert.False(owner.GetAbilitySetAt(AbilityId.Strike));
         Assert.False(owner.GetAbilitySetAt(AbilityId.FromInt32(enhancementId)));

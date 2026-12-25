@@ -99,6 +99,7 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
             {
                 managerObject.ImageLibrary = new ImageLibrary(null)
                 {
+                    GameEngine = _owner.GameEngine,
                     LoadOnDemand = true
                 };
                 try
@@ -131,7 +132,7 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
             managerObject.RefCount -= 1;
             // A face or a flag link lasts for one draw. Dropping the pixels there makes the next
             // frame open the library again. The editor still drops them with the last link.
-            if (managerObject.RefCount == 0 && LibraryImage.MapIsEditing())
+            if (managerObject.RefCount == 0 && _owner.GameEngine?.MapIsEditing == true)
             {
                 managerObject.ImageLibrary.ReleaseDiscardableImageData();
             }
@@ -153,7 +154,7 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
         for (int i = 0, last = count - 1; i <= last; i++)
         {
             LibraryDrawing.ReadStringFromStream(ref name, stream);
-            CustomImageLibrary imageLibrary = new ImageLibrary(null);
+            CustomImageLibrary imageLibrary = new ImageLibrary(null) { GameEngine = _owner.GameEngine };
             imageLibrary.LoadFromStream(stream);
             _ = AddImageLibraryManagerObject(name, imageLibrary);
         }
