@@ -686,12 +686,7 @@ public class Battle : EngineObject
     // of an exploration site, or on the hex of the battle.
     internal void LeaveItem(Item item)
     {
-        ItemList? siteItems = ExplorationSite != 1 ? null : Items switch
-        {
-            PrisonersArmy prisoners => prisoners.Items,
-            ItemList items => items,
-            _ => null,
-        };
+        ItemList? siteItems = ExplorationSite != 1 ? null : Items;
         if (siteItems is not null)
         {
             item.SetOwner(siteItems);
