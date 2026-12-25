@@ -23,7 +23,7 @@ namespace Aow.Game.Tests;
 /// are open, and a party deserts with the pop-up option on and off. Each test runs in its own process, so the
 /// engine stays off the shared fixture.
 /// </summary>
-public sealed class EventWindowBattle670Tests(ITestOutputHelper output)
+public sealed partial class EventWindowBattle670Tests(ITestOutputHelper output)
 {
     private const string CaseVariable = "AOW_BATTLE670_CASE";
 
@@ -722,6 +722,8 @@ public sealed class EventWindowBattle670Tests(ITestOutputHelper output)
     private static (ArmyHexSprite Defender, ArmyHexSprite Attacker) PlaceArmies(StrategicMap map, PlayerId human, PlayerId computer)
     {
         MapLevel level = map.MapContainer.GetMapLevel(0);
+        ArmyHexSprite defender = Raise(human);
+        ArmyHexSprite attacker = Raise(computer);
         for (int y = 5; y < level.Height - 5; y++)
         {
             for (int x = 5; x < level.Width - 5; x++)
@@ -729,9 +731,11 @@ public sealed class EventWindowBattle670Tests(ITestOutputHelper output)
                 int nextX = 0;
                 int nextY = 0;
                 HexGeometry.CenterHexNumberToHex(x, y, hexNumber: 1, ref nextX, ref nextY);
-                if (IsFree(x, y) && IsFree(nextX, nextY))
+                if (IsFree(x, y) && IsFree(nextX, nextY) && defender.Army.CanPlace(x, y, mapLevel: 0) && attacker.Army.CanPlace(nextX, nextY, mapLevel: 0))
                 {
-                    return (Place(human, x, y), Place(computer, nextX, nextY));
+                    Assert.True(map.PlaceHex(defender, x, y, L: 0));
+                    Assert.True(map.PlaceHex(attacker, nextX, nextY, L: 0));
+                    return (defender, attacker);
                 }
             }
         }
@@ -744,7 +748,7 @@ public sealed class EventWindowBattle670Tests(ITestOutputHelper output)
             return !map.FoggedForPlayer(x, y, L: 0, player: human) && field.TryGetTerrain(out TerrainType terrain) && terrain == TerrainType.Grass && field.GetArmyHexSprite() is null && field.FindNoneTransparentHexSprite<Structure>() is null;
         }
 
-        ArmyHexSprite Place(PlayerId player, int x, int y)
+        ArmyHexSprite Raise(PlayerId player)
         {
             UnitResourceList resources = map.GetEngine().GamePack.UnitResources;
             for (int i = 0; i < resources.Count; i++)
@@ -765,7 +769,6 @@ public sealed class EventWindowBattle670Tests(ITestOutputHelper output)
                 army.Army.SetPlayer(player);
                 Assert.True(army.Army.AddUnit(unit));
                 unit.SetMovePoints(unit.Moves);
-                Assert.True(map.PlaceHex(army, x, y, L: 0));
                 return army;
             }
 

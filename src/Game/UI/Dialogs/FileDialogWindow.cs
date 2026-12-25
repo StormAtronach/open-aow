@@ -1591,6 +1591,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     internal static void ShowSaveGameEvent(FileDialogWindow dialog, SaveGameEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._saveEvent is not null, finish: dialog.FinishDialog);
         dialog._done = done;
         _ = eventValue.AddRef();
         dialog._saveEvent = eventValue;

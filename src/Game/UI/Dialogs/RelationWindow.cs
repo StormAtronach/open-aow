@@ -1067,6 +1067,7 @@ public partial class RelationWindow(UIContext ui) : UIModule(ui)
 
     internal static void ShowDiplomaticEvent(RelationWindow dialog, DiplomaticActionEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.MainWindow, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         dialog.ClearActions();
         dialog.ResetChecks();
         // { Original reports its source filename, independent of this checkout. }

@@ -190,9 +190,10 @@ public partial class EventLog : EngineObject, IOwned<EventLogList>, IOwnedSink<E
     /// <summary>
     /// Whether a log that waited for the end of a battle still opens. <paramref name="seat"/> is the
     /// player it joined the queue for. The logbook of another player replays the log at the start of that
-    /// player's next turn.
+    /// player's next turn. <paramref name="hasFallen"/> is true when the game ended for this player while the
+    /// log waited. The next window is then the one that says so.
     /// </summary>
-    public virtual bool IsDueAfterBattle(PlayerId? seat) => seat == GetEngine().StrategicMap.SeatedPlayer;
+    public virtual bool IsDueAfterBattle(PlayerId? seat, bool hasFallen) => !hasFallen && seat == GetEngine().StrategicMap.SeatedPlayer;
 
     // EventLog.pas:432
     public virtual void ViewLocation()

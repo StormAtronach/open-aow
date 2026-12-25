@@ -15,7 +15,7 @@ public partial class NewTurnEventLog(CustomNode? owner, EngineObject holder) : E
     // The window only says whose turn it is, and its callback seats that player.
     public override bool ReopensAfterBattle => false;
 
-    public override bool IsDueAfterBattle(PlayerId? seat) => true;
+    public override bool IsDueAfterBattle(PlayerId? seat, bool hasFallen) => true;
 }
 
 public enum NewTurnEventLogMode : byte

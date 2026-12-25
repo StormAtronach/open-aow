@@ -84,7 +84,7 @@ public class JoinEventLog(CustomNode? owner, EngineObject holder) : EventLog(own
     /// <summary>Whether a unit of the offer is still in the game. An offer that lists no unit has none to lose.</summary>
     public bool HasUnitInPlay() => UnitIds.Count == 0 || UnitIds.Exists(unitId => GetEngine().StrategicMap.UnitControl.FindUnitInPlay(unitId) is not null);
 
-    public override bool IsDueAfterBattle(PlayerId? seat) => base.IsDueAfterBattle(seat) && Validate() && HasUnitInPlay();
+    public override bool IsDueAfterBattle(PlayerId? seat, bool hasFallen) => base.IsDueAfterBattle(seat, hasFallen) && Validate() && HasUnitInPlay();
 
     // Diplomacy.pas:80
     /// <summary>

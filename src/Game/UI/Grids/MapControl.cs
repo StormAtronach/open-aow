@@ -751,6 +751,7 @@ public sealed class MapControl : Component
         }
         catch (Exception error)
         {
+            e.HasFailed = true;
             ShowMessageLogged("Exception occurred during OnExecuteEventLog event (TAoWMapControl)", error: error);
         }
     }

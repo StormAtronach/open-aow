@@ -1196,12 +1196,12 @@ runs no caster read.
 611 to 620). A second entry before a hide loses the dialog reference to the first event.
 
 **Port.** `WizardsTowerDialog.ShowTower` releases the held event before retaining the new one. The
-replacement does not invoke the first event's completion callback. A later hide completes and
-releases only the new event.
+replacement also completes the first event (section 168), except with
+`GateSwitches.EmulateOriginalBugs`. A later hide completes and releases only the new event.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalDialogBugTests.WizardsTowerReleasesTheReplacedEventWithoutCompletingIt` calls `ShowTower` twice before a hide. It checks one release of the first event, no first completion, and one completion and release of the second event on hide |
+| product tests | `OriginalDialogBugTests.WizardsTowerReleasesTheReplacedEvent` calls `ShowTower` twice before a hide. It checks one release of the first event, one first completion (none with the emulation), and one completion and release of the second event on hide |
 | oracle, scenarios, frames, persistence | unaffected: no compared run replaces this dialog's event before a hide |
 
 ## 59. The spell book closes when its casting hero is gone (issue 538)
@@ -2493,6 +2493,7 @@ With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
 - A log whose window the battle closes keeps its place, its callback does not run, and the window opens again after the battle. A new-turn window is the exception (`EventLog.ReopensAfterBattle`): it says whose turn it is and its callback seats the player, so it counts as closed.
 - An entry that waited opens only while it is due (`EventLog.IsDueAfterBattle`). A hero offer needs a hero who is still independent and willing. A party or a city that offers to join needs its units. An upgrade needs a hero with a pending upgrade. A proposal needs a sender who still plays. An entry that is not due is completed without a window, with its callback. "X is defeated" always opens.
 - In hot seat and by e-mail "your turn continues" opens before the entries that waited, because it seats their player. An entry of a player who is not seated after the battle is completed, and the logbook shows it at the start of that player's next turn.
+- An entry of a player who fell while it waited is completed without a window (section 167).
 - A lost connection, its save question, and the tutorial text about tactical combat open over the battle (`EventLog.ShowsDuringBattle`).
 - A map that closes during the battle opens no window.
 
@@ -2505,3 +2506,76 @@ With `GateSwitches.EmulateOriginalBugs` the queue runs on during the battle and 
 | product tests | `EventWindowBattle670Tests` plays battles in the whole game: three events before and in battles that follow each other, a lost connection and the tutorial text over the battle, a new-turn window, a fast battle, the load question with Load, Quit and the window close after it, a hero offer, an upgrade, a proposal and a defeat with and without their reason, hot seat and e-mail, the attack of a computer player in hot seat, a simultaneous game with a player who falls in the battle, a map that closes during the battle, and the emulation |
 | oracle, scenarios, frames | emulated. The queue does not pause the computer players or the tokens, so the order of token events is the same with and without the emulation |
 | persistence | unaffected. The queue is not stored |
+
+## 165. A battle that ends with nobody seated leaves the turn window open (issue 680)
+
+**Original.** In hot seat and by e-mail nobody is seated while the window that gives the turn to the next player is open. A token that still moves, such as an army of a computer player, starts a battle behind it. At the end of the battle `TTurnPlayerControl` announces "X is moving" in the same dialog (`ShowNewTurn`, `AoWNewTurnDialog.pas` 69). The call overwrites the callback of the open window, and that callback seats the player. The new window does not close on a key, so nobody sits down and the game stands still. Before that, the end of the battle map reads the seated player (`aowCombatMapEvents`) and reports an exception, because there is none.
+
+**Port.**
+
+- "X is moving" does not replace a window that gives the turn to the same player X (`NewTurnDialog.KeepsOpenTurn`). The key then seats X.
+- After the battle the queue does not add "your turn continues" while a window that gives the turn to the same player is open (`QueueTurnContinues`).
+- The end of the battle map treats an empty seat as a player without the single-process mode.
+- Any other log that takes the dialog reports the first one (section 168).
+
+With `GateSwitches.EmulateOriginalBugs` the dialog and the queue do as the original.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests.ABattleThatEndsWithNobodySeatedKeepsTheTurnWindow`, hot seat and e-mail, with and without waiting events, with battles that end before and after their first round |
+| oracle, scenarios, frames | emulated. No recorded game has a battle with an empty seat |
+| persistence | unaffected |
+
+## 166. A window that fails gives the event queue back (issue 680)
+
+**Original.** `ExecuteNextEventLog` (`AoWHSMap.PAS` 1928) takes the lock of the computer players, and only the window gives it back. The map control catches an exception of the window and shows a message. The log then has no window, nobody reports it done, and the queue and the computer players wait for the rest of the game. A log without a renderer has the same effect. A callback that raises an exception skips the unlock. A window that reports its log done twice gives the lock back twice, and the queue opens the next window over the open one.
+
+**Port.** Each showing of an entry has its own token (`EventLogShowing`). The first report of a showing completes the entry and gives the lock back once. Every later report of that showing has no effect, also after the queue moved on.
+
+- The map control marks a log whose handler raised an exception. The queue then reports it done: its callback runs and the next entry opens. An immediate log gets the same answer.
+- A log without a renderer is reported done at once.
+- A window that is half open when its handler fails closes, because it cannot draw what it shows (`MapEvents.TheMapExecuteEventLog`). Windows that were open before stay.
+- A callback that raises an exception still releases its log and the lock (`CompleteEventLog`, `ExecuteEventLogDone`). The exception goes on to the caller, and the message appears as before.
+
+With `GateSwitches.EmulateOriginalBugs` a failed window reports nothing and each report counts.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests.AWindowThatFailsLetsTheQueueGoOn`: no window, no renderer, a window that is half open, a callback that fails, the same after a battle, three reports, a late report of an old window, an immediate log |
+| oracle, scenarios, frames | emulated. Without a failure the order and the lock count are the same with and without the emulation |
+| persistence | unaffected |
+
+## 167. A player who falls in a battle sees the defeat first (issue 680)
+
+**Original.** The windows of the queue open over the battle, so this case does not arise. In the port the queue waits for the battle (section 164). A player who loses the last leader in it read the older events, and answered offers, before "You are defeated".
+
+**Port.** An entry that waited is not due when its player was in the game when it joined the queue and is out of it now (`StrategicMap.IsStillDue`). It is completed without a window, with its callback. The defeat screen and a new-turn window always open. A player who fell earlier and watches the game still gets the later messages.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests.APlayerWhoFallsSeesTheDefeatFirst`, with a player who watches |
+| oracle, scenarios, frames | emulated. The queue does not wait |
+| persistence | unaffected |
+
+## 168. A second event in an open window closes the first one (issue 680)
+
+**Original.** Most dialogs for events store the log and its callback in two fields and overwrite them on the next call. When the dialog is open for one log and gets another, the callback of the first never runs. Five dialogs (arena, army event, hero information, fast battle, relations) raise an assertion error in this case, and the callback of the second log never runs. For an entry of the queue that means the lock stays, as in section 166. The queue shows one entry at a time, so the second log comes from outside it: an immediate log (a request to an arriving army, a revived hero, an out-of-sync message) or the "X is moving" window. `Help` and the tutorial window call `FinishDialog` first and are right.
+
+**Port.** The other dialogs do the same as `Help`: `EventWindows.CloseForNextLog` closes the window as if the player closed it. The first log is reported done, and then the window opens for the second. An offer that is closed this way is not answered, as with the Escape key.
+
+| dialog | handling |
+|---|---|
+| `ArenaDialog`, `ArmyEventDialog`, `ArmyInfoDialog`, `CityJoinDialog`, `CityRebelDialog`, `CombatChoice`, `FastBattleWindow`, `FileDialogWindow` (save), `HeroInfoDialog`, `HeroJoinDialog`, `HeroUpgradeDialog`, `ItemsFoundDialog`, `MessageDialog`, `MessageReceiveDialog`, `PartyJoinDialog`, `PasswordDialog`, `RelationWindow`, `SendEmailGameDialog`, `SmtpDialog`, `SpellBook` (research, researched), `WizardsTowerDialog`, `WorldMap` (book) | closes the first log |
+| `NewTurnDialog` | closes the first log, except in the case of section 165 |
+| `HelpWindow`, `TutorialWindow` (tutorial, flag) | unaffected, the original closes the first log |
+| `MagicWindow` (out of mana, acknowledge) | unaffected, reports at once |
+| city production, production place | unaffected, always immediate and without a callback |
+| `PyreScreen` and the results | unaffected, only the queue opens them |
+
+With `GateSwitches.EmulateOriginalBugs` the callback of the first log is lost.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests.ALogThatTakesAnOpenWindowReportsTheFirstOne` opens each kind of log twice and counts the reports, `TheEmulationKeepsTheLocksOfTheOriginal` |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |

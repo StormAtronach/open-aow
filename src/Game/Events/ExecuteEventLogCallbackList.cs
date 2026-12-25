@@ -1,5 +1,6 @@
 // Translated from EventLog.pas.
 using System.Runtime.InteropServices;
+using Aow.Game.Session;
 
 namespace Aow.Game.Events;
 
@@ -34,8 +35,11 @@ public sealed class ExecuteEventLogCallbackList : IDisposable
 
     internal void InsertFirst(in ExecuteEventLogInfo info) => _list.Insert(0, item: info);
 
-    /// <summary>The place of the entry of this log whose window is open, or -1.</summary>
-    internal int FindOpen(EventLog log) => _list.FindIndex(info => info.IsOpen && info.Log == log);
+    /// <summary>The place of the entry that has this showing, or -1.</summary>
+    internal int FindShowing(EventLogShowing showing) => _list.FindIndex(info => info.Showing == showing);
+
+    /// <summary>Whether the window that gives the turn to this player is open.</summary>
+    internal bool HasOpenTurn(PlayerId? player) => _list.Exists(info => info.IsOpen && info.Log is NewTurnEventLog turn && turn.TurnPlayer == player);
 
     /// <summary>The place of the first entry that opens over a battle and is not open yet, or -1.</summary>
     internal int FindForBattle() => _list.FindIndex(static info => !info.IsOpen && info.Log.ShowsDuringBattle);

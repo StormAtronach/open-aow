@@ -92,7 +92,8 @@ public sealed partial class CombatMapEvents(UIContext ui) : UIModule(ui)
         UI.TaskBar.CombatPanel.Visible = false;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         Player? player = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer);
-        UI.TaskBar.WorldTurnButton.ButtonChecked = player.SingleProcessCycle;
+        // Nobody is seated when a hot seat battle ends behind the turn window (docs/specs/deviations.md section 165).
+        UI.TaskBar.WorldTurnButton.ButtonChecked = player is { SingleProcessCycle: true };
         UI.CombatScanner.CombatScannerWindow.Visible = false;
         UI.CombatUnitInfo.MainWindow.Visible = false;
         UI.General.CombatUnit = null;

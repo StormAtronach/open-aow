@@ -10,6 +10,7 @@ using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.UI.Dialogs;
 
@@ -57,6 +58,13 @@ public sealed partial class NewTurnDialog(UIContext ui) : UIModule(ui)
         switch (eventValue.Mode)
         {
             case NewTurnEventLogMode.Dialog:
+                if (KeepsOpenTurn(eventValue))
+                {
+                    done?.Invoke(eventValue);
+                    return;
+                }
+
+                EventWindows.CloseForNextLog(Window, holdsLog: () => _done is not null, finish: FinishDialog);
                 _ = (_newTurn?.Release());
                 _newTurn = null;
 
@@ -110,6 +118,12 @@ public sealed partial class NewTurnDialog(UIContext ui) : UIModule(ui)
                 break;
         }
     }
+
+    // "X is moving" takes the place of the window that gives the turn to X in the original, and nobody can
+    // sit down any more (docs/specs/deviations.md section 165).
+    private bool KeepsOpenTurn(NewTurnEventLog next)
+        => !GateSwitches.EmulateOriginalBugs && _done is not null && _newTurn is not null && _newTurn.TurnPlayer == next.TurnPlayer
+            && _newTurn.DialogStyle.Contains(NewTurnEventLogDialogStyles.Closeable) && !next.DialogStyle.Contains(NewTurnEventLogDialogStyles.Closeable);
 
     // AoWNewTurnDialog.pas:106
     public void NewTDlgMouseDown(MouseButton button, ShiftStates shift, int X, int Y)

@@ -101,6 +101,7 @@ public sealed partial class CityJoinDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowCityNegotiation(CityJoinDialog dialog, NegotiateRequestEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         dialog._done = done;
         _ = eventValue.AddRef();
         dialog._event = eventValue;

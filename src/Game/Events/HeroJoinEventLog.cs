@@ -34,7 +34,7 @@ public partial class HeroJoinEventLog(CustomNode? owner, EngineObject holder) : 
     private bool IsOfferOpen()
         => GetEngine().StrategicMap.UnitControl.FindUnit<Hero>(FirstUnitId) is { } hero && hero.Player == PlayerId.Independent && hero.OfferToJoin(Player);
 
-    public override bool IsDueAfterBattle(PlayerId? seat) => base.IsDueAfterBattle(seat) && IsOfferOpen();
+    public override bool IsDueAfterBattle(PlayerId? seat, bool hasFallen) => base.IsDueAfterBattle(seat, hasFallen) && IsOfferOpen();
 
     // Hero.PAS:148
     public override bool Accept(ref string errorText)

@@ -65,6 +65,7 @@ public sealed partial class PasswordDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowPasswordEvent(PasswordDialog dialog, PasswordEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._passwordEvent is not null, finish: dialog.Finish);
         dialog.Reset();
         dialog._done = done;
         _ = eventValue.AddRef();

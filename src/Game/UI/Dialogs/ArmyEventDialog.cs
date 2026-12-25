@@ -179,6 +179,7 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowArmyEvent(ArmyEventDialog dialog, ArmyEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.ArmyEventWindow, holdsLog: () => dialog._event is not null, finish: dialog.ClearEvent);
         Assert(dialog._event is null, message: "", file: "AoWArmyEventDlg.pas", line: 92);
         dialog._close = done;
         _ = eventValue.AddRef();

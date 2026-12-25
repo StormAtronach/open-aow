@@ -1,4 +1,5 @@
 using Aow.Game.Events;
+using Aow.Game.Session;
 using Aow.Rtl.Host;
 
 namespace Aow.Game.World.Map;
@@ -43,8 +44,14 @@ public sealed partial class StrategicMap
             return;
         }
 
+        // A battle that started behind a window for this turn leaves the window open, and it seats the player.
+        if (_executeEventLogCallBacks.HasOpenTurn(log.TurnPlayer))
+        {
+            return;
+        }
+
         _ = log.AddRef();
-        _executeEventLogCallBacks.InsertFirst(new ExecuteEventLogInfo { Log = log, Done = ShowSeatedPlayerCallback, Seat = SeatedPlayer });
+        _executeEventLogCallBacks.InsertFirst(new ExecuteEventLogInfo { Log = log, Done = ShowSeatedPlayerCallback, Seat = SeatedPlayer, WasSeatPlaying = IsPlaying(SeatedPlayer) });
     }
 
     // A map that closes during a battle opens no window.
@@ -72,13 +79,8 @@ public sealed partial class StrategicMap
         => _isBattleHoldingEventLogs ? _executeEventLogCallBacks.FindForBattle()
             : _executeEventLogCallBacks.GetCount() != 0 ? 0 : -1;
 
-    private static bool IsStillDue(in ExecuteEventLogInfo info) => !info.HasWaitedForBattle || info.Log.IsDueAfterBattle(info.Seat);
+    private bool IsStillDue(in ExecuteEventLogInfo info)
+        => !info.HasWaitedForBattle || info.Log.IsDueAfterBattle(info.Seat, hasFallen: info.WasSeatPlaying && !IsPlaying(info.Seat));
 
-    private void CompleteEventLog(int index)
-    {
-        ExecuteEventLogInfo info = _executeEventLogCallBacks.GetItem(index);
-        _executeEventLogCallBacks.Delete(index);
-        info.Done?.Invoke(info.Log);
-        _ = info.Log.Release();
-    }
+    private bool IsPlaying(PlayerId? seat) => seat is not null && Players.GetPlayers(seat).GameOverStatus == GameOverStatus.None;
 }

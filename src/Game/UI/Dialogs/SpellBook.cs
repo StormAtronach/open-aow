@@ -764,6 +764,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     // AoWSpellBook.pas:501
     public void ShowResearchEvent(PlayerMagicEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(Book, holdsLog: () => _event is not null, finish: FinishDialog);
         _ = eventValue.AddRef();
         _event = eventValue;
         _done = done;
@@ -797,6 +798,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
     // AoWSpellBook.pas:518
     public void ShowResearchedEvent(PlayerMagicEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(Book, holdsLog: () => _event is not null, finish: FinishDialog);
         _ = eventValue.AddRef();
         _event = eventValue;
         _done = done;

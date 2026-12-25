@@ -77,7 +77,7 @@ public partial class GameOverEventLog(CustomNode? owner, EngineObject holder) : 
     }
 
     // The window ends the player's part in the game (Handled), whoever is seated.
-    public override bool IsDueAfterBattle(PlayerId? seat) => true;
+    public override bool IsDueAfterBattle(PlayerId? seat, bool hasFallen) => true;
 
     // EventLog.pas:791
     public void Handled() => GetEngine().StrategicMap.GameOverEventHandled(Player);

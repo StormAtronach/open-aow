@@ -1134,6 +1134,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         if (!immediate)
         {
             info.Seat = SeatedPlayer;
+            info.WasSeatPlaying = IsPlaying(SeatedPlayer);
             _ = log.AddRef();
             _executeEventLogCallBacks.Add(info);
             if (AILockCount == 0)
@@ -1143,7 +1144,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         }
         else
         {
-            ExecutingEventLog?.Invoke(this, e: new ExecuteEventLogEventArgs(info));
+            ShowImmediateEventLog(info);
         }
     }
 
@@ -1675,11 +1676,17 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     {
         // The lock covers the completed entries too, so an entry that their callbacks add only joins the queue.
         AILockCount += 1;
-        int index = FindNextEventLog();
-        while (index != -1 && !IsStillDue(_executeEventLogCallBacks.GetItem(index)))
+        int index;
+        try
         {
-            CompleteEventLog(index);
-            index = FindNextEventLog();
+            index = SkipPassedEventLogs();
+        }
+        catch
+        {
+            // A callback failed. The queue goes on when the delay ends.
+            SetExecuteEventLogDelay(2);
+            AILockCount -= 1;
+            throw;
         }
 
         if (index == -1)
@@ -1688,10 +1695,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             return;
         }
 
-        _executeEventLogCallBacks.GetItem(index).IsOpen = true;
-        ExecuteEventLogInfo info = _executeEventLogCallBacks.GetItem(index);
-        info.Done = ExecuteEventLogDone;
-        ExecutingEventLog?.Invoke(this, e: new ExecuteEventLogEventArgs(info));
+        ShowEventLog(index);
     }
 
     // AoWHSMap.PAS:1950
@@ -1725,23 +1729,29 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     }
 
     // AoWHSMap.PAS:1969
-    public void ExecuteEventLogDone(EventLog log)
+    private void ExecuteEventLogDone(EventLogShowing showing)
     {
-        int index = _executeEventLogCallBacks.FindOpen(log);
-        if (index != -1)
+        try
         {
-            if (_isBattleHidingWindows && log.ReopensAfterBattle)
+            int index = _executeEventLogCallBacks.FindShowing(showing);
+            if (index != -1)
             {
-                _executeEventLogCallBacks.GetItem(index).IsOpen = false;
-            }
-            else
-            {
-                CompleteEventLog(index);
+                ref ExecuteEventLogInfo info = ref _executeEventLogCallBacks.GetItem(index);
+                if (_isBattleHidingWindows && info.Log.ReopensAfterBattle)
+                {
+                    info.Showing = null;
+                }
+                else
+                {
+                    CompleteEventLog(index);
+                }
             }
         }
-
-        SetExecuteEventLogDelay(2);
-        UnlockExecuteEventLog();
+        finally
+        {
+            SetExecuteEventLogDelay(2);
+            UnlockExecuteEventLog();
+        }
     }
 
     // AoWHSMap.PAS:1985
