@@ -1,0 +1,415 @@
+using System.Reflection;
+using Aow.Formats;
+using Aow.Game.Commands;
+using Aow.Game.Draw;
+using Aow.Game.Host;
+using Aow.Game.Magic.Abilities;
+using Aow.Game.Magic.Spells;
+using Aow.Game.Saves;
+using Aow.Game.Session;
+using Aow.Game.Units;
+using Aow.Game.World.Map;
+using Aow.Game.World.Movement;
+using Aow.Game.World.Structures;
+using Xunit.Abstractions;
+
+namespace Aow.Game.Tests;
+
+/// <summary>
+/// Issue 682, point 1. An army that wins a battle and does not fit on the hex of the battle beside a unit
+/// that changed sides stays where it was, and no hex ever holds two armies (deviations.md section 220).
+/// The battles run on the installed data.
+/// </summary>
+[Collection("Engine")]
+[EngineState]
+public sealed class OneArmyPerHex682Tests(ITestOutputHelper output)
+{
+    // Eight winners and a defender that one of them seduced. The tactical battle never put both on the hex.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WinnersThatDoNotFitBesideATakenUnitStay(bool isTactical)
+    {
+        using Board board = new(isTactical);
+        AttackUntilTaken(board, attackerCount: 8);
+        AssertBothArmies(board);
+        board.SaveAndLoad();
+        output.WriteLine($"loaded: {board.Describe()}");
+        AssertBothArmies(board);
+
+        static void AssertBothArmies(Board board)
+        {
+            Assert.Equal(8, Assert.Single(board.ArmiesOn(board.From)).Army.Units.Count);
+            ArmyHexSprite taken = Assert.Single(board.ArmiesOn(board.Target));
+            Assert.Equal(PlayerId.Player1, taken.Army.Player);
+            Assert.All(taken.Army.Units, static unit => Assert.Equal("Human Swordsman", unit.GetName()));
+            Assert.False(taken.Army.Mode.Contains(ArmyModes.Moving));
+        }
+    }
+
+    [InstalledManifestFact(playedSave: true)]
+    public void WinnersThatFitJoinTheTakenUnit()
+    {
+        using Board board = new(isTactical: false);
+        AttackUntilTaken(board, attackerCount: 6);
+        Assert.Empty(board.ArmiesOn(board.From));
+        Assert.InRange(Assert.Single(board.ArmiesOn(board.Target)).Army.Units.Count, low: 7, high: 8);
+    }
+
+    // The emulation makes the save of an older version. The original drops the taken units at the load.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASaveWithTwoArmiesOnOneHexLoadsBothOnTwoHexes(bool loadsAsOriginal)
+    {
+        using Board board = new(isTactical: false);
+        int takenCount;
+        using (EmulatedOriginalBugs emulation = new(isOn: true))
+        {
+            AttackUntilTaken(board, attackerCount: 8);
+            Assert.Empty(board.ArmiesOn(board.From));
+            Assert.Equal(2, board.ArmiesOn(board.Target).Count);
+            takenCount = board.ArmiesOn(board.Target).Sum(static army => army.Army.Units.Count) - 8;
+        }
+
+        using (EmulatedOriginalBugs emulation = new(loadsAsOriginal))
+        {
+            board.SaveAndLoad();
+        }
+
+        output.WriteLine($"loaded: {board.Describe()}");
+        Army shown = Assert.Single(board.ArmiesOn(board.Target)).Army;
+        List<Army> beside = [.. board.FieldsBeside(board.Target).SelectMany(board.ArmiesOn).Select(static army => army.Army).Where(static army => army.Player == PlayerId.Player1)];
+        if (loadsAsOriginal)
+        {
+            Assert.Empty(beside);
+            return;
+        }
+
+        Army moved = Assert.Single(beside);
+        Assert.Equal([takenCount, 8], new[] { shown.Units.Count, moved.Units.Count }.Order());
+        Assert.False(shown.Mode.Contains(ArmyModes.Moving));
+        Assert.False(moved.Mode.Contains(ArmyModes.Moving));
+        int shownCount = shown.Units.Count;
+        // The next save keeps the two hexes.
+        board.SaveAndLoad();
+        Assert.Equal(shownCount, actual: Assert.Single(board.ArmiesOn(board.Target)).Army.Units.Count);
+    }
+
+    // An ally of the attacker takes the last defender, and its unit stands on the hex of the battle.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WinnersStayWhenTheUnitOfAnAllyStandsOnTheHex(bool isTactical)
+    {
+        using Board board = new(isTactical);
+        for (int seed = 1; seed <= 40; seed++)
+        {
+            board.Prepare([board.NewUnit("Battering Ram")], defenders: [board.NewUnit("Human Swordsman"), board.NewUnit("Human Swordsman")]);
+            board.PlaceAlly([.. Enumerable.Range(0, count: 7).Select(_ => board.NewUnit(IsSeducer))]);
+            string result = board.Attack(seed);
+            output.WriteLine($"seed {seed}: {result}");
+            if (board.ArmiesOn(board.Target).Any(static army => army.Army.Player == PlayerId.Player3))
+            {
+                ArmyHexSprite taken = Assert.Single(board.ArmiesOn(board.Target));
+                Assert.All(taken.Army.Units, static unit => Assert.Equal("Human Swordsman", unit.GetName()));
+                Army winners = Assert.Single(board.ArmiesOn(board.From)).Army;
+                Assert.Equal(PlayerId.Player1, winners.Player);
+                Assert.Equal("Battering Ram", Assert.Single(winners.Units).GetName());
+                return;
+            }
+        }
+
+        Assert.Fail("The ally took no unit.");
+    }
+
+    // The end of a move is the one place where an army joins another one. It asks for the player and for the room.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(StandingArmy.Own, 6)]
+    [InlineData(StandingArmy.Ally, 1)]
+    public void AnArmyThatCannotJoinAtTheEndOfItsMoveStandsBeside(StandingArmy standing, int standingCount)
+    {
+        using Board board = new(isTactical: false);
+        board.Prepare([.. Enumerable.Range(0, count: 5).Select(_ => board.NewUnit("Human Swordsman"))], defenders: [.. Enumerable.Range(0, count: standingCount).Select(_ => board.NewUnit("Human Archer"))]);
+        PlayerId standingPlayer = standing == StandingArmy.Own ? PlayerId.Player1 : PlayerId.Player3;
+        Assert.Single(board.ArmiesOn(board.Target)).Army.SetPlayer(standingPlayer);
+        ArmyHexSprite arriving = Assert.Single(board.ArmiesOn(board.From));
+        MovePath path = [];
+        _ = path.AddMapCoordinate(board.Target.X, board.Target.Y, mapLevel: board.Target.MapLevel);
+        _ = path.AddMapCoordinate(board.From.X, board.From.Y, mapLevel: board.From.MapLevel);
+        MoveArmyTokenEvent move = ArmyHexSprite.CreateArmyMoveTokenEvent(arriving, selection: 255, path: path, action: MoveAction.Normal, mode: ArmyMoveModes.None)!;
+        board.Map.SynchronizeBegin();
+        _ = arriving.MoveTo(board.Field(board.Target), moveCost: 0);
+        Assert.Equal(2, board.ArmiesOn(board.Target).Count);
+        move.FinishMove();
+        board.Map.SynchronizeEnd();
+        _ = move.Release();
+        output.WriteLine(board.Describe());
+        Army stands = Assert.Single(board.ArmiesOn(board.Target)).Army;
+        Assert.Equal(standingPlayer, stands.Player);
+        Assert.Equal(standingCount, stands.Units.Count);
+        Army beside = Assert.Single(board.FieldsBeside(board.Target).SelectMany(board.ArmiesOn)).Army;
+        Assert.Equal(PlayerId.Player1, beside.Player);
+        Assert.Equal(5, beside.Units.Count);
+    }
+
+    public enum StandingArmy
+    {
+        Own,
+        Ally,
+    }
+
+    // A part of an army goes through the gate to a hex where an army of the same player stands.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(0b011, false)]
+    [InlineData(0b111, false)]
+    [InlineData(0b011, true)]
+    public void TownGateJoinsTheArmyAtTheTarget(int selection, bool emulatesOriginalBugs)
+    {
+        using Board board = new(isTactical: false);
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
+        Hero hero = board.TakeHero();
+        board.Prepare([hero, board.NewUnit("Human Swordsman"), board.NewUnit("Human Swordsman")], defenders: [board.NewUnit("Human Archer")]);
+        ArmyHexSprite source = Assert.Single(board.ArmiesOn(board.From));
+        Assert.Single(board.ArmiesOn(board.Target)).Army.SetPlayer(PlayerId.Player1);
+        TownGate gate = board.Map.GetEngine().GamePack.SpellControl.GetSpell<TownGate>(SpellId.TownGate);
+        Assert.True(gate.ValidTeleportLocation(source, selection, board.Target.X, board.Target.Y, mapLevel: board.Target.MapLevel));
+        using TownGateTokenEvent token = gate.CreateTokenEvent();
+        token.ArmyId = source.Army.CreateId(selection);
+        token.TeleportLocation = board.Target;
+        board.Map.SynchronizeBegin();
+        _ = typeof(TownGate).GetMethod("ExecuteTokenEvent", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(gate, parameters: [token, hero, 0]);
+        board.Map.SynchronizeEnd();
+        output.WriteLine(board.Describe());
+        int movedCount = int.PopCount(selection);
+        int leftCount = board.ArmiesOn(board.From).Sum(static army => army.Army.Units.Count);
+        Assert.Equal(3 - movedCount, leftCount);
+        // The original loses the units that went through the gate.
+        Assert.Equal(emulatesOriginalBugs ? 1 : 1 + movedCount, Assert.Single(board.ArmiesOn(board.Target)).Army.Units.Count);
+    }
+
+    private static bool IsSeducer(Unit unit) => unit.GetAbilityEnabled(AbilityId.Seduce);
+
+    // The seed decides whether a defender changes sides.
+    private void AttackUntilTaken(Board board, int attackerCount)
+    {
+        for (int seed = 1; seed <= 40; seed++)
+        {
+            board.Prepare([.. Enumerable.Range(0, count: attackerCount).Select(_ => board.NewUnit(IsSeducer))], defenders: [board.NewUnit("Human Swordsman"), board.NewUnit("Human Swordsman")]);
+            string result = board.Attack(seed);
+            output.WriteLine($"seed {seed}: {result}");
+            List<Troop> units = [.. new[] { board.From, board.Target }.SelectMany(board.ArmiesOn).Where(static army => army.Army.Player == PlayerId.Player1).SelectMany(static army => army.Army.Units)];
+            if (units.Exists(static unit => unit.GetName() == "Human Swordsman") && units.Count(static unit => unit.GetName() != "Human Swordsman") == attackerCount)
+            {
+                return;
+            }
+        }
+
+        Assert.Fail("No defender changed sides.");
+    }
+
+    internal static Unit NewUnit(StrategicMap map, string name)
+    {
+        UnitResourceList resources = map.GetEngine().GamePack.UnitResources;
+        for (int i = 0; i < resources.Count; i++)
+        {
+            if (resources.GetUnitResource(i) is { } resource)
+            {
+                Unit unit = new(null) { Holder = map.GetEngine() };
+                unit.SetUnitResource(resource);
+                if (unit.GetName() == name)
+                {
+                    return unit;
+                }
+            }
+        }
+
+        throw new InvalidOperationException($"The game has no unit named {name}.");
+    }
+
+    internal sealed class Board : IDisposable
+    {
+        private ArmyHexSprite? _attacker;
+        private readonly SiegeBattleTests.Siege _siege = new();
+        private readonly bool _wasSuppressingAI = HeadlessHooks.SuppressAI;
+
+        public Board(bool isTactical, TerrainType? ground = null)
+        {
+            HeadlessHooks.Tactical = isTactical;
+            HeadlessHooks.SuppressAI = !isTactical;
+            Map = _siege.Map;
+            (From, Target) = FindOpenPair(Map, ground: ground ?? TerrainType.Grass);
+            foreach (PlayerId player in new[] { PlayerId.Player1, PlayerId.Player2 })
+            {
+                Map.Players.GetPlayers(player).Status = PlayerStatus.Playing;
+            }
+
+            Map.Players.SetDiplomaticRelation(PlayerId.Player1, otherPlayer: PlayerId.Player2, relation: DiplomaticRelation.War);
+            Map.VictoryMode = 0;
+            Map.ConnectionType = PlayerConnectionType.Local;
+            Map.RequestCombatType = true;
+            Map.SeatedPlayer = PlayerId.Player1;
+            Map.GetEngine().Registry.SetCombatResolveMode(GameSettings.CombatResolveMode.AlwaysFastBattle);
+        }
+
+        public StrategicMap Map { get; private set; }
+
+        public MapCoordinate From { get; }
+
+        public MapCoordinate Target { get; }
+
+        // The hex on the other side of the target.
+        public MapCoordinate Behind => Target with { Y = (sbyte)(Target.Y - 1) };
+
+        public void Dispose()
+        {
+            HeadlessHooks.SuppressAI = _wasSuppressingAI;
+            _siege.Dispose();
+        }
+
+        public MapField Field(MapCoordinate location) => Map.MapContainer.GetField(location.X, location.Y, location.MapLevel);
+
+        public List<ArmyHexSprite> ArmiesOn(MapCoordinate location)
+        {
+            MapField field = Field(location);
+            return [.. field.HexSpriteList.OfType<ArmyHexSprite>().Where(army => army.Owner == field).Distinct()];
+        }
+
+        public IEnumerable<MapCoordinate> FieldsBeside(MapCoordinate location)
+        {
+            for (int direction = 1; direction <= 6; direction++)
+            {
+                int x = 0;
+                int y = 0;
+                HexGeometry.CenterHexNumberToHex(location.X, location.Y, hexNumber: direction, ref x, ref y);
+                yield return new MapCoordinate((sbyte)x, (sbyte)y, location.MapLevel);
+            }
+        }
+
+        public string Describe()
+        {
+            return $"from [{Join(From)}] target [{Join(Target)}]";
+
+            string Join(MapCoordinate location) => string.Join(" + ", values: ArmiesOn(location).Select(static army => $"player {army.Army.Player} {string.Join(",", values: army.Army.Units.Select(static unit => unit.GetName()))} mode {army.Army.Mode}"));
+        }
+
+        // Player 1 with the attackers beside player 2 with the defenders, and nobody else beside them.
+        public void Prepare(IReadOnlyList<Troop> attackers, IReadOnlyList<Troop> defenders)
+        {
+            foreach (ArmyHexSprite army in new[] { From, Target }.Concat(FieldsBeside(Target)).SelectMany(ArmiesOn).Distinct().ToList())
+            {
+                army.Army.Kill(255);
+            }
+
+            _attacker = Place(PlayerId.Player1, location: From, units: attackers);
+            _ = Place(PlayerId.Player2, location: Target, units: defenders);
+        }
+
+        // An army of player 3, an ally of player 1, beside the hex of the battle.
+        public void PlaceAlly(IReadOnlyList<Troop> units)
+        {
+            Map.Players.GetPlayers(PlayerId.Player3).Status = PlayerStatus.Playing;
+            Map.Players.SetDiplomaticRelation(PlayerId.Player3, otherPlayer: PlayerId.Player1, relation: DiplomaticRelation.Alliance);
+            Map.Players.SetDiplomaticRelation(PlayerId.Player3, otherPlayer: PlayerId.Player2, relation: DiplomaticRelation.War);
+            _ = Place(PlayerId.Player3, location: Behind, units: units);
+        }
+
+        public string Attack(int seed)
+        {
+            ArmyHexSprite attacker = _attacker ?? throw new InvalidOperationException("No army is placed.");
+            MovePath path = [];
+            _ = path.AddMapCoordinate(Target.X, Target.Y, mapLevel: Target.MapLevel);
+            _ = path.AddMapCoordinate(From.X, From.Y, mapLevel: From.MapLevel);
+            Map.DefendersSeed = seed;
+            ArmyCombatMoveTokenEvent move = ArmyHexSprite.CreateArmyCombatMoveTokenEvent(attacker, selection: 255, path: path, mode: ArmyMoveModes.None);
+            try
+            {
+                return $"{Run(move)} frames, {Describe()}";
+            }
+            finally
+            {
+                _ = move.Release();
+            }
+        }
+
+        // The event in the queue of player 1, as after a click on the map.
+        public int Run(TokenEvent tokenEvent)
+        {
+            Map.CurrentPlayer = PlayerId.Player1;
+            Map.TokenManager.TokenExecutor.ActivateTokenControl(PlayerIdExtensions.ToOriginal(PlayerId.Player1));
+            Map.TokenManager.GetTokenControl(PlayerId.Player1).AddEvent(tokenEvent);
+            int frames = 0;
+            for (; frames < 30_000 && (frames < 200 || Map.CombatMap is not null || !Map.TokenManager.PlayerReady(PlayerId.Player1)); frames++)
+            {
+                Map.NewFrame();
+            }
+
+            return frames;
+        }
+
+        public void SaveAndLoad()
+        {
+            GameEngine engine = Map.GetEngine();
+            string saved = Path.Combine(InstalledSave.Root, "Save", $"hex682{FileBoundary.WriteExtension(DocumentKind.Save)}");
+            engine.SaveHsm(saved, progress: null, profile: GameProfile.WorldMap);
+            engine.LoadHsm(saved, edit: false, progress: null!, profile: GameProfile.WorldMap);
+            Map = (StrategicMap)engine.HexSpriteMap!;
+            Map.Activate();
+        }
+
+        // A hero of the save that waits for an offer.
+        public Hero TakeHero()
+        {
+            Hero hero = Enumerable.Range(0, count: Map.HeroControl.GetCount()).Select(index => Map.HeroControl[index]).First(static hero => hero is not Leader && hero.Owner is null && !hero.HeroStatus.Contains(HeroStatuses.Died));
+            hero.UpdateSettings();
+            hero.SetHitPoints((sbyte)hero.GetHits());
+            return hero;
+        }
+
+        public Unit NewUnit(string name) => OneArmyPerHex682Tests.NewUnit(Map, name);
+
+        public Unit NewUnit(Func<Unit, bool> isWanted) => _siege.NewUnit(isWanted, preference: static (first, second) => second.GetHits() - first.GetHits());
+
+        public ArmyHexSprite Place(PlayerId player, MapCoordinate location, IReadOnlyList<Troop> units)
+        {
+            ArmyHexSprite sprite = new(null) { Holder = Map.GetEngine() };
+            sprite.Army.SetPlayer(player);
+            foreach (Troop unit in units)
+            {
+                Assert.True(sprite.Army.AddUnit(unit));
+                unit.SetMovePoints(unit.Moves);
+            }
+
+            Assert.True(Map.PlaceHex(sprite, location.X, location.Y, L: location.MapLevel));
+            return sprite;
+        }
+
+        // Two neighbouring hexes of the ground with no army and no structure near them.
+        private static (MapCoordinate From, MapCoordinate Target) FindOpenPair(StrategicMap map, TerrainType ground)
+        {
+            MapLevel level = map.MapContainer.GetMapLevel(0);
+            for (int y = 8; y < level.Height - 8; y++)
+            {
+                for (int x = 8; x < level.Width - 8; x++)
+                {
+                    bool isOpen = true;
+                    for (int dy = -3; dy <= 3 && isOpen; dy++)
+                    {
+                        for (int dx = -3; dx <= 3 && isOpen; dx++)
+                        {
+                            MapField field = level.GetField(x + dx, y + dy);
+                            isOpen = field.GetArmyHexSprite() is null && field.GetPlayer() is null && field.TryGetTerrain(out TerrainType terrain) && terrain == ground && field.FindNoneTransparentHexSprite<Structure>() is null;
+                        }
+                    }
+
+                    if (isOpen)
+                    {
+                        return (new MapCoordinate((sbyte)x, (sbyte)y, 0), new MapCoordinate((sbyte)x, (sbyte)(y - 1), 0));
+                    }
+                }
+            }
+
+            throw new InvalidOperationException("The map has no open pair.");
+        }
+    }
+}

@@ -13,6 +13,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Commands;
 
@@ -786,6 +787,11 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                         if (field.GetPlayer() == armyHexSprite.Army.Player)
                         {
                             move = CreateArmyMoveMapCoordinateTokenEvent(armyHexSprite, selection, combat.CombatData.Location.X, combat.CombatData.Location.Y, mapLevel: combat.CombatData.Location.MapLevel, action: MoveAction.Normal);
+                        }
+                        else if (!GateSwitches.EmulateOriginalBugs && field.GetArmyHexSprite() is not null)
+                        {
+                            // A unit that an ally took stands there, and the winners stay (deviations.md section 220).
+                            move = null;
                         }
                         else
                         {

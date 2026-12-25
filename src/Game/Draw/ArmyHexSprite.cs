@@ -19,6 +19,7 @@ using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 
 namespace Aow.Game.Draw;
@@ -380,6 +381,12 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
                     return;
                 }
             }
+        }
+        else if (Army.Units.Count != 0 && !GateSwitches.EmulateOriginalBugs && StrategicMap.Current is { Day: not 0 } map && !map.Status.Contains(HexSpriteMapStatuses.Editting))
+        {
+            // A save of an older version can hold two armies on a hex. The original drops this one with its
+            // units. The map gives it a hex of its own after the load (StrategicMap.SeparateArmies).
+            UpdateUnitGraphicsResource();
         }
         else
         {

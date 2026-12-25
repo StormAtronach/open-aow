@@ -668,6 +668,39 @@ public class Battle : EngineObject
         probe($"combat-army day={GetEngine().StrategicMap.Day} side={side} player={PlayerIdExtensions.ToOriginal(army.Player)} relation={army.IndependentRelation} location={location.X},{location.Y},{location.MapLevel} fieldRelation={fieldRelation} defenders={string.Join(",", values: defenders)}");
     }
 
+    internal bool Holds(Troop troop)
+    {
+        for (int i = 0; i < CombatData.GetCount(); i++)
+        {
+            if (CombatData.GetObjects(i) is CombatUnit unit && unit.TroopOrNull == troop)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // An item without a place on the battlefield goes where the items of the field go at the end: to the list
+    // of an exploration site, or on the hex of the battle.
+    internal void LeaveItem(Item item)
+    {
+        ItemList? siteItems = ExplorationSite != 1 ? null : Items switch
+        {
+            PrisonersArmy prisoners => prisoners.Items,
+            ItemList items => items,
+            _ => null,
+        };
+        if (siteItems is not null)
+        {
+            item.SetOwner(siteItems);
+        }
+        else
+        {
+            _ = item.PlaceOnMap(GetEngine().StrategicMap, (sbyte)CombatData.Location.X, (sbyte)CombatData.Location.Y, level: (sbyte)CombatData.Location.MapLevel);
+        }
+    }
+
     // Combat.pas:6303
     public CombatParty AddArmy(Army army, CombatSideIndex side, int x, int y, int L)
     {

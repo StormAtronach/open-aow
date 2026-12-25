@@ -937,7 +937,7 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
                 if (Inventory.Items.GetItem(i) is not null)
                 {
                     // Tested above, and nothing changed the slot in between.
-                    _ = ExecutePlaceItem(Inventory.Items.GetItem(i)!.ItemId, position: HeroItemPosition.Ground);
+                    DropAtDeath(Inventory.Items.GetItem(i)!);
                 }
             }
 
@@ -947,7 +947,7 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
                 if (HeroItems.GetPositionItem(position) is not null)
                 {
                     // Tested above, and nothing changed the slot in between.
-                    _ = ExecutePlaceItem(HeroItems.GetPositionItem(position)!.ItemId, position: HeroItemPosition.Ground);
+                    DropAtDeath(HeroItems.GetPositionItem(position)!);
                 }
             }
 
@@ -965,6 +965,19 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
             HeroStatus |= HeroStatuses.Died;
             SetPlayer(null);
             SetOwner(null);
+        }
+    }
+
+    // A hero that dies in a battle without a place on a map kept its items, and they were gone: a hero that
+    // Decay ends after the battle, or one below deck on a ship that sinks. The items go where the items of the
+    // battlefield go (deviations.md section 221).
+    private void DropAtDeath(Item item)
+    {
+        EngineObject? holder = item.Owner;
+        _ = ExecutePlaceItem(item.ItemId, position: HeroItemPosition.Ground);
+        if (item.Owner == holder && !GateSwitches.EmulateOriginalBugs && GetEngine().StrategicMap.Combat is { } battle && battle.Holds(this))
+        {
+            battle.LeaveItem(item);
         }
     }
 

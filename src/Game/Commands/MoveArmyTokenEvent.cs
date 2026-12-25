@@ -13,6 +13,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Commands;
 
@@ -192,6 +193,16 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
             ArmyHexSprite.SetOwner(null);
             ArmyHexSprite? armyHexSprite = GetNoneMovingArmyHexSprite(field);
             ArmyHexSprite.SetOwner(field);
+            // The original gives the arriving units to an army of any player and does not see a refusal. Then two
+            // armies share the hex. The port puts the arriving army on the nearest free hex (deviations.md section 220).
+            if (armyHexSprite is not null
+                && !GateSwitches.EmulateOriginalBugs
+                && (armyHexSprite.Army.Player != ArmyHexSprite.Army.Player || armyHexSprite.Army.CanAddUnitSelection(ArmyHexSprite.Army.Units, selection: 255) != AddUnitsResult.Ok))
+            {
+                _ = ArmyHexSprite.Place(field.HexX, field.HexY, field.HexLevel, mode: ArmyPlaceModes.ScanArea | ArmyPlaceModes.EnableOwnPlayerLocation);
+                armyHexSprite = null;
+            }
+
             if (armyHexSprite is not null)
             {
                 ArmyHexSprite armyHexSprite2 = ArmyHexSprite;

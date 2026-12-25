@@ -2483,3 +2483,79 @@ With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
 | product tests | `SoundDialogStartTests.AQualityAfterNoneStartsWithTheSliderVolumesAndTheMusic` has the three qualities, and the highest one with music off |
 | oracle, scenarios, frames | unaffected. No compared run opens the sound dialog, and none plays sound |
 | persistence | unaffected |
+
+## 220. One army on a hex (issue 682)
+
+**Original.** A unit that changes sides in a quick battle in the open is placed on the hex of the battle as an army. The winners move in after a victory without the test of an ordinary move (`TArmyCombatMoveTE.ExecuteCombat`). When both do not fit in one army, the end of the move (`TMoveArmyTE.FinishMove`) ignores the refusal and two armies stand on the hex. The next load keeps the one that the hex shows and frees the other with its units (`TArmyHS.Activate`). When the unit belongs to an ally of the attacker, the end of the move gives it to the attacker. The Town Gate spell has a loss of its own. A part of an army that goes through the gate to a hex with an army of the same player is placed as a second army, the map refuses it, and the units are gone.
+
+**Port.** No unit is lost, and no hex holds two armies.
+
+- After a victory the winners move in when nobody stands on the hex. When an army stands there, the test of an ordinary move decides. Winners that do not fit, or that find the unit of an ally, stay on the hex from which they attacked. That is the rule of the tactical battle, which orders an ordinary move after a victory.
+- The end of a move joins an army only when it belongs to the same player and takes every unit. Otherwise the arriving army goes to the nearest free hex.
+- A loaded save with two armies on a hex keeps both. The army that the hex shows stays, and the other one goes to the nearest free hex. The start of a new map is unchanged.
+- The units that go through a Town Gate join the army at the target. The spell asks before that they fit.
+
+| way to two armies on a hex | handling |
+|---|---|
+| a taken unit and the winners, quick battle | happened, the winners stay |
+| a taken unit of an ally and the winners, quick battle | the attacker received the unit, the winners stay |
+| the same two after a tactical battle | the test of an ordinary move was there. The move after a victory now also stops at the unit of an ally |
+| a part of an army through a Town Gate | the units were lost, they join |
+| the end of a move without room, or on the army of another player | the arriving army goes to the nearest free hex |
+| a loaded save | both armies stay, on two hexes |
+| prisoners, a summon, an arriving or joining hero, production, rebels, deserters, negotiation, the units of a battle that go home | placed through `Troop.Place`, `ArmyHexSprite.Place` or `PlaceHex`, which join with a test or search a free hex |
+| tornado and Warp Party | the target has no army |
+| a retreat | the army does not move |
+| network and e-mail play | the same events run on each computer |
+
+| layer | handling |
+|---|---|
+| product tests | `OneArmyPerHex682Tests` fights quick and tactical battles with eight attackers and a taken defender, with a save and a load, with six attackers that fit, and with the taken unit of an ally. It opens a save with two armies on a hex in the port and under emulation, ends a move without room, and casts Town Gate with a part of an army |
+| oracle, scenarios, frames | emulated |
+| persistence | the format is unchanged. The load of a save with two armies on a hex differs as described |
+
+## 221. The items of a hero that dies without a place (issue 682)
+
+**Original.** `THero.Killed` drops the items at the place of the hero. A hero that Decay ends after a battle is on no map, and neither is a hero below deck when the ship sinks in a tactical battle. The items stay with the dead hero and nobody finds them.
+
+**Port.** The items that a hero of a battle still holds after its death go where the items of the battlefield go: on the hex of the battle, or to the list of an exploration site. A won dungeon gives that list to the hex.
+
+| layer | handling |
+|---|---|
+| product tests | `HeroItems682Tests` has Decay after a quick and a tactical battle, a sunk ship in both, and the list of a site |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |
+
+## 222. The stay of siege shooters counts the rounds of the battle (issue 681)
+
+**Port only.** Section 7 lets a shooter of a computer player stay at a wall for three rounds without damage. The count read the round of the battle map, which advances when the first attacking player starts a turn. When all units of that player are gone and an ally fights on, that counter stops and the stay never ended. The count now reads the round of the battle. Both counters are equal while the first attacking player has units.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules681Tests.TheStayOfAnAlliedShooterEndsAfterThreeRoundsWithoutDamage` |
+| oracle, scenarios, frames | unaffected. The stay is off under emulation |
+| persistence | unaffected |
+
+## 223. No battle window for a capture without defenders (issue 681)
+
+**Original.** `TCombatEventLog.Execute` refuses the window for a battle without defenders. It reads a result in the logbook that nothing sets (`Combat2.pas` 497), so it never refuses. In an e-mail game that asks for the kind of battle, the owner of a captured structure sees the window of a battle in which nobody fought.
+
+**Port.** The test reads the result of the final data, which the end of the battle sets. The entry in the logbook stays, and a click opens it. The unused member `CombatLogbook.CombatResult` is gone.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules681Tests.ACaptureWithoutDefendersOpensNoBattleWindowForTheOwner` reads each kind of connection in the port and under emulation |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected. The member was not stored |
+
+## 224. An ally of the defender does not flee (issue 681)
+
+**Original.** A unit that ends a move on a flee hex leaves the battle when it does not belong to the defending player (`CombatTE.pas` 316). The cursor and the move cost ask for the side (`FleeLoc.pas` 120). So the unit of an ally of the defender leaves at the edge of the field without a sign before.
+
+**Port.** The move asks for the side too. Only units on the side of the attacker flee.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules681Tests.AnAllyOfTheDefenderThatEndsAMoveOnAFleeHexStays` in the port and under emulation |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |
