@@ -211,6 +211,7 @@ public partial class CustomImageLibrary : Component
         int reference = default;
         ImageLibraryHeader header = default;
         Status |= ImageLibraryStatuses.Loading;
+        using HeldLock loading = new("image library loading status", release: () => Status &= ~ImageLibraryStatuses.Loading);
         DisableOnChangeEvent();
         using HeldLock changeLock = new("image library change event", release: EnableOnChangeEvent);
         Clear();
@@ -297,8 +298,6 @@ public partial class CustomImageLibrary : Component
                 _ = stream.Seek(header.Size + startPosition, origin: SeekOrigin.Begin);
             }
         }
-
-        Status &= ~ImageLibraryStatuses.Loading;
     }
 
     // ImageLib.pas:10038

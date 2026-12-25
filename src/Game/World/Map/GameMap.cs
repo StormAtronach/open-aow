@@ -467,6 +467,16 @@ public partial class GameMap : OwningNode, IEngineAttachment
         // A throw between the walks leaves changed hexes, so it reports them.
         bool isChanged = true;
         using HeldLock terrainLock = LockTerrainChangedEvent(mapLevel, X, Y, L: L, radius: radius, isChanged: () => isChanged);
+        // The sprites of the hexes before this number have the new terrain. A finished change leaves no hex to restore.
+        int unchangedHexNumber = 0;
+        using HeldLock newTerrain = new("terrain of the fields", release: () => RestoreTerrain(mapLevel, X, Y, radius: radius, firstHexNumber: unchangedHexNumber, restore: (field, hexNumber) =>
+        {
+            // A rejected hex has its old terrain already.
+            if (hexNumber < list.Count && list[hexNumber] != -127)
+            {
+                field.SetTerrain(TerrainType.FromOriginal(list[hexNumber]));
+            }
+        }));
         int count = 0;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, X, Y, radius: 0);
         MapField mapField;
@@ -508,6 +518,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
             if (list.ItemOrDefault(walk.HexNumber, defaultValue: (sbyte)0) != -127 && walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
             {
                 mapLevel.GetField(walk.X, walk.Y).SetTerrain(TerrainType.FromOriginal((sbyte)terrainType));
+                unchangedHexNumber = walk.HexNumber + 1;
                 mapLevel.GetField(walk.X, walk.Y).TerrainChanged();
                 count += 1;
             }
@@ -516,6 +527,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
         }
 
         isChanged = count != 0;
+        newTerrain.KeepRaised();
         return count;
     }
 
@@ -564,6 +576,12 @@ public partial class GameMap : OwningNode, IEngineAttachment
             // A throw between the walks leaves changed hexes, so it reports them.
             bool isChanged = true;
             using HeldLock terrainLock = LockTerrainChangedEvent(mapLevel, X, Y, L: L, radius: radius, isChanged: () => isChanged);
+            int unchangedHexNumber = 0;
+            using HeldLock newTerrain = new("terrain of the fields", release: () => RestoreTerrain(mapLevel, X, Y, radius: radius, firstHexNumber: unchangedHexNumber, restore: (field, hexNumber) =>
+            {
+                field.SetTerrain(TerrainType.FromOriginal(orgList[hexNumber * 2]));
+                field.OverlayType = OverlayType.FromOriginal(orgList[(hexNumber * 2) + 1]);
+            }));
             HexNumberWalkData.InitializeHexNumberWalk(out walk, X, Y, radius: 0);
             while (walk.Radius <= radius)
             {
@@ -609,6 +627,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
                         mapLevel.GetField(walk.X, walk.Y).SetTerrain(TerrainType.FromOriginal((sbyte)item));
                         int newListItem = newList[(walk.HexNumber * 2) + 1];
                         mapLevel.GetField(walk.X, walk.Y).OverlayType = OverlayType.FromOriginal((sbyte)newListItem);
+                        unchangedHexNumber = walk.HexNumber + 1;
                         mapLevel.GetField(walk.X, walk.Y).TerrainChanged();
                         count += 1;
                     }
@@ -620,6 +639,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
             }
 
             isChanged = count != 0;
+            newTerrain.KeepRaised();
             return count;
         }
         else

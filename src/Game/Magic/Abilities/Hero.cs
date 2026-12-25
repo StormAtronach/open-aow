@@ -1035,9 +1035,16 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
             if (hero is not null)
             {
                 int id = UnitId;
-                Mode |= HeroModes.UpdatingFromLibrary;
-                Assign(hero, engine: GetEngine());
-                Mode &= ~HeroModes.UpdatingFromLibrary;
+                UpdateFromLibraryBegin();
+                try
+                {
+                    Assign(hero, engine: GetEngine());
+                }
+                finally
+                {
+                    UpdateFromLibraryEnd();
+                }
+
                 UnitId = id;
                 Changed();
             }
@@ -1107,10 +1114,15 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
         int otherGroupId = hero.GroupId;
         hero.GroupId = 0;
         GroupId = 0;
-        bool result = hero.Compare(this, engine: GetEngine());
-        hero.GroupId = otherGroupId;
-        GroupId = groupId;
-        return result;
+        try
+        {
+            return hero.Compare(this, engine: GetEngine());
+        }
+        finally
+        {
+            hero.GroupId = otherGroupId;
+            GroupId = groupId;
+        }
     }
 
     // Hero.PAS:1006

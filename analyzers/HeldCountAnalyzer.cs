@@ -7,7 +7,9 @@ namespace Aow.Analyzers;
 
 /// <summary>
 /// AOW0006: a method that raises a count and lowers the same count lowers it in a <c>finally</c>, or holds it in a
-/// <c>using</c> scope (issue 623). A throw between the two otherwise leaves the count raised for the rest of the game.
+/// <c>using</c> scope, and no call stands between the raise and that block (issue 623). A throw between the two
+/// otherwise leaves the count raised for the rest of the game. The holder of a count is kept, because a dropped one
+/// leaves the count raised as well.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class HeldCountAnalyzer : DiagnosticAnalyzer
@@ -20,13 +22,22 @@ public sealed class HeldCountAnalyzer : DiagnosticAnalyzer
     public static DiagnosticDescriptor Rule { get; } = new(
         id: DiagnosticId,
         title: "A raised count is given back in a finally block or by a holder",
-        messageFormat: "'{0}' raises a count that '{1}' lowers in the same method: hold it in a using scope (HeldLock) or lower it in a finally block",
+        messageFormat: "'{0}' raises a count that '{1}' lowers in the same method, and a call in between can throw: hold it in a using scope (HeldLock) or lower it in the finally block of a try that starts right after the raise",
         category: "Reliability",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "A throw between the raise and the lower of a count leaves the count raised. The method holds the count in a using scope or lowers it in a finally block (issue 623).");
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule];
+    public static DiagnosticDescriptor DroppedRule { get; } = new(
+        id: DiagnosticId,
+        title: "A raised count is given back in a finally block or by a holder",
+        messageFormat: "'{0}' gives the holder of a raised count and nothing keeps it: hold it in a using scope, return it or store it, or call KeepRaised on it when the count stays raised (HeldLock)",
+        category: "Reliability",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The holder of a count is the way to lower it. A dropped holder leaves the count raised (issue 623).");
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [Rule, DroppedRule];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -34,48 +45,72 @@ public sealed class HeldCountAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterOperationBlockAction(static blockContext =>
         {
-            foreach (IOperation block in blockContext.OperationBlocks)
+            foreach (IBlockOperation block in blockContext.OperationBlocks.OfType<IBlockOperation>())
             {
                 AnalyzeBody(blockContext, body: block);
             }
         });
     }
 
-    // A lambda and a local function run at a time of their own, so each is a body of its own.
-    private static void AnalyzeBody(OperationBlockAnalysisContext context, IOperation body)
+    private static void AnalyzeBody(OperationBlockAnalysisContext context, IBlockOperation body)
     {
-        List<CountChange> raises = [];
-        List<CountChange> lowers = [];
-        Stack<IOperation> open = new(body.ChildOperations.Reverse());
-        while (open.TryPop(out IOperation? operation))
+        Dictionary<SyntaxNode, CountChange> changes = [];
+        List<CountChange> dropped = [];
+        foreach (IOperation operation in body.Descendants())
         {
-            if (operation is IAnonymousFunctionOperation or ILocalFunctionOperation)
+            CountChange? change = Change(operation);
+            if (change is not null)
             {
-                AnalyzeBody(context, body: operation);
+                changes[operation.Syntax] = change;
+            }
+
+            if (HolderUse.Of(operation, isRaise: change is { IsRaise: true }, body: body) is not { } use)
+            {
                 continue;
             }
 
-            if (Change(operation) is { } change)
+            if (use.IsKept)
             {
-                (change.IsRaise ? raises : lowers).Add(change);
+                // The holder has its owner, so the raise needs no lower in this body.
+                _ = changes.Remove(operation.Syntax);
+                continue;
             }
 
-            foreach (IOperation child in operation.ChildOperations.Reverse())
+            CountChange raise = (change ?? new CountChange(Key: null, Name: Name(operation), IsRaise: true, Operation: operation)) with { Holder = use.Local };
+            changes[operation.Syntax] = raise;
+            foreach (IOperation release in use.Releases)
             {
-                open.Push(child);
+                changes[release.Syntax] = new CountChange(Key: null, Name: "Dispose", IsRaise: false, Operation: release) { Holder = use.Local };
+            }
+
+            if (use.Releases.IsEmpty)
+            {
+                dropped.Add(raise);
             }
         }
 
-        foreach (IGrouping<string, CountChange> group in raises.GroupBy(static change => change.Key))
+        if (!changes.Values.Any(static change => change.IsRaise))
         {
-            CountChange raise = group.MinBy(static change => change.Operation.Syntax.SpanStart)!;
-            List<CountChange> matching = [.. lowers.Where(change => change.Key == group.Key && change.Operation.Syntax.SpanStart > raise.Operation.Syntax.SpanStart && !AreAlternatives(raise.Operation, other: change.Operation, body: body))];
-            if (matching.Count != 0 && !matching.Exists(change => IsInFinally(change.Operation, body: body)))
-            {
-                context.ReportDiagnostic(Diagnostic.Create(Rule, location: raise.Operation.Syntax.GetLocation(), raise.Name, matching[0].Name));
-            }
+            return;
+        }
+
+        foreach (CountChange raise in dropped.Where(raise => !changes.Values.Any(change => !change.IsRaise && raise.IsLoweredBy(change) && raise.IsInFunctionOf(change))))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(DroppedRule, location: raise.Operation.Syntax.GetLocation(), raise.Name));
+        }
+
+        foreach ((CountChange raise, CountChange lower) in HeldCountFlow.FindOpenRaises(context.GetControlFlowGraph(body), changes: changes))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rule, location: raise.Operation.Syntax.GetLocation(), raise.Name, lower.Name));
         }
     }
+
+    private static string Name(IOperation operation) => operation switch
+    {
+        IInvocationOperation invocation => invocation.TargetMethod.Name,
+        IObjectCreationOperation { Type: { } type } => type.Name,
+        _ => operation.Syntax.ToString(),
+    };
 
     private static CountChange? Change(IOperation operation) => operation switch
     {
@@ -163,53 +198,4 @@ public sealed class HeldCountAnalyzer : DiagnosticAnalyzer
 
         return current;
     }
-
-    private static bool IsInFinally(IOperation operation, IOperation body)
-    {
-        for (IOperation current = operation; current != body && current.Parent is { } parent; current = parent)
-        {
-            if (parent is ITryOperation attempt && attempt.Finally == current)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // One run of the method takes one branch of an if or one case of a switch. A try block and its catch are no
-    // alternatives, because the catch runs after a part of the block.
-    private static bool AreAlternatives(IOperation operation, IOperation other, IOperation body)
-    {
-        for (IOperation current = operation; current != body && current.Parent is { } parent; current = parent)
-        {
-            if (BranchBelow(parent, operation: other) is { } branch)
-            {
-                return branch != current && parent switch
-                {
-                    IConditionalOperation conditional => current != conditional.Condition && branch != conditional.Condition,
-                    ISwitchOperation choice => current != choice.Value && branch != choice.Value,
-                    _ => false,
-                };
-            }
-        }
-
-        return false;
-    }
-
-    // The child of the ancestor that holds the operation, or null when the ancestor does not hold it.
-    private static IOperation? BranchBelow(IOperation ancestor, IOperation operation)
-    {
-        for (IOperation? current = operation; current is not null; current = current.Parent)
-        {
-            if (current.Parent == ancestor)
-            {
-                return current;
-            }
-        }
-
-        return null;
-    }
-
-    private sealed record CountChange(string Key, string Name, bool IsRaise, IOperation Operation);
 }

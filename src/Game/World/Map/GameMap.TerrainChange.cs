@@ -35,27 +35,53 @@ public partial class GameMap
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
         HexNumberWalkData.InitializeHexNumberWalk(out walk, x, y, radius: 0);
-        while (walk.HexNumber < terrain.Count && result)
+        try
         {
-            if (InRange())
+            while (walk.HexNumber < terrain.Count && result)
             {
-                result = mapLevel.GetField(walk.X, walk.Y).CanChangeTerrain(sender);
+                if (InRange())
+                {
+                    result = mapLevel.GetField(walk.X, walk.Y).CanChangeTerrain(sender);
+                }
+
+                HexNumberWalkData.WalkToNextHexNumber(ref walk);
+            }
+        }
+        finally
+        {
+            // The question leaves no answer in the fields, and a sprite that throws leaves none either.
+            HexNumberWalkData.InitializeHexNumberWalk(out walk, x, y, radius: 0);
+            while (walk.HexNumber < terrain.Count)
+            {
+                if (InRange())
+                {
+                    MapField field = mapLevel.GetField(walk.X, walk.Y);
+                    int pair = savedTerrainList.GetTandO(walk.HexNumber);
+                    field.SetTerrain(TerrainType.FromOriginal((sbyte)pair));
+                    field.OverlayType = OverlayType.FromOriginal((sbyte)(pair >> 8));
+                }
+
+                HexNumberWalkData.WalkToNextHexNumber(ref walk);
+            }
+        }
+
+        return result;
+    }
+
+    // The walks of ChangeTerrain write the new values into every field before the sprites change. A throw in between
+    // leaves the hexes from the given number on with sprites of the old terrain, so their fields get the old values
+    // back (deviations.md section 274).
+    private static void RestoreTerrain(MapLevel mapLevel, int x, int y, int radius, int firstHexNumber, Action<MapField, int> restore)
+    {
+        HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
+        while (walk.Radius <= radius)
+        {
+            if (walk.HexNumber >= firstHexNumber && walk.X >= 0 && walk.Y >= 0 && walk.X < mapLevel.Width && walk.Y < mapLevel.Height)
+            {
+                restore(mapLevel.GetField(walk.X, walk.Y), arg2: walk.HexNumber);
             }
 
             HexNumberWalkData.WalkToNextHexNumber(ref walk);
         }
-        HexNumberWalkData.InitializeHexNumberWalk(out walk, x, y, radius: 0);
-        while (walk.HexNumber < terrain.Count)
-        {
-            if (InRange())
-            {
-                MapField field = mapLevel.GetField(walk.X, walk.Y);
-                int pair = savedTerrainList.GetTandO(walk.HexNumber);
-                field.SetTerrain(TerrainType.FromOriginal((sbyte)pair));
-                field.OverlayType = OverlayType.FromOriginal((sbyte)(pair >> 8));
-            }
-            HexNumberWalkData.WalkToNextHexNumber(ref walk);
-        }
-        return result;
     }
 }

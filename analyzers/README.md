@@ -307,17 +307,33 @@ A step that throws in between leaves the count raised, and the events of that ki
 block, or holds it in a `using` scope. `HeldLock` (`src/Game/HeldLock.cs`) is the holder. It gives the
 count back once, and it does not hide the exception that ended the scope.
 
+The rule follows the control flow from each raise to its own lower. It reports the raise when a call on
+the way has no `finally` block around it that lowers the count. So the `try` starts right after the raise,
+and a step between the two is reported. The raise of another count is no such step, so two counts can go
+up in front of one `try`. A way that leaves the method before the lower is no pair.
+
 A raise and its lower are one of these:
 
 - A field or a property that goes up by one and down by one (`+= 1`, `++`, `x = (byte)(x + 1)`). Its name
   contains `Lock` or ends in `Count`, `Counter` or `Depth`, which tells it from a position in a text.
 - Two methods without parameters of one type whose names are a pair: `Lock` and `Unlock`, `Begin` and
   `End`, `Disable` and `Enable`, at the start or at the end of the name.
+- A call that gives a holder, and the `Dispose` of the local that keeps it. A holder is a `HeldLock`, or the
+  `IDisposable` that a raise of the second kind returns.
+
+The rule also reports a holder that nothing keeps: a call whose result is dropped or discarded, and a local
+that is never disposed, returned, stored or passed on. A count that stays raised on purpose says so with
+`BeginUpdate().KeepRaised()`.
 
 A raise and a lower in two branches of one `if` or two cases of one `switch` are no pair. The rule
 compares the members and not the objects, so two objects of one class count as one. A lower in a `catch`
 block does not pass, because a `return` or a step after the `try` leaves the count raised. A lambda and a
-local function are bodies of their own. A count that one method raises and another one lowers is outside
-the rule, and so is a lock with arguments, such as the lock of a surface. A site that hands its count to a
-later step carries a `SuppressMessage` attribute with the reason, on the method or in
-`src/Game/HeldCountSuppressions.cs`. The tests of `src` are opted out in .editorconfig.
+local function are bodies of their own.
+
+These stay outside the rule: a flag, a value that a method takes away and puts back, a count that one method
+raises and another one lowers, a lock with arguments, such as the lock of a surface, a holder that the method
+passes on, and a throw that no call makes, such as a read of a property or a cast. The lambda of a field
+initializer is not read either.
+
+A site that hands its count to a later step carries a `SuppressMessage` attribute with the reason, on the
+method or in `src/Game/HeldCountSuppressions.cs`. The tests of `src` are opted out in .editorconfig.

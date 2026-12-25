@@ -25,7 +25,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
     // Army.PAS:4647
     public override void Dispose()
     {
-        _ = BeginUpdate();
+        BeginUpdate().KeepRaised();
         for (int i = _items.Count - 1; i >= 0; i--)
         {
             UnregisterItem(_items[i]);

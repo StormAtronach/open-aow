@@ -299,11 +299,11 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         teardown.Step("token event logging", step: StopTokenEventLogging);
         SetViewLevelHandler(null);
         SetCenterViewHandler(null);
-        teardown.Step("image libraries", step: ReleaseImageLibraries);
+        ReleaseImageLibraries(ref teardown);
         teardown.Step("move control", step: () => MoveControl?.Dispose());
-        teardown.Step("world effects", step: DisposeEffects);
+        DisposeEffects(ref teardown);
         teardown.Step("tutorial control", step: () => TutorialControl?.Dispose());
-        teardown.Step("players update", step: () => _ = Players.BeginUpdate());
+        teardown.Step("players update", step: () => Players.BeginUpdate().KeepRaised());
         ArmyChanged = null;
         StructureChanged = null;
         _unitChangedEventsStore.Clear();
@@ -396,23 +396,24 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
     // The libraries go back to the pack of this map's engine (issue 335, second-engine
     // ownership). An engine with no pack has none to release.
-    private void ReleaseImageLibraries()
+    // The pack outlives the map, so each reference goes back in a step of its own.
+    private void ReleaseImageLibraries(ref TeardownSequence teardown)
     {
         ImageLibraryManager? imageLibraryManager = FindEngine()?.GamePackOrNull?.ImageLibraryManagerOrNull;
-        imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "GENERAL.ILB");
-        imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "CURSORS.ILB");
-        imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "COMBAT.ILB");
+        foreach (string fileName in (ReadOnlySpan<string>)["GENERAL.ILB", "CURSORS.ILB", "COMBAT.ILB"])
+        {
+            teardown.Step(fileName, step: () => imageLibraryManager?.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: fileName));
+        }
     }
 
-    private void DisposeEffects()
+    private void DisposeEffects(ref TeardownSequence teardown)
     {
         for (int i = Effects.Count - 1; i >= 0; i--)
         {
-            WorldEffectHexSprite animation = Effects[i];
-            _ = DynamicFixedVisibleHexSprite.RemoveChild(animation);
-            WorldEffectHexSprite fEffectsItem = Effects[i];
-            _ = DynamicVisibleHexSprite.RemoveChild(fEffectsItem);
-            (Effects[i] as IDisposable)?.Dispose();
+            WorldEffectHexSprite effect = Effects[i];
+            teardown.Step("world effect on the map", step: () => _ = DynamicFixedVisibleHexSprite.RemoveChild(effect));
+            teardown.Step("world effect in view", step: () => _ = DynamicVisibleHexSprite.RemoveChild(effect));
+            teardown.Step("world effect", step: effect.Dispose);
         }
 
         Effects?.Clear();
@@ -652,10 +653,10 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         // AttachToEngineAfterChildren gives the five counts back. A walk that fails between the two ends the
         // load, and the map is discarded with its counts.
         SynchronizeBegin();
-        _ = GlobalMagicControl.BeginUpdate();
-        _ = Players.BeginUpdate();
-        _ = BeginUnitUpdate();
-        _ = LockUpdateVisibility();
+        GlobalMagicControl.BeginUpdate().KeepRaised();
+        Players.BeginUpdate().KeepRaised();
+        BeginUnitUpdate().KeepRaised();
+        LockUpdateVisibility().KeepRaised();
         ItemControl.Activate();
         StructureControl.Activate();
         if (Day == 0)
@@ -2625,10 +2626,22 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     }
 
     // AoWHSMap.PAS:3038
+    /// <summary>
+    /// The holder gives the count back. The caller reports the relations as changed at a later step. A failure skips
+    /// that step, so the holder reports them then (docs/specs/deviations.md section 271).
+    /// </summary>
     public HeldLock LockRelationsChanged()
     {
         _relationsChangedLockCount += 1;
-        return new HeldLock("relations changed event", release: UnlockRelationsChanged);
+        nint outerException = TeardownSequence.CurrentException();
+        return new HeldLock("relations changed event", release: () =>
+        {
+            UnlockRelationsChanged();
+            if (TeardownSequence.ExceptionInFlight(outerException))
+            {
+                TriggerRelationsChanged();
+            }
+        });
     }
 
     /// <summary>The holder gives the count back and reports the relations as changed, after a failure too.</summary>

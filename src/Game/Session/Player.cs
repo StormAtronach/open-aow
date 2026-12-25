@@ -1073,9 +1073,9 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     public HeldLock BeginUpdate()
     {
         _updateCount += 1;
-        _ = Structures.BeginUpdate();
-        _ = _armies.BeginUpdate();
-        _ = MagicControl.BeginUpdate();
+        Structures.BeginUpdate().KeepRaised();
+        _armies.BeginUpdate().KeepRaised();
+        MagicControl.BeginUpdate().KeepRaised();
         return new HeldLock("player update", release: EndUpdate);
     }
 

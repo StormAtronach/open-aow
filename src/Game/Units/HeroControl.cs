@@ -38,7 +38,7 @@ public sealed class HeroControl : EngineObject, IEngineAttachment, IMapRelease
     // Hero.PAS:2421
     public override void Dispose()
     {
-        _ = BeginUpdate();
+        BeginUpdate().KeepRaised();
         for (int i = _heroes.GetCount() - 1; i >= 0; i--)
         {
             Hero hero = _heroes[i];

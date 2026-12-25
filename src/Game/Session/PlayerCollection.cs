@@ -174,7 +174,7 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>, IC
     {
         for (int i = 0; i < Count; i++)
         {
-            _ = GetPlayers(i)?.BeginUpdate();
+            GetPlayers(i)?.BeginUpdate().KeepRaised();
         }
 
         return new HeldLock("players update", release: EndUpdate);

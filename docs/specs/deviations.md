@@ -2903,31 +2903,33 @@ The price of an altar falls with its charge, and a storm takes the charge. A cho
 | oracle, scenarios, frames | emulated |
 | persistence | unaffected |
 
-## 270. A raised count has a holder (issue 623)
+## 270. A raised count or flag has a holder (issue 623)
 
 **Original.** A method raises a count that holds events back, does its steps and lowers the count. An exception in a step leaves the count raised for the rest of the game, so the events of that kind never come again. Delphi code has a `try` and `finally` at some of these places and not at others.
 
-**Port.** The method that raises the count gets a `HeldLock`, and a `using` scope gives the count back. The holder gives it back once. When the release fails during another exception, the log takes the second exception and the first one goes on, as in section 166. `UpdateBatch` of the engine nodes follows the same rule. A place with several steps in its teardown runs them all through `TeardownSequence`. A place where a second method lowers the count keeps the two calls, and its teardown runs the lower as a step of its own.
+**Port.** The method that raises the count gets a `HeldLock`, and a `using` scope gives the count back. The holder gives it back once. When an exception ends the scope and the release fails too, the log takes the second exception and the first one goes on, as in section 166. A release that fails alone leaves as the failure of that step. A scope that opens inside a `catch` block follows the same two rules, because the holder compares the exception at its end with the one at its start. `UpdateBatch` of the engine nodes does the same. A caller that wants the count to stay raised says so with `KeepRaised`. A place with several steps in its teardown runs them all through `TeardownSequence`. A place where a second method lowers the count keeps the two calls, and its teardown runs the lower as a step of its own.
 
-The analyzer AOW0006 reports a method that raises a count and lowers it outside a `finally` block. `analyzers/README.md` lists what it reads as a count and what it does not see.
+A flag that a method sets and clears, and a value that it takes away and puts back, are in a `finally` block or a holder in the same way. Section 274 lists them.
+
+The analyzer AOW0006 reports a method that raises a count and lowers it outside a `finally` block, a call between the raise and its `try`, and a holder that nothing keeps. It does not read flags. `analyzers/README.md` lists what it reads as a count and what it does not see.
 
 | layer | handling |
 |---|---|
-| product tests | `HeldLock623Tests.AHolderGivesItsCountBackOnce` and `AReleaseThatThrowsIsLoggedAndTheFirstErrorLeaves`, and `HeldCountTests` for the analyzer |
+| product tests | `HeldLock623Tests.AHolderGivesItsCountBackOnce` and `AReleaseThatThrowsIsLoggedAndTheFirstErrorLeaves`, `HeldFlag623Tests.AReleaseThatFailsInsideACatchBlockLeaves` and `AReleaseInsideACatchBlockDoesNotHideTheErrorOfItsScope`, and `HeldCountTests` for the analyzer |
 | oracle, scenarios, frames | unaffected. The order of the events of a step that works is the same |
 | persistence | unaffected |
 
 ## 271. A turn, a day or a start that fails (issue 623)
 
-**Original.** The start of a turn holds back the visibility and the redraw of the map, the end of a turn holds back the changes of the relations, and a new day also holds back the income and the logbook of every player. An exception in a step leaves these counts raised. The map then no longer redraws, the fog stays as it was, and the income and the logbook on the screen stay old until the game ends.
+**Original.** The start of a turn holds back the visibility and the redraw of the map, the end of a turn holds back the changes of the relations, and a new day also holds back the income and the logbook of every player. An exception in a step leaves these counts raised. The map then no longer redraws, the fog stays as it was, and the income and the logbook on the screen stay old until the game ends. A new day of a hot seat game empties the seat first and fills it at its end. A failure in between leaves no seated player, and the end of the turn needs one.
 
 In a simultaneous game without a network the computer players wait until the player closes the first window. The original locks them after it opens the window. A window that ends at once lowers the count before it is raised. That fails the assertion in `Unlock`, and the start of the game stops there.
 
-**Port.** Each of these steps has a holder. A failure gives the counts back and refreshes the map and the relations. The flood, the random battle map, the seated player and the visibility walk do the same. The computer players are locked before the first window opens. The lock ends with the window or with its failure, and only once.
+**Port.** Each of these steps has a holder. A failure gives the counts back and refreshes the map and the relations. The end of a round in a simultaneous game and the effect of a proposal on the races report the relations only after a failure, because a later step reports them otherwise. A new day that fails gives the hot seat back to its player. The flood, the random battle map, a change of the seated player and the visibility walk give their counts back too. The computer players are locked before the first window opens. The lock ends with the window or with its failure, and only once.
 
 | layer | handling |
 |---|---|
-| product tests | `HeldLock623Tests` makes the turn start, the turn end, the day, the first window, the visibility walk and the flood fail, reads the counts and runs the next one |
+| product tests | `HeldLock623Tests` makes the turn start, the turn end, the day, the first window, the visibility walk and the flood fail, reads the counts and runs the next one. `HeldFlag623Tests.ADayThatFailsKeepsTheSeatOfAHotSeatGame` and `ARelationStepReportsTheRelationsOnlyWhenItFails` |
 | oracle, scenarios, frames | unaffected |
 | persistence | unaffected |
 
@@ -2935,11 +2937,11 @@ In a simultaneous game without a network the computer players wait until the pla
 
 **Original.** The choice of a target takes the mouse and locks the keyboard. The end of the choice gives both back and then tells its listeners. An exception at the start leaves the choice half open, and one at the end leaves the keyboard locked, so the keys of the map stay dead.
 
-**Port.** A choice that fails to start ends at once. At the end every step runs: the mouse, the keyboard and the event of the listeners. The first exception goes on.
+**Port.** A choice that fails to start ends at once. At the end every step runs: the mouse, the keyboard and the event of the listeners. The first exception goes on. The selection of an army or of a unit in a battle takes the mouse in the same way and follows the same rule.
 
 | layer | handling |
 |---|---|
-| product tests | `HeldLock623Tests.AChoiceThatFailsToStartGivesTheKeyboardAndTheMouseBack` and `AChoiceThatFailsToEndGivesTheKeyboardBack`, with a key and a second choice after the failure |
+| product tests | `HeldLock623Tests.AChoiceThatFailsToStartGivesTheKeyboardAndTheMouseBack` and `AChoiceThatFailsToEndGivesTheKeyboardBack`, with a key and a second choice after the failure, and `HeldFlag623Tests.ASelectorThatFailsToStartGivesTheMouseBack` |
 | oracle, scenarios, frames | unaffected |
 | persistence | unaffected |
 
@@ -2955,15 +2957,19 @@ In a simultaneous game without a network the computer players wait until the pla
 | oracle, scenarios, frames | unaffected |
 | persistence | unaffected |
 
-## 274. A field is clear after its object is gone (issue 623)
+## 274. A field, a flag and a borrowed value after a failure (issue 623)
 
 **Original.** Shadows, unit sprites, pictures of screens and child nodes are disposed first and cleared after that. An exception in the dispose leaves the old object in its field. The end of a map stops at the first exception, so a battle that fails to end leaves the players, the token manager and the songs of the closed map alive.
 
-**Port.** The field is cleared in every case. `OwningNode.SetChild` puts the new child in its place when the old one fails to leave. The end of a map and of a player runs every step, and the first exception leaves at the end. A terrain change that fails between two hexes reports the hexes that it reached, so the map shows them.
+A terrain change locks its hex with a flag while the sprites change and while the neighbours hear of it. An exception in a sprite leaves the flag set, and that hex never changes its terrain again. Other steps set a flag or replace a value for one call and leave it after an exception too: the crops of a city or a farm, the anarchy and the town quake of a city, a hero that is read from its library or compared with another one, the seed of the rebels, the marks of a path in a battle, the place of an image in its library, the wall state of a unit in a fast battle and the terrain that a question tries out.
+
+**Port.** The field is cleared in every case. `OwningNode.SetChild` puts the new child in its place when the old one fails to leave. The end of a map and of a player runs every step, and the first exception leaves at the end. A terrain change that fails reports its hexes, so the map shows them. The hexes that it did not reach get their old terrain back, and no hex stays locked. The other flags are clear and the other values are back after a failure.
+
+These places keep the original form, because the next use sets the value again or the object ends with the failure: the prefetched token control, the playing state of the song list (the next frame tries the next song), the destroying state of a pack, the seed of a twinkle, the tool tip that draws without its buffer, the cloud that moved this turn (one turn), and the state of the controls that each frame draws.
 
 | layer | handling |
 |---|---|
-| product tests | `HeldLock623Tests.AMapThatFailsToEndLeavesNoControlBehind`, `AChildThatFailsToLeaveDoesNotKeepItsPlace` and `ATerrainChangeThatFailsReportsItsHexesAndTheNextOneWorks` |
+| product tests | `HeldLock623Tests.AMapThatFailsToEndLeavesNoControlBehind`, `AChildThatFailsToLeaveDoesNotKeepItsPlace` and `ATerrainChangeThatFailsReportsItsHexesAndTheNextOneWorks`. `HeldFlag623Tests` makes the terrain change fail at each step, the terrain questions, the crops, the anarchy, the comparison of heroes, the image and the image library. `SelectionNoCurrentUnitTests.CombatPathThatFailsLeavesNoMarkOnTheMap` |
 | oracle, scenarios, frames | unaffected |
 | persistence | unaffected |
 
