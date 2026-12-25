@@ -1,7 +1,9 @@
 using System.Reflection;
 using Aow.Formats;
+using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
+using Aow.Game.Events;
 using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
@@ -11,6 +13,8 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
+using Aow.Game.World.Terrain;
+using Microsoft.Extensions.Logging;
 using Xunit.Abstractions;
 
 namespace Aow.Game.Tests;
@@ -217,6 +221,154 @@ public sealed class OneArmyPerHex682Tests(ITestOutputHelper output)
         Assert.Equal(emulatesOriginalBugs ? 1 : 1 + movedCount, Assert.Single(board.ArmiesOn(board.Target)).Army.Units.Count);
     }
 
+    // An army crosses the hex of an ally. The message of the ground shows the army that it hurts and not its neighbour.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMessageOfDamageShowsTheArmyThatIsHurt(bool isFire)
+    {
+        using Board board = new(isTactical: false);
+        // The own army has one unit and the army of the ally two.
+        board.Prepare([board.NewUnit(IsHurt)], defenders: [board.NewUnit(IsHurt), board.NewUnit(IsHurt)]);
+        PlayerId ally = PlayerId.Player3;
+        Assert.Single(board.ArmiesOn(board.Target)).Army.SetPlayer(ally);
+        UnholyGround ground = board.Map.GetEngine().GamePack.MapObjectResourceList.FindChild<UnholyGround.Resource>(UnholyGround.Resource.ClassId)!.CreateResourceUser<UnholyGround>();
+        // Beside the armies, so that only the calls below hurt them. The spell clears the hex first too.
+        Assert.Contains(board.FieldsBeside(board.Target).Where(place => place != board.From), place =>
+        {
+            board.Map.ClearTerrain(place.X, place.Y, L: place.MapLevel, radius: 0, terrainType: -1);
+            return board.Map.PlaceHex(ground, place.X, place.Y, L: place.MapLevel);
+        });
+        _ = Assert.Single(board.ArmiesOn(board.From)).MoveTo(board.Field(board.Target), moveCost: 0);
+        Assert.Equal(2, board.ArmiesOn(board.Target).Count);
+        EventLogbook book = board.Map.Players.GetPlayers(PlayerId.Player1).EventLogbook;
+        List<(PlayerId? Player, int Count)> shown = [];
+        List<ArmyHexSprite> armies = [.. board.ArmiesOn(board.Target).OrderBy(static army => army.Army.Units.Count)];
+        foreach (ArmyHexSprite army in armies)
+        {
+            int count = book.GetCount();
+            for (int i = 0; i < 200 && book.GetCount() == count; i++)
+            {
+                foreach (Troop unit in army.Army.Units)
+                {
+                    unit.SetHitPoints((sbyte)unit.GetHits());
+                }
+
+                // The map has random numbers and takes messages only in such a block.
+                board.Map.SynchronizeBegin();
+                if (isFire)
+                {
+                    army.Army.TriggerFireDamage();
+                }
+                else
+                {
+                    ground.TriggerArmyDamage(army);
+                }
+
+                board.Map.SynchronizeEnd();
+            }
+
+            ArmyEventLog log = Assert.IsType<ArmyEventLog>(book[book.GetCount() - 1]);
+            shown.Add((log.Player, log.ArmyView.Units.Count));
+            output.WriteLine($"{army.Army.Units.Count} units of player {army.Army.Player} are hurt, the message shows {log.ArmyView.Units.Count} units of player {log.Player}");
+        }
+
+        Assert.Equal([(PlayerId.Player1, 1), (ally, 2)], shown);
+
+        // Unholy ground hurts good units that walk. One roll takes up to 4 hit points, so the unit lives.
+        static bool IsHurt(Unit unit) => unit.GetHits() > 4 && unit.GetAlignment() != Alignment.Unaligned && AlignmentTables.PureGoodAlignments.Contains(unit.GetAlignment().ToFlag()) && !unit.GetAbilityEnabled(AbilityId.Flying) && !unit.GetTransporter() && !unit.GetImmunityTypes().Contains(DamageTypes.Fire) && !unit.GetImmunityTypes().Contains(DamageTypes.Death) && unit.GetMoveTypes() == MoveTypes.Walking;
+    }
+
+    // The test before the join counts places only, so the army on land refuses the ship. The ship leaves the game,
+    // and the log says so.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AUnitThatAnArmyRefusesIsInTheLog(bool isSelection)
+    {
+        using Board board = new(isTactical: false);
+        board.Prepare([board.NewUnit("Human Swordsman")], defenders: [board.NewUnit("Human Archer")]);
+        Army army = Assert.Single(board.ArmiesOn(board.From)).Army;
+        Unit ship = board.NewUnit(unit => unit.GetTransporter() && !CanStand(board, unit));
+        ArmyHexSprite source = new(null) { Holder = board.Map.GetEngine() };
+        source.Army.SetPlayer(PlayerId.Player1);
+        Assert.True(source.Army.AddUnit(ship));
+        string name = ship.GetName();
+        int unitId = ship.UnitId;
+        List<string> warnings = ReadWarnings(() => _ = isSelection ? army.AddUnitSelection(source.Army.Units, selection: 255) == AddUnitsResult.Ok : army.AddUnits(source.Army.Units));
+        AssertNames(Assert.Single(warnings), name: name, unitId: unitId, unitCount: 1, place: board.From);
+        _ = Assert.Single(army.Units);
+    }
+
+    private static bool CanStand(Board board, Unit unit)
+    {
+        MapField field = board.Field(board.From);
+        return unit.ValidTerrain(terrainType: field.TerrainNumber, overlayType: field.OverlayType.ToOriginal());
+    }
+
+    // The list of the join has a unit of the water behind the ship.
+    [InstalledManifestFact(playedSave: true)]
+    public void EveryUnitThatAnArmyRefusesIsInTheLog()
+    {
+        using Board board = new(isTactical: false);
+        board.Prepare([board.NewUnit("Human Swordsman")], defenders: [board.NewUnit("Human Archer")]);
+        Army army = Assert.Single(board.ArmiesOn(board.From)).Army;
+        Unit swimmer = board.NewUnit(unit => !unit.GetTransporter() && !CanStand(board, unit));
+        Unit ship = board.NewUnit(unit => unit.GetTransporter() && !CanStand(board, unit));
+        ArmyHexSprite source = new(null) { Holder = board.Map.GetEngine() };
+        source.Army.SetPlayer(PlayerId.Player1);
+        Assert.True(source.Army.AddUnit(ship));
+        Assert.True(source.Army.AddUnit(swimmer));
+        string[] names = [ship.GetName(), swimmer.GetName()];
+        List<string> warnings = ReadWarnings(() => _ = army.AddUnitSelection(source.Army.Units, selection: 255));
+        output.WriteLine($"{string.Join(", ", values: names)} join, the army has {string.Join(", ", values: army.Units.Select(static unit => unit.GetName()))}");
+        Assert.Equal(2, warnings.Count);
+        Assert.Contains(names[0], warnings[0], comparisonType: StringComparison.Ordinal);
+        Assert.Contains(names[1], warnings[1], comparisonType: StringComparison.Ordinal);
+        _ = Assert.Single(army.Units);
+    }
+
+    // No order brings two armies of eleven units on the hex of an attack. The test does.
+    [InstalledManifestFact(playedSave: true)]
+    public void AUnitThatAnAttackerRefusesIsInTheLog()
+    {
+        using Board board = new(isTactical: false);
+        board.Prepare([.. Enumerable.Range(0, count: 5).Select(_ => board.NewUnit("Human Swordsman"))], defenders: [.. Enumerable.Range(0, count: 6).Select(_ => board.NewUnit("Human Archer"))]);
+        ArmyHexSprite other = Assert.Single(board.ArmiesOn(board.Target));
+        other.Army.SetPlayer(PlayerId.Player1);
+        _ = other.MoveTo(board.Field(board.From), moveCost: 0);
+        _ = board.Place(PlayerId.Player2, location: board.Target, units: [board.NewUnit("Human Archer")]);
+        List<string> warnings = ReadWarnings(() => output.WriteLine(board.AttackAtOnce()));
+        Assert.Equal(3, warnings.Count);
+        Assert.All(warnings, static warning => Assert.Contains("Human ", warning, comparisonType: StringComparison.Ordinal));
+    }
+
+    private void AssertNames(string warning, string name, int unitId, int unitCount, MapCoordinate place)
+    {
+        Assert.Contains(name, warning, comparisonType: StringComparison.Ordinal);
+        Assert.Contains($"#{unitId}", warning, comparisonType: StringComparison.Ordinal);
+        Assert.Contains($"army of {unitCount} units", warning, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("player 1", warning, comparisonType: StringComparison.Ordinal);
+        Assert.Contains($"{place.X},{place.Y} level {place.MapLevel}", warning, comparisonType: StringComparison.Ordinal);
+    }
+
+    private List<string> ReadWarnings(Action action)
+    {
+        TokenEventFailureTests.ErrorList logs = new(LogLevel.Warning);
+        using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(logs));
+        using (RtlHost.IsolateLoggerFactory(factory))
+        {
+            action();
+        }
+
+        foreach (TokenEventFailureTests.ErrorList.Entry entry in logs.Entries)
+        {
+            output.WriteLine($"{entry.Level} {entry.EventId}: {entry.Message}");
+        }
+
+        return [.. logs.Entries.Where(static entry => entry.EventId == 35523).Select(static entry => entry.Message)];
+    }
+
     private static bool IsSeducer(Unit unit) => unit.GetAbilityEnabled(AbilityId.Seduce);
 
     // The seed decides whether a defender changes sides. The result is the price of the way to From.
@@ -381,6 +533,22 @@ public sealed class OneArmyPerHex682Tests(ITestOutputHelper output)
             {
                 _ = move.Release();
             }
+        }
+
+        // The battle without the test of the order.
+        public string AttackAtOnce()
+        {
+            ArmyHexSprite attacker = _attacker ?? throw new InvalidOperationException("No army is placed.");
+            MovePath path = [];
+            _ = path.AddMapCoordinate(Target.X, Target.Y, mapLevel: Target.MapLevel);
+            _ = path.AddMapCoordinate(From.X, From.Y, mapLevel: From.MapLevel);
+            ArmyCombatMoveTokenEvent move = ArmyHexSprite.CreateArmyCombatMoveTokenEvent(attacker, selection: 255, path: path, mode: ArmyMoveModes.None);
+            MemberNames.Field(typeof(ArmyCombatMoveTokenEvent), name: "_combatType")!.SetValue(move, value: CombatType.Fast);
+            Map.SynchronizeBegin();
+            move.ExecuteCombat();
+            Map.SynchronizeEnd();
+            _ = move.Release();
+            return Describe();
         }
 
         // The event in the queue of player 1, as after a click on the map.
