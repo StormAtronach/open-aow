@@ -373,44 +373,102 @@ public sealed class PbemCheckEmailTests
         Assert.Empty(check.EmailInFiles());
     }
 
-    // On a volume that folds case, the two names are one file and the second poll does not open it.
-    // On a volume that keeps both, changing one name reads that name again and leaves the other.
+    // One file that is no turn. A new last-change time, with the same bytes, is read again.
+    // New content of another length is read again too. This is an ordinary folder, one name.
     [PbemSendHostTests.PbemTurnFact]
-    public void AVolumeKeepsCaseTwinsApartOrFoldsThemToOneFile()
+    public void ANewLastChangeTimeOrANewLengthReadsTheFileAgain()
+    {
+        using CheckEmail check = new(localAddress: null);
+        byte[] first = "not a turn file"u8.ToArray();
+        File.WriteAllBytes(check.Attachment, bytes: first);
+        CountingFiles files = new(RtlHost.Files);
+        RtlHost.Files = files;
+
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        int opens = files.OpenCount;
+        Assert.True(opens > 0);
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(opens, files.OpenCount);
+
+        DateTime current = File.GetLastWriteTimeUtc(check.Attachment);
+        File.SetLastWriteTimeUtc(check.Attachment, lastWriteTimeUtc: current.AddHours(5));
+        Assert.Equal(first, File.ReadAllBytes(check.Attachment));
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.True(files.OpenCount > opens, userMessage: "a new last-change time was not read");
+        opens = files.OpenCount;
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.Equal(opens, files.OpenCount);
+
+        byte[] longer = "not a turn file, longer"u8.ToArray();
+        Assert.True(longer.Length > first.Length);
+        File.WriteAllBytes(check.Attachment, bytes: longer);
+        Assert.Equal(0, check.Dialog.CheckAttachments());
+        Assert.True(files.OpenCount > opens, userMessage: "a new length was not read");
+        Assert.Equal(0, files.StagedWriteCount);
+        Assert.Equal(longer, File.ReadAllBytes(check.Attachment));
+        Assert.Empty(check.EmailInFiles());
+    }
+
+    // The game lists one name when two spellings differ only in case. The winner is the
+    // ordinal-first name the volume stored (platform.md section 7). The poll reads that name.
+    // A new time on the spelling the listing left out does not change the stamp, so nothing
+    // is read. A new time on the listed name is read again. A volume that stores one file
+    // has that file as the listed name.
+    [PbemSendHostTests.PbemTurnFact]
+    public void AListingFoldsCaseTwinsToTheOrdinalFirstName()
     {
         using CheckEmail check = new(localAddress: null);
         File.Delete(check.Attachment);
         string folder = Path.GetDirectoryName(check.Attachment)!;
         string upperPath = Path.Combine(folder, "CaseTwin.asg");
         string lowerPath = Path.Combine(folder, "casetwin.asg");
-        byte[] upper = "UPPER-NOT-A-TURN"u8.ToArray();
-        byte[] lower = "lower-not-a-turn"u8.ToArray();
-        File.WriteAllBytes(upperPath, bytes: upper);
-        File.WriteAllBytes(lowerPath, bytes: lower);
-        bool distinct = !File.ReadAllBytes(upperPath).AsSpan().SequenceEqual(File.ReadAllBytes(lowerPath));
+        File.WriteAllBytes(upperPath, bytes: "UPPER-NOT-A-TURN"u8.ToArray());
+        File.WriteAllBytes(lowerPath, bytes: "lower-not-a-turn"u8.ToArray());
+
+        string[] stored = [.. Directory.EnumerateFiles(folder)
+            .Select(Path.GetFileName)
+            .OfType<string>()
+            .Where(static name => name.Equals("casetwin.asg", comparisonType: StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.Ordinal)];
+        Assert.True(stored.Length is 1 or 2, userMessage: $"stored spellings {stored.Length}");
+        string winner = stored[0];
+        string? other = stored.Length == 2 ? stored[1] : null;
+        if (other is not null)
+        {
+            Assert.Equal("CaseTwin.asg", winner);
+            Assert.Equal("casetwin.asg", other);
+            Assert.False(File.ReadAllBytes(upperPath).AsSpan().SequenceEqual(File.ReadAllBytes(lowerPath)));
+        }
+
+        string gameFolder = RtlHost.Files.UserFolder("Attachments") ?? throw new InvalidOperationException("The attachment folder is not in the user directory.");
+        string[] listed = TwinNames(RtlHost.Files.FindEntries($"{gameFolder}\\*.asg", attributes: DelphiFiles.faDirectory));
+        Assert.Equal(winner, Assert.Single(listed));
+
         OpenLog files = new(RtlHost.Files);
         RtlHost.Files = files;
-
         Assert.Equal(0, check.Dialog.CheckAttachments());
-        int first = files.Names.Count;
-        Assert.True(first > 0);
+        string[] opened = TwinNames(files.Names);
+        Assert.Equal(winner, Assert.Single(opened));
+        int mark = files.Names.Count;
         Assert.Equal(0, check.Dialog.CheckAttachments());
-        Assert.Equal(first, files.Names.Count);
+        Assert.Equal(mark, files.Names.Count);
         Assert.Equal(0, files.StagedWriteCount);
         Assert.Empty(check.EmailInFiles());
 
-        if (!distinct)
+        if (other is not null)
         {
-            Assert.True(OperatingSystem.IsWindows() || !OperatingSystem.IsLinux(), userMessage: "A Linux volume folded two names that differ only in case.");
-            return;
+            DateTime listedTime = ListedTwinTime(gameFolder, winner: winner);
+            File.SetLastWriteTimeUtc(Path.Combine(folder, other), lastWriteTimeUtc: DateTime.UtcNow.AddDays(-2));
+            Assert.Equal(listedTime, ListedTwinTime(gameFolder, winner: winner));
+            Assert.Equal(0, check.Dialog.CheckAttachments());
+            Assert.Equal(mark, files.Names.Count);
         }
 
-        Assert.False(OperatingSystem.IsWindows());
-        File.SetLastWriteTimeUtc(lowerPath, lastWriteTimeUtc: DateTime.UtcNow.AddDays(-2));
+        File.SetLastWriteTimeUtc(Path.Combine(folder, winner), lastWriteTimeUtc: DateTime.UtcNow.AddDays(-3));
         Assert.Equal(0, check.Dialog.CheckAttachments());
-        string[] added = [.. files.Names.Skip(first)];
-        Assert.NotEmpty(added);
-        Assert.All(added, static name => Assert.Equal("casetwin.asg", name));
+        string[] added = TwinNames(files.Names.Skip(mark));
+        Assert.Equal(winner, Assert.Single(added));
+        Assert.Empty(check.EmailInFiles());
     }
 
     // The file is a turn for another address. The second poll does not open it. The address of
@@ -937,6 +995,27 @@ public sealed class PbemCheckEmailTests
         {
             return false;
         }
+    }
+
+    // The spellings of casetwin.asg in a listing or an open log, in ordinal order.
+    private static string[] TwinNames(IEnumerable<string> names)
+        => [.. names
+            .Where(static name => name.Equals("casetwin.asg", comparisonType: StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.Ordinal)];
+
+    private static string[] TwinNames(IEnumerable<RtlFileEntry> entries)
+        => TwinNames(entries
+            .Where(static entry => (entry.Attribute & DelphiFiles.faDirectory) == 0)
+            .Select(static entry => entry.Name));
+
+    // The last-change time the game listing stores for the one kept spelling.
+    private static DateTime ListedTwinTime(string gameFolder, string winner)
+    {
+        RtlFileEntry entry = Assert.Single(
+            RtlHost.Files.FindEntries($"{gameFolder}\\*.asg", attributes: DelphiFiles.faDirectory),
+            predicate: candidate => (candidate.Attribute & DelphiFiles.faDirectory) == 0
+                && string.Equals(candidate.Name, winner, comparisonType: StringComparison.Ordinal));
+        return entry.Modified;
     }
 
     // One installed session with the turn file in <user>/Attachments and the settings Check E-mail
