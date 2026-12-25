@@ -19,6 +19,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiFormat;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
@@ -330,7 +331,8 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
         }
     }
 
-    // PrdPlace.pas:375
+    // PrdPlace.pas:375. A place with a magic sphere has no income source, so it pays no gold. The
+    // original answers its base income, and only the window reads that (deviations.md section 172).
     public override int GetIncome()
     {
         int income = BaseIncome;
@@ -341,9 +343,17 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
                 income += Round(income * 0.25);
             }
         }
+        else if (!GateSwitches.EmulateOriginalBugs)
+        {
+            return 0;
+        }
 
         return income;
     }
+
+    // The power of a place with a magic sphere (GetPower).
+    private const int BaseNodePower = 10;
+    private const int PowerPerSpherePick = 5;
 
     // PrdPlace.pas:358
     public override int GetPower()
@@ -355,7 +365,7 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
             MagicSphere magicSphere = GetMagicSphere();
             // Every player above the independents has a leader.
             result = GetEngine().StrategicMap.Players.GetPlayers(Player).Leader!.GetSpherePicks(magicSphere);
-            return result != 0 ? (result * 5) + 10 : 0;
+            return result != 0 ? (result * PowerPerSpherePick) + BaseNodePower : 0;
         }
         else
         {
@@ -458,14 +468,24 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
                 MagicSphere magicSphere = GetMagicSphere();
                 // Every player above the independents has a leader.
                 int picks = GetEngine().StrategicMap.Players.GetPlayers(Player).Leader!.GetSpherePicks(magicSphere);
+                // The rows add up to GetPower. The original leaves out the base and shows extra power for a
+                // place that produces nothing, which GetPower does not give (deviations.md section 172).
+                bool hasPower = GetPower() != 0;
+                if (hasPower && !GateSwitches.EmulateOriginalBugs)
+                {
+                    _ = names.Add(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.BaseIncomeText));
+                    _ = values.Add(BaseNodePower.ToString(CultureInfo.InvariantCulture));
+                }
+
                 MagicSphere magicSphere2 = GetMagicSphere();
                 string magicSphereText = AbilityRules.TranslateResourceString(GetEngine(), S: GameTables.MagicSphereTexts[(int)magicSphere2]);
                 _ = names.Add(Format(AbilityRules.TranslateResourceString(GetEngine(), S: s_sphereCountFormat), args: [picks.ToString(CultureInfo.InvariantCulture), LowerCase(magicSphereText)]));
-                _ = values.Add((picks * 5).ToString(CultureInfo.InvariantCulture));
-                if (ProductionControl.Status != ProductionControlStatus.Producing || ProductionControl.Queue.GetItem(0).Order is Trade)
+                int spherePower = hasPower || GateSwitches.EmulateOriginalBugs ? picks * PowerPerSpherePick : 0;
+                _ = values.Add(spherePower.ToString(CultureInfo.InvariantCulture));
+                if (GateSwitches.EmulateOriginalBugs && (ProductionControl.Status != ProductionControlStatus.Producing || ProductionControl.Queue.GetItem(0).Order is Trade))
                 {
                     _ = names.Add(AbilityRules.TranslateResourceString(GetEngine(), S: s_extraPowerText));
-                    _ = values.Add(Round(picks * 5 * 0.25).ToString(CultureInfo.InvariantCulture));
+                    _ = values.Add(Round(picks * PowerPerSpherePick * 0.25).ToString(CultureInfo.InvariantCulture));
                 }
             }
         }

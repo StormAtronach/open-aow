@@ -79,9 +79,10 @@ public class Battle : EngineObject
     protected void SetTerminatedHandler(NotifyEvent<Battle> handler) => _terminated = handler;
 
     public byte ExplorationSite { get; set; }
-    public EngineObject? Items { get; set; }
 
-    // item list or prisoners army
+    // The items of the site. The battle map lays them out, and it returns what is left on its field.
+    public ItemList? Items { get; set; }
+
     // Combat.pas:6082
     public override void Dispose()
     {

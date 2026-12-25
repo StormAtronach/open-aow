@@ -1759,7 +1759,7 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 
 **Original.** Day 1 leaves the detached leader in `Player.Heroes`, as section 64 records. `UpdateHeroJoin` starts the first offer when that list holds one hero. `HeroCountMax` is compared with the same count, `TurnInfo.Heroes` stores it, and `GetAverageHeroCount` averages it. Continuous play therefore counts one hero too many on a custom map without fixed leaders.
 
-**Port.** Section 64's emulation-gated removal also corrects those consumers in port mode. The first-offer rule uses zero heroes in port mode and one hero under emulation. The cap comparison, turn statistics, and average read the resulting list without another special case.
+**Port.** Section 64's emulation-gated removal also corrects those consumers in port mode. The first-offer rule asks for no hero beside the leader in port mode and for one hero under emulation. Section 170 has the case of the campaign, where the leader stays in the list. The cap comparison, turn statistics, and average read the resulting list without another special case.
 
 | layer | handling |
 |---|---|
@@ -2482,4 +2482,45 @@ With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
 |---|---|
 | product tests | `SoundDialogStartTests.AQualityAfterNoneStartsWithTheSliderVolumesAndTheMusic` has the three qualities, and the highest one with music off |
 | oracle, scenarios, frames | unaffected. No compared run opens the sound dialog, and none plays sound |
+
+## 170. The first hero of a campaign mission (issue 673)
+
+**Original.** `TPlayer.UpdateHeroJoin` offers a hero on day 1 when `Heroes` holds one hero and the leaders are not fixed. In a campaign that one hero is the leader. Day 1 removes the leader from the list in other games only (section 64).
+
+**Port.** Section 101 changed the test to an empty list. That is right where the leader is gone from the list, and it took the first hero from a campaign player, whose list still holds the leader. The port now asks that no hero other than the leader is in the list. Both cases follow from that rule. Two rare cases differ from the original. A player whose one listed hero is not the leader gets no offer, and a campaign player with an empty list gets one. No stock campaign map has such a player.
+
+A census of day 1 over the stock campaign maps (both campaigns, new games, no hero carried over) gives the same hero to the same player in the port and under emulation. The human player gets a hero in eight missions: Dwarf4, Elf1, Lizardman2, Lizardman3, Orc1, Orc2, Undead2 and Undead4. In Undead4 the hero waits at another of the four cities, because the random draws before that point differ. No computer player gets one.
+
+| layer | handling |
+|---|---|
+| product tests | `Day1LeaderRemovalTests.ACampaignPlayerWithOnlyTheLeaderGetsTheFirstHero` has the leader on the map and off it, a human and a computer player. `ALoadedSaveOfDay1KeepsTheAnswer` opens a save of day 1. `ACompanionOrFixedLeadersPreventTheFirstHero` and `ACompanionOfARemovedLeaderPreventsTheFirstHero` have the cases without an offer |
+| oracle, scenarios, frames | emulated. The original count stays |
+| persistence | unaffected |
+
+## 171. Items on the field of a dungeon battle come back to the player (issue 673)
+
+**Original.** `TDungeon.SetupCombat` gives the prisoners to the battle as its item list. When the battle map closes, each item that is left on the field gets the unit list of the prisoners as its owner, where an item has no place. No player finds such an item again.
+
+**Port.** The items go to the item list of the prisoners (`PrisonersArmy.Items`).
+
+- After a won battle, and after a search that meets no defenders, the items lie on the hex of the dungeon, as after a battle in the open.
+- After any other result the items stay in the dungeon. The next tactical battle there lays them out on its field, as the battle at an item site does. The first of the two shipped dungeon maps has places for eight items and the second has none. There the items lie at the places of the defenders. Items share a place when there are more items than places. An empty list draws no random number.
+- A loaded save registers the items. Where a won battle of an older version left items in a dungeon without prisoners, nobody can search that dungeon again, so the load puts the items on its hex. The save format is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `DungeonItems673Tests` plays tactical and fast battles in a dungeon of the installed game, won and lost, with more items than the field has places on both dungeon maps, a search without defenders, and a save with items with and without prisoners |
+| oracle, scenarios, frames | unaffected. No compared run leaves an item in a dungeon |
+| persistence | `PrisonersArmy.Items` keeps its id and its form. A save after a won battle has no such member |
+
+## 172. The window of a node shows what the node gives (issue 673)
+
+**Original.** `TProductionPlace.GetPower` gives a node 10 power and 5 more for each sphere pick of its owner, and nothing without a pick. The window of the node (`ListIncomeInfo`) leaves out the 10. It adds a row "Extra Power" of 25% for a node that produces nothing, and `GetPower` has no such part. Its header shows the 10 gold of `GetIncome`. A node has no income source, so nobody gets that gold. The shipped resources hold no gold value and no bonus for a node.
+
+**Port.** The rows are the base of 10 and the part of the sphere picks, and they add up to `GetPower`. A node without power shows 0 for its sphere. `GetIncome` of a place with a magic sphere is 0. The rule itself is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `NodeWindow673Tests` compares the rows with `GetPower` for each node of an installed save and each owner, and pins the original rows and the 10 gold under emulation |
+| oracle, scenarios, frames | emulated. The rows and `GetIncome` stay as in the original |
 | persistence | unaffected |

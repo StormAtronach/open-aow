@@ -195,7 +195,7 @@ public sealed class ThrowingCastTests
     }
 
     [Fact]
-    public void PrisonersStayOffTheItemList()
+    public void OnlyTheItemsOfTheSiteAreLaidOut()
     {
         IDisposable previousScope = EngineFixture.UseCombatMap(CombatMap.Current);
         using MapScope scope = new();
@@ -220,18 +220,12 @@ public sealed class ThrowingCastTests
             TacticalBattle combat = new(null)
             {
                 Holder = EngineFixture.Engine,
-                ExplorationSite = 1,
-                Items = new PrisonersArmy(null) { Holder = EngineFixture.Engine }
+                ExplorationSite = 1
             };
-            RandomBattleMapGenerator prisoners = new(EngineFixture.Engine);
-            Exception error = Record.Exception(() => prisoners.RandomMap(combat, 3, 3, mapLevel: 0));
-            Assert.Null(prisoners.Items);
             // The generator keeps going after the item field and can fail on the map file.
-            // The prisoners cast is the one whose message names ItemList.
-            if (error is InvalidCastException cast)
-            {
-                Assert.DoesNotContain("ItemList", cast.Message);
-            }
+            RandomBattleMapGenerator withoutItems = new(EngineFixture.Engine);
+            _ = Record.Exception(() => withoutItems.RandomMap(combat, 3, 3, mapLevel: 0));
+            Assert.Null(withoutItems.Items);
 
             ItemList items = new(null) { Holder = EngineFixture.Engine };
             combat.Items = items;

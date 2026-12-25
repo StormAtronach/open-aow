@@ -1066,7 +1066,7 @@ Strict export refuses it. This is the concrete cost behind X28 and issue #72.
 ### 6.2 Port state and mods
 
 Property ids `0x40000000` to `0x4FFFFFFF` are port features. Mod property ids start
-at `0x50000000`. Unmodded play writes the port range when a dungeon combat leaves an item on
+at `0x50000000`. Unmodded play writes the port range when a lost dungeon combat leaves an item on
 the prisoners. It writes no mod-range id. The `rw*Ex` zero rule omits extension state and
 rules identity when empty. The oracle's scenarios leave the prisoners list empty and need no
 extension mask. Own documents name this state.
