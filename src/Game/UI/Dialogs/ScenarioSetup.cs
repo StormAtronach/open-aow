@@ -725,9 +725,15 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
             if (playerBox.Visible)
             {
                 playerBox.Items.BeginUpdate();
-                playerBox.Items.Clear();
-                setup.SetupControl.ListAvailablePlayers(playerBox.Items);
-                playerBox.Items.EndUpdate();
+                try
+                {
+                    playerBox.Items.Clear();
+                    setup.SetupControl.ListAvailablePlayers(playerBox.Items);
+                }
+                finally
+                {
+                    playerBox.Items.EndUpdate();
+                }
                 bool found = false;
                 i = playerBox.Items.Count;
                 SetupPlayerBehavior behavior = default;
@@ -803,15 +809,20 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
             if (behaviorBox.Visible)
             {
                 behaviorBox.Items.BeginUpdate();
-                behaviorBox.Items.Clear();
-                for (int bOrdinal = 0; bOrdinal <= 5; bOrdinal++)
+                try
                 {
-                    byte b = (byte)bOrdinal;
-                    string playerBehavior = setup.UI.Engine.TranslateResourceString(GameTables.PlayerBehaviorTexts[(int)(PlayerBehavior)b]);
-                    _ = behaviorBox.Items.AddObject(playerBehavior, item: IntToObject(b));
+                    behaviorBox.Items.Clear();
+                    for (int bOrdinal = 0; bOrdinal <= 5; bOrdinal++)
+                    {
+                        byte b = (byte)bOrdinal;
+                        string playerBehavior = setup.UI.Engine.TranslateResourceString(GameTables.PlayerBehaviorTexts[(int)(PlayerBehavior)b]);
+                        _ = behaviorBox.Items.AddObject(playerBehavior, item: IntToObject(b));
+                    }
                 }
-
-                behaviorBox.Items.EndUpdate();
+                finally
+                {
+                    behaviorBox.Items.EndUpdate();
+                }
                 behaviorBox.Selected = settings.BehaviorMode;
             }
 

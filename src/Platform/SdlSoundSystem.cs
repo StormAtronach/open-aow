@@ -1,3 +1,4 @@
+using Aow.Game;
 using Aow.Game.Audio;
 using Aow.Rtl;
 
@@ -54,9 +55,8 @@ public sealed class SdlSoundSystem : SoundSystem
 
     protected internal override bool Deactivate()
     {
-        _output?.Dispose();
+        SdlAudioOutput? output = _output;
         _output = null;
-        Mixer.Dispose();
         State = SongState.Idle;
         Status = default;
         if (s_active == this)
@@ -64,7 +64,21 @@ public sealed class SdlSoundSystem : SoundSystem
             s_active = null;
         }
 
+        // The device goes first, because its callback reads the mixer.
+        TeardownSequence teardown = new();
+        teardown.Step("audio output", step: () => output?.Dispose());
+        teardown.Step("audio mixer", step: Mixer.Dispose);
+        teardown.Finish();
         return true;
+    }
+
+    // The field is clear before the device closes, so a device that fails there is not used again
+    // (deviations.md section 275).
+    private void CloseOutput()
+    {
+        SdlAudioOutput? output = _output;
+        _output = null;
+        output?.Dispose();
     }
 
     public override bool SetSoundSettings(in SoundSettings settings)
@@ -74,8 +88,7 @@ public sealed class SdlSoundSystem : SoundSystem
             return false;
         }
 
-        _output?.Dispose();
-        _output = null;
+        CloseOutput();
         lock (Mixer.Sync)
         {
             _settings = settings;
@@ -245,8 +258,7 @@ public sealed class SdlSoundSystem : SoundSystem
         if (_output?.CallbackFailed == true)
         {
             HostLog.Error(RtlHost.Logger, text: "Audio callback failed. Output stopped.");
-            _output.Dispose();
-            _output = null;
+            CloseOutput();
         }
     }
 

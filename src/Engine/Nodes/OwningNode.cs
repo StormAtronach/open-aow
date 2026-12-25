@@ -77,10 +77,20 @@ public class OwningNode : CustomNode
 
         if (_children.List[index] is { } previous && previous.Owner == this)
         {
-            previous.Dispose();
+            // The slot takes the new child even when the disposal of the old one throws (deviations.md section 274).
+            try
+            {
+                previous.Dispose();
+            }
+            finally
+            {
+                _children.List[index] = child;
+            }
         }
-
-        _children.List[index] = child;
+        else
+        {
+            _children.List[index] = child;
+        }
     }
 
     // Engine.pas:2879. The base constructor and the disposal of a half-built node ask for the count before the list exists.

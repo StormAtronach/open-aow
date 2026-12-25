@@ -280,7 +280,7 @@ public sealed class BlankTerrainIndexTests
         ExplorationSite structure = new(null) { Holder = EngineFixture.Engine };
         KeepImage(structure, resource: new StructureResource(null) { Holder = EngineFixture.Engine }, field: map.Field(0, 0), recompute: () =>
         {
-            structure.BeginUpdate();
+            _ = structure.BeginUpdate();
             structure.Update();
         });
     }

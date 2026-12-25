@@ -752,7 +752,7 @@ public partial class Battle : EngineObject
         // Both can fail, and the first failure is the one to report.
         CombatParty? party = null;
         TeardownSequence addition = new();
-        _ = army.BeginUpdate();
+        army.BeginUpdate().KeepRaised();
         addition.Step("add the units", step: () =>
         {
             byte combatPlayerIndex = (byte)CombatData.Players.IndexOf((byte)PlayerIdExtensions.ToOriginal(army.Player), relation: army.IndependentRelation.TruncateToByte());
@@ -808,7 +808,7 @@ public partial class Battle : EngineObject
         // Both can fail, and the first failure is the one to report.
         CombatParty? party = null;
         TeardownSequence addition = new();
-        _ = army.BeginUpdate();
+        army.BeginUpdate().KeepRaised();
         addition.Step("add the units", step: () =>
         {
             byte combatPlayerIndex = (byte)CombatData.Players.IndexOf((byte)PlayerIdExtensions.ToOriginal(army.Player), relation: army.IndependentRelation.TruncateToByte());

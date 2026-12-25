@@ -363,6 +363,8 @@ dotnet_diagnostic.AOW0004.severity = warning
 # A managed function pointer is allowed. A library or entry name that is not a compile-time constant is not a separate limit. Every attribute argument is a compile-time constant.
 # The analyzer reports only when IsTestProject is true. Product code is not checked.
 dotnet_diagnostic.AOW0005.severity = error
+# AOW0006 refuses a method that raises a count and lowers it outside a finally block (issue 623).
+dotnet_diagnostic.AOW0006.severity = warning
 
 # Exclusions. Severity none. The reason for each one is in style1-status.md, as
 # amended by the decisions of 2026-11-15 (IDE2003 stays off).
@@ -429,6 +431,8 @@ aow_engine_boundary = Aow.Rtl, Aow.Formats
 dotnet_diagnostic.AOW0002.severity = none
 # AOW0004. Tests run on their own threads, never on the game thread of a run.
 dotnet_diagnostic.AOW0004.severity = none
+# AOW0006. A test raises and lowers a count in single steps on purpose, and a failed test ends its game.
+dotnet_diagnostic.AOW0006.severity = none
 
 # Begin of the stage 1 block of issue 315.
 # IDE0370. These files carry #nullable disable warnings after the annotations of stage 1, so a

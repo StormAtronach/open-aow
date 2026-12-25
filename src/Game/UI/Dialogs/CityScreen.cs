@@ -128,8 +128,14 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
     {
         if (_preview is not null)
         {
-            _preview?.Dispose();
-            _preview = null;
+            try
+            {
+                _preview?.Dispose();
+            }
+            finally
+            {
+                _preview = null;
+            }
         }
     }
 
@@ -209,8 +215,14 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         RepeatLabel.Text = repeat;
         if (_migrations is not null)
         {
-            _migrations?.Dispose();
-            _migrations = null;
+            try
+            {
+                _migrations?.Dispose();
+            }
+            finally
+            {
+                _migrations = null;
+            }
         }
     }
 
@@ -669,8 +681,14 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
         _city.ListEnhancementsInfo(EnhancementsMemo.Items);
         if (_migrations is not null)
         {
-            _migrations?.Dispose();
-            _migrations = null;
+            try
+            {
+                _migrations?.Dispose();
+            }
+            finally
+            {
+                _migrations = null;
+            }
         }
 
         _migrations = _city.CreateMigrationSelection();

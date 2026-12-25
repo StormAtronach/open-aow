@@ -211,7 +211,9 @@ public partial class CustomImageLibrary : Component
         int reference = default;
         ImageLibraryHeader header = default;
         Status |= ImageLibraryStatuses.Loading;
-        _changeLock = (byte)(_changeLock + 1);
+        using HeldLock loading = new("image library loading status", release: () => Status &= ~ImageLibraryStatuses.Loading);
+        DisableOnChangeEvent();
+        using HeldLock changeLock = new("image library change event", release: EnableOnChangeEvent);
         Clear();
         Reloading = Status.Contains(ImageLibraryStatuses.LoadingFromFile) && _loadOnDemand;
         int startPosition = (int)stream.Position;
@@ -296,14 +298,6 @@ public partial class CustomImageLibrary : Component
                 _ = stream.Seek(header.Size + startPosition, origin: SeekOrigin.Begin);
             }
         }
-
-        _changeLock = (byte)(_changeLock - 1);
-        if (_changeLock == 0)
-        {
-            CallOnChangeEvent();
-        }
-
-        Status &= ~ImageLibraryStatuses.Loading;
     }
 
     // ImageLib.pas:10038
@@ -405,8 +399,14 @@ public partial class CustomImageLibrary : Component
         if (_changeLock == 0 && Changed is not null && !ComponentState.Contains(ComponentStates.Destroying) && !ComponentState.Contains(ComponentStates.Reading))
         {
             _changeLock = (byte)(_changeLock + 1);
-            Changed(this, e: EventArgs.Empty);
-            _changeLock = (byte)(_changeLock - 1);
+            try
+            {
+                Changed(this, e: EventArgs.Empty);
+            }
+            finally
+            {
+                _changeLock = (byte)(_changeLock - 1);
+            }
         }
     }
 
@@ -763,6 +763,7 @@ public partial class CustomImageLibrary : Component
     public void Pack()
     {
         DisableOnChangeEvent();
+        using HeldLock changeLock = new("image library change event", release: EnableOnChangeEvent);
         for (int i = _count - 1; i >= 0; i--)
         {
             if (Get(i) is null)
@@ -770,8 +771,6 @@ public partial class CustomImageLibrary : Component
                 Delete(i);
             }
         }
-
-        EnableOnChangeEvent();
     }
 
     // ImageLib.pas:10275

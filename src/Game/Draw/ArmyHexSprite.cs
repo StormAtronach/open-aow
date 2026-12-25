@@ -44,9 +44,11 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     public override void Dispose()
     {
         Army.SetUpdateHandler(null);
-        base.Dispose();
-        Army?.Dispose();
+        TeardownSequence teardown = new();
+        teardown.Step("army sprite", step: base.Dispose);
+        teardown.Step("army", step: () => Army?.Dispose());
         Army = null;
+        teardown.Finish();
     }
 
     // Army.PAS:3054

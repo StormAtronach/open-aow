@@ -88,12 +88,13 @@ public class Sample : IDisposable
     // Sound.pas:735
     public virtual void Dispose()
     {
-        _callback?.Invoke(this, SampleCallbackMode.Done);
-
-        SampleData?.Release();
-
+        // ProcessSound asks every sample of the list again, so the sample leaves it even when its callback throws.
+        TeardownSequence teardown = new();
+        teardown.Step("sample callback", step: () => _callback?.Invoke(this, SampleCallbackMode.Done));
+        teardown.Step("sample data", step: () => SampleData?.Release());
         SampleData = null;
         _ = AudioHost.SampleList?.Remove(this);
+        teardown.Finish();
     }
 
     // Sound.pas:774

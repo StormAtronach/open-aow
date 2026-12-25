@@ -17,7 +17,7 @@ public partial class DiplomaticAction
     // Moves every race's relation to source and target by the proposal's modifiers (Diplomacy.pas:826, 992).
     public void ApplyRelationModifiers()
     {
-        GetEngine().StrategicMap.LockRelationsChanged();
+        using HeldLock relationsLock = GetEngine().StrategicMap.LockRelationsChanged();
         for (int raceIndex = 0, last = GetEngine().StrategicMap.Races.Count - 1; raceIndex <= last; raceIndex++)
         {
             int sourceRelationValue = GetEngine().StrategicMap.Races.GetRace(raceIndex).GetPlayerRelationValue(Source);
@@ -27,7 +27,5 @@ public partial class DiplomaticAction
             int targetRelationModifier = GetRelationModifier(Target, race: raceIndex.TruncateToSByte());
             GetEngine().StrategicMap.Races.GetRace(raceIndex).SetPlayerRelationValue(Target, value: targetRelationModifier + targetRelationValue);
         }
-
-        GetEngine().StrategicMap.UnlockRelationsChanged();
     }
 }

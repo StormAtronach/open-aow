@@ -923,14 +923,19 @@ public sealed class SetupControl : Component
         if (_updateCount == 0 && GetHost())
         {
             _updateCount += 1;
-            if (GetRemote())
+            try
             {
-                SendMessage(SetupMessage.Settings, objectValue: Settings, 0, 0, recipient: 0);
+                if (GetRemote())
+                {
+                    SendMessage(SetupMessage.Settings, objectValue: Settings, 0, 0, recipient: 0);
+                }
+
+                SettingChanged?.Invoke(this);
             }
-
-            SettingChanged?.Invoke(this);
-
-            _updateCount -= 1;
+            finally
+            {
+                _updateCount -= 1;
+            }
         }
     }
 

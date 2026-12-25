@@ -61,30 +61,35 @@ public sealed class AIMoveExecutor : EngineObject
     // AIGroup.pas:5985
     public override void Dispose()
     {
-        Clear();
-        UnitsOrNull?.Dispose();
+        TeardownSequence teardown = new();
+        teardown.Step("clear", step: Clear);
+        teardown.Step("units", step: () => UnitsOrNull?.Dispose());
         Units = null;
-        MovesOrNull?.Dispose();
+        teardown.Step("moves", step: () => MovesOrNull?.Dispose());
         Moves = null;
         ControlQueue = null;
-        base.Dispose();
+        teardown.Step("move executor", step: base.Dispose);
+        teardown.Finish();
     }
 
     // AIGroup.pas:6017
     public override void Clear()
     {
-        base.Clear();
-        DeactivateMoveExecutorControl();
-        if (Moves.Count != 0)
+        TeardownSequence teardown = new();
+        teardown.Step("children", step: base.Clear);
+        teardown.Step("move control", step: DeactivateMoveExecutorControl);
+        teardown.Step("moves", step: () =>
         {
-            Moves.Clear();
-        }
-
-        Transporter?.Dispose();
+            if (Moves.Count != 0)
+            {
+                Moves.Clear();
+            }
+        });
+        teardown.Step("transporter", step: () => Transporter?.Dispose());
         Transporter = null;
-
-        Units.Clear();
+        teardown.Step("units", step: Units.Clear);
         Mode = AIMoveExecutorModes.Adjacent | AIMoveExecutorModes.Simultaneous;
+        teardown.Finish();
     }
 
     // AIGroup.pas:5997
@@ -94,7 +99,19 @@ public sealed class AIMoveExecutor : EngineObject
         if (createControl is not null)
         {
             Control = createControl();
-            Control.Activate(this);
+            bool isActive = false;
+            try
+            {
+                Control.Activate(this);
+                isActive = true;
+            }
+            finally
+            {
+                if (!isActive)
+                {
+                    TeardownSequence.RunRelease("move control", release: DeactivateMoveExecutorControl);
+                }
+            }
         }
     }
 
@@ -103,9 +120,11 @@ public sealed class AIMoveExecutor : EngineObject
     {
         if (Control is not null)
         {
-            Control.Deactivate();
-            Control.Dispose();
+            TeardownSequence teardown = new();
+            teardown.Step("deactivate move control", step: Control.Deactivate);
+            teardown.Step("dispose move control", step: Control.Dispose);
             Control = null;
+            teardown.Finish();
         }
     }
 

@@ -65,12 +65,13 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
         HeroUpgradeEventLog? hero = _referencedHero;
         _close = null;
         _referencedHero = null;
-        onClose?.Invoke(hero);
-
-        _ = (hero?.Release());
-
-        _editedHero?.Dispose();
+        Hero? editedHero = _editedHero;
+        TeardownSequence teardown = new();
+        teardown.Step("close callback", step: () => onClose?.Invoke(hero));
+        teardown.Step("hero upgrade event", step: () => _ = hero?.Release());
+        teardown.Step("edited hero", step: () => editedHero?.Dispose());
         _editedHero = null;
+        teardown.Finish();
     }
 
     // AoWHeroUpgradeDlg.pas:280

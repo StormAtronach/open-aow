@@ -70,7 +70,7 @@ public sealed record Fortify : ProductionOrder
             return;
         }
 
-        control.BeginUpdate();
+        using HeldLock update = control.BeginUpdate();
         switch (city.WallType)
         {
             case (byte)WallType.None:
@@ -87,7 +87,6 @@ public sealed record Fortify : ProductionOrder
         city.UpdateImages();
         ChangeRelation(control, city, change: 5);
         control.ProductionDone();
-        control.EndUpdate();
     }
 
     public override bool Loopable(ProductionControl control) => control.ProductionCity() is null;
