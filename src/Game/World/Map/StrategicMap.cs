@@ -2634,7 +2634,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:3108
     public void EnableTurnTimer()
     {
-        if (_turnTimerStart == -1 && TurnTime > 0)
+        // The timer stands still while a combat request is open (docs/specs/deviations.md section 210).
+        if (_turnTimerStart == -1 && TurnTime > 0 && _combatRequest is null)
         {
             _turnTimerStart = PixelFormats.ElapsedMilliseconds;
         }
@@ -2643,6 +2644,13 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:3114
     public void DisableTurnTimer()
     {
+        // The original counts the time since the start of the PC when the timer stands still already
+        // (docs/specs/deviations.md section 212).
+        if (_turnTimerStart == -1 && !GateSwitches.EmulateOriginalBugs)
+        {
+            return;
+        }
+
         int time = PixelFormats.ElapsedMilliseconds - _turnTimerStart;
         if (time > 0)
         {

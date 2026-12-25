@@ -115,8 +115,17 @@ public sealed class ExternalPathTests
         {
             if (!Directory.Exists(hostDirectory))
             {
-                _ = Directory.CreateDirectory(hostDirectory);
-                createdDirectory = true;
+                try
+                {
+                    _ = Directory.CreateDirectory(hostDirectory);
+                    createdDirectory = true;
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // The skip below reports it.
+                }
+
+                Skip.If(!createdDirectory, reason: $"This user has no right to create {hostDirectory}. The case runs as root.");
             }
             string hostFile = Path.Combine(hostDirectory, "host.oasg");
             File.WriteAllText(hostFile, contents: "host");

@@ -2709,3 +2709,55 @@ There is no emulation switch. A compared run does not poll a folder of files tha
 | product tests | `PbemCheckEmailTests.AFileThatIsNoTurnIsSkippedUntilItsLengthOrLastChangeChanges` reads a file that is no turn, skips it on the next poll, reads it again after `ResetSearch`, and reads it again after a same-length replacement. `ResetSearchReadsARememberedNonTurnAgain` reads a remembered file again after `ResetSearch`. `AWindowsShareNoneLockOnTheSecondOpenDoesNotKeepTheTurn` takes a turn from the one read while a real `FileShare.None` handle is armed for a second open. On Windows that handle blocks a second open. On Linux and macOS the same handle is taken, and the turn is still taken from the one read. `AListedFileOfTwoGigabytesDoesNotEndThePoll` lists a size of `int.MinValue` and still reads the next file. `AClockThatGoesBackIsReadAgain` reads a file whose last-change time moves backward. `AMissingAttachmentFolderIsSkippedAndTheFileIsReadWhenItReturns` reads an empty listing and then the file again. `AFileStillBeingWrittenIsNotRemembered` reads the file on both polls. `TwoNamesThatDifferOnlyInCaseStaySeparate` keeps the two names apart. `AVolumeKeepsCaseTwinsApartOrFoldsThemToOneFile` follows the volume. `ATurnOfAnotherPlayerIsReadAgainWhenTheAddressChanges` and `ATurnThatIsNotDueYetIsReadAgainWhenTheDayChanges` skip until the game changes, then move the file. `AChangedFileAtARefusedNameStagesOnTheNextPoll` reads a refused name that was replaced with a file that is no turn, and does not stage it. `PbemDialogTests.CheckEmailScansAndRefusesAFileThatIsNoTurnFile` opens the file, leaves it in place, writes no staged copy, and does not open it on the next poll. `UIConstructionTests.ConstructorStateOwnerObservationAndTeardownMatchBaseCommit` records `Pop3Dialog._notTurns` on the constructed dialog |
 | oracle, scenarios, frames | unaffected. No compared run polls a folder of files that are no turn |
 | persistence | unaffected. The memory lives on the dialog and is not stored |
+
+## 210. Every way out of the question for the kind of a battle lets the game go on (issue 624)
+
+**Original.** An attack of a network game asks one human for the kind of the battle: the attacker, or the defender of an attack by a computer player. Every PC stops the turn timer and the computer players and gives the control to this player (`TArmyCombatMoveTE.SetupCombat`, `MoveT.PAS`). The answer sends a `TCombatFlowControlTE` that starts both again. In classic turns "Cancel" sends nothing (`MoveT.PAS` 2586 to 2595). The timer and the computer players then stand still for the rest of the game. The same happens when the player who decides leaves the game, when the turn ends before the answer, when the window fails to open, and when a second attack drops the answer of the first one. A save while the window is open starts the timer before the answer.
+
+**Port.** `StrategicMap` holds at most one open request. `OpenCombatRequest` stops the timer and the computer players for the first request, and a second request takes its place. `CloseCombatRequest` starts both again and does nothing without an open request. It runs for the answer, which "Cancel" now sends in classic turns too and which a window that fails to open sends as well. It also runs when the player who decides leaves the game (`TerminatePlayerTokenEvent`) and when the turn of this player ends. All of them are events that every PC runs, so the PCs stay equal. In classic turns the control goes back to the attacker. `EnableTurnTimer` does nothing while a request is open.
+
+Limit: when two questions are open at once, the first answer starts the computer players and the timer, although the second question still waits.
+
+| layer | handling |
+|---|---|
+| product tests | `NetworkCombatRequest624Tests` has one test for each way: each answer, Cancel, an answer that comes twice, a window that fails, the player who leaves, the end of the turn, a second attack, two windows, a save and the next map. After each one a computer player acts |
+| oracle, scenarios, frames | not emulated. No compared run has a network game |
+| persistence | unaffected. The request is not stored, and a map that a load installs has no open request |
+
+## 211. Anarchy refuses a city without an owner (issue 679)
+
+**Original.** Anarchy takes every enemy city as a target except those of the independent player (`CitySpells.pas` 867). A city has no owner while armies of two players stand in it, and after Animate Ruins until an army enters it. The spell then writes to the logbook of the owner, which no player has. The port threw there, and the cast ended with an error message.
+
+**Port.** `Anarchy.ValidTargetCity` refuses a city without an owner. Town Quake and Animate Ruins do not read the owner and stay as they are. Every other city spell takes cities of the caster or of a named player only.
+
+| layer | handling |
+|---|---|
+| product tests | `CitySpellWithoutOwnerTests` offers such a city to each city spell and starts the cast of those that take it |
+| oracle, scenarios, frames | not emulated. No compared run casts Anarchy on such a city |
+| persistence | unaffected |
+
+## 212. A turn timer that stands still loses no time (issue 624)
+
+**Original.** `DisableTurnTimer` (`AoWHSMap.PAS` 3090) subtracts the time since the start of the timer. A timer that stands still has the start `-1`, so the second stop subtracts the time since the start of the PC. The rest of the turn time is then gone. A save stops the timer, so a save while it stands still does this.
+
+**Port.** `StrategicMap.DisableTurnTimer` does nothing when the timer stands still. With `GateSwitches.EmulateOriginalBugs` it subtracts as the original does.
+
+| layer | handling |
+|---|---|
+| product tests | `NetworkCombatRequest624Tests.ATimerThatIsStoppedTwiceLosesNoTime` with and without the switch |
+| oracle, scenarios, frames | emulated. A save stores the time that is left, also in a game without a turn time |
+| persistence | the format is unchanged. A game without a turn time now stores the time as it was |
+
+## 213. A battle that fails leaves the map (issue 624)
+
+**Original.** `ExecuteCombat` creates the battle, runs it and destroys it. An exception in between skips the end, and the token executor only shows a message. The battle stays on the map, so each later battle stops with "Combat already created". The attacker keeps the mark of a moving army. The search of an exploration site has the same gap.
+
+**Port.** `ArmyCombatMoveTokenEvent.ExecuteCombat` and `ExplorationSite.ExecuteSearch` end a failed battle with `StrategicMap.EndFailedCombat` and pass the exception on. The message stays. `EndFailedCombat` runs `DestroyCombat`, which ends the battle, puts the units back and takes the battle off the map. The attacker stops on its hex. A failure of this end or of the stop only goes to the log, so the message names the first failure. "Combat already created" does not come again.
+
+After a failure in the setup or in the fight that happens once, every unit is back with the hits that it has. A failure while `Battle.Finalize` puts the units back stops that step, and nothing runs it again. The same goes for a failure that happens again there. Units that the battle still holds are then lost, and an army without units can stay on the map.
+
+| layer | handling |
+|---|---|
+| product tests | `FailedBattle624Tests` lets a unit of either side throw once while the battle is set up, in the fight and at the first step after it, and runs the next battle. It also has an attacker that cannot stop. A later failure in the end of the battle has no test. `MapSlotTeardownTests` has the search of a site, fast and tactical |
+| oracle, scenarios, frames | unaffected. No compared run has a battle that fails |
+| persistence | unaffected |
