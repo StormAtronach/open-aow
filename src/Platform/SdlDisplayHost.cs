@@ -96,7 +96,19 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             _ = SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
             // Fingers reach the game through TouchGestures, not as SDL's one-button mouse.
             _ = SDL_SetHint("SDL_TOUCH_MOUSE_EVENTS", "0");
+            if (IsMobile)
+            {
+                // SDL reports a pencil as a finger and as a mouse. The finger is enough, or each tap clicks twice.
+                _ = SDL_SetHint(SDL_HINT_PEN_MOUSE_EVENTS, "0");
+            }
+
             Check(SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO));
+            if (IsMobile)
+            {
+                // The iPad asks once, when its pointer enters the view, so this comes before the first movement.
+                ShowSystemCursor(false);
+            }
+
             _width = _minimumWidth = width;
             _height = _minimumHeight = height;
             // The window starts hidden at the minimum image, takes its size at the scale and its place
@@ -442,6 +454,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
     void IDisplayHost.NoteDisplayModeChosenByPlayer() => DisplayModeChosenByPlayer = true;
 
+    public bool CursorShown => !_touch.IsActive;
+
     public (int X, int Y, bool Inside) PointerPosition()
     {
         OnThread();
@@ -572,7 +586,8 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     public void ShowSystemCursor(bool show)
     {
         OnThread();
-        Check(show ? SDL_ShowCursor() : SDL_HideCursor());
+        // The game fills a phone's or a tablet's screen and draws its own cursor for a mouse.
+        Check(show && !IsMobile ? SDL_ShowCursor() : SDL_HideCursor());
     }
 
     private void CreateTexture()
@@ -977,6 +992,14 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                     (int width, int height) = ClientSize;
                     CallHandler(() => sink.Resize(width, height));
                     break;
+                case SDL_EVENT_MOUSE_REMOVED:
+                    if (IsMobile && !SDL_HasMouse())
+                    {
+                        CallHandler(() => _input.Leave(sink));
+                        _touch.MouseRemoved();
+                    }
+
+                    break;
                 case SDL_EVENT_MOUSE_MOTION:
                     _touch.MouseUsed();
                     _input.SetModifiers((int)SDL_GetModState());
@@ -1121,8 +1144,6 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
                 case SDL_EVENT_SCREEN_KEYBOARD_HIDDEN:
                     break;
                 case SDL_EVENT_MOUSE_ADDED:
-                    break;
-                case SDL_EVENT_MOUSE_REMOVED:
                     break;
                 case SDL_EVENT_JOYSTICK_AXIS_MOTION:
                     break;

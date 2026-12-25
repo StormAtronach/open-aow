@@ -25,6 +25,9 @@ public interface IDisplayHost
 
     (int X, int Y, bool Inside) PointerPosition();
 
+    /// <summary>False while a finger is the pointer. The game then draws no cursor, and the point still counts.</summary>
+    bool CursorShown => true;
+
     bool HasFocus { get; }
 
     void PumpEvents(IDisplayEvents sink);
