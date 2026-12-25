@@ -399,8 +399,15 @@ public sealed class TokenExecutor : IDisposable
                 {
                     State |= TokenExecutorStates.Prefetching;
                     Events.Clear();
-                    isPrefetched = ActiveTokenControl.PrefetchTokenEvents(this);
-                    State &= ~TokenExecutorStates.Prefetching;
+                    try
+                    {
+                        isPrefetched = ActiveTokenControl.PrefetchTokenEvents(this);
+                    }
+                    finally
+                    {
+                        State &= ~TokenExecutorStates.Prefetching;
+                    }
+
                     if (isPrefetched)
                     {
                         State |= TokenExecutorStates.Executing;

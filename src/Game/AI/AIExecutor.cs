@@ -138,6 +138,13 @@ public sealed partial class AIExecutor(CustomNode? owner) : EngineObject(owner)
     // AI.pas:654
     public void Lock() => LockCount += 1;
 
+    /// <summary>Stops the computer players until the holder is disposed.</summary>
+    public HeldLock LockUntilDispose()
+    {
+        Lock();
+        return new HeldLock("computer players", release: Unlock);
+    }
+
     // AI.pas:659
     public void Unlock()
     {

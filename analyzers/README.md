@@ -1,6 +1,6 @@
 # OpenAoW analyzers
 
-Five Roslyn analyzers check rules of AGENTS.md and of the design that the .editorconfig style
+Six Roslyn analyzers check rules of AGENTS.md and of the design that the .editorconfig style
 rules do not cover. The first two come with code fixes. `Aow.Analyzers.csproj` builds them. `Tests/` holds their
 tests, which run with the product's `dotnet test OpenAow.slnx`.
 
@@ -11,6 +11,7 @@ tests, which run with the product's `dotnet test OpenAow.slnx`.
 | AOW0003 | Engine code refers only to the engine, Aow.Rtl and Aow.Formats (issue 311) | warning | none |
 | AOW0004 | No identity hash outside the sites the allow list names (issue 417) | warning | none |
 | AOW0005 | SDL starts in test code stay in SdlWindowTestHost, and an SDL native entry is refused (issue 572) | error | none |
+| AOW0006 | A raised count is given back in a finally block or by a holder (issue 623) | warning | none |
 
 ## Where the analyzers live and how builds load them
 
@@ -297,3 +298,42 @@ in the assembly `Aow.Game.Tests`. A window-test attribute does not allow a call.
 In test code outside SdlWindowTestHost, every authored DllImport and every authored LibraryImport on any declaration (methods, local functions, operators, conversion operators, and any other member) is refused unless its library and its entry point are in the allow set. The entry point is the EntryPoint argument, or else the declared method symbol name. A DllImport whose ExactSpelling is not true also matches the A and W forms of an allow-set entry. A LibraryImport matches the exact entry point. The allow set is GetCurrentThreadId and SetErrorMode on kernel32.dll, gettid and getpid and pthread_main_np on libc, GetSystemMetrics on user32.dll, and CGGetOnlineDisplayList on /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics. An entry that differs in any way, including a leading underscore, an ordinal, or another library spelling, is outside the set and is refused. That underscore refusal closes the macOS binder spelling with no Mac run. A library whose text contains SDL is refused in every test, including inside SdlWindowTestHost. A ComImport attribute in System.Runtime.InteropServices on any type declaration is refused outside SdlWindowTestHost. A call to any NativeLibrary member, a call or a method reference to Marshal.GetDelegateForFunctionPointer or Marshal.GetFunctionPointerForDelegate, an invocation of an unmanaged function pointer, and an override or a call of AssemblyLoadContext.LoadUnmanagedDll or a call of LoadUnmanagedDllFromPath, are refused outside SdlWindowTestHost. Those three framework names match every carrier of that metadata name in the compilation and its reference set, so an ambiguous metadata name refuses a call on any carrier. The accepted limits are code a source generator emits, an authored file under a generated name (.g.cs, .generated.cs, .designer.cs, or an auto-generated header), an UnsafeAccessor onto a binding entry, reflection, dynamic code (Reflection.Emit, compiled expressions, a dynamically loaded assembly), and a native file renamed so that its name lacks SDL (or planted under an allow-set library name).
 
 A managed function pointer is allowed. A library or entry name that is not a compile-time constant is not a separate limit. Every attribute argument is a compile-time constant. Test code has the SDL3 binding and needs no SDL P/Invoke of its own. A call on the binding that is not a listed start stays. The diagnostic states the host for a listed SDL name and the native import refusal. Its severity is error. The analyzer reads `IsTestProject` and reports nothing in product code.
+
+## AOW0006: counts that stay raised
+
+The game holds events back with counts: a method raises a count, does its steps and lowers the count.
+A step that throws in between leaves the count raised, and the events of that kind never come again
+(issue 623). A method that raises a count and lowers the same count after it lowers it in a `finally`
+block, or holds it in a `using` scope. `HeldLock` (`src/Game/HeldLock.cs`) is the holder. It gives the
+count back once, and it does not hide the exception that ended the scope.
+
+The rule follows the control flow from each raise to its own lower. It reports the raise when a call on
+the way has no `finally` block around it that lowers the count. So the `try` starts right after the raise,
+and a step between the two is reported. The raise of another count is no such step, so two counts can go
+up in front of one `try`. A way that leaves the method before the lower is no pair.
+
+A raise and its lower are one of these:
+
+- A field or a property that goes up by one and down by one (`+= 1`, `++`, `x = (byte)(x + 1)`). Its name
+  contains `Lock` or ends in `Count`, `Counter` or `Depth`, which tells it from a position in a text.
+- Two methods without parameters of one type whose names are a pair: `Lock` and `Unlock`, `Begin` and
+  `End`, `Disable` and `Enable`, at the start or at the end of the name.
+- A call that gives a holder, and the `Dispose` of the local that keeps it. A holder is a `HeldLock`, or the
+  `IDisposable` that a raise of the second kind returns.
+
+The rule also reports a holder that nothing keeps: a call whose result is dropped or discarded, and a local
+that is never disposed, returned, stored or passed on. A count that stays raised on purpose says so with
+`BeginUpdate().KeepRaised()`.
+
+A raise and a lower in two branches of one `if` or two cases of one `switch` are no pair. The rule
+compares the members and not the objects, so two objects of one class count as one. A lower in a `catch`
+block does not pass, because a `return` or a step after the `try` leaves the count raised. A lambda and a
+local function are bodies of their own.
+
+These stay outside the rule: a flag, a value that a method takes away and puts back, a count that one method
+raises and another one lowers, a lock with arguments, such as the lock of a surface, a holder that the method
+passes on, and a throw that no call makes, such as a read of a property or a cast. The lambda of a field
+initializer is not read either.
+
+A site that hands its count to a later step carries a `SuppressMessage` attribute with the reason, on the
+method or in `src/Game/HeldCountSuppressions.cs`. The tests of `src` are opted out in .editorconfig.

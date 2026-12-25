@@ -242,8 +242,10 @@ public partial class GameEngine : OwningNode
 
                 result = null;
             }
-
-            Status &= ~HexSpriteEngineStatuses.LoadingHsm;
+            finally
+            {
+                Status &= ~HexSpriteEngineStatuses.LoadingHsm;
+            }
         }
         catch (Exception error)
         {
@@ -454,8 +456,10 @@ public partial class GameEngine : OwningNode
                 DiscardFailedMap(result, installed: false);
                 result = null;
             }
-
-            Status &= ~HexSpriteEngineStatuses.LoadingHsm;
+            finally
+            {
+                Status &= ~HexSpriteEngineStatuses.LoadingHsm;
+            }
         }
         catch (Exception error)
         {

@@ -24,9 +24,11 @@ public partial class ItemHexSprite : SingleHexSprite, ITurnCycle
     // Army.PAS:5221
     public override void Dispose()
     {
-        base.Dispose();
-        Items?.Dispose();
+        TeardownSequence teardown = new();
+        teardown.Step("item sprite", step: base.Dispose);
+        teardown.Step("items", step: () => Items?.Dispose());
         Items = null;
+        teardown.Finish();
     }
 
     // Army.PAS:5278

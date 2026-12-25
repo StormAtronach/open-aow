@@ -594,13 +594,19 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     {
         if (_shadow is not null)
         {
-            if (_shadow.ShadowStatus.Contains(StructureShadowStatuses.Connected))
+            try
             {
-                _shadow.Disconnect();
-            }
+                if (_shadow.ShadowStatus.Contains(StructureShadowStatuses.Connected))
+                {
+                    _shadow.Disconnect();
+                }
 
-            _shadow.Dispose();
-            _shadow = null;
+                _shadow.Dispose();
+            }
+            finally
+            {
+                _shadow = null;
+            }
         }
     }
 
@@ -741,7 +747,7 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
         string reason = "";
         if (CanRaze(player, ref reason))
         {
-            BeginUpdate();
+            using HeldLock update = BeginUpdate();
             LocationTextEventLog log = RefCountedInitialization.Run(
                 () => new LocationTextEventLog(null, holder: CreationHolder()),
                 initialize: built =>
@@ -783,7 +789,6 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
             _ = ValidateObservation(player);
             SetRazed(true);
             _ = PlaceRazeDefenders(player);
-            EndUpdate();
             return true;
         }
         else
@@ -1067,10 +1072,14 @@ public partial class Structure(CustomNode? owner) : FixedImageLibraryTerrainMapO
     }
 
     // Structur.PAS:1027
-    public void BeginUpdate() => UpdateCount += 1;
+    public HeldLock BeginUpdate()
+    {
+        UpdateCount += 1;
+        return new HeldLock("structure update", release: EndUpdate);
+    }
 
     // Structur.PAS:1032
-    public void EndUpdate()
+    private void EndUpdate()
     {
         UpdateCount -= 1;
         if (UpdateCount == 0)

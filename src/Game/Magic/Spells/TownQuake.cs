@@ -33,7 +33,17 @@ public class TownQuake : CityTargetSpell
             targetCity = tokenEvent.GetSelectedCity();
             PlayDefaultCityEffects(source, targetCity);
             targetCity.StartTownQuake();
-            _ = targetCity.ValidateObservation(source.Player);
+            try
+            {
+                _ = targetCity.ValidateObservation(source.Player);
+            }
+            catch
+            {
+                // A spell that fails gets no later step, which ends the quake (deviations.md section 274).
+                targetCity.StopTownQuake();
+                throw;
+            }
+
             return true;
         }
         else

@@ -408,7 +408,7 @@ public sealed class MissingSubjectWindow636Tests
         int orders = QueuedOrders(windows);
         if (holdsEvents)
         {
-            windows.Map.BeginUnitUpdate();
+            _ = windows.Map.BeginUnitUpdate();
         }
 
         caster.Killed();

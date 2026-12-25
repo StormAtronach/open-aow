@@ -27,8 +27,9 @@ public class ProductionTokenEvent(CustomNode? owner) : TokenEvent(owner)
     {
         if (Item is not null)
         {
-            Item?.Dispose();
+            ProductionItem item = Item;
             Item = null;
+            item.Dispose();
         }
 
         base.Dispose();

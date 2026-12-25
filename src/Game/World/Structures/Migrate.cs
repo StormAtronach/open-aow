@@ -65,7 +65,7 @@ public sealed record Migrate(int Race) : ProductionOrder
             return;
         }
 
-        control.BeginUpdate();
+        using HeldLock update = control.BeginUpdate();
         string raceNamesPlural = AbilityRules.TranslateResourceString(control.GetEngine(), S: GameTables.RaceNamesPluralTexts[Race]);
         Log(control, city, text: DelphiFormat.Format(AbilityRules.TranslateResourceString(control.GetEngine(), S: s_cityMigratedToFormat), args: [city.GetName(), raceNamesPlural]));
         city.SetRace(Race.TruncateToSByte());
@@ -73,7 +73,6 @@ public sealed record Migrate(int Race) : ProductionOrder
         control.UnitProductions.Clear();
         city.SetUpgradeLevel(city.UpgradeLevel);
         control.ProductionDone();
-        control.EndUpdate();
     }
 
     public override void Cancel(ProductionControl control)

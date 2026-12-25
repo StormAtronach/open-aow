@@ -326,6 +326,7 @@ public class PlayerCropStructure : PlayerStructure
         if (Status.Contains(MapObjectStatuses.PlacedOnMap) && !_changingCrops)
         {
             _changingCrops = true;
+            using HeldLock changingCrops = new("crop change", release: () => _changingCrops = false);
             MapLevel mapLevel = Owner.Owner;
             DelphiList<Crop> crops = [];
             List<ushort> locations = [];
@@ -396,8 +397,9 @@ public class PlayerCropStructure : PlayerStructure
                 }
             }
 
-            // { Original frees and clears the recursion guard only on normal completion. }
-            _changingCrops = false;
+            // The original clears the recursion guard only when the change works. Here a change that fails clears it
+            // too, so the next one runs (deviations.md section 274).
+            changingCrops.Dispose();
             CropsChanged();
         }
     }

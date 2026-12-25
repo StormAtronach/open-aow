@@ -70,12 +70,11 @@ public sealed record Upgrade : ProductionOrder
             return;
         }
 
-        control.BeginUpdate();
+        using HeldLock update = control.BeginUpdate();
         city.SetUpgradeLevel(checked(city.UpgradeLevel + 1));
         ChangeRelation(control, city, change: 5);
         control.ProductionDone();
         Log(control, city, text: DelphiFormat.Format(AbilityRules.TranslateResourceString(control.GetEngine(), S: s_upgradedFormat), args: [city.GetName()]));
-        control.EndUpdate();
     }
 
     public override bool Loopable(ProductionControl control) => control.ProductionCity() is null;

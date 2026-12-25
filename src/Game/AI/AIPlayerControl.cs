@@ -50,27 +50,35 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
     // AI.pas:92
     public override void Dispose()
     {
-        Reset();
+        try
+        {
+            Reset();
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+        }
+
         try
         {
             ActionsOrNull?.Dispose();
-            Actions = null;
         }
         catch (Exception error)
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
         }
 
+        Actions = null;
         try
         {
             MoveExecutorOrNull?.Dispose();
-            MoveExecutor = null;
         }
         catch (Exception error)
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
         }
 
+        MoveExecutor = null;
         base.Dispose();
     }
 

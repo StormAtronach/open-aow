@@ -237,16 +237,30 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
         if (!Status.Contains(TargetSelectionStatuses.Activated))
         {
             Status |= TargetSelectionStatuses.Activated;
-            engine.StrategicMap.Mouse.SetCapture(this);
             StrategicMap strategicMap = engine.StrategicMap;
-            strategicMap.Mouse.ButtonPressed += MouseDownEvent;
-            strategicMap.Mouse.Moved += MouseMoveEvent;
-            strategicMap.FrameStarted += NewFrameEvent;
-            strategicMap.Selection.Deselected += DeselectHexSprite;
-            strategicMap.Mouse.CursorMode = 256;
+            // Deactivate gives this lock back once, because it runs once per activated status.
             strategicMap.Keyboard.Lock();
-            TriggerOnChangeEvent(TargetSelectionChange.Activated);
-            MouseMoveEvent(this, e: EventArgs.Empty);
+            bool isComplete = false;
+            try
+            {
+                strategicMap.Mouse.SetCapture(this);
+                strategicMap.Mouse.ButtonPressed += MouseDownEvent;
+                strategicMap.Mouse.Moved += MouseMoveEvent;
+                strategicMap.FrameStarted += NewFrameEvent;
+                strategicMap.Selection.Deselected += DeselectHexSprite;
+                strategicMap.Mouse.CursorMode = 256;
+                TriggerOnChangeEvent(TargetSelectionChange.Activated);
+                MouseMoveEvent(this, e: EventArgs.Empty);
+                isComplete = true;
+            }
+            finally
+            {
+                // A choice that did not start gives the mouse and the keyboard back (deviations.md section 272).
+                if (!isComplete)
+                {
+                    TeardownSequence.RunRelease("target selection", release: Deactivate);
+                }
+            }
         }
         else
         {
@@ -266,26 +280,33 @@ public sealed class TargetSelectionControl(EngineObject creator) : IDisposable
             strategicMap.Mouse.Moved -= MouseMoveEvent;
             strategicMap.FrameStarted -= NewFrameEvent;
             strategicMap.Selection.Deselected -= DeselectHexSprite;
-            if (strategicMap.Mouse.Capture == this)
-            {
-                if (strategicMap.SelectedArmy.ArmyHexSprite is not null)
-                {
-                    ArmyHexSprite armyHexSprite = strategicMap.SelectedArmy.ArmyHexSprite;
-                    strategicMap.Mouse.SetCapture(null);
-                    engine.StrategicMap.Selection.UnselectLocation();
-                    engine.StrategicMap.Selection.SelectLocationHexSprite(armyHexSprite);
-                }
-                else
-                {
-                    engine.StrategicMap.Mouse.SetCapture(null);
-                }
-            }
-
-            engine.StrategicMap.Keyboard.Unlock();
-            TriggerOnChangeEvent(TargetSelectionChange.Deactivated);
+            // Each step runs, so a window that throws at the selection leaves neither the keyboard locked nor
+            // the event of this choice open (deviations.md section 272).
+            TeardownSequence teardown = new();
+            teardown.Step("mouse capture", step: () => ReleaseCapture(strategicMap));
+            teardown.Step("keyboard lock", step: strategicMap.Keyboard.Unlock);
+            teardown.Step("deactivated event", step: () => TriggerOnChangeEvent(TargetSelectionChange.Deactivated));
             Source = null;
             _show = null;
             _validateTarget = null;
+            teardown.Finish();
+        }
+    }
+
+    private void ReleaseCapture(StrategicMap strategicMap)
+    {
+        if (strategicMap.Mouse.Capture == this)
+        {
+            if (strategicMap.SelectedArmy.ArmyHexSprite is { } armyHexSprite)
+            {
+                strategicMap.Mouse.SetCapture(null);
+                strategicMap.Selection.UnselectLocation();
+                strategicMap.Selection.SelectLocationHexSprite(armyHexSprite);
+            }
+            else
+            {
+                strategicMap.Mouse.SetCapture(null);
+            }
         }
     }
 

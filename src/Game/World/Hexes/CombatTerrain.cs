@@ -28,8 +28,10 @@ public class CombatTerrain(CustomNode? owner) : TerrainMapObject(owner), ICombat
     // CombatTerrain.pas:85
     public override void Dispose()
     {
-        DestroyShadow();
-        base.Dispose();
+        TeardownSequence teardown = new();
+        teardown.Step("shadow", step: DestroyShadow);
+        teardown.Step("terrain", step: base.Dispose);
+        teardown.Finish();
     }
 
     // CombatTerrain.pas:269
@@ -163,14 +165,20 @@ public class CombatTerrain(CustomNode? owner) : TerrainMapObject(owner), ICombat
     {
         if (_shadow is not null)
         {
-            if (Visible)
+            try
             {
-                // A visible terrain stands on the map that the engine runs.
-                _ = base.Resource.Engine.HexSpriteMap!.DynamicVisibleHexSprite.RemoveChild(_shadow);
-            }
+                if (Visible)
+                {
+                    // A visible terrain stands on the map that the engine runs.
+                    _ = base.Resource.Engine.HexSpriteMap!.DynamicVisibleHexSprite.RemoveChild(_shadow);
+                }
 
-            _shadow.Dispose();
-            _shadow = null;
+                _shadow.Dispose();
+            }
+            finally
+            {
+                _shadow = null;
+            }
         }
     }
 
