@@ -2482,6 +2482,7 @@ With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
 |---|---|
 | product tests | `SoundDialogStartTests.AQualityAfterNoneStartsWithTheSliderVolumesAndTheMusic` has the three qualities, and the highest one with music off |
 | oracle, scenarios, frames | unaffected. No compared run opens the sound dialog, and none plays sound |
+| persistence | unaffected |
 
 ## 170. The first hero of a campaign mission (issue 673)
 
