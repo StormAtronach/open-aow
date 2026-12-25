@@ -105,6 +105,12 @@ public class FastBattleUnit(CustomNode? owner) : CombatUnit(owner)
     // AIGroup.pas:6913
     public override int GetTargetWallCombatValue(CombatObject target)
     {
+        // A possessed unit leaves an entry without a unit. The original fails on it (deviations.md section 234).
+        if (TroopOrNull is null && !GateSwitches.EmulateOriginalBugs)
+        {
+            return 0;
+        }
+
         AbilityDamageValues values = default;
         Troop? troop = Troop;
         int bestValue = 0;

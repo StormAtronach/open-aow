@@ -4,6 +4,8 @@ using Aow.Formats.Tree;
 
 using Aow.Game.Draw;
 using Aow.Game.Magic.Abilities;
+using Aow.Game.Session;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Combat.Actions;
 
@@ -31,6 +33,13 @@ public class WebCombatAction(CustomNode? owner) : SingleTargetCombatAction(owner
             // The action names an object of the battle, which keeps its objects until it ends.
             CombatUnit target = combat.CombatData.FindId<CombatUnit>(TargetId)!;
             _ = GetEngine().GamePack.AbilityControl[AbilityId.Webbed].Expand(target.Troop);
+            if (!GateSwitches.EmulateOriginalBugs)
+            {
+                // As Entangle does it. The original leaves the first attacking player there (deviations.md section 231).
+                CombatObject source = combat.CombatData.FindId(SourceId)!;
+                DurationAbilityData? data = target.Troop.FindAbilityData<DurationAbilityData>(AbilityId.Webbed);
+                data?.PlayerIndex = PlayerId.FromInt32(source.CombatPlayer);
+            }
         }
     }
 
