@@ -160,6 +160,7 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowHeroInfo(HeroInfoDialog dialog, ArmyInfoEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._armyInfo is not null, finish: dialog.FinishDialog);
         Assert(dialog._armyInfo is null, message: "", file: "AoWHeroInfoDlg.pas", line: 80);
         dialog._done = done;
         _ = eventValue.AddRef();

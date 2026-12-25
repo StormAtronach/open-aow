@@ -206,6 +206,12 @@ public partial class DiplomaticActionEventLog(CustomNode? owner, EngineObject ho
         }
     }
 
+    // An answer to a player who left the game in the battle reaches nobody.
+    public override bool IsDueAfterBattle(PlayerId? seat, bool hasFallen)
+        => base.IsDueAfterBattle(seat, hasFallen) && Action.Reaction != DiplomaticActionReaction.Ignore
+            && (Action.Reaction != DiplomaticActionReaction.None || Action.Proposal.View != ProposalView.Offer
+                || GetEngine().StrategicMap.Players.GetPlayers(Action.Source).Status == PlayerStatus.Playing);
+
     // Diplomacy.pas:1188
     public void SetDiplomaticAction(DiplomaticAction? action)
     {

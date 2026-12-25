@@ -518,27 +518,48 @@ public readonly record struct SlotEntry(int Slot, TreeValue Value)
 /// </summary>
 public sealed class SlotListNode : TreeValue
 {
+    private const int DictionaryThreshold = 32;
+
     private readonly List<SlotEntry> _entries = [];
+    private Dictionary<int, TreeValue>? _bySlot;
 
     public IReadOnlyList<SlotEntry> Entries => _entries;
 
     public override bool ValueEquals(TreeValue other)
         => other is SlotListNode node && ItemsEqual(Entries, right: node.Entries, equal: static (one, two) => one.Slot == two.Slot && one.Value.ValueEquals(two.Value));
 
-    internal void Add(int slot, TreeValue value) => _entries.Add(new SlotEntry(slot, value));
+    internal void Add(int slot, TreeValue value)
+    {
+        _entries.Add(new SlotEntry(slot, value));
+        _ = _bySlot?.TryAdd(slot, value);
+    }
 
     /// <summary>The value stored at <paramref name="slot"/>, or null when the slot is absent.</summary>
     public TreeValue? Find(int slot)
     {
-        foreach (SlotEntry entry in _entries)
+        if (_entries.Count < DictionaryThreshold)
         {
-            if (entry.Slot == slot)
+            foreach (SlotEntry entry in _entries)
             {
-                return entry.Value;
+                if (entry.Slot == slot)
+                {
+                    return entry.Value;
+                }
+            }
+
+            return null;
+        }
+
+        if (_bySlot is null)
+        {
+            _bySlot = [with(_entries.Count)];
+            foreach (SlotEntry entry in _entries)
+            {
+                _ = _bySlot.TryAdd(entry.Slot, entry.Value);
             }
         }
 
-        return null;
+        return _bySlot.GetValueOrDefault(slot);
     }
 
     internal override void RejectVersion(int version, DocumentNodePath path)

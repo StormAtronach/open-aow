@@ -219,7 +219,8 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
             {
                 StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
                 Player? players = getPlayersStrategicMap.Players.GetPlayers(player);
-                getPlayersStrategicMap.Players.GetPlayers(player).PbemSettings.Status = (players.PbemSettings.Status | PbemPlayerStatuses.TurnDone) & ~PbemPlayerStatuses.Playing;
+                PbemPlayerStatuses previousStatus = players.PbemSettings.Status;
+                players.PbemSettings.Status = (previousStatus | PbemPlayerStatuses.TurnDone) & ~PbemPlayerStatuses.Playing;
                 bool saved;
                 try
                 {
@@ -231,6 +232,7 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
                 }
                 catch
                 {
+                    players.PbemSettings.Status = previousStatus;
                     saved = false;
                 }
 
@@ -240,14 +242,8 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
                 }
                 else
                 {
-                    MessageEventLog messageLog = RefCountedInitialization.Run(
-                        () => new MessageEventLog(null, holder: CreationHolder()),
-                        initialize: built =>
-                        {
-                            string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat) + ".", arguments: [RtlHost.Files.HostPath(GetEngine().StrategicMap.FileName)]);
-                            built.Message.Text = format;
-                        });
-                    RefCountedInitialization.HandOffAndRelease(messageLog, handOff: () => GetEngine().StrategicMap.TriggerExecuteEventLog(messageLog, immediate: false, done: TerminateEmailGameCallback));
+                    string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [RtlHost.Files.HostPath(getPlayersStrategicMap.FileName)]);
+                    getPlayersStrategicMap.ShowWarning(format);
                 }
             }
         }
@@ -400,25 +396,30 @@ public sealed class PbemPlayerControl(CustomNode? owner) : TurnPlayerControl(own
         bool failed;
         if (!IsEmpty(log.FileName))
         {
+            StrategicMap strategicMap = GetEngine().StrategicMap;
+            Player? players = strategicMap.Players.GetPlayers(strategicMap.CurrentPlayer);
+            PbemPlayerStatuses previousStatus = players.PbemSettings.Status;
+            players.PbemSettings.Status = (previousStatus | PbemPlayerStatuses.TurnDone) & ~PbemPlayerStatuses.Playing;
             try
             {
-                StrategicMap strategicMap = GetEngine().StrategicMap;
-                Player? players = strategicMap.Players.GetPlayers(strategicMap.CurrentPlayer);
-                strategicMap.Players.GetPlayers(strategicMap.CurrentPlayer).PbemSettings.Status = (players.PbemSettings.Status | PbemPlayerStatuses.TurnDone) & ~PbemPlayerStatuses.Playing;
                 GetEngine().SaveHsm(log.FileName, progress: null, profile: GameProfile.WorldMap);
-                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.GameSavedFormat), arguments: [RtlHost.Files.HostPath(log.FileName)]);
-                GetEngine().StrategicMap.ShowMessage(format);
-                StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                engineStrategicMap.SynchronizeBegin();
-                base.EndTurn(engineStrategicMap.CurrentPlayer);
-                GetEngine().StrategicMap.SynchronizeEnd();
                 failed = false;
             }
             catch
             {
+                players.PbemSettings.Status = previousStatus;
                 string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.CouldNotSaveFormat), arguments: [RtlHost.Files.HostPath(log.FileName)]);
-                GetEngine().StrategicMap.ShowWarning(format);
+                strategicMap.ShowWarning(format);
                 failed = true;
+            }
+
+            if (!failed)
+            {
+                string format = AbilityRules.Format(AbilityRules.TranslateResourceString(GetEngine(), S: GameText.GameSavedFormat), arguments: [RtlHost.Files.HostPath(log.FileName)]);
+                strategicMap.ShowMessage(format);
+                strategicMap.SynchronizeBegin();
+                base.EndTurn(strategicMap.CurrentPlayer);
+                strategicMap.SynchronizeEnd();
             }
         }
         else

@@ -36,7 +36,7 @@ internal static class IntegerBytes
     }
 }
 
-/// <summary>One enum byte or wider integer. A declared value is its C# member name. Any other value is its integer.</summary>
+/// <summary>One enum byte or wider integer. A declared value is its C# member name. An original load refuses an undeclared value. An own document can retain its integer.</summary>
 internal sealed partial class EnumCodec(string typeName, int width, bool signed) : PropertyCodec
 {
     public string TypeName { get; } = typeName;
@@ -47,9 +47,12 @@ internal sealed partial class EnumCodec(string typeName, int width, bool signed)
 
     internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
     {
-        return end - start != Width
-            ? throw Mismatch(context, start, site, message: $"An enum of {Width} bytes is stored in {end - start} bytes.")
-            : MemberText(Read(context.Data.AsSpan(start, length: Width)), context.File, path: site.Path.ToString());
+        if (end - start != Width)
+        {
+            throw Mismatch(context, start, site, message: $"An enum of {Width} bytes is stored in {end - start} bytes.");
+        }
+        long number = RequireDeclared(Read(context.Data.AsSpan(start, length: Width)), context, offset: start, path: site.Path);
+        return MemberText(number, context.File, path: site.Path.ToString());
     }
 
     internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site) => IntegerBytes.Write(value: Parse(context, value, site.Path, site.Property.Name), data: data, width: Width);
@@ -92,6 +95,14 @@ internal sealed partial class EnumCodec(string typeName, int width, bool signed)
     {
         EnumTypeInfo type = Catalog(file, path);
         return type.ByValue.TryGetValue(number, out string? name) ? new JsonString(name) : new JsonInteger(number);
+    }
+
+    internal long RequireDeclared(long number, DecodeContext context, int offset, DocumentNodePath path)
+    {
+        EnumTypeInfo type = Catalog(context.File, path: path.ToString());
+        return type.ByValue.ContainsKey(number)
+            ? number
+            : throw context.Fail(Codes.Range, message: $"{TypeName} value {number} is not declared.", offset: offset, path: path, value: TextNumber(number), constraint: "a declared enumeration member");
     }
 
     internal byte[] Raw(long number) => IntegerBytes.Bytes(number, Width);
@@ -256,6 +267,7 @@ internal sealed partial class FixedArrayCodec(int width, bool signed, int count)
             throw Mismatch(context, start, site, message: $"An array of {Count} integers is stored in {end - start} bytes.");
         }
 
+        context.CheckItems(Count, offset: start, site.Path);
         JsonArray array = new();
         for (int i = 0; i < Count; i++)
         {

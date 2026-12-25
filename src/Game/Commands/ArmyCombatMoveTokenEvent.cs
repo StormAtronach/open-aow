@@ -6,13 +6,13 @@ using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Events;
 using Aow.Game.Magic.Abilities;
-using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Commands;
 
@@ -119,7 +119,10 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
             sbyte defenderPlayerNumber = (sbyte)PlayerIdExtensions.ToOriginal(GetMapField(Path[0].Location).GetPlayer());
             if (PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player) != defenderPlayerNumber)
             {
-                return GetEngine().StrategicMap.Players.GetPlayers(ArmyHexSprite.Army.Player).GameOverStatus == GameOverStatus.None;
+                // A guard. ExecuteCombat takes the units of the army on the hex into the battle. On the start hex these
+                // are the units that stay behind. No path attacks from the hex of an ally (deviations.md section 220).
+                bool canFight = GateSwitches.EmulateOriginalBugs || defenderPlayerNumber == -1 || Path.Count == 2 || GetNoneMovingArmyHexSprite(GetMapField(Path[1].Location)) is not { } restingArmyHexSprite || CanJoin(restingArmyHexSprite);
+                return canFight && GetEngine().StrategicMap.Players.GetPlayers(ArmyHexSprite.Army.Player).GameOverStatus == GameOverStatus.None;
             }
         }
 
@@ -189,28 +192,9 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
         _combatType = request.CombatType;
         if (request.CreateNewMove)
         {
-            CombatFlowControlTokenEvent flow;
+            SendCombatAnswer(request.AttackerPlayer, isBattleWanted: _combatType != CombatType.None);
             if (_combatType != CombatType.None)
             {
-                // The initialize step below sets it.
-                TokenControl flowControl = null!;
-                // The initialize step below sets it.
-                StrategicMap strategicMap = null!;
-                flow = RefCountedInitialization.Run(
-                    () => new CombatFlowControlTokenEvent(null),
-                    initialize: built =>
-                    {
-                        strategicMap = GetEngine().StrategicMap;
-                        built.Holder = CreationHolder();
-                        built.Mode = CombatFlowControlModes.UnlockAIExecutor | CombatFlowControlModes.ActivateTacticalBattle | CombatFlowControlModes.EnableTurnTimer;
-                        if (strategicMap.PlayMode == PlayMode.Simultaneous)
-                        {
-                            built.Mode |= CombatFlowControlModes.SetAutoSwitch;
-                        }
-                        built.Player = request.AttackerPlayer;
-                        flowControl = strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer);
-                    });
-                RefCountedInitialization.HandOffAndRelease(flow, handOff: () => flowControl.AddEvent(flow));
                 ArmyHexSprite? armyHexSprite = ArmyHexSprite;
                 int selection = Selection;
                 // The request that starts a new move names its army.
@@ -246,29 +230,37 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                     }
                 }
             }
-            else
-            {
-                StrategicMap addEventStrategicMap = GetEngine().StrategicMap;
-                if (addEventStrategicMap.PlayMode == PlayMode.Simultaneous)
-                {
-                    // The initialize step below sets it.
-                    TokenControl flowControl = null!;
-                    flow = RefCountedInitialization.Run(
-                        () => new CombatFlowControlTokenEvent(null),
-                        initialize: built =>
-                        {
-                            built.Holder = CreationHolder();
-                            built.Mode = CombatFlowControlModes.SetAutoSwitch | CombatFlowControlModes.UnlockAIExecutor | CombatFlowControlModes.EnableTurnTimer;
-                            flowControl = addEventStrategicMap.TokenManager.GetTokenControl(addEventStrategicMap.SeatedPlayer);
-                        });
-                    RefCountedInitialization.HandOffAndRelease(flow, handOff: () => flowControl.AddEvent(flow));
-                }
-            }
         }
         else
         {
             _combatMode = ArmyCombatMoveTokenEventMode.SetupReady;
         }
+    }
+
+    // Tells every player that the request is over. The original sends nothing after Cancel in classic turns
+    // (docs/specs/deviations.md section 210).
+    private void SendCombatAnswer(sbyte attackingPlayer, bool isBattleWanted)
+    {
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        CombatFlowControlTokenEvent flow = RefCountedInitialization.Run(
+            () => new CombatFlowControlTokenEvent(null),
+            initialize: built =>
+            {
+                built.Holder = CreationHolder();
+                built.Mode = CombatFlowControlModes.UnlockAIExecutor | CombatFlowControlModes.EnableTurnTimer;
+                if (isBattleWanted)
+                {
+                    built.Mode |= CombatFlowControlModes.ActivateTacticalBattle;
+                }
+
+                if (strategicMap.PlayMode == PlayMode.Simultaneous)
+                {
+                    built.Mode |= CombatFlowControlModes.SetAutoSwitch;
+                }
+
+                built.Player = attackingPlayer;
+            });
+        RefCountedInitialization.HandOffAndRelease(flow, handOff: () => strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer).AddEvent(flow));
     }
 
     // MoveT.PAS:2568
@@ -587,8 +579,7 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
         StrategicMap disableTurnTimerStrategicMap = GetEngine().StrategicMap;
         if (disableTurnTimerStrategicMap.ConnectionType == PlayerConnectionType.Network && _combatMode == ArmyCombatMoveTokenEventMode.RequestingCombatType)
         {
-            disableTurnTimerStrategicMap.DisableTurnTimer();
-            disableTurnTimerStrategicMap.AIExecutor.Lock();
+            PlayerId? attackingPlayer = ArmyHexSprite.Army.Player;
             sbyte decidingPlayerNumber = disableTurnTimerStrategicMap.Players.GetPlayers(ArmyHexSprite.Army.Player).PlayerType == PlayerType.Human
                 ? (sbyte)PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player) : (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
 
@@ -598,55 +589,62 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                 localStrategicMap.TokenManager.GetTokenControl(PlayerId.FromOriginal(decidingPlayerNumber)).ClearEvents();
             }
 
-            StrategicMap activateTokenControlStrategicMap = GetEngine().StrategicMap;
-            activateTokenControlStrategicMap.TokenManager.TokenExecutor.HoldTokenControl = true;
-            activateTokenControlStrategicMap.TokenManager.TokenExecutor.ActivateTokenControl(decidingPlayerNumber);
+            disableTurnTimerStrategicMap.OpenCombatRequest(decidingPlayer: PlayerId.FromOriginal(decidingPlayerNumber), attackingPlayer: attackingPlayer);
             if (PlayerIdExtensions.ToOriginal(GetEngine().StrategicMap.SeatedPlayer) == decidingPlayerNumber)
             {
-                request = RefCountedInitialization.Run(
-                    () => new CombatTypeRequestEventLog(null, holder: CreationHolder()),
-                    initialize: built =>
-                    {
-                        built.AttackerPlayer = (sbyte)PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player);
-                        built.DefenderPlayer = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
-                        built.Location = new MapCoordinate((sbyte)field.HexX, (sbyte)field.HexY, (sbyte)field.HexLevel);
-                        built.SetTokenEvent(this);
-                        built.CreateNewMove = true;
-                        built.ArmyId = ArmyHexSprite.Army.CreateId(Selection);
-                    });
-                RefCountedInitialization.HandOffAndRelease(request, handOff: () =>
+                try
                 {
-                    if (GetEngine().Registry.GetCombatResolveMode() == GameSettings.CombatResolveMode.Choose)
-                    {
-                        StrategicMap toOriginalStrategicMap = GetEngine().StrategicMap;
-                        if (PlayerIdExtensions.ToOriginal(toOriginalStrategicMap.SeatedPlayer) != request.AttackerPlayer)
+                    request = RefCountedInitialization.Run(
+                        () => new CombatTypeRequestEventLog(null, holder: CreationHolder()),
+                        initialize: built =>
                         {
-                            int hexLevel = ArmyHexSprite.HexLevel;
-                            int hexY = ArmyHexSprite.HexY;
-                            int hexX = ArmyHexSprite.HexX;
-                            toOriginalStrategicMap.CenterViewTo(hexX, hexY, hexLevel);
-                        }
+                            built.AttackerPlayer = (sbyte)PlayerIdExtensions.ToOriginal(ArmyHexSprite.Army.Player);
+                            built.DefenderPlayer = (sbyte)PlayerIdExtensions.ToOriginal(field.GetPlayer());
+                            built.Location = new MapCoordinate((sbyte)field.HexX, (sbyte)field.HexY, (sbyte)field.HexLevel);
+                            built.SetTokenEvent(this);
+                            built.CreateNewMove = true;
+                            built.ArmyId = ArmyHexSprite.Army.CreateId(Selection);
+                        });
+                    RefCountedInitialization.HandOffAndRelease(request, handOff: () =>
+                    {
+                        if (GetEngine().Registry.GetCombatResolveMode() == GameSettings.CombatResolveMode.Choose)
+                        {
+                            StrategicMap toOriginalStrategicMap = GetEngine().StrategicMap;
+                            if (PlayerIdExtensions.ToOriginal(toOriginalStrategicMap.SeatedPlayer) != request.AttackerPlayer)
+                            {
+                                int hexLevel = ArmyHexSprite.HexLevel;
+                                int hexY = ArmyHexSprite.HexY;
+                                int hexX = ArmyHexSprite.HexX;
+                                toOriginalStrategicMap.CenterViewTo(hexX, hexY, hexLevel);
+                            }
 
-                        FinishMove();
-                        ArmyHexSprite = null;
-                        GetEngine().StrategicMap.TriggerTypedExecuteEventLog(request, immediate: false, done: RequestCombatTypeCallback);
-                    }
-                    else
-                    {
-                        FinishMove();
-                        ArmyHexSprite = null;
-                        if (GetEngine().Registry.GetCombatResolveMode() == GameSettings.CombatResolveMode.AlwaysTacticalBattle)
-                        {
-                            request.Select(CombatType.Tactical);
+                            FinishMove();
+                            ArmyHexSprite = null;
+                            GetEngine().StrategicMap.TriggerTypedExecuteEventLog(request, immediate: false, done: RequestCombatTypeCallback);
                         }
                         else
                         {
-                            request.Select(CombatType.Fast);
-                        }
+                            FinishMove();
+                            ArmyHexSprite = null;
+                            if (GetEngine().Registry.GetCombatResolveMode() == GameSettings.CombatResolveMode.AlwaysTacticalBattle)
+                            {
+                                request.Select(CombatType.Tactical);
+                            }
+                            else
+                            {
+                                request.Select(CombatType.Fast);
+                            }
 
-                        RequestCombatTypeCallback(request);
-                    }
-                });
+                            RequestCombatTypeCallback(request);
+                        }
+                    });
+                }
+                catch
+                {
+                    // This player gets no window. The other players go on as after Cancel.
+                    TeardownSequence.RunRelease(name: "combat answer", release: () => SendCombatAnswer((sbyte)PlayerIdExtensions.ToOriginal(attackingPlayer), isBattleWanted: false));
+                    throw;
+                }
             }
             else
             {
@@ -786,6 +784,11 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                         if (field.GetPlayer() == armyHexSprite.Army.Player)
                         {
                             move = CreateArmyMoveMapCoordinateTokenEvent(armyHexSprite, selection, combat.CombatData.Location.X, combat.CombatData.Location.Y, mapLevel: combat.CombatData.Location.MapLevel, action: MoveAction.Normal);
+                        }
+                        else if (!GateSwitches.EmulateOriginalBugs && field.GetArmyHexSprite() is not null)
+                        {
+                            // A unit that an ally took stands there, and the winners stay (deviations.md section 220).
+                            move = null;
                         }
                         else
                         {

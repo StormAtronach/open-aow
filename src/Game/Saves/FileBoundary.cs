@@ -46,20 +46,29 @@ public static class FileBoundary
     /// game and the file untouched.
     /// </summary>
     public static GameFileTree? Open(string fileName, GameProfile profile, string operation = "open")
-    {
-        if (Prepare(fileName, profile: profile, operation: operation) is not { } prepared)
-        {
-            return null;
-        }
+        => Prepare(fileName, profile: profile, operation: operation) is { } prepared
+            ? Tree(prepared, fileName: fileName, profile: profile)
+            : null;
 
+    // The bytes are already in hand, so this does not open the file.
+    internal static GameFileTree? Open(byte[] bytes, string fileName, GameProfile profile, string operation)
+        => Prepare(bytes, fileName: fileName, profile: profile, operation: operation) is { } prepared
+            ? Tree(prepared, fileName: fileName, profile: profile)
+            : null;
+
+    private static GameFileTree? Tree(Prepared prepared, string fileName, GameProfile profile)
+    {
         try
         {
             return prepared.Result is { } result
                 ? GameBoundary.ReadTree(result, use: profile)
                 : prepared.Image is { } image ? GameBoundary.ReadImageTree(image, use: profile) : null;
         }
-        catch (ConversionException error)
+        catch (Exception error) when (error is not OutOfMemoryException)
         {
+            FormatDiagnostic diagnostic = error is ConversionException conversion
+                ? conversion.Diagnostic
+                : GameBoundary.UnexpectedFileError(error, fileName).Diagnostic;
             GameFileReport report = new()
             {
                 Operation = prepared.Report.Operation,
@@ -69,7 +78,7 @@ public static class FileBoundary
                 Version = prepared.Report.Version,
                 OriginalRoundTrip = prepared.Report.OriginalRoundTrip,
                 Validation = "refused",
-                Error = error.Diagnostic,
+                Error = diagnostic,
             };
             Record(RtlHost.Files, fileName: fileName, report: report);
             return null;
@@ -103,11 +112,23 @@ public static class FileBoundary
         {
             bytes = ReadAll(files, fileName);
         }
+        catch (ConversionException error)
+        {
+            Record(report: new GameFileReport { Operation = operation, Profile = profile, Error = error.Diagnostic }, files: files, fileName: fileName);
+            return null;
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
             Record(report: new GameFileReport { Operation = operation, Profile = profile, Error = new FormatDiagnostic(Codes.Output, Message: $"The file cannot be read: {e.Message}") { File = fileName } }, files: files, fileName: fileName);
             return null;
         }
+
+        return Prepare(bytes, fileName: fileName, profile: profile, operation: operation);
+    }
+
+    private static Prepared? Prepare(byte[] bytes, string fileName, GameProfile profile, string operation)
+    {
+        IFileSystem files = RtlHost.Files;
         string layer = LayerOf(files, fileName);
         // Previews and listings reuse a validated image of the same bytes (own-formats.md 4.3).
         // A final open always validates the actual bytes. A document the original image cannot
@@ -548,11 +569,28 @@ public static class FileBoundary
 
     private static byte[] ReadAll(IFileSystem files, string fileName)
     {
+        long limit = FormatLimits.Default.DecompressedBytes;
         using Stream stream = files.Open(fileName, mode: FileOpenMode.Read | FileOpenMode.ShareDenyWrite);
+        if (stream.CanSeek && stream.Length - stream.Position > limit)
+        {
+            throw TooLarge(fileName);
+        }
         using MemoryStream memory = new();
-        stream.CopyTo(memory);
+        byte[] buffer = new byte[81920];
+        int read;
+        while ((read = stream.Read(buffer, offset: 0, count: buffer.Length)) > 0)
+        {
+            if (memory.Length + read > limit)
+            {
+                throw TooLarge(fileName);
+            }
+            memory.Write(buffer, offset: 0, count: read);
+        }
         return memory.ToArray();
     }
+
+    private static ConversionException TooLarge(string fileName)
+        => new(new FormatDiagnostic(Codes.Limit, Message: $"The file exceeds {FormatLimits.Default.DecompressedBytes} bytes.") { File = fileName });
 
     private static string LayerOf(IFileSystem files, string fileName)
     {

@@ -398,6 +398,53 @@ public sealed class TreeTests : FormatsTest
     private static JsonObject Write(Sample sample)
         => DocumentBackend.Write(TreeWriter.Write(sample, factory: new TestFactory()), classValue: SampleClass, Schema, engine: "game");
 
+    [Theory]
+    [InlineData("Byte", 300)]
+    [InlineData("RawByte", 300)]
+    [InlineData("SByte", 300)]
+    [InlineData("RawSByte", 300)]
+    [InlineData("UInt16", 70_000)]
+    [InlineData("Int16", 40_000)]
+    [InlineData("UInt32", -1)]
+    public void NarrowReadersRefuseValuesOutsideTheirModelType(string member, long value)
+    {
+        ObjectNode node = new(null, slot: null);
+        int width = member is "UInt16" or "Int16" ? 2 : member == "UInt32" ? 4 : 1;
+        bool signed = member is "SByte" or "RawSByte" or "Int16";
+        node.Add("Value", new IntegerNode(width, signed, value));
+        ConversionException error = Assert.Throws<ConversionException>(() => TreeReader.Read(
+            node, objectValue: new NarrowProbe(member), factory: new TestFactory()));
+        Assert.Equal(Codes.Range, error.Diagnostic.Code);
+        Assert.Equal("root.Value", error.Diagnostic.Path);
+        Assert.Equal(value.ToString(System.Globalization.CultureInfo.InvariantCulture), error.Diagnostic.Value);
+        Assert.True(error.Data[TreeErrors.NarrowModelDataKey] is true);
+    }
+
+    [Theory]
+    [InlineData("Byte", 300)]
+    [InlineData("SByte", 300)]
+    [InlineData("UInt16", 70_000)]
+    [InlineData("Int16", 40_000)]
+    [InlineData("UInt32", -1)]
+    public void ListItemReadersRefuseValuesOutsideTheirModelType(string member, long value)
+    {
+        int width = member is "UInt16" or "Int16" ? 2 : member == "UInt32" ? 4 : 1;
+        bool signed = member is "SByte" or "Int16";
+        ItemSlot slot = new(new IntegerNode(width, signed, value), loading: true, factory: null!, path: DocumentNodePath.Root);
+        ConversionException error = Assert.Throws<ConversionException>(() => _ = member switch
+        {
+            "Byte" => slot.Byte(0),
+            "SByte" => slot.SByte(0),
+            "UInt16" => slot.UInt16(0),
+            "Int16" => slot.Int16(0),
+            "UInt32" => unchecked((int)slot.UInt32(0u)),
+            _ => throw new InvalidOperationException(member),
+        });
+        Assert.Equal(Codes.Range, error.Diagnostic.Code);
+        Assert.Equal("root", error.Diagnostic.Path);
+        Assert.Equal(value.ToString(System.Globalization.CultureInfo.InvariantCulture), error.Diagnostic.Value);
+    }
+
     private static Sample RoundTrip(Sample sample)
     {
         Sample loaded = new();
@@ -570,6 +617,24 @@ public sealed class TreeTests : FormatsTest
         }
 
         public void Place(int slot, IPersistable child) => kids.Add((Inner)child);
+    }
+
+    private sealed class NarrowProbe(string member) : IPersistable
+    {
+        public void Persist(IPersister persister)
+        {
+            _ = member switch
+            {
+                "Byte" => persister.Byte("Value", value: 0),
+                "RawByte" => persister.RawByte("Value", value: 0),
+                "SByte" => persister.SByte("Value", value: 0),
+                "RawSByte" => persister.RawSByte("Value", value: 0),
+                "UInt16" => persister.UInt16("Value", value: 0),
+                "Int16" => persister.Int16("Value", value: 0),
+                "UInt32" => unchecked((int)persister.UInt32("Value", value: 0u)),
+                _ => throw new InvalidOperationException(member),
+            };
+        }
     }
 
     private sealed class BytesProbe : IPersistable

@@ -34,6 +34,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
     // GlobalTargetSpells.pas:1553
     public override void Dispose()
     {
+        EndPicture(ref _animation);
         ArmyId?.Dispose();
         base.Dispose();
     }
@@ -203,7 +204,7 @@ public class TornadoTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(
                 }
             }
 
-            _animation?.Dispose();
+            EndPicture(ref _animation);
             return false;
         }
         else

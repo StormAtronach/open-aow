@@ -88,7 +88,7 @@ public sealed partial class PersistEquivalenceTests
         Check("MessageEventLog", full);
         MessageEventLog edge = new(null, holder: EngineFixture.Engine) { Layout = (MessageEventLogLayout)255, Buttons = (MessageEventLogButtons)255, Title = "" };
         _ = edge.Message.Add("line");
-        Check("MessageEventLog", edge);
+        RefusesOriginal("MessageEventLog", edge);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed partial class PersistEquivalenceTests
             ItemType = (ItemType)255,
             Hidden = true,
         };
-        Check("ItemGraphics", full);
+        RefusesOriginal("ItemGraphics", full);
     }
 
     [Fact]
@@ -415,7 +415,7 @@ public sealed partial class PersistEquivalenceTests
             EnchantmentManaUpkeep = int.MaxValue,
             DispelMana = 0,
         };
-        Check("GlobalEnchantment", named);
+        RefusesOriginal("GlobalEnchantment", named);
         Check("FloodControl", new FloodControl(null) { Holder = EngineFixture.Engine });
         FloodControl terrain = new(null)
         {
@@ -503,12 +503,12 @@ public sealed partial class PersistEquivalenceTests
     }
 
     [Fact]
-    public void DeclaredEnumMembersAndAnUndeclaredByteRoundTrip()
+    public void DeclaredMembersRoundTripAndUndeclaredBytesAreRefused()
     {
         Each<DiplomaticRelation>(value => Check("DiplomaticRelationHistoryItem", new DiplomaticRelationHistoryItem(null) { Holder = EngineFixture.Engine, Day = 3, Relation = value }));
-        Check("DiplomaticRelationHistoryItem", new DiplomaticRelationHistoryItem(null) { Holder = EngineFixture.Engine, Relation = (DiplomaticRelation)255, Day = int.MinValue });
+        RefusesOriginal("DiplomaticRelationHistoryItem", new DiplomaticRelationHistoryItem(null) { Holder = EngineFixture.Engine, Relation = (DiplomaticRelation)255, Day = int.MinValue });
         Each<ChangeGlobalMagicTokenEventMode>(value => Check("ChangeGlobalMagicTokenEvent", new ChangeGlobalMagicTokenEvent(null) { Holder = EngineFixture.Engine, Mode = value, PlayerIndex = PlayerId.Player1, EnchantmentId = 2, Value = 3 }));
-        WithOriginalBugs(() => Check("ChangeGlobalMagicTokenEvent", new ChangeGlobalMagicTokenEvent(null) { Holder = EngineFixture.Engine, Mode = (ChangeGlobalMagicTokenEventMode)255, PlayerIndex = null, EnchantmentId = int.MaxValue, Value = int.MinValue }));
+        WithOriginalBugs(() => RefusesOriginal("ChangeGlobalMagicTokenEvent", new ChangeGlobalMagicTokenEvent(null) { Holder = EngineFixture.Engine, Mode = (ChangeGlobalMagicTokenEventMode)255, PlayerIndex = null, EnchantmentId = int.MaxValue, Value = int.MinValue }));
         Each<GlobalEnchantmentType>(value => Check("GlobalEnchantment", new GlobalEnchantment(null) { Holder = EngineFixture.Engine, EnchantmentType = value }));
         Each<ItemType>(value => Check("ItemGraphics", new ItemGraphics(null) { Holder = EngineFixture.Engine, ItemType = value }));
         Each<MessageEventLogLayout>(value => Check("MessageEventLog", new MessageEventLog(null, holder: EngineFixture.Engine) { Layout = value }));
@@ -1665,6 +1665,12 @@ public sealed partial class PersistEquivalenceTests
         using ItemControl loaded = (ItemControl)Blank("ItemControl");
         TreeReader.Read(tree, objectValue: loaded, Factory, preview: true);
         Assert.Equal(0, loaded.GetCount());
+    }
+
+    private static void RefusesOriginal(string className, EngineObject objectValue)
+    {
+        ConversionException error = Assert.Throws<ConversionException>(() => Check(className, objectValue));
+        Assert.Equal(Codes.Range, error.Diagnostic.Code);
     }
 
     private static void Each<TEnum>(Action<TEnum> check) where TEnum : struct, Enum

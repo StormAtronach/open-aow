@@ -160,6 +160,7 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowArmyInfo(ArmyInfoDialog dialog, ArmyInfoEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.ClearEvent);
         dialog._close = done;
         _ = eventValue.AddRef();
         dialog._event = eventValue;

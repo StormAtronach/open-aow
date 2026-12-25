@@ -180,9 +180,8 @@ public class UnholyGround(CustomNode? owner) : ImageLibraryTerrainMapObject(owne
             }
 
             log.Player = armyLocal.Player;
-            ArmyHexSprite? armyHexSprite = armyLocal.GetArmyHexSprite();
-            // The army stands on this field until the validation below removes its dead.
-            log.ArmyView.Setup(armyHexSprite!.Army, selection: 255);
+            // The original asks the hex for its army, which can be another one (deviations.md section 220).
+            log.ArmyView.Setup(armyLocal, selection: 255);
 
             log.ValidateGameOver();
             if (damaged != 0)

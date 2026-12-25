@@ -141,6 +141,7 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
     // E3EventDialogs.pas:786
     internal static void ShowSmtpEvent(SmtpDialog dialog, SmtpEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         dialog.ResetProgress();
         dialog._done = done;
         // The dialog takes its reference before it stores the event. The original stored first.

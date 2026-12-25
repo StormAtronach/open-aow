@@ -490,7 +490,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
             Unit.MovedTo(oldField, newField, path.MoveCost);
             Rect oldFieldRectangle = new(oldField.HexX, oldField.HexY, oldField.HexX + 1, oldField.HexY + 1);
             GetEngine().CombatMap.TriggerMapChangedEvent(oldFieldRectangle, L: 0);
-            if (MoveIndex == 0 && newField.FindChild(World.FleeLocation.ClassId) is not null && Unit.CombatPlayer != GetEngine().CombatMap.Combat.CombatData.DefenderPlayer)
+            if (MoveIndex == 0 && newField.FindChild(World.FleeLocation.ClassId) is not null && World.FleeLocation.IsExitOf(Unit))
             {
                 Unit.SetStatus(CombatObjectStatuses.Fled);
                 int hexY = Unit.UnitHexSprite.HexY;

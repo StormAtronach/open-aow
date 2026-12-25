@@ -289,6 +289,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
     {
         base.EndTurn(player);
         StrategicMap strategicMap = GetEngine().StrategicMap;
+        strategicMap.CancelCombatRequestOf(player);
         if (player == strategicMap.SeatedPlayer)
         {
             strategicMap.ZeroTurnTimer();

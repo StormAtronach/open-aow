@@ -1293,6 +1293,17 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
                 }
 
                 SelectAction(action);
+                if (!GateSwitches.EmulateOriginalBugs && order is Migrate migrate)
+                {
+                    int migrationIndex = HeldRow.IndexOf(
+                        MigrationRaceList.Items,
+                        holds: item => item is MigrationItem migration && migration.Race == migrate.Race);
+                    if (migrationIndex >= 0)
+                    {
+                        SelectMigration(migrationIndex);
+                    }
+                }
+
                 SetMode(2);
                 QueueList.Selected = _queueIndex;
                 CityButton1.Visible = true;

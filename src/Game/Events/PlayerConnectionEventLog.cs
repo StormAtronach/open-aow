@@ -26,6 +26,7 @@ public class PlayerConnectionEventLog(CustomNode? owner, EngineObject holder) : 
             () => new SaveGameEventLog(null, holder: CreationHolder()),
             initialize: built =>
             {
+                built.ShowsDuringBattle = true;
                 built.DefaultName = "";
                 built.Directory = $"{GetEngine().StartupDirectory}Save\\";
             });
@@ -43,6 +44,8 @@ public class PlayerConnectionEventLog(CustomNode? owner, EngineObject holder) : 
     // PlayerC.PAS:1671
     public void Setup(PlayerId? player, int reason)
     {
+        // The game ends, so the question does not wait for the end of a battle.
+        ShowsDuringBattle = true;
         _reason = reason;
         _disconnectedPlayer = player;
         switch (_reason)

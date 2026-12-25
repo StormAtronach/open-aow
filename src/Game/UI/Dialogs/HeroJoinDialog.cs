@@ -282,6 +282,7 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
 
     internal static void ResetHeroJoin(HeroJoinDialog dialog)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._joinEvent is not null, finish: dialog.FinishDialog);
         dialog.LeftButton.Visible = true;
         dialog.MiddleButton.Visible = true;
         dialog.RightButton.Visible = true;

@@ -728,6 +728,10 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         }
     }
 
+    /// <summary>The open windows that <see cref="HideTransientWindows"/> closes.</summary>
+    internal WindowControl[] FindTransientWindows()
+        => [.. Manager.Children.OfType<WindowControl>().Where(window => window != UI.MapWindow.MainWindow && window.Modal && window.Visible)];
+
     internal static bool HasModalWindow(General controller) => controller.Manager.Children.Reverse().Any(item => item is WindowControl window &&
                                                                             window != controller.UI.MapWindow.MainWindow && window.Modal && window.Visible);
 

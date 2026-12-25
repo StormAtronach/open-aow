@@ -225,6 +225,7 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
 
     internal static void ResetPartyJoin(PartyJoinDialog dialog)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._joinEvent is not null, finish: dialog.FinishDialog);
         dialog.LeftButton.Visible = true;
         dialog.MiddleButton.Visible = true;
         dialog.RightButton.Visible = true;

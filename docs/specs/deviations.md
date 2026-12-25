@@ -1196,12 +1196,12 @@ runs no caster read.
 611 to 620). A second entry before a hide loses the dialog reference to the first event.
 
 **Port.** `WizardsTowerDialog.ShowTower` releases the held event before retaining the new one. The
-replacement does not invoke the first event's completion callback. A later hide completes and
-releases only the new event.
+replacement also completes the first event (section 168), except with
+`GateSwitches.EmulateOriginalBugs`. A later hide completes and releases only the new event.
 
 | layer | handling |
 |---|---|
-| product tests | `OriginalDialogBugTests.WizardsTowerReleasesTheReplacedEventWithoutCompletingIt` calls `ShowTower` twice before a hide. It checks one release of the first event, no first completion, and one completion and release of the second event on hide |
+| product tests | `OriginalDialogBugTests.WizardsTowerReleasesTheReplacedEvent` calls `ShowTower` twice before a hide. It checks one release of the first event, one first completion (none with the emulation), and one completion and release of the second event on hide |
 | oracle, scenarios, frames, persistence | unaffected: no compared run replaces this dialog's event before a hide |
 
 ## 59. The spell book closes when its casting hero is gone (issue 538)
@@ -1759,7 +1759,7 @@ The level cap bounds the turn totals that come from a unit level, a spell level 
 
 **Original.** Day 1 leaves the detached leader in `Player.Heroes`, as section 64 records. `UpdateHeroJoin` starts the first offer when that list holds one hero. `HeroCountMax` is compared with the same count, `TurnInfo.Heroes` stores it, and `GetAverageHeroCount` averages it. Continuous play therefore counts one hero too many on a custom map without fixed leaders.
 
-**Port.** Section 64's emulation-gated removal also corrects those consumers in port mode. The first-offer rule uses zero heroes in port mode and one hero under emulation. The cap comparison, turn statistics, and average read the resulting list without another special case.
+**Port.** Section 64's emulation-gated removal also corrects those consumers in port mode. The first-offer rule asks for no hero beside the leader in port mode and for one hero under emulation. Section 170 has the case of the campaign, where the leader stays in the list. The cap comparison, turn statistics, and average read the resulting list without another special case.
 
 | layer | handling |
 |---|---|
@@ -2468,7 +2468,7 @@ With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
 
 | layer | handling |
 |---|---|
-| product tests | `GameStartTests.StartGameForgetsTheItemsAndTheBattleUnitOfTheLastMap` reads both after a start. `EventWindowBattle670Tests.AWindowThatABattleHidesReportsDoneAndTheNextOneOpens` reads the unit after a battle |
+| product tests | `GameStartTests.StartGameForgetsTheItemsAndTheBattleUnitOfTheLastMap` reads both after a start. `EventWindowBattle670Tests.TheEventQueueWaitsForEachBattleAndKeepsItsOrder` reads the unit after a battle |
 | oracle, scenarios, frames | unaffected. No compared run loads a map while items are selected |
 | persistence | unaffected. Neither is stored |
 
@@ -2483,3 +2483,446 @@ With `GateSwitches.EmulateOriginalBugs` the member is neither written nor read.
 | product tests | `SoundDialogStartTests.AQualityAfterNoneStartsWithTheSliderVolumesAndTheMusic` has the three qualities, and the highest one with music off |
 | oracle, scenarios, frames | unaffected. No compared run opens the sound dialog, and none plays sound |
 | persistence | unaffected |
+
+## 170. The first hero of a campaign mission (issue 673)
+
+**Original.** `TPlayer.UpdateHeroJoin` offers a hero on day 1 when `Heroes` holds one hero and the leaders are not fixed. In a campaign that one hero is the leader. Day 1 removes the leader from the list in other games only (section 64).
+
+**Port.** Section 101 changed the test to an empty list. That is right where the leader is gone from the list, and it took the first hero from a campaign player, whose list still holds the leader. The port now asks that no hero other than the leader is in the list. Both cases follow from that rule. Two rare cases differ from the original. A player whose one listed hero is not the leader gets no offer, and a campaign player with an empty list gets one. No stock campaign map has such a player.
+
+A census of day 1 over the stock campaign maps (both campaigns, new games, no hero carried over) gives the same hero to the same player in the port and under emulation. The human player gets a hero in eight missions: Dwarf4, Elf1, Lizardman2, Lizardman3, Orc1, Orc2, Undead2 and Undead4. In Undead4 the hero waits at another of the four cities, because the random draws before that point differ. No computer player gets one.
+
+| layer | handling |
+|---|---|
+| product tests | `Day1LeaderRemovalTests.ACampaignPlayerWithOnlyTheLeaderGetsTheFirstHero` has the leader on the map and off it, a human and a computer player. `ALoadedSaveOfDay1KeepsTheAnswer` opens a save of day 1. `ACompanionOrFixedLeadersPreventTheFirstHero` and `ACompanionOfARemovedLeaderPreventsTheFirstHero` have the cases without an offer |
+| oracle, scenarios, frames | emulated. The original count stays |
+| persistence | unaffected |
+
+## 171. Items on the field of a dungeon battle come back to the player (issue 673)
+
+**Original.** `TDungeon.SetupCombat` gives the prisoners to the battle as its item list. When the battle map closes, each item that is left on the field gets the unit list of the prisoners as its owner, where an item has no place. No player finds such an item again.
+
+**Port.** The items go to the item list of the prisoners (`PrisonersArmy.Items`).
+
+- After a won battle, and after a search that meets no defenders, the items lie on the hex of the dungeon, as after a battle in the open.
+- After any other result the items stay in the dungeon. The next tactical battle there lays them out on its field, as the battle at an item site does. The first of the two shipped dungeon maps has places for eight items and the second has none. There the items lie at the places of the defenders. Items share a place when there are more items than places. An empty list draws no random number.
+- A loaded save registers the items. Where a won battle of an older version left items in a dungeon without prisoners, nobody can search that dungeon again, so the load puts the items on its hex. The save format is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `DungeonItems673Tests` plays tactical and fast battles in a dungeon of the installed game, won and lost, with more items than the field has places on both dungeon maps, a search without defenders, and a save with items with and without prisoners |
+| oracle, scenarios, frames | unaffected. No compared run leaves an item in a dungeon |
+| persistence | `PrisonersArmy.Items` keeps its id and its form. A save after a won battle has no such member |
+
+## 172. The window of a node shows what the node gives (issue 673)
+
+**Original.** `TProductionPlace.GetPower` gives a node 10 power and 5 more for each sphere pick of its owner, and nothing without a pick. The window of the node (`ListIncomeInfo`) leaves out the 10. It adds a row "Extra Power" of 25% for a node that produces nothing, and `GetPower` has no such part. Its header shows the 10 gold of `GetIncome`. A node has no income source, so nobody gets that gold. The shipped resources hold no gold value and no bonus for a node.
+
+**Port.** The rows are the base of 10 and the part of the sphere picks, and they add up to `GetPower`. A node without power shows 0 for its sphere. `GetIncome` of a place with a magic sphere is 0. The rule itself is unchanged.
+
+| layer | handling |
+|---|---|
+| product tests | `NodeWindow673Tests` compares the rows with `GetPower` for each node of an installed save and each owner, and pins the original rows and the 10 gold under emulation |
+| oracle, scenarios, frames | emulated. The rows and `GetIncome` stay as in the original |
+| persistence | unaffected |
+
+## 164. The event queue waits for the end of a battle (issue 670)
+
+**Original.** A tactical battle hides every window (`HideWindows`, `AoWWinMan.pas` 484). A window of the event queue that closes reports its log done, whoever closed it. So a battle that starts while the window is open drops the event unread, and the queue (`ExecuteNextEventLog`, `AoWHSMap.PAS` 1928) opens the next window over the battle. When the hidden window is "Do you want to save this game?", `TPlayerControl.SaveGameOnExitCallback` (`PlayerC.PAS` 326) knows only Yes, No and Cancel. The exit callback stays set, and Load, Quit and the window close then do nothing. `ExitNetworkGameCallback` (`PlayerC.PAS` 372) clears the callback for no answer at all.
+
+**Port.** `StrategicMap.BattleEvents.cs` holds the queue from the moment the battle map is installed to the last step of `DestroyCombat`. New events join the queue. The other entries keep their order.
+
+- A log whose window the battle closes keeps its place, its callback does not run, and the window opens again after the battle. A new-turn window is the exception (`EventLog.ReopensAfterBattle`): it says whose turn it is and its callback seats the player, so it counts as closed.
+- An entry that waited opens only while it is due (`EventLog.IsDueAfterBattle`). A hero offer needs a hero who is still independent and willing. A party or a city that offers to join needs its units. An upgrade needs a hero with a pending upgrade. A proposal needs a sender who still plays. An entry that is not due is completed without a window, with its callback. "X is defeated" always opens.
+- In hot seat and by e-mail "your turn continues" opens before the entries that waited, because it seats their player. An entry of a player who is not seated after the battle is completed, and the logbook shows it at the start of that player's next turn.
+- An entry of a player who fell while it waited is completed without a window (section 167).
+- A lost connection, its save question, and the tutorial text about tactical combat open over the battle (`EventLog.ShowsDuringBattle`).
+- A map that closes during the battle opens no window.
+
+A question that closes without an answer counts as Cancel in both exit callbacks. A fast battle has no map of its own and does not hold the queue.
+
+With `GateSwitches.EmulateOriginalBugs` the queue runs on during the battle and a hidden window counts as closed.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests` plays battles in the whole game: three events before and in battles that follow each other, a lost connection and the tutorial text over the battle, a new-turn window, a fast battle, the load question with Load, Quit and the window close after it, a hero offer, an upgrade, a proposal and a defeat with and without their reason, hot seat and e-mail, the attack of a computer player in hot seat, a simultaneous game with a player who falls in the battle, a map that closes during the battle, and the emulation |
+| oracle, scenarios, frames | emulated. The queue does not pause the computer players or the tokens, so the order of token events is the same with and without the emulation |
+| persistence | unaffected. The queue is not stored |
+
+## 165. A battle that ends with nobody seated leaves the turn window open (issue 680)
+
+**Original.** In hot seat and by e-mail nobody is seated while the window that gives the turn to the next player is open. A token that still moves, such as an army of a computer player, starts a battle behind it. At the end of the battle `TTurnPlayerControl` announces "X is moving" in the same dialog (`ShowNewTurn`, `AoWNewTurnDialog.pas` 69). The call overwrites the callback of the open window, and that callback seats the player. The new window does not close on a key, so nobody sits down and the game stands still. Before that, the end of the battle map reads the seated player (`aowCombatMapEvents`) and reports an exception, because there is none.
+
+**Port.**
+
+- "X is moving" does not replace a window that gives the turn to the same player X (`NewTurnDialog.KeepsOpenTurn`). The key then seats X.
+- After the battle the queue does not add "your turn continues" while a window that gives the turn to the same player is open (`QueueTurnContinues`).
+- The end of the battle map treats an empty seat as a player without the single-process mode.
+- Any other log that takes the dialog reports the first one (section 168).
+
+With `GateSwitches.EmulateOriginalBugs` the dialog and the queue do as the original.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests.ABattleThatEndsWithNobodySeatedKeepsTheTurnWindow`, hot seat and e-mail, with and without waiting events, with battles that end before and after their first round |
+| oracle, scenarios, frames | emulated. No recorded game has a battle with an empty seat |
+| persistence | unaffected |
+
+## 166. A window that fails gives the event queue back (issue 680)
+
+**Original.** `ExecuteNextEventLog` (`AoWHSMap.PAS` 1928) takes the lock of the computer players, and only the window gives it back. The map control catches an exception of the window and shows a message. The log then has no window, nobody reports it done, and the queue and the computer players wait for the rest of the game. A log without a renderer has the same effect. A callback that raises an exception skips the unlock. A window that reports its log done twice gives the lock back twice, and the queue opens the next window over the open one.
+
+**Port.** Each showing of an entry has its own token (`EventLogShowing`). The first report of a showing completes the entry and gives the lock back once. Every later report of that showing has no effect, also after the queue moved on.
+
+- The map control marks a log whose handler raised an exception. The queue then reports it done: its callback runs and the next entry opens. An immediate log gets the same answer.
+- A log without a renderer is reported done at once.
+- A window that is half open when its handler fails closes, because it cannot draw what it shows (`MapEvents.TheMapExecuteEventLog`). Windows that were open before stay.
+- A callback that raises an exception still releases its log and the lock (`CompleteEventLog`, `ExecuteEventLogDone`). The exception goes on to the caller, and the message appears as before.
+- The first failure is the one that is reported. A callback, a hiding window or a release of the log that fails while an exception is on its way goes to `openaow.log` (`TeardownSequence.RunRelease`).
+
+With `GateSwitches.EmulateOriginalBugs` a failed window reports nothing and each report counts.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests.AWindowThatFailsLetsTheQueueGoOn`: no window, no renderer, a window that is half open, a callback that fails, the same after a battle, three reports, a late report of an old window, an immediate log. `AFailingCallbackDoesNotHideTheFailureBeforeIt`: a window, a callback and a release that fail together |
+| oracle, scenarios, frames | emulated. Without a failure the order and the lock count are the same with and without the emulation |
+| persistence | unaffected |
+
+## 167. A player who falls in a battle sees the defeat first (issue 680)
+
+**Original.** The windows of the queue open over the battle, so this case does not arise. In the port the queue waits for the battle (section 164). A player who loses the last leader in it read the older events, and answered offers, before "You are defeated".
+
+**Port.** An entry that waited is not due when its player was in the game when it joined the queue and is out of it now (`StrategicMap.IsStillDue`). It is completed without a window, with its callback. The defeat screen and a new-turn window always open. A player who fell earlier and watches the game still gets the later messages.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests.APlayerWhoFallsSeesTheDefeatFirst`, with a player who watches |
+| oracle, scenarios, frames | emulated. The queue does not wait |
+| persistence | unaffected |
+
+## 168. A second event in an open window closes the first one (issue 680)
+
+**Original.** Most dialogs for events store the log and its callback in two fields and overwrite them on the next call. When the dialog is open for one log and gets another, the callback of the first never runs. Five dialogs (arena, army event, hero information, fast battle, relations) raise an assertion error in this case, and the callback of the second log never runs. For an entry of the queue that means the lock stays, as in section 166. The queue shows one entry at a time, so the second log comes from outside it: an immediate log (a request to an arriving army, a revived hero, an out-of-sync message) or the "X is moving" window. `Help` and the tutorial window call `FinishDialog` first and are right.
+
+**Port.** The other dialogs do the same as `Help`: `EventWindows.CloseForNextLog` closes the window as if the player closed it. The first log is reported done, and then the window opens for the second. An offer that is closed this way is not answered, as with the Escape key. A combat question that closes without a click answers as a fight of the preselected kind, as in the original.
+
+| dialog | handling |
+|---|---|
+| `ArenaDialog`, `ArmyEventDialog`, `ArmyInfoDialog`, `CityJoinDialog`, `CityRebelDialog`, `CombatChoice`, `FastBattleWindow`, `FileDialogWindow` (save), `HeroInfoDialog`, `HeroJoinDialog`, `HeroUpgradeDialog`, `ItemsFoundDialog`, `MessageDialog`, `MessageReceiveDialog`, `PartyJoinDialog`, `PasswordDialog`, `RelationWindow`, `SendEmailGameDialog`, `SmtpDialog`, `SpellBook` (research, researched), `WizardsTowerDialog`, `WorldMap` (book) | closes the first log |
+| `NewTurnDialog` | closes the first log, except in the case of section 165 |
+| `HelpWindow`, `TutorialWindow` (tutorial, flag) | unaffected, the original closes the first log |
+| `MagicWindow` (out of mana, acknowledge) | unaffected, reports at once |
+| city production, production place | unaffected, always immediate and without a callback |
+| `PyreScreen` and the results | unaffected, only the queue opens them |
+
+With `GateSwitches.EmulateOriginalBugs` the callback of the first log is lost.
+
+| layer | handling |
+|---|---|
+| product tests | `EventWindowBattle670Tests.ALogThatTakesAnOpenWindowReportsTheFirstOne` opens each kind of log twice and counts the reports, `TheEmulationKeepsTheLocksOfTheOriginal` |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |
+
+## 190. A finished order leaves no price for a later refund (issue 677)
+
+**Original.** `ProductionDone` (`Structur.PAS` 793) moves a repeating order to the end or frees the finished head, then starts the next order or sets the control idle. It leaves the gold and the mana in the settings. A cancel pays `Round(TurnsLeft * Gold / TurnsTotal)` while the control is producing and the total is not 0 (`CancelProductionReturnGold`, 261). After a finish the turns left are 0. A following order that starts while the control is still producing runs that cancel, pays nothing and clears the settings. A following order that cannot start leaves the control waiting and leaves the old gold. An empty queue sets the control idle and leaves the old gold. A later cancel of an order that writes no gold of its own then pays the old gold back. The gold goes to the owner of the city, so a new owner and a computer player receive it too. An upgrade and a wall write their price when they start. A unit and a research write their price and clear it when they finish. Trade, migration and loot write no price of their own. Loot writes 0. The repeat box stays on when the finished order is not itself a repeating one.
+
+**Port.** `ProductionControl.ProductionDone` clears the settings when the following order does not start, and when the queue is empty. A following order that starts still clears them in the cancel, and that cancel pays nothing because the turns left are already 0. The clear of an idle finish runs at that point, so a migration or a loot that is still producing keeps the relation its own cancel pays. Gold upkeep and mana upkeep stay. The repeat box stays as the finish left it. A running order that a capture keeps still refunds its own remainder.
+
+Trade and migration write gold 0 and mana 0 when they start. An upgrade, a wall and loot write mana 0 when they start. Loot already writes gold 0. A unit and a research already write their own gold and mana. An unknown id never starts, so it writes nothing. Trade, migration and loot write gold 0 and mana 0 again in `Cancel`, before the refund is read. A trade, a migration or a looting that was already running in an older save then pays none of the stored price back. The relation a cancelled migration or looting pays stays as it was. An idle control loaded from an older save keeps its old gold until such an order starts, and that start replaces the old price with 0, so the cancel pays none of it back. The gold still goes to the owner of the city. Gold upkeep, mana upkeep and the group id are not a refund, and these orders leave them. An upgrade and a wall do not write in `Cancel`. They refund the gold they wrote when they started, and the mana the settings hold.
+
+With `GateSwitches.EmulateOriginalBugs` the finish leaves the gold in the settings. Trade and migration leave the stored gold and the stored mana when they start and when they are cancelled. An upgrade, a wall and loot leave the stored mana when they start. Loot leaves the stored gold and the stored mana when it is cancelled. A later cancel pays that stored price back.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue677RefundTests` reads the gold before and after the three plays of the issue. Merchandise deleted after a finished upgrade stays at the gold the upgrade left. The first trade button, a delete of the queue and then a unit stay at that gold until the unit pays its own price. A migration cancelled after the upgrade stays at that gold. The same class reads a finished upgrade, a finished wall, a trade after an upgrade, the repeat box, a looped trade, a follower that cannot start, a trade queued behind a running upgrade, the new owner, a computer player's delete, each kind cancelled in the same turn, a running upgrade replaced in the same turn, an upgrade and a wall cancelled after one turn, a finished research, a unit order cancelled in the same turn, and loot. An idle control that still holds 250 gold pays nothing back for merchandise, the first trade button or a migration, for a person and for a computer player. An idle control that holds 80 mana pays nothing back for an upgrade, a wall or loot. A running trade, a running migration and a running loot that hold 60 gold and 40 mana pay nothing back. A loot cancelled at once ends at the relation it had before the order, with the gold and the mana unchanged. A loot cancelled with turns left below the total ends 10 below that relation and pays no gold. The emulating facts pay the stored price back |
+| oracle, scenarios, frames | emulated. A compared run that finishes an order and later refunds keeps the original gold. A compared run that starts a trade, a migration, an upgrade, a wall or loot on a stored price keeps the original refund. A compared run that cancels a trade, a migration or a loot that is already running on a stored price keeps the original refund |
+| persistence | emulated. The settings gold and mana are stored with the production control. A finish stores 0 unless the switch is on. A running trade or migration stores gold 0 and mana 0 unless the switch is on. A running upgrade, wall or loot stores mana 0 unless the switch is on. A cancel of a running trade, migration or loot pays none of the stored price into the player's gold or mana, unless the switch is on |
+
+## 191. The day of the last e-mail turn is stored with the local game (issue 677)
+
+**Original.** `TEmailGame.ReadWrite` (`Diplomacy.pas` 2464) writes the name, the two ids, the address and the security id (`$14` to `$18`). It does not write `FLastDay`. The day lives only in memory (`intf_P5_04.inc`). A restart loads the record with the day at 0. An older turn file then passes the day check and overwrites the incoming file.
+
+**Port.** `EmailGame.PersistFields` stores `LastDay` as property id 25. That id is the next free id of this class, and the class inherits no properties, so the id is free. The fallback is 0, and a day of 0 is left out of the file. A file from before the member has no day and loads as 0. The format version stays 12.
+
+With `GateSwitches.EmulateOriginalBugs` a save leaves the day out, and a load skips a day that is present. A PBEM turn keeps the map day in memory. A compared save then matches the original file, which has no day.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue677EmailTests.AStoredLastDayLoadsWithTheLocalGame` reads a stored day. `AnAbsentLastDayLoadsAsZero` reads a file that has no day. `EmulatingASaveLeavesTheDayOut` reads a day of 5 left out of the file, and a load of that stored day under the switch. The file tests write under the engine fixture |
+| oracle, scenarios, frames | emulated. A PBEM resumption leaves the day out, so the compared file matches the original |
+| persistence | one optional member, property id 25, on `EmailGame`. The format version stays 12. With the switch on the member is omitted, and a present member is skipped |
+
+## 192. A failed e-mail save leaves the player in the turn (issue 677)
+
+**Original.** `EndTurnGameSavedCallBack` (`PlayerC.PAS` 1036) sets the e-mail status to turn done and clears playing, then writes the file, all inside one `try`. A failed write shows "Could not save" and asks for the turn again, and the status stays turn done. Leaving the game saves only while the status is playing, so that turn file is never written. The same `try` holds the saved message and `EndTurn`, so a failure after a successful write is also reported as "Could not save". The game-file path (`EndTurn`, 1079) sets the status the same way and, on a failed write, ends the e-mail game.
+
+**Port.** Both paths set the status before the write, so a file that was written still contains turn done. The write is the only call inside the `try`. A throw from the write puts the previous status back and shows "Could not save". The named-file path then asks for the turn again. The game-file path shows the warning and stays in the game, so the player can end the turn again. The saved message and `EndTurn` run only after the write has returned, outside the `try`. An empty file name changes nothing and asks again.
+
+There is no emulation switch. A file that was written has the status the original stores. A failed write is not a compared run.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue677EmailTests.AFailedNamedSaveLeavesThePlayerPlayingAndAsksAgain` reads the status and the question after a named save that throws. `AFailedGameFileSaveLeavesThePlayerPlaying` reads the status after a game-file save that throws, and the game stays open. `AnEmptySaveNameAsksAgainAndLeavesThePlayerPlaying` reads an empty name. `AGameFileEndTurnWritesTurnDone` and `ANamedEndTurnWritesTurnDone` read the written file and find turn done, with playing clear |
+| oracle, scenarios, frames | unaffected. A compared run writes the file, and the stored status matches the original |
+| persistence | unaffected. The status of a written file is the one the original stores |
+
+## 193. "X produced at Y" is written when the unit is placed (issue 677)
+
+**Original.** `TCityProductionControl.UnitProduced` (`City.pas` 653) and `TProductionPlaceControl.UnitProduced` (`PrdPlace.pas` 184) try to place the unit and then always add a log line. The text is `XProducedAtYRStr` (`intf_P1_01.inc` 620), `%0:s produced at %1:s`. The line is written when the place returns nothing. The order stays at 0 turns and each later day tries again and writes the line again. The only "no location" string in the game is `NoSummonLocationFoundRStr` (`intf_P1_01.inc` 223), and that string belongs to a summon.
+
+**Port.** Both controls write the line only when the place returns a unit. A day with no room writes nothing, and a later day with no room writes nothing. The order still stays and the next day tries again. No new string was added.
+
+With `GateSwitches.EmulateOriginalBugs` the line is written when the place returns nothing, because the event log is compared.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue677ProductionLogTests` reads a city and a production place. With room, each writes one line. With no room, each writes nothing, and the emulating facts write the line |
+| oracle, scenarios, frames | emulated. A compared run that produces a unit with no room keeps the original line |
+| persistence | emulated. The event log is stored with the player |
+
+## 194. A click on a Migrate order shows that race (issue 675)
+
+**Original.** `QueueLBChange` (`AoWCityScreen.pas` 1022) calls `SelectAction`. For Migrate, `SelectAction` calls `SelectMigration(0)` (687). The turns and the relation text then name the first race in the list. `SetMode(2)` clears the list highlight and leaves those two labels. The button becomes Delete.
+
+**Port.** After `SelectAction`, a queue click on a Migrate order chooses the list row whose race is the race of the order. `SelectMigration` writes the turns and the relation text of that race. `SetMode(2)` then clears the highlight and the held race and leaves the labels. The button becomes Delete, as before. `SelectAction` itself still chooses the first race on a call that is not a rebuild (section 160).
+
+With `GateSwitches.EmulateOriginalBugs` the click leaves the first race, which is the choice `SelectAction` made.
+
+`UpdateInfo` is unchanged here. A run of the whole method keeps the held race, as section 160 describes.
+
+| layer | handling |
+|---|---|
+| product tests | `Issue675CityScreenTests.AClickOnAMigrateOrderChoosesThatRace` reads the turns of the order's race and the Delete button. `EmulatingAClickOnAMigrateOrderChoosesTheFirstRace` reads the first race. `UpdateInfoKeepsTheHeldMigrationRace` runs the whole `CityScreen.UpdateInfo` and reads the held race |
+| oracle, scenarios, frames | emulated. The switch keeps the first race. No compared run clicks a Migrate order in the queue |
+| persistence | unaffected. The highlight and the labels are not stored |
+
+## 195. Check E-mail remembers a file that is no turn (issue 669)
+
+**Original.** `TPOP3Dlg.CheckAttachments` (`AoWPOP3Dlg.pas` 87) lists `*.asg` on every poll. A file it can open for reading and writing, share mode 0, is copied into `EmailIn`, and `ValidateIncommingGame` (`Diplomacy.pas` 2576) reads that copy. An empty destination deletes the copy and leaves the attachment where it was. The next poll copies it again. A file another program still has open is skipped for that poll, because the exclusive open fails.
+
+**Port.** A file whose destination is empty is not copied. The poll opens the file for reading and writing and shares reading (`FileShare.Read`), so another reader can open it and a writer cannot. The check uses the bytes from that open and does not open the file again. The poll remembers the path in Unicode form C, the length, and the time of the last change. The path compare is ordinal, so two names that differ only in case stay two files when the listing returns both. The file service returns one of them, the ordinal-first stored name, whether the volume keeps both spellings or folds them to one file. A change to the spelling the listing left out does not change the remembered stamp. A later poll skips the file while the length and the time are equal to the remembered stamp. A missing listing drops the memory for the names that are gone. The memory is not written to a file. `ResetSearch` clears it, so opening the window again reads each file once more. A read that fails, for any reason, is not remembered. A file is remembered only when the read returns the listed length, the last-change time after the handle closes is the listed time, and those bytes are not a turn this game takes for a reason in the file. A file that is still being written is read again on the next poll. A listed size that is negative, or larger than 128 MiB, is not allocated and is not remembered, and the poll goes on to the next file. A turn addressed to another player, and a turn whose day is not past the day stored for that game, is remembered together with the local address and the stored games. The next poll reads it again when that text changes. A turn the game takes still moves, in the order the listing returns, from the bytes already read, and the first look at a file still reads it on that poll.
+
+There is no emulation switch. A compared run does not poll a folder of files that are no turn. A turn the game takes still moves to the same name.
+
+| layer | handling |
+|---|---|
+| product tests | `PbemCheckEmailTests.AFileThatIsNoTurnIsSkippedUntilItsLengthOrLastChangeChanges` reads a file that is no turn, skips it on the next poll, reads it again after `ResetSearch`, and reads it again after a same-length replacement. `ResetSearchReadsARememberedNonTurnAgain` reads a remembered file again after `ResetSearch`. `AWindowsShareNoneLockOnTheSecondOpenDoesNotKeepTheTurn` takes a turn from the one read while a real `FileShare.None` handle is armed for a second open. On Windows that handle blocks a second open. On Linux and macOS the same handle is taken, and the turn is still taken from the one read. `AListedFileOfTwoGigabytesDoesNotEndThePoll` lists a size of `int.MinValue` and still reads the next file. `AClockThatGoesBackIsReadAgain` reads a file whose last-change time moves backward. `AMissingAttachmentFolderIsSkippedAndTheFileIsReadWhenItReturns` reads an empty listing and then the file again. `AFileStillBeingWrittenIsNotRemembered` reads the file on both polls. `TwoNamesThatDifferOnlyInCaseStaySeparate` keeps the two names apart when the file service lists both. `AListingFoldsCaseTwinsToTheOrdinalFirstName` reads the one name the listing keeps, leaves the other name unread when its time changes, and reads the listed name again when that name's time changes. `ANewLastChangeTimeOrANewLengthReadsTheFileAgain` reads one file again after a new last-change time and after new content of another length. `ATurnOfAnotherPlayerIsReadAgainWhenTheAddressChanges` and `ATurnThatIsNotDueYetIsReadAgainWhenTheDayChanges` skip until the game changes, then move the file. `AChangedFileAtARefusedNameStagesOnTheNextPoll` reads a refused name that was replaced with a file that is no turn, and does not stage it. `PbemDialogTests.CheckEmailScansAndRefusesAFileThatIsNoTurnFile` opens the file, leaves it in place, writes no staged copy, and does not open it on the next poll. `UIConstructionTests.ConstructorStateOwnerObservationAndTeardownMatchBaseCommit` records `Pop3Dialog._notTurns` on the constructed dialog |
+| oracle, scenarios, frames | unaffected. No compared run polls a folder of files that are no turn |
+| persistence | unaffected. The memory lives on the dialog and is not stored |
+
+## 210. Every way out of the question for the kind of a battle lets the game go on (issue 624)
+
+**Original.** An attack of a network game asks one human for the kind of the battle: the attacker, or the defender of an attack by a computer player. Every PC stops the turn timer and the computer players and gives the control to this player (`TArmyCombatMoveTE.SetupCombat`, `MoveT.PAS`). The answer sends a `TCombatFlowControlTE` that starts both again. In classic turns "Cancel" sends nothing (`MoveT.PAS` 2586 to 2595). The timer and the computer players then stand still for the rest of the game. The same happens when the player who decides leaves the game, when the turn ends before the answer, when the window fails to open, and when a second attack drops the answer of the first one. A save while the window is open starts the timer before the answer.
+
+**Port.** `StrategicMap` holds at most one open request. `OpenCombatRequest` stops the timer and the computer players for the first request, and a second request takes its place. `CloseCombatRequest` starts both again and does nothing without an open request. It runs for the answer, which "Cancel" now sends in classic turns too and which a window that fails to open sends as well. It also runs when the player who decides leaves the game (`TerminatePlayerTokenEvent`) and when the turn of this player ends. All of them are events that every PC runs, so the PCs stay equal. In classic turns the control goes back to the attacker. `EnableTurnTimer` does nothing while a request is open.
+
+Limit: when two questions are open at once, the first answer starts the computer players and the timer, although the second question still waits.
+
+| layer | handling |
+|---|---|
+| product tests | `NetworkCombatRequest624Tests` has one test for each way: each answer, Cancel, an answer that comes twice, a window that fails, the player who leaves, the end of the turn, a second attack, two windows, a save and the next map. After each one a computer player acts |
+| oracle, scenarios, frames | not emulated. No compared run has a network game |
+| persistence | unaffected. The request is not stored, and a map that a load installs has no open request |
+
+## 211. Anarchy refuses a city without an owner (issue 679)
+
+**Original.** Anarchy takes every enemy city as a target except those of the independent player (`CitySpells.pas` 867). A city has no owner while armies of two players stand in it, and after Animate Ruins until an army enters it. The spell then writes to the logbook of the owner, which no player has. The port threw there, and the cast ended with an error message.
+
+**Port.** `Anarchy.ValidTargetCity` refuses a city without an owner. Town Quake and Animate Ruins do not read the owner and stay as they are. Every other city spell takes cities of the caster or of a named player only.
+
+| layer | handling |
+|---|---|
+| product tests | `CitySpellWithoutOwnerTests` offers such a city to each city spell and starts the cast of those that take it |
+| oracle, scenarios, frames | not emulated. No compared run casts Anarchy on such a city |
+| persistence | unaffected |
+
+## 212. A turn timer that stands still loses no time (issue 624)
+
+**Original.** `DisableTurnTimer` (`AoWHSMap.PAS` 3090) subtracts the time since the start of the timer. A timer that stands still has the start `-1`, so the second stop subtracts the time since the start of the PC. The rest of the turn time is then gone. A save stops the timer, so a save while it stands still does this.
+
+**Port.** `StrategicMap.DisableTurnTimer` does nothing when the timer stands still. With `GateSwitches.EmulateOriginalBugs` it subtracts as the original does.
+
+| layer | handling |
+|---|---|
+| product tests | `NetworkCombatRequest624Tests.ATimerThatIsStoppedTwiceLosesNoTime` with and without the switch |
+| oracle, scenarios, frames | emulated. A save stores the time that is left, also in a game without a turn time |
+| persistence | the format is unchanged. A game without a turn time now stores the time as it was |
+
+## 213. A battle that fails leaves the map (issue 624)
+
+**Original.** `ExecuteCombat` creates the battle, runs it and destroys it. An exception in between skips the end, and the token executor only shows a message. The battle stays on the map, so each later battle stops with "Combat already created". The attacker keeps the mark of a moving army. The search of an exploration site has the same gap.
+
+**Port.** `ArmyCombatMoveTokenEvent.ExecuteCombat` and `ExplorationSite.ExecuteSearch` end a failed battle with `StrategicMap.EndFailedCombat` and pass the exception on. The message stays. `EndFailedCombat` runs `DestroyCombat`, which ends the battle, puts the units back and takes the battle off the map. The attacker stops on its hex. A failure of this end or of the stop only goes to the log, so the message names the first failure. "Combat already created" does not come again.
+
+After a failure in the setup or in the fight that happens once, every unit is back with the hits that it has. A failure while `Battle.Finalize` puts the units back stops that step, and nothing runs it again. The same goes for a failure that happens again there. Units that the battle still holds are then lost, and an army without units can stay on the map.
+
+| layer | handling |
+|---|---|
+| product tests | `FailedBattle624Tests` lets a unit of either side throw once while the battle is set up, in the fight and at the first step after it, and runs the next battle. It also has an attacker that cannot stop. A later failure in the end of the battle has no test. `MapSlotTeardownTests` has the search of a site, fast and tactical |
+| oracle, scenarios, frames | unaffected. No compared run has a battle that fails |
+| persistence | unaffected |
+
+## 180. A storm gives the event windows back however it ends (issue 676)
+
+**Original.** `TStorm.InitializeStorm` (`Storms.pas` 219) holds the event windows back and `FinalizeStorm` (231) lets them open again. The event of the spell and the event of the altar call `FinalizeStorm` only after the last frame. The token executer catches a failure inside an event, shows a message and goes on (`Network/NetworkE.pas` 1444). A storm that fails on its way then stays on the map as a still picture, and no event window opens for the rest of the game. A map that closes during a storm also leaves the storm: the image library of an ice, death, divine or lightning storm keeps one link too many.
+
+A storm that kills its caster ends in the original too. A dead hero stays registered (section 141), so the event finds him on its next run.
+
+**Port.** The storm remembers the map that waits for it. `Storm.FinalizeStorm` gives the lock and the images back once, and `Storm.Dispose` calls it for a storm that did not reach its last frame. `StormSpellTokenEvent` and `Altar` dispose of the storm when a run fails, and the failure goes on to the executor as before. A map that closes disposes of the storm on it, and no event window opens on that map any more.
+
+No save stores a storm, in the original and in the port. A save from a game with a storm that stayed loads without it.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests` plays the whole game with a display that shows nothing. `AStormThatFailsGivesTheWindowsBack` and `AMapThatClosesInAStormGivesTheImagesBack` failed before the change. `AFireStormThatKillsItsCasterEnds`, `AStormThatKillsTheLeaderOfItsCasterEnds`, `ALeaderWhoDiesOfHisOwnStormEndsTheGame` and `ASaveWithAStormOnTheMapLoadsWithoutIt` passed before it too |
+| oracle, scenarios, frames | unaffected. No compared run has a storm that fails or a map that closes in a storm, so there is no emulation |
+| persistence | unaffected. A storm is not stored |
+
+## 181. A choice of a target does not touch the storm that runs (issue 676)
+
+**Original.** An altar keeps one storm field (`Altar.pas` 21) for two things: the storm that runs, and the storm whose hexes the choice of a target shows. In a simultaneous game the event of the altar waits while another player moves, and `Target` (164) opens a second choice in that time. The event then puts its storm into the same field. The end of the second choice frees it (`OnTargetSelectionChange`, 128): the mana is spent, the altar starts to charge, no damage happens, and no event window opens for the rest of the game. When the mana is gone before the event runs, the event finds the storm of the choice in the field, runs it without a start and fails with an error message.
+
+A click that the altar or a storm spell refuses, because an event of the player still waits, also removes the handler of the choice. The target cursor stays, and every later click does nothing until a right click ends the choice.
+
+**Port.** `Altar` has `_runningStorm` and `_previewStorm`. The choice shows and ends only the second one, and `Target` opens no choice while either exists. A refused click leaves the choice as it was, for the altar and for the storm spells, as the city spells do in the original. The next click counts.
+
+The price of an altar falls with its charge, and a storm takes the charge. A choice that opened at a lower price than the altar has after the start of its storm closes at that start. A choice that showed a price of 0 thus never costs the 500 mana of an empty altar. A choice that opened at the price that the altar has after that start stays open.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests` has six tests in a simultaneous game, and each failed before the change: `ACancelledSecondTargetLeavesTheStormOfTheAltar`, `AFreeChoiceOfTheAltarClosesWhenItsStormStarts`, `ASecondTargetOfTheAltarLeavesTheStorm`, `AnAltarThatCannotPayLeavesItsNextTarget`, `ARefusedTargetOfTheAltarKeepsTheChoice` and `ARefusedTargetOfASpellKeepsTheChoice` |
+| oracle, scenarios, frames | unaffected. No compared run opens a second choice, so there is no emulation |
+| persistence | unaffected. Neither storm is stored |
+
+## 182. An event that ends early gives back what it holds (issue 676)
+
+**Original.** Five more events hold something from one frame to the next, and only their last step gives it back. The executer drops an event that fails without that step.
+
+- An army that moves has a mark that hides it from the other armies on its hex (`GetNoneMovingArmyHS`). When a frame of the move fails, the army keeps the mark, and the next army on its hex does not join it. Units that leave an army are a second army on the same hex from the first frame of the move, and only `FinishMove` joins the two again when the move ends there.
+- Tremors and the insect swarm play a looped sound in battle. A battle that closes before their last step leaves the sound on.
+- The tornado, the vortex and the healing showers keep one picture on the map. When their event fails, the picture stays until the map closes.
+
+**Port.** `MoveArmyTokenEvent.Execute` takes the mark and the movement from the army when a frame fails, and then calls `FinishMove`, as after every other move. Section 220 has the rule for an army that cannot join the other one. The failure goes on to the executor, also when the army is gone. `CombatAbilityRangedTokenEvent.Dispose` ends the sound, and `Dispose` of the three spell events ends the picture.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests.AMoveThatFailsFreesItsArmy`, `AMoveThatFailsJoinsItsSplitArmyAgain`, `AMoveThatFailsWithoutItsArmyKeepsItsError`, `ABattleSpellThatIsClosedStopsItsLoopedSound` and `ASpellThatIsDroppedTakesItsPicture` failed before the change |
+| oracle, scenarios, frames | unaffected. No compared run has an event that fails, and none closes a battle in an effect |
+| persistence | unaffected. A load already clears the mark of a moving army |
+
+## 183. No save stores a Town Quake (issue 676)
+
+**Original.** `TTownQuake` puts a mode on the city at its first frame and takes it away at frame 50, and the city shakes in between. `TCity` stores its modes. The normal save waits for the end of the spell, but the save at the exit of the game does not. A city from such a save shakes until another Town Quake on it ends.
+
+**Port.** The quake is a passing mode. `City.PersistFields` leaves it out of a save and takes it out at a load, so an older save with it, from the original or from the port, loads with the city at rest. The other modes stay. The format has no new version. The spell itself does not go on after the load, as before: the event is not stored.
+
+| layer | handling |
+|---|---|
+| product tests | `StormFinish676Tests.ASaveInATownQuakeLoadsWithTheCityAtRest` saves and loads in the quake and loads a city that has the mode stored. It failed before the change |
+| oracle, scenarios, frames | unaffected. No compared save is made in a quake, so there is no emulation |
+| persistence | the mode is absent from every new save, in the own and in the original format |
+
+## 220. One army on a hex (issue 682)
+
+**Original.** A unit that changes sides in a quick battle in the open is placed on the hex of the battle as an army. The winners move in after a victory without the test of an ordinary move (`TArmyCombatMoveTE.ExecuteCombat`). When both do not fit in one army, the end of the move (`TMoveArmyTE.FinishMove`) ignores the refusal and two armies stand on the hex. The next load keeps the one that the hex shows and frees the other with its units (`TArmyHS.Activate`). When the unit belongs to an ally of the attacker, the end of the move gives it to the attacker. An army can also cross the hex of an ally or of a full army of its own player. When the move fails there (section 182), it takes the units of the ally, or two armies stay on the hex. The Town Gate spell has a loss of its own. A part of an army that goes through the gate to a hex with an army of the same player is placed as a second army, the map refuses it, and the units are gone.
+
+**Port.** No army is lost to another one on its hex, and no hex keeps two armies, with one exception. When an army can stand on no hex of its path and the level has no free hex within 30 hexes, both armies stay on the hex. A load keeps both and tries again.
+
+- After a victory the winners move in when nobody stands on the hex. When an army stands there, the test of an ordinary move decides. Winners that do not fit, or that find the unit of an ally, stay on the hex from which they attacked. That is the rule of the tactical battle, which orders an ordinary move after a victory.
+- The end of a move joins an army only when it belongs to the same player and takes every unit. Otherwise the arriving army goes back along its path to the last hex where it can stand, if possible one without fire, poison or other ground that hurts it. A hex that hurts it is taken only when the path has no other one, and it hurts the army again. The army joins the rest of its units there. When it can stand on no hex of its path, it goes to the nearest free hex that does not hurt it. The move points of the way stay spent.
+- No path attacks from the hex of an ally: its last hex before the enemy is a free one. `ArmyCombatMoveTokenEvent.CanMoveNext` also refuses such a battle. This is a guard, because `ExecuteCombat` takes every unit on the hex of the attacker into the battle.
+- A loaded save with two armies on a hex keeps both. The army that the hex shows stays, and the other one goes to the nearest free hex. The start of a new map is unchanged.
+- The save at the exit of the game does not wait for a move that runs. An army that stands on the hex of another one at that moment is the second army in the save. After the load the army that moved keeps the hex, and the other one stands on the nearest free hex.
+- While an army crosses the hex of another one, the message about damage from a fire or from unholy ground shows the army that is hurt. The original asks the hex for its army, which can be the other one.
+- An army can refuse a unit that its old army already gave up, when the test before the join was too weak (`Army.AddUnits`, `AddUnitSelection`, `ExecuteCombat`). The unit is gone, as in the original. The log gets a warning with the unit, the army, the player and the hex.
+- The units that go through a Town Gate join the army at the target. The spell asks before that they fit.
+
+| way to two armies on a hex | handling |
+|---|---|
+| a taken unit and the winners, quick battle | happened, the winners stay |
+| a taken unit of an ally and the winners, quick battle | the attacker received the unit, the winners stay |
+| the same two after a tactical battle | the test of an ordinary move was there. The move after a victory now also stops at the unit of an ally |
+| a part of an army through a Town Gate | the units were lost, they join |
+| the end of a move without room, or on the army of another player | happened after a failure, the arriving army goes back |
+| a loaded save | both armies stay, on two hexes |
+| prisoners, a summon, an arriving or joining hero, production, rebels, deserters, negotiation, the units of a battle that go home | placed through `Troop.Place`, `ArmyHexSprite.Place` or `PlaceHex`, which join with a test or search a free hex |
+| tornado and Warp Party | the target has no army |
+| a retreat | the army does not move |
+| network and e-mail play | the same events run on each computer |
+
+| layer | handling |
+|---|---|
+| product tests | `OneArmyPerHex682Tests` fights quick and tactical battles with eight attackers and a taken defender, with a save and a load, with six attackers that fit, and with the taken unit of an ally. It opens a save with two armies on a hex in the port and under emulation, ends a move without room, shows the messages of damage of two armies on one hex, reads the warnings about refused units, and casts Town Gate with a part of an army. `StormFinish676Tests` leaves the game with a save in the middle of a move and loads it. It fails a move on the hex of an ally, of an enemy, of an independent army and of a full army, with fire on the way back, with fire on every hex of the way back and with no way back. It tests the guard with an army that the test puts in the way |
+| oracle, scenarios, frames | emulated |
+| persistence | the format is unchanged. The load of a save with two armies on a hex differs as described |
+
+## 221. The items of a hero that dies without a place (issue 682)
+
+**Original.** `THero.Killed` drops the items at the place of the hero. A hero that Decay ends after a battle is on no map, and neither is a hero below deck when the ship sinks in a tactical battle. The items stay with the dead hero and nobody finds them.
+
+**Port.** The items that a hero of a battle still holds after its death go where the items of the battlefield go: on the hex of the battle, or to the list of an exploration site. A won dungeon gives that list to the hex.
+
+| layer | handling |
+|---|---|
+| product tests | `HeroItems682Tests` has Decay after a quick and a tactical battle, a sunk ship in both, and the list of a site |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |
+
+## 222. The stay of siege shooters counts the rounds of the battle (issue 681)
+
+**Port only.** Section 7 lets a shooter of a computer player stay at a wall for three rounds without damage. The count read the round of the battle map, which advances when the first attacking player starts a turn. When all units of that player are gone and an ally fights on, that counter stops and the stay never ended. The count now reads the round of the battle. Both counters are equal while the first attacking player has units.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules681Tests.TheStayOfAnAlliedShooterEndsAfterThreeRoundsWithoutDamage` |
+| oracle, scenarios, frames | unaffected. The stay is off under emulation |
+| persistence | unaffected |
+
+## 223. No battle window for a capture without defenders (issue 681)
+
+**Original.** `TCombatEventLog.Execute` refuses the window for a battle without defenders. It reads a result in the logbook that nothing sets (`Combat2.pas` 497), so it never refuses. In an e-mail game that asks for the kind of battle, the owner of a captured structure sees the window of a battle in which nobody fought.
+
+**Port.** The test reads the result of the final data, which the end of the battle sets. The entry in the logbook stays, and a click opens it. The unused member `CombatLogbook.CombatResult` is gone.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules681Tests.ACaptureWithoutDefendersOpensNoBattleWindowForTheOwner` reads each kind of connection in the port and under emulation |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected. The member was not stored |
+
+## 224. An ally of the defender does not flee (issue 681)
+
+**Original.** A unit that ends a move on a flee hex leaves the battle when it does not belong to the defending player (`CombatTE.pas` 316). The flee hexes light up for a selected unit by the same question (`FleeLoc.pas` 138). The move cost and the computer player ask for the side (`FleeLoc.pas` 120, `AoWTC.pas` 1987). So the player of an ally of the defender sees the flee hexes light up, and a unit that ends its move there leaves the battle.
+
+**Port.** The move and the light ask for the side too. Only units on the side of the attacker flee, and the flee hexes light up only for them.
+
+| layer | handling |
+|---|---|
+| product tests | `BattleRules681Tests.AnAllyOfTheDefenderThatEndsAMoveOnAFleeHexStays` and `FleeHexesLightUpForTheAttackerOnly` in the port and under emulation |
+| oracle, scenarios, frames | emulated |
+| persistence | unaffected |
+
+## 200. Damaged files get a bounded refusal (issue 671)
+
+**Original.** A stored collection count drives allocation and decoding without a total import budget. A long property table repeats a linear search for earlier ids. A child that starts at the end of its data and an enumeration value outside its declared members read unrelated memory. The original then drops the child, continues, or uses the value that happened to occupy that memory.
+
+**Port.** An original import has one shared budget of 128 MiB of decompressed bytes and 8,000,000 decoded values, including nested campaign maps. It also has 8,000,000 decoded nodes, depth 256, 1,000,000 items per collection, and 16 MiB per string. Bit lists, bit arrays, terrain grids, and all other variable-size collections check their counts before expansion. Fixed-size records and lists keep their declared shapes. The limits follow a census of 556 original files and 412 current own documents. The largest real payload is 14,424,536 bytes, the largest decoded document has 557,661 JSON values, the largest list has 922 items, and the deepest document has 21 levels. No census file has an undeclared enumeration value.
+
+A table with at least 32 entries checks duplicate ids through a hash set. Smaller tables keep the linear scan. The decoded entries and their order do not change. A child that starts at the end of its data gets a corrupt-file refusal in the converter, the original tree reader, and both sides of original comparison. A slot list uses the same threshold for its lookups. The first entry of a duplicate slot still wins, and additions keep their stored order.
+
+A mapped case field checks lowercase hexadecimal text before decoding it. A negative map dimension is refused before grid allocation. Every identity-bearing slot is below the collection limit in both input formats, before an index-keeping game list can grow to that slot. A bit-list count in an own document has the same collection limit as an original image.
+
+Map dimensions are 1 to 255. The container's level count equals its stored levels, every level has the container's width and height, and `HexLevel` equals the level's child index. These checks join the existing document preflight, so a bad map leaves the running game intact. The readers `Byte`, `RawByte`, `SByte`, `RawSByte`, `UInt16`, `Int16`, and `UInt32`, and their list-item counterparts, refuse a value outside their model type with the member, value, and object. `UnsignedByte` preserves every raw byte value. Typed signed-byte ids retain all 256 stored values and their existing id validation. The four ability members widened by the own-format design declare natural-width transfer explicitly. `Int16AsUInt16` keeps its wide resource-index exception. These checks run at load. Save-time refusal stays in the original backend, whose packet callers handle `E_UNREPRESENTABLE`.
+
+An ability data id equals its stored slot. `PlayerIndex`, `RaceIndex`, and combat-party `Position` also equal their slots. The catalog ability and spell lists take their slots from their registered objects, and resource indexes derive from child position, so those lists have no second stored id to compare. A hero inventory has 9 slots, worn items have 6, a player collection has 13 including the independent player, and a race list has 128. An oversized slot refuses the whole file with the member path and slot before child placement and list growth. Image-sequence layers charge the shared value budget once each. A 556-original and 412-owner census found a largest slot of 438, a largest bit list of 32 items, a largest map of 127 by 127, and at most 3 levels. No good file approaches the collection limit or exceeds the original byte range.
+
+An unexpected nonfatal exception during preflight becomes a corrupt-file refusal that names the file. The log retains the original exception and stack. `OutOfMemoryException` stays outside this catch. File reads and engine `CompressStream` inflation stop at the byte limit before further allocation. A refusal leaves the running game and the source file intact.
+
+An original file with an undeclared enumeration value is refused at load with the member and value. This covers direct members, lists, record fields, and image-sequence modes. Own documents retain the numeric representation of an undeclared value, since their validation and use are separate from original import.
+
+| layer | handling |
+|---|---|
+| product tests | `HostileOriginalTests` generates small hostile images in code, including the three-byte child list, all three missing item checks, aggregate budgets, tables of 1,000, 100,000 and 1,000,000 entries, and enum positions. `SymbolicTests`, `MapShapeTests`, `ListAndSlotTests`, `TreeTests`, and `GameSwitchTests` cover the new document and tree refusals, including slot lists of 1,000, 100,000 and 200,000 entries. `HostilePreflightTests` checks the file diagnostic, the logged original exception, and the out-of-memory exclusion. `StreamReadTests` checks compressed and uncompressed byte limits |
+| oracle, scenarios, frames | unaffected. The census found no undeclared enum value, and valid files keep their decoded content |
+| persistence | valid original files round-trip as before. Only resource abuse, a child at the end of its data, and undeclared enum values gain a refusal |

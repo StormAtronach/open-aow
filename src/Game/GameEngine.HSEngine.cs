@@ -1,4 +1,5 @@
 // Translated from HSEngine.pas.
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using Aow.Engine;
 
@@ -185,11 +186,19 @@ public partial class GameEngine : OwningNode
     // a list owns the player text. A caller that passes none still gets the first drop as the
     // located failure, and the partial map still returns.
     public virtual GameMap? CreatePreviewHsm(string fileName, GameProfile profile, ICollection<DroppedObject>? dropped = null)
-        => PresentationSeedGuard.ProtectPreview(() => CreatePreviewHsmCore(fileName, profile, dropped));
+        => PresentationSeedGuard.ProtectPreview(() => CreatePreviewHsmCore(fileName, profile: profile, dropped: dropped, heldBytes: null));
 
-    private GameMap? CreatePreviewHsmCore(string fileName, GameProfile profile, ICollection<DroppedObject>? dropped)
+    // The bytes are already in hand. The preview does not open the file.
+    internal GameMap? CreatePreviewHsm(byte[] bytes, string fileName, GameProfile profile)
+        => PresentationSeedGuard.ProtectPreview(() => CreatePreviewHsmCore(fileName, profile: profile, dropped: null, heldBytes: bytes));
+
+    internal T? CreatePreviewHsm<T>(byte[] bytes, string fileName, GameProfile profile) where T : GameMap
+        => (T?)CreatePreviewHsm(bytes, fileName: fileName, profile: profile);
+
+    private GameMap? CreatePreviewHsmCore(string fileName, GameProfile profile, ICollection<DroppedObject>? dropped, byte[]? heldBytes)
     {
         GameMap? result = null;
+        Exception? surfaced = null;
         // A refused name is opened as typed, so the preview records the same failure as a refused open.
         string fullName;
         try
@@ -203,7 +212,9 @@ public partial class GameEngine : OwningNode
 
         List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
-        GameFileTree? tree = FileBoundary.Open(fullName, profile: profile, operation: "preview");
+        GameFileTree? tree = heldBytes is null
+            ? FileBoundary.Open(fullName, profile: profile, operation: "preview")
+            : FileBoundary.Open(heldBytes, fileName: fullName, profile: profile, operation: "preview");
         if (tree == null)
         {
             return null;
@@ -224,6 +235,11 @@ public partial class GameEngine : OwningNode
             {
                 NoteTreeFailure(fullName, profile: profile, operation: "preview", error: error);
                 DiscardFailedMap(result, installed: false);
+                if (heldBytes is not null)
+                {
+                    surfaced = error;
+                }
+
                 result = null;
             }
 
@@ -233,6 +249,15 @@ public partial class GameEngine : OwningNode
         {
             NoteTreeFailure(fullName, profile: profile, operation: "preview", error: error);
             HostLog.FallbackAtCallSite(Logger, error: error);
+            if (heldBytes is not null)
+            {
+                surfaced = error;
+            }
+        }
+
+        if (surfaced is not null)
+        {
+            ExceptionDispatchInfo.Capture(surfaced).Throw();
         }
 
         return result;
@@ -566,7 +591,7 @@ public partial class GameEngine : OwningNode
             try
             {
                 stream.Position = 0;
-                compressed.LoadFromStream(stream);
+                compressed.LoadFromStream(stream, byteLimit: FormatLimits.Default.DecompressedBytes);
                 byte[] payload = compressed.ToArray();
                 GameFileTree tree = IsOwnMapDocument(payload)
                     ? ReadOwnMap(payload)

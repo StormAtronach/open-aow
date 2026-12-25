@@ -1,6 +1,7 @@
 
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.World.Structures;
 
@@ -30,7 +31,26 @@ public sealed record Trade(int TurnsTotal) : ProductionOrder
         control.Settings.TurnsTotal = CountDomain.FitTurn(TurnsTotal);
         control.Settings.TurnsLeft = 1;
         control.Settings.Player = control.GetPlayer();
+        // Trade pays no gold and no mana, so it writes 0. The original leaves the stored price.
+        // An idle control from an older save still holds a price this order did not pay.
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            control.Settings.Gold = 0;
+            control.Settings.Mana = 0;
+        }
+
         control.Status = ProductionControlStatus.Producing;
+    }
+
+    public override void Cancel(ProductionControl control)
+    {
+        // Trade pays no gold and no mana, so a cancel writes 0 before the refund.
+        // A running trade from an older save still holds a price this order did not pay.
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            control.Settings.Gold = 0;
+            control.Settings.Mana = 0;
+        }
     }
 
     public override void Completed(ProductionControl control) => control.ProductionDone();

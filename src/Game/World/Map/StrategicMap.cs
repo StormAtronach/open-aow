@@ -291,6 +291,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // disposed half built with the engine, so the null tests below are live.
     public override void Dispose()
     {
+        _isClosing = true;
         StopTokenEventLogging();
         LockMapChangedEvent();
         SetViewLevelHandler(null);
@@ -869,6 +870,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 if (!GateSwitches.EmulateOriginalBugs)
                 {
                     ApplyStoredMembers();
+                    SeparateArmies();
                 }
 
                 StartLoadedMap();
@@ -901,6 +903,25 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         }
     }
 
+    // A save of an older version can hold two armies on a hex. The army that the map shows stays, and
+    // each other one goes to the nearest free hex (deviations.md section 220).
+    private void SeparateArmies()
+    {
+        for (int playerIndex = 0; playerIndex < Players.Count; playerIndex++)
+        {
+            ArmyCollection armies = Players.GetPlayers(playerIndex).Armies;
+            for (int armyIndex = armies.Count - 1; armyIndex >= 0; armyIndex--)
+            {
+                Army army = armies[armyIndex];
+                if (army.GetArmyHexSprite() is { Owner: { } field } shown && shown.Army != army)
+                {
+                    ArmyHexSprite? sprite = field.HexSpriteList.OfType<ArmyHexSprite>().FirstOrDefault(child => child.Owner == field && child.Army == army);
+                    _ = sprite?.Place(field.HexX, field.HexY, field.HexLevel, mode: ArmyPlaceModes.ScanArea | ArmyPlaceModes.EnableOwnPlayerLocation);
+                }
+            }
+        }
+    }
+
     // A loaded map applies the stored group status and the stored orders after activation and
     // before the loaded-map start. Day 0 builds the order itself. The emulation switch leaves
     // the activation order in place.
@@ -925,6 +946,11 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             {
                 player.Armies[armyIndex].ApplyStoredLoad();
             }
+        }
+
+        for (int index = 0; index < StructureControl.GetCount(); index++)
+        {
+            (StructureControl[index] as Dungeon)?.ReleaseItemsOfExploredDungeon();
         }
     }
 
@@ -1132,6 +1158,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         info.Immediate = immediate;
         if (!immediate)
         {
+            info.Seat = SeatedPlayer;
+            info.WasSeatPlaying = IsPlaying(SeatedPlayer);
             _ = log.AddRef();
             _executeEventLogCallBacks.Add(info);
             if (AILockCount == 0)
@@ -1141,7 +1169,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         }
         else
         {
-            ExecutingEventLog?.Invoke(this, e: new ExecuteEventLogEventArgs(info));
+            ShowImmediateEventLog(info);
         }
     }
 
@@ -1671,14 +1699,28 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:1937
     public void ExecuteNextEventLog()
     {
-        ExecuteEventLogInfo info = default;
-        if (_executeEventLogCallBacks.GetCount() != 0)
+        // The lock covers the completed entries too, so an entry that their callbacks add only joins the queue.
+        AILockCount += 1;
+        int index;
+        try
         {
-            AILockCount += 1;
-            info = _executeEventLogCallBacks.GetItem(0);
-            info.Done = ExecuteEventLogDone;
-            ExecutingEventLog?.Invoke(this, e: new ExecuteEventLogEventArgs(info));
+            index = SkipPassedEventLogs();
         }
+        catch
+        {
+            // A callback failed. The queue goes on when the delay ends.
+            SetExecuteEventLogDelay(2);
+            AILockCount -= 1;
+            throw;
+        }
+
+        if (index == -1)
+        {
+            AILockCount -= 1;
+            return;
+        }
+
+        ShowEventLog(index);
     }
 
     // AoWHSMap.PAS:1950
@@ -1712,19 +1754,29 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     }
 
     // AoWHSMap.PAS:1969
-    public void ExecuteEventLogDone(EventLog log)
+    private void ExecuteEventLogDone(EventLogShowing showing)
     {
-        if (_executeEventLogCallBacks.GetCount() > 0 && log == _executeEventLogCallBacks.GetItem(0).Log)
+        try
         {
-            ExecuteEventLogInfo info = _executeEventLogCallBacks.GetItem(0);
-            _executeEventLogCallBacks.Delete(0);
-            info.Done?.Invoke(info.Log);
-
-            _ = info.Log.Release();
+            int index = _executeEventLogCallBacks.FindShowing(showing);
+            if (index != -1)
+            {
+                ref ExecuteEventLogInfo info = ref _executeEventLogCallBacks.GetItem(index);
+                if (_isBattleHidingWindows && info.Log.ReopensAfterBattle)
+                {
+                    info.Showing = null;
+                }
+                else
+                {
+                    CompleteEventLog(index);
+                }
+            }
         }
-
-        SetExecuteEventLogDelay(2);
-        UnlockExecuteEventLog();
+        finally
+        {
+            SetExecuteEventLogDelay(2);
+            UnlockExecuteEventLog();
+        }
     }
 
     // AoWHSMap.PAS:1985
@@ -2350,6 +2402,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         }
 
         CombatMap = loaded;
+        HoldEventLogsForBattle();
         CombatMapCreated?.Invoke(this, e: EventArgs.Empty);
         return true;
     }
@@ -2390,7 +2443,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             Combat = result;
             if (GameType == GameType.Tutorial && classId == 2_228_496)
             {
-                TutorialControl.ShowMessage(53, immediate: false, onceOnly: true);
+                TutorialControl.ShowMessage(53, immediate: false, onceOnly: true, showsDuringBattle: true);
             }
 
             if (classId == 2_228_496)
@@ -2494,7 +2547,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                         built.DialogStyle = NewTurnEventLogDialogStyles.Closeable;
                         built.Text = AbilityRules.TranslateResourceString(GetEngine(), S: GameText.YourTurnContinuesText);
                     });
-                RefCountedInitialization.HandOffAndRelease(log, handOff: () => TriggerExecuteEventLog(log, immediate: false, done: ShowSeatedPlayerCallback));
+                RefCountedInitialization.HandOffAndRelease(log, handOff: () => QueueTurnContinues(log));
             }
             else if (battle.EngineClass.ClassId == TacticalBattle.ClassId)
             {
@@ -2524,6 +2577,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
                 Combat = null;
             }
         });
+        teardown.Step("release waiting events", step: ReleaseEventLogsAfterBattle);
         teardown.Finish();
     }
 
@@ -2600,7 +2654,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:3108
     public void EnableTurnTimer()
     {
-        if (_turnTimerStart == -1 && TurnTime > 0)
+        // The timer stands still while a combat request is open (docs/specs/deviations.md section 210).
+        if (_turnTimerStart == -1 && TurnTime > 0 && _combatRequest is null)
         {
             _turnTimerStart = PixelFormats.ElapsedMilliseconds;
         }
@@ -2609,6 +2664,13 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:3114
     public void DisableTurnTimer()
     {
+        // The original counts the time since the start of the PC when the timer stands still already
+        // (docs/specs/deviations.md section 212).
+        if (_turnTimerStart == -1 && !GateSwitches.EmulateOriginalBugs)
+        {
+            return;
+        }
+
         int time = PixelFormats.ElapsedMilliseconds - _turnTimerStart;
         if (time > 0)
         {

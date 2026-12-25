@@ -43,6 +43,7 @@ public sealed partial class MessageReceiveDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowReceivedMessage(MessageReceiveDialog dialog, GameOverEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         _ = eventValue.AddRef();
         dialog._event = eventValue;
         dialog._done = done;

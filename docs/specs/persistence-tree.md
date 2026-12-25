@@ -976,8 +976,8 @@ absence. A document whose `$version` is not the current version does not load.
 Version 10 stores four more members. `AIGroup.Status` is id `1073741825`, the set `AIGroupStatusElement`. `HeroControl.HeroOrder` is id `1073741826`. `Player.StructureOrder` is id `1073741827`. `AIGroup.UnitOrder` is id `1073741828`. Each has projection `drop`. Strict export still refuses a present one. `--allow-lossy` drops it, names `Class.Member` and returns exit code 3. An empty id list is absent. `Player.HeroesOrder` is the exception. Version 11 writes it for every player, and an empty list is stored. A stored empty list and an absent member differ. `Status` is stored even when empty. Ids `1073741829` and `1073741830` are reserved in version 10 and that version does not write them. Version 11 writes them, plus `UnitControl.UnitOrder` (`1073741831`), `Player.GroupOrder` (`1073741832`), `Player.ArmyOrder` (`1073741833`) and `Army.IndependentRelation` (`1073741834`). The relation is absent at default -1, and `Army.Clear` restores that default before assignment into a reused army. Version 12 also writes `ArmyInfoEventLog.Triggers` (`1073741835`), the set `ExecuteTrigger` with projection `drop`. It is absent when it holds all three triggers. A document whose `$version` is not 11 does not load.
 
 The first member is `PrisonersArmy.Items` (Delphi `TPrisonersArmy`), id `1073741824`
-(`0x40000000`), an `ItemList`. A dungeon combat leaves leftover items there. No stored property
-held them, and a save and a load lost them. `PrisonersArmy.PersistFields` stores the list when
+(`0x40000000`), an `ItemList`. A dungeon combat leaves leftover items there, and they stay after a combat that is not
+won (deviations.md section 171). No stored property held them, and a save and a load lost them. `PrisonersArmy.PersistFields` stores the list when
 it loads or when the list holds an item. An empty list is absent. A dungeon combat that leaves
 an item writes the list, and that save is reachable in unmodded play. The load keeps the
 document and has no engine image. A campaign save nests the current map, so the same list comes

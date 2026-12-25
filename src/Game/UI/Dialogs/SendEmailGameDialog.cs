@@ -40,6 +40,7 @@ public sealed partial class SendEmailGameDialog(UIContext ui) : UIModule(ui)
     // AoWSendEmailGameDlg.pas:77
     public void ShowSendDialog(SendEmailGameEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(Window, holdsLog: () => _sendEvent is not null, finish: FinishDialog);
         _done = done;
         _ = eventValue.AddRef();
         _sendEvent = eventValue;

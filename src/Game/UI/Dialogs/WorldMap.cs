@@ -71,6 +71,9 @@ public sealed partial class WorldMap(UIContext ui) : UIModule(ui)
 
     internal void SetBookClosedHandler(NotifyEvent<object>? handler) => _bookClosed = handler;
 
+    // Reports the book that is open before another one takes its window.
+    internal void CloseBookForNextLog() => EventWindows.CloseForNextLog(Book, holdsLog: () => _bookClosed is not null, finish: BookClosed);
+
     public int BookAction { get; set; }
 
     // The world map screen runs while the engine holds a world map campaign.

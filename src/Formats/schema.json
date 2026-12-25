@@ -2618,7 +2618,8 @@
         {"name": "UniqueLocalId", "id": 21, "codec": "i32"},
         {"name": "UniqueId", "id": 22, "codec": "i32"},
         {"name": "EmailAddress", "id": 23, "codec": "string"},
-        {"name": "SecurityId", "id": 24, "codec": "i32"}
+        {"name": "SecurityId", "id": 24, "codec": "i32"},
+        {"name": "LastDay", "id": 25, "codec": "i32"}
       ]
     },
     {

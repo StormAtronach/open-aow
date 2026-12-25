@@ -79,9 +79,10 @@ public class Battle : EngineObject
     protected void SetTerminatedHandler(NotifyEvent<Battle> handler) => _terminated = handler;
 
     public byte ExplorationSite { get; set; }
-    public EngineObject? Items { get; set; }
 
-    // item list or prisoners army
+    // The items of the site. The battle map lays them out, and it returns what is left on its field.
+    public ItemList? Items { get; set; }
+
     // Combat.pas:6082
     public override void Dispose()
     {
@@ -666,6 +667,34 @@ public class Battle : EngineObject
             ? -999
             : GetEngine().StrategicMap.MapContainer.GetField(location.X, location.Y, location.MapLevel).GetIndependentRelation();
         probe($"combat-army day={GetEngine().StrategicMap.Day} side={side} player={PlayerIdExtensions.ToOriginal(army.Player)} relation={army.IndependentRelation} location={location.X},{location.Y},{location.MapLevel} fieldRelation={fieldRelation} defenders={string.Join(",", values: defenders)}");
+    }
+
+    internal bool Holds(Troop troop)
+    {
+        for (int i = 0; i < CombatData.GetCount(); i++)
+        {
+            if (CombatData.GetObjects(i) is CombatUnit unit && unit.TroopOrNull == troop)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // An item without a place on the battlefield goes where the items of the field go at the end: to the list
+    // of an exploration site, or on the hex of the battle.
+    internal void LeaveItem(Item item)
+    {
+        ItemList? siteItems = ExplorationSite != 1 ? null : Items;
+        if (siteItems is not null)
+        {
+            item.SetOwner(siteItems);
+        }
+        else
+        {
+            _ = item.PlaceOnMap(GetEngine().StrategicMap, (sbyte)CombatData.Location.X, (sbyte)CombatData.Location.Y, level: (sbyte)CombatData.Location.MapLevel);
+        }
     }
 
     // Combat.pas:6303

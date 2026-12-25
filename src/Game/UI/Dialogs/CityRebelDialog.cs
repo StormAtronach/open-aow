@@ -58,6 +58,7 @@ public sealed partial class CityRebelDialog(UIContext ui) : UIModule(ui)
 
     internal static void ShowRebellion(CityRebelDialog dialog, CityRebellionEventLog eventValue, ExecuteDoneEvent done)
     {
+        EventWindows.CloseForNextLog(dialog.RebelWindow, holdsLog: () => dialog._event is not null, finish: dialog.ClearEvent);
         dialog._close = done;
         _ = eventValue.AddRef();
         dialog._event = eventValue;

@@ -78,7 +78,7 @@ public abstract class FileProfile
     internal virtual JsonObject SaveContainer(string? headerName) => NewContainer("none", level: null);
 
     internal DecodeContext Context(byte[] data, ImportSession session, bool inflated)
-        => new(data, session.Schema, Engine, profile: Name, session.File, session.Limits, session.LegacyRules) { Nested = session.Nested, Inflated = inflated };
+        => new(data, session.Schema, Engine, profile: Name, session.File, session.Limits, session.LegacyRules, session.Budget) { Nested = session.Nested, Inflated = inflated };
 
     internal JsonObject NewContainer(string compression, int? level)
     {
@@ -197,6 +197,7 @@ internal sealed class ImportSession
     public required Dictionary<string, int> LegacyRules { get; init; }
     public string? File { get; init; }
     public string? Nested { get; init; }
+    public DecodeBudget Budget { get; init; } = new();
 }
 
 /// <summary>HSM maps and saves: an optional CFS prefix, the 16-byte header, then the root.</summary>
@@ -276,7 +277,8 @@ public sealed class HsmProfile(string name, string engine, string[] kinds, strin
             }
             else
             {
-                payload = Cfs.Inflate(file.AsSpan(5), limit: session.Limits.DecompressedBytes,
+                long remaining = Math.Max(0, session.Limits.DecompressedBytes - session.Budget.Bytes);
+                payload = Cfs.Inflate(file.AsSpan(5), limit: Math.Min(session.Limits.DecompressedBytes, remaining),
                     m => new ConversionException(new FormatDiagnostic(Codes.Compression, Message: m) { File = session.File, Offset = 5, Profile = Name }));
                 inflated = true;
             }

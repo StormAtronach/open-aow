@@ -209,6 +209,7 @@ public sealed partial class PopupWindows(UIContext ui) : UIModule(ui)
 
     internal static void ShowInformationBook(WorldMap dialog, ShowBookEventLog? eventValue, ExecuteDoneEvent? done)
     {
+        dialog.CloseBookForNextLog();
         dialog.SetBookClosedHandler(DelegateRoutines.RebindDelegate<NotifyEvent<object>>(done));
         _ = (eventValue?.AddRef());
         dialog.BookContext = eventValue;

@@ -20,6 +20,8 @@ public sealed class NodeChildren(CustomNode node) : IChildCollection
 
     public bool KeepIndex => node.GetControlStyle().Contains(EngineServices.KeepIndex);
 
+    public int? MaximumSlot => (node as IChildSlotLimit)?.MaximumSlot;
+
     // IChildCollection takes IPersistable. A child of this node is an engine object, and the cast stays.
     public void Attach(IPersistable child) => ((EngineObject)child).SetOwnerWithoutNotify(node);
 

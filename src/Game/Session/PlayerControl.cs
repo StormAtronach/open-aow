@@ -790,10 +790,8 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             }
             else
             {
-                if (log.PressedButton == PressedEventLogButton.Cancel)
-                {
-                    InvokeExitCallback(hasExited: false);
-                }
+                // A question that closes without an answer counts as Cancel (deviations.md section 164).
+                InvokeExitCallback(hasExited: false);
             }
         }
     }
@@ -801,25 +799,29 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
     // PlayerC.PAS:372
     public void ExitNetworkGameCallback(MessageEventLog log)
     {
-        if (log.PressedButton == PressedEventLogButton.Yes)
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        if (log.PressedButton == PressedEventLogButton.Yes && (strategicMap.PlayMode == PlayMode.Simultaneous || strategicMap.CurrentPlayer == strategicMap.SeatedPlayer))
         {
-            StrategicMap strategicMap = GetEngine().StrategicMap;
-            if (strategicMap.PlayMode == PlayMode.Simultaneous || strategicMap.CurrentPlayer == strategicMap.SeatedPlayer)
-            {
-                // The initialize step below sets it.
-                TokenControl tokenEventControl = null!;
-                TerminatePlayerTokenEvent tokenEvent = RefCountedInitialization.Run(
-                    () => new TerminatePlayerTokenEvent(null),
-                    initialize: built =>
-                    {
-                        built.Holder = CreationHolder();
-                        built.Player = strategicMap.SeatedPlayer;
-                        built.ExitCallback = _exitCallback;
-                        built.ExitMode = _exitMode;
-                        tokenEventControl = strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer);
-                    });
-                RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenEventControl.AddEvent(tokenEvent));
-            }
+            // The token owns the callback from here on. A callback that stays set blocks the next exit.
+            ExitGameCallBack? exitCallback = _exitCallback;
+            _exitCallback = null;
+            // The initialize step below sets it.
+            TokenControl tokenEventControl = null!;
+            TerminatePlayerTokenEvent tokenEvent = RefCountedInitialization.Run(
+                () => new TerminatePlayerTokenEvent(null),
+                initialize: built =>
+                {
+                    built.Holder = CreationHolder();
+                    built.Player = strategicMap.SeatedPlayer;
+                    built.ExitCallback = exitCallback;
+                    built.ExitMode = _exitMode;
+                    tokenEventControl = strategicMap.TokenManager.GetTokenControl(strategicMap.SeatedPlayer);
+                });
+            RefCountedInitialization.HandOffAndRelease(tokenEvent, handOff: () => tokenEventControl.AddEvent(tokenEvent));
+        }
+        else
+        {
+            InvokeExitCallback(hasExited: false);
         }
     }
 

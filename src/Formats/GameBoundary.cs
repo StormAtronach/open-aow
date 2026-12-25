@@ -3,6 +3,7 @@ using Aow.Formats.Json;
 using Aow.Formats.Original;
 using Aow.Formats.Schema;
 using Aow.Formats.Tree;
+using Aow.Rtl;
 
 namespace Aow.Formats;
 
@@ -150,6 +151,18 @@ public static class GameBoundary
             report.Error = error.Diagnostic;
             return new GameFileResult { Report = report };
         }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            report.Error = UnexpectedFileError(error, fileName).Diagnostic;
+            return new GameFileResult { Report = report };
+        }
+    }
+
+    public static ConversionException UnexpectedFileError(Exception error, string? fileName)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        HostLog.Fallback(RtlHost.Logger, error: error, location: $"preflight of {fileName ?? "an unnamed file"}");
+        return new ConversionException(new FormatDiagnostic(Codes.Corrupt, Message: $"The file cannot be decoded: {error.Message}") { File = fileName });
     }
 
     private static GameFileResult LoadOwn(byte[] bytes, string? fileName, GameProfile use, IReadOnlyList<IDocumentValidator> validators, GameFileReport report)

@@ -25,6 +25,14 @@ public class CombatFlowControlTokenEvent(CustomNode? owner) : TokenEvent(owner)
     // MoveT.PAS:3603
     public override ExecuteResult Execute(TokenExecutor executor)
     {
+        // The answer to a combat request (docs/specs/deviations.md section 210). It has no effect when another way
+        // has closed the request.
+        if (Mode.Contains(CombatFlowControlModes.UnlockAIExecutor))
+        {
+            GetEngine().StrategicMap.CloseCombatRequest(isBattleWanted: Mode.Contains(CombatFlowControlModes.ActivateTacticalBattle));
+            return ExecuteResult.Done;
+        }
+
         if (Mode.Contains(CombatFlowControlModes.SetAutoSwitch))
         {
             GetEngine().StrategicMap.TokenManager.TokenExecutor.HoldTokenControl = false;
@@ -33,11 +41,6 @@ public class CombatFlowControlTokenEvent(CustomNode? owner) : TokenEvent(owner)
         if (Mode.Contains(CombatFlowControlModes.LockAIExecutor))
         {
             GetEngine().StrategicMap.AIExecutor.Lock();
-        }
-
-        if (Mode.Contains(CombatFlowControlModes.UnlockAIExecutor))
-        {
-            GetEngine().StrategicMap.AIExecutor.Unlock();
         }
 
         if (Mode.Contains(CombatFlowControlModes.ActivateTacticalBattle))

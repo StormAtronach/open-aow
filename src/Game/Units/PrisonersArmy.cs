@@ -13,9 +13,11 @@ public sealed class PrisonersArmy : Army
 
     // The items left on the battlefield when a dungeon combat ends. The original hands them to
     // the prisoners' own unit list, where an item has no place (the port threw at the troop cast
-    // in UnitList.AddChild). They lie here instead, so the unit list holds troops only. An empty
-    // list is absent from a save. A list that holds an item is port-only state at property id
-    // 0x40000000. The own document keeps it and the original image refuses it.
+    // in UnitList.AddChild). They lie here instead, so the unit list holds troops only. A won
+    // battle puts them on the map, and after a lost one the next battle lays them out
+    // (deviations.md section 171). An empty list is absent from a save. A list that holds an item
+    // is port-only state at property id 0x40000000. The own document keeps it and the original
+    // image refuses it.
     public ItemList Items { get; }
 
     // Dungeon.pas:102 frees the prisoners. The items go with them.

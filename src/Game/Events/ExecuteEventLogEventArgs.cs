@@ -4,4 +4,7 @@ namespace Aow.Game.Events;
 public sealed class ExecuteEventLogEventArgs(ExecuteEventLogInfo info) : EventArgs
 {
     public ExecuteEventLogInfo Info { get; } = info;
+
+    /// <summary>True when the handler caught an exception, so the log can have no window.</summary>
+    internal bool HasFailed { get; set; }
 }

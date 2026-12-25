@@ -12,6 +12,7 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Magic.Spells;
 
@@ -48,7 +49,10 @@ public class TownGate : CityTargetSpell
             strategicMap.SelectedArmy.Select(armyHexSprite);
         }
 
-        if (armyHexSprite.Army.ValidateSelection(selection) != armyHexSprite.Army.ValidateSelection(255))
+        // The original puts a part of an army on the hex of an army as a second one. The map refuses it and the
+        // units are gone. The port lets them join the army there, as a whole army does (deviations.md section 220).
+        bool isJoining = !GateSwitches.EmulateOriginalBugs && field.GetArmyHexSprite() is not null;
+        if (!isJoining && armyHexSprite.Army.ValidateSelection(selection) != armyHexSprite.Army.ValidateSelection(255))
         {
             ArmyHexSprite newArmyHexSprite = new(null) { Holder = CreationHolder() };
             newArmyHexSprite.Army.SetPlayer(armyHexSprite.Army.Player);
