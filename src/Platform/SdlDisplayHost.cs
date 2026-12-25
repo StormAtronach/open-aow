@@ -66,17 +66,6 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
 
     public bool IsClosed { get; private set; }
 
-    /// <summary>iOS prototype: when set, every <see cref="CaptureEvery"/>th presented frame is written there as a BMP.</summary>
-    public string? CaptureDirectory { get; set; }
-
-    public int CaptureEvery { get; set; } = 30;
-
-    private long _presentCount;
-
-    /// <summary>iOS prototype: scripted input. While set, the pointer and the focus come from the
-    /// script, so a run with no real pointer can still click through screens.</summary>
-    public ScriptedInput? Script { get; set; }
-
     // On a phone the system sizes and places the one window, and SDL answers a size, a minimum size or
     // a position with an unsupported error. Text input there opens the on-screen keyboard, so it does
     // not follow the focus.
@@ -416,7 +405,7 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
         get
         {
             OnThread();
-            return Script is not null || (SDL_GetWindowFlags(_window) & SDL_WindowFlags.SDL_WINDOW_INPUT_FOCUS) != 0;
+            return (SDL_GetWindowFlags(_window) & SDL_WindowFlags.SDL_WINDOW_INPUT_FOCUS) != 0;
         }
     }
 
@@ -456,11 +445,6 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     public (int X, int Y, bool Inside) PointerPosition()
     {
         OnThread();
-        if (Script is { } script)
-        {
-            return (script.PointerX, script.PointerY, true);
-        }
-
         if (_touch.IsActive)
         {
             return HasFocus && _touch.Pointer is { } finger ? Viewport.Map(finger.X, finger.Y) : (-1, -1, false);
@@ -647,11 +631,6 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
             ResizeImage(backSurface.Width, backSurface.Height);
         }
 
-        _presentCount++;
-        if (CaptureDirectory is not null && _presentCount % CaptureEvery == 0)
-        {
-            FrameCapture.WriteBitmap(Path.Combine(CaptureDirectory, $"frame-{_presentCount:D6}.bmp"), surface: backSurface);
-        }
         nint texturePixels;
         int texturePitch;
         Check(SDL_LockTexture(_texture, rect: null, pixels: &texturePixels, pitch: &texturePitch));
@@ -907,7 +886,6 @@ public sealed unsafe class SdlDisplayHost : IDisplayHost, IDisposable
     {
         OnThread();
         _reportedInputThisDrain = false;
-        Script?.Deliver(_presentCount, sink);
         SDL_Event sdlEvent;
         bool closeRequested = false;
         CallHandler(() => _touch.Advance(SDL_GetTicksNS() / 1_000_000, Viewport, sink));
