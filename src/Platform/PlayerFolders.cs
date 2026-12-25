@@ -14,58 +14,67 @@ public static class PlayerFolders
 
     /// <summary>
     /// Makes <paramref name="playerDirectory"/> ready for the start of the application, and moves the player's
-    /// files there from <paramref name="settingsDirectory"/>, where an earlier version kept them. A file that
-    /// cannot move stays where it is, and the next start tries again. No file replaces another one.
+    /// files there from <paramref name="settingsDirectory"/>, where an earlier version kept them. A file or a
+    /// folder that cannot move stays where it is and stops no other, and the next start tries again. No file
+    /// replaces another one.
     /// </summary>
     public static void Prepare(string playerDirectory, string settingsDirectory, ILogger logger)
     {
-        try
+        Try(() =>
         {
-            if (Directory.Exists(settingsDirectory))
+            foreach (string folder in Directory.Exists(settingsDirectory) ? Directory.GetDirectories(settingsDirectory) : [])
             {
-                foreach (string folder in Directory.GetDirectories(settingsDirectory))
-                {
-                    MoveFolder(folder, target: Existing(playerDirectory, name: Path.GetFileName(folder)), logger);
-                }
+                MoveFolder(folder, parent: playerDirectory, logger);
+            }
 
-                foreach (string file in Directory.GetFiles(settingsDirectory).Where(file => !StaysWithSettings(Path.GetFileName(file))))
+            foreach (string file in Directory.Exists(settingsDirectory) ? Directory.GetFiles(settingsDirectory) : [])
+            {
+                if (!StaysWithSettings(Path.GetFileName(file)))
                 {
                     MoveFile(file, folder: playerDirectory, logger);
                 }
             }
+        }, logger);
+        Try(() => _ = Directory.CreateDirectory(Existing(playerDirectory, name: SaveFolder)), logger);
+    }
 
-            _ = Directory.CreateDirectory(Existing(playerDirectory, name: SaveFolder));
+    private static void Try(Action action, ILogger logger)
+    {
+        try
+        {
+            action();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            HostLog.HostError(logger, error: error, location: "PlayerFolders.Prepare");
+            HostLog.HostError(logger, error: error, location: "PlayerFolders");
         }
     }
 
     private static bool StaysWithSettings(string name)
         => name.StartsWith("settings.json", comparisonType: StringComparison.OrdinalIgnoreCase) || name.StartsWith("openaow.", comparisonType: StringComparison.OrdinalIgnoreCase);
 
-    private static void MoveFolder(string folder, string target, ILogger logger)
-    {
-        foreach (string child in Directory.GetDirectories(folder))
+    private static void MoveFolder(string folder, string parent, ILogger logger)
+        => Try(() =>
         {
-            MoveFolder(child, target: Existing(target, name: Path.GetFileName(child)), logger);
-        }
+            string target = Existing(parent, name: Path.GetFileName(folder));
+            foreach (string child in Directory.GetDirectories(folder))
+            {
+                MoveFolder(child, parent: target, logger);
+            }
 
-        foreach (string file in Directory.GetFiles(folder))
-        {
-            MoveFile(file, folder: target, logger);
-        }
+            foreach (string file in Directory.GetFiles(folder))
+            {
+                MoveFile(file, folder: target, logger);
+            }
 
-        if (!Directory.EnumerateFileSystemEntries(folder).Any())
-        {
-            Directory.Delete(folder);
-        }
-    }
+            if (!Directory.EnumerateFileSystemEntries(folder).Any())
+            {
+                Directory.Delete(folder);
+            }
+        }, logger);
 
     private static void MoveFile(string file, string folder, ILogger logger)
-    {
-        try
+        => Try(() =>
         {
             _ = Directory.CreateDirectory(folder);
             string name = Path.GetFileName(file), target = Path.Combine(folder, name);
@@ -76,12 +85,7 @@ public static class PlayerFolders
             }
 
             File.Move(file, destFileName: target);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            HostLog.HostError(logger, error: error, location: "PlayerFolders.MoveFile");
-        }
-    }
+        }, logger);
 
     // The folder's own spelling, when it is there in another letter case.
     private static string Existing(string parent, string name)
