@@ -14,8 +14,8 @@ using NetworkWorld = Aow.Game.Tests.NetworkTroopHoldTests.NetworkWorld;
 namespace Aow.Game.Tests;
 
 /// <summary>
-/// Issue 624, docs/specs/deviations.md section 213: a battle that fails with an exception leaves the map. The
-/// armies are free, and the next battle starts.
+/// Issue 624, docs/specs/deviations.md section 213: a battle that fails with an exception leaves the map, and the next
+/// battle starts. The failure here is the first question of a stage. <see cref="FailedBattleEnd685Tests"/> has the others.
 /// </summary>
 [Collection("Engine")]
 [EngineState]
@@ -28,7 +28,7 @@ public sealed class FailedBattle624Tests
     [InlineData(BattleStage.Fight, false)]
     [InlineData(BattleStage.End, true)]
     [InlineData(BattleStage.End, false)]
-    public void TheNextBattleStartsAndTheArmiesAreFree(BattleStage stage, bool isAttackerFailing)
+    public void ABattleThatFailsAtTheFirstQuestionOfAStageLeavesTheMap(BattleStage stage, bool isAttackerFailing)
     {
         using NetworkWorld world = new(PlayMode.Turn, seatedPlayer: PlayerId.Player1, currentPlayer: PlayerId.Player1);
         StrategicMap map = world.Map;
@@ -41,12 +41,12 @@ public sealed class FailedBattle624Tests
         Attack(world);
 
         Assert.True(unit.HasFailed);
-        AssertFree(world, attacker, defender);
+        AssertArmiesStand(world, attacker, defender);
 
         Attack(world);
 
         Assert.Equal(logCount + 1, map.Players[PlayerId.Player1].EventLogbook.GetCount());
-        AssertFree(world, attacker, defender);
+        AssertArmiesStand(world, attacker, defender);
     }
 
     // The stop of the attacker fails too. The log names the failure of the battle, and the next battle starts.
@@ -87,7 +87,7 @@ public sealed class FailedBattle624Tests
         return unit;
     }
 
-    private static void AssertFree(NetworkWorld world, Army attacker, Army defender)
+    private static void AssertArmiesStand(NetworkWorld world, Army attacker, Army defender)
     {
         Assert.Null(world.Map.Combat);
         Assert.Same(attacker, world.Field(2, 2).GetArmyHexSprite()?.Army);
@@ -117,8 +117,8 @@ public sealed class FailedBattle624Tests
     }
 
     /// <summary>
-    /// <see cref="End"/> is the first question after the fight. A failure later in the end of a battle is not covered:
-    /// it can lose units (deviations.md section 213).
+    /// <see cref="End"/> is the first question after the fight. <see cref="FailedBattleEnd685Tests"/> has the later ones
+    /// (deviations.md section 260).
     /// </summary>
     public enum BattleStage
     {

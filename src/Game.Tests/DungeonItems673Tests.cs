@@ -117,6 +117,63 @@ public sealed class DungeonItems673Tests(ITestOutputHelper output)
         Assert.Null(HexItems(dungeon));
     }
 
+    // The items of a hero that dies in the dungeon lie on the hex of the dungeon after a won battle, whether the hero
+    // falls in the fight or Decay ends it after the battle (deviations.md sections 171 and 221).
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void TheItemsOfADeadHeroLieOnTheHexOfTheDungeonAfterAWonBattle(bool isTactical, bool fallsInTheFight)
+    {
+        using SiegeBattleTests.Siege siege = new();
+        Item inHand = NewItem(siege.Map, itemId: FirstItemId);
+        Item inPack = NewItem(siege.Map, itemId: FirstItemId + 1);
+        Dungeon dungeon = Prepare(siege);
+        Hero hero = TakeHero(siege.Map);
+        void Join()
+        {
+            Assert.True(dungeon.Owner.GetArmyHexSprite()!.Army.AddUnit(hero));
+            Assert.True(hero.AutoPlaceItem(inHand));
+            inPack.SetArrayOwner(hero.Inventory, index: 0);
+            if (!fallsInTheFight)
+            {
+                _ = siege.Map.GetEngine().GamePack.AbilityControl[AbilityId.Decay].Expand(hero);
+            }
+        }
+
+        if (isTactical)
+        {
+            Fight(siege, dungeon, attackersWin: true, beforeFirstFrame: _ =>
+            {
+                if (fallsInTheFight)
+                {
+                    CombatData data = siege.Map.Combat!.CombatData;
+                    Enumerable.Range(0, count: data.GetCount()).Select(data.GetObjects).OfType<CombatUnit>().Single(unit => unit.TroopOrNull == hero).DestroyObject();
+                }
+            }, beforeSearch: Join);
+        }
+        else
+        {
+            Arrange(siege, dungeon, attackersWin: true, hasDefender: true, isDefenderStrong: false);
+            Join();
+            siege.Map.SynchronizeBegin();
+            Assert.True(dungeon.ExecuteSearch(CombatType.Fast));
+            siege.Map.SynchronizeEnd();
+        }
+
+        Assert.True(hero.HeroStatus.Contains(HeroStatuses.Died));
+        AssertOnHex(dungeon, inHand, inPack);
+    }
+
+    // A hero of the save that waits for an offer.
+    private static Hero TakeHero(StrategicMap map)
+    {
+        Hero hero = Enumerable.Range(0, count: map.HeroControl.GetCount()).Select(index => map.HeroControl[index]).First(static hero => hero is not Leader && hero.Owner is null && !hero.HeroStatus.Contains(HeroStatuses.Died));
+        hero.UpdateSettings();
+        hero.SetHitPoints((sbyte)hero.GetHits());
+        return hero;
+    }
+
     // The save of a won battle from before the rule: no prisoners are left, so nobody searches the dungeon again.
     [InstalledManifestTheory(playedSave: true)]
     [InlineData(false)]
@@ -236,10 +293,11 @@ public sealed class DungeonItems673Tests(ITestOutputHelper output)
         field.UpdateMapField();
     }
 
-    private void Fight(SiegeBattleTests.Siege siege, Dungeon dungeon, bool attackersWin, Action<CombatMap> beforeFirstFrame)
+    private void Fight(SiegeBattleTests.Siege siege, Dungeon dungeon, bool attackersWin, Action<CombatMap> beforeFirstFrame, Action? beforeSearch = null)
     {
         // Both sides are strong, so the battle starts, and the losing side dies before its first turn.
         Arrange(siege, dungeon, attackersWin: true, hasDefender: true, isDefenderStrong: true);
+        beforeSearch?.Invoke();
         StrategicMap map = siege.Map;
         map.SynchronizeBegin();
         Assert.True(dungeon.ExecuteSearch(CombatType.Tactical));

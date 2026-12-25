@@ -3734,10 +3734,10 @@ public sealed class FiveSiteTroopDisposalTests
     }
 
     [Fact]
-    public void LeaderActivateLeavesAnOwnedLeaderInPlayWhenTheArmyUpdateThrows()
+    public void LeaderActivateEndsALeaderThatLeftItsArmyWhenTheArmyUpdateThrows()
     {
-        // Package 5 fold. SetOwner throws from the army update after the army drops the child and
-        // before the owner field changes. The army still owns the leader, so the throw leaves it in play.
+        // Package 5 fold. SetOwner throws from the army update after the army drops the child. The owner field
+        // follows the list (deviations.md section 260), so nobody holds the leader and it ends. The throw goes on.
         using DisposalWorld world = new();
         using Army army = new(null) { Holder = EngineFixture.Engine };
         Leader leader = new(null)
@@ -3766,9 +3766,8 @@ public sealed class FiveSiteTroopDisposalTests
         {
             InvalidOperationException error = Assert.Throws<InvalidOperationException>(leader.Activate);
             Assert.Equal("Army update.", error.Message);
-            Assert.False(leader.IsRetired);
-            Assert.False(leader.IsDisposed);
-            Assert.Same(army, leader.Owner);
+            Assert.Equal(-1, army.Units.IndexOf(leader));
+            Assert.True(leader.IsRetired);
         }
         finally
         {

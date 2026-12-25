@@ -2755,11 +2755,11 @@ Limit: when two questions are open at once, the first answer starts the computer
 
 **Port.** `ArmyCombatMoveTokenEvent.ExecuteCombat` and `ExplorationSite.ExecuteSearch` end a failed battle with `StrategicMap.EndFailedCombat` and pass the exception on. The message stays. `EndFailedCombat` runs `DestroyCombat`, which ends the battle, puts the units back and takes the battle off the map. The attacker stops on its hex. A failure of this end or of the stop only goes to the log, so the message names the first failure. "Combat already created" does not come again.
 
-After a failure in the setup or in the fight that happens once, every unit is back with the hits that it has. A failure while `Battle.Finalize` puts the units back stops that step, and nothing runs it again. The same goes for a failure that happens again there. Units that the battle still holds are then lost, and an army without units can stay on the map.
+Section 260 has the units and the armies after a failure.
 
 | layer | handling |
 |---|---|
-| product tests | `FailedBattle624Tests` lets a unit of either side throw once while the battle is set up, in the fight and at the first step after it, and runs the next battle. It also has an attacker that cannot stop. A later failure in the end of the battle has no test. `MapSlotTeardownTests` has the search of a site, fast and tactical |
+| product tests | `FailedBattle624Tests` lets a unit of either side throw once while the battle is set up, in the fight and at the first step after it, and runs the next battle. It also has an attacker that cannot stop. `FailedBattleEnd685Tests` has the later failures (section 260). `MapSlotTeardownTests` has the search of a site, fast and tactical |
 | oracle, scenarios, frames | unaffected. No compared run has a battle that fails |
 | persistence | unaffected |
 
@@ -2901,6 +2901,42 @@ The price of an altar falls with its charge, and a storm takes the charge. A cho
 |---|---|
 | product tests | `BattleRules681Tests.AnAllyOfTheDefenderThatEndsAMoveOnAFleeHexStays` and `FleeHexesLightUpForTheAttackerOnly` in the port and under emulation |
 | oracle, scenarios, frames | emulated |
+| persistence | unaffected |
+
+## 260. A battle that fails loses no unit (issue 685)
+
+**Original.** `TCombat.Finalize` puts the units back one after the other, and an exception stops the loop. Units that the battle still holds are freed with it. An army without units can stay on the map, and an army that failed in its update never updates again (section 261). The same gap is in every event that takes units out of one army and puts them into another one.
+
+**Port.** The end of a battle runs in steps. A failure of one step does not stop the next one, and the first failure goes to the player. The later ones go to the log.
+
+- `Battle.Deactivate`, `Battle.Finalize`, `Battle.Dispose` and `TacticalBattle.Deactivate` run every step.
+- `Battle.UnitsReturn.cs` looks at the state after these steps. A living unit that is in no army on the map goes back to the hex that it came from, without a question to the unit. When an army of another player stands there, or for a unit that changed sides, it is the nearest hex with an army of its player that has room, or the nearest free hex. A hex never gets a second army (section 220). An empty army leaves the map.
+- A death that failed halfway ends there. The unit does not come back, and the items of a hero lie where the items of the battlefield lie (section 221).
+- The defenders of an exploration site go back to the site one by one, and one that fails does not stop the others.
+- `Troop.SetOwner` finishes a move between two armies when the old army fails after it let the unit go. A unit that leaves for no army then has no army either, and does not name the old one. When the new army fails before it lists the unit, the unit goes back to the old one. `Army.TakeBack` lists the unit before it asks the unit for anything.
+- An army whose unit fails while the army is activated stays on the map (`Army.Activate`, `ArmyHexSprite.MainPlace`). The original takes its sprite out of play, and the units are lost with it. The log has the failure.
+- A split of an army that fails gives the units back: the start of a move, the winners that move in, a part of an army that goes through a Town Gate, and prisoners who leave their dungeon.
+
+After a battle that ends well these steps find nothing to do. When the original cannot place a unit within 30 hexes it frees the unit, and the port returns it.
+
+| layer | handling |
+|---|---|
+| product tests | `FailedBattleEnd685Tests` lets a unit fail at each question of a small quick battle, on both sides, once, at each repeat of the same question and at every later question, with and without a unit that is dead before the failure. On the installed map it does the same for the end of a quick and of a tactical battle with a living and a dead hero with items, a taken unit and a dead unit. It checks the armies, the items, the locks, the message and the invariants, and the small world runs a second battle. `UnitMove685Tests` lets a unit fail between two armies and gives the units of a split back. `DungeonItems673Tests.TheItemsOfADeadHeroLieOnTheHexOfTheDungeonAfterAWonBattle` has the items of a hero that dies in a dungeon |
+| oracle, scenarios, frames | unaffected. No compared run has a battle that fails, so the steps need no emulation. The end of a death that failed halfway, the return of a unit without a place and the army whose activation fails are off under emulation |
+| persistence | unaffected |
+
+## 261. An army that fails in an update gives its lock back (issue 685)
+
+**Original.** `TArmy.Update` (`Army.PAS` 841) locks its own changes while it runs, and the start of a turn locks each army around its units. A failure in between keeps the lock. The army never updates again: its picture, its view and its upkeep stay as they are, and when its last unit leaves, the empty army stays on the map.
+
+**Port.** `Army.Update` and the start of a turn (`Army.GuardWalk`) give the lock back when they fail. So does the new army of units that desert (`Army.MakeIndependent`). When it fails after it got its hex, it stays there and gets its orders. When the units fail before the new armies exist, they go back to their army. The event of a battle for the logbook gives its synchronized section back.
+
+The lock is not in a save, in the port and by the source of the original. A game of an older version with such an army is repaired when it is saved and loaded.
+
+| layer | handling |
+|---|---|
+| product tests | `ArmyLock685Tests` lets a unit fail in an update, at the start of a turn and at each question while it deserts, and saves and loads an army with a lock |
+| oracle, scenarios, frames | unaffected. No compared run has an update that fails, so there is no emulation |
 | persistence | unaffected |
 
 ## 200. Damaged files get a bounded refusal (issue 671)

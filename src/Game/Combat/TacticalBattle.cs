@@ -103,12 +103,18 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
     // AoWTC.pas:5091
     public override void Deactivate()
     {
-        if (CombatResult != CombatResult.CannotBreachWall)
+        TeardownSequence deactivation = new();
+        deactivation.Step("update the result", step: () =>
         {
-            UpdateStatus();
-        }
+            if (CombatResult != CombatResult.CannotBreachWall)
+            {
+                UpdateStatus();
+            }
+        });
+        deactivation.Step("deactivate the battle", step: DeactivateBattle);
+        deactivation.Finish();
 
-        base.Deactivate();
+        void DeactivateBattle() => base.Deactivate();
     }
 
     // AoWTC.pas:5145

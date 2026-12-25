@@ -157,6 +157,32 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         NewTurn(player ?? PlayerId.FromInt32(PlayerId.NoneValue));
     }
 
+    // A unit that fails at the start of a turn ends the walk before the army unlocks its change events. An army
+    // that keeps the lock never updates again (deviations.md section 261).
+    protected internal override void GuardWalk(EngineNotice notice, Action walkNode)
+    {
+        if (notice != ITurnCycle.StartTurnNotice)
+        {
+            base.GuardWalk(notice, walkNode);
+            return;
+        }
+
+        int lockCount = UpdateCount;
+        try
+        {
+            base.GuardWalk(notice, walkNode);
+        }
+        catch
+        {
+            while (!IsDisposed && UpdateCount > lockCount)
+            {
+                UnlockChanged();
+            }
+
+            throw;
+        }
+    }
+
     // Army.PAS:2265
     public virtual void PlayersChangedAfterChildren() => SetPlayer(Player);
 
@@ -355,6 +381,46 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     {
         troop.SetOwner(this);
         return this == troop.Owner;
+    }
+
+    /// <summary>
+    /// Takes a unit that a failure left without an army. The army lists the unit before it asks the unit for anything,
+    /// so a unit or an army that fails again keeps its place (deviations.md section 260).
+    /// </summary>
+    internal void TakeBack(Troop troop)
+    {
+        TeardownSequence takeBack = new();
+        if (troop.Owner is { } holder && holder != this)
+        {
+            takeBack.Step("leave the old army", step: () => troop.SetOwner(null));
+        }
+
+        if (IsDisposed || troop.IsDisposed || troop.IsRetired || (troop.Owner is { } owner && owner != this))
+        {
+            takeBack.Finish();
+            return;
+        }
+
+        if (FindChildIndex(troop) == -1)
+        {
+            _ = AppendChild(troop);
+        }
+
+        troop.SetOwnerWithoutNotify(this);
+        if (Status.Contains(ArmyStatuses.Activated) && !troop.UnitStatus.Contains(UnitStatuses.Activated))
+        {
+            takeBack.Step("activate the unit", step: troop.Activate);
+        }
+
+        takeBack.Step("give the unit its player", step: () => troop.SetPlayer(Player));
+        takeBack.Step("update the army", step: () =>
+        {
+            if (UpdateCount == 0)
+            {
+                RaiseChange(ObservableChange.Added(IndexOfChild(troop), item: troop));
+            }
+        });
+        takeBack.Finish();
     }
 
     /// <summary>Ends a unit that this army refused after its old army gave it up. Nobody holds it any more, so the log names it.</summary>
@@ -1132,21 +1198,28 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         if (UpdateCount == 0 && Status.Contains(ArmyStatuses.Activated))
         {
             LockChanged();
-            Units.Sort();
-            UpdateVisibilityRanges();
-            UpdateUnfog();
-            UpdateUpkeep();
-            UpdateConcealedUnits();
-            UpdateConcealment();
-            UpdateFormation();
-            UpdateIndependentRelation();
-            StrategicMap strategicMap = GetEngine().StrategicMap;
-            if (strategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && Location.X != -1)
+            try
             {
-                strategicMap.ScannerIconsChangedRadius(checked((sbyte)Location.X), checked((sbyte)Location.Y), checked((sbyte)Location.MapLevel), radius: 0);
+                Units.Sort();
+                UpdateVisibilityRanges();
+                UpdateUnfog();
+                UpdateUpkeep();
+                UpdateConcealedUnits();
+                UpdateConcealment();
+                UpdateFormation();
+                UpdateIndependentRelation();
+                StrategicMap strategicMap = GetEngine().StrategicMap;
+                if (strategicMap.Status.Contains(HexSpriteMapStatuses.Editting) && Location.X != -1)
+                {
+                    strategicMap.ScannerIconsChangedRadius(checked((sbyte)Location.X), checked((sbyte)Location.Y), checked((sbyte)Location.MapLevel), radius: 0);
+                }
+            }
+            finally
+            {
+                // An army that keeps the lock never updates again (deviations.md section 261).
+                UnlockChanged();
             }
 
-            UnlockChanged();
             TriggerOnUpdateEvent();
         }
     }
@@ -1172,15 +1245,9 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
 
         // The original walks the live list from the last unit down. The port copies the units and
         // walks that copy from the first unit up. A dispose during Activate leaves the copy intact.
-        if (GateSwitches.EmulateOriginalBugs)
-        {
-            ActivateUnitsInDescendingIndexOrder();
-        }
-        else
-        {
-            ActivateUnitsInAscendingIndexOrder();
-        }
-
+        // An army whose unit fails here is on the map all the same (deviations.md section 260).
+        TeardownSequence activation = new();
+        activation.Step("activate the units", step: GateSwitches.EmulateOriginalBugs ? ActivateUnitsInDescendingIndexOrder : ActivateUnitsInAscendingIndexOrder);
         Status |= ArmyStatuses.Activated;
         _upkeep = 0;
         if (Player is not null)
@@ -1194,7 +1261,8 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             Location = new MapCoordinate(-1, -1, -1);
         }
 
-        Update();
+        activation.Step("update the army", step: Update);
+        activation.Finish();
     }
 
     // The live descending loop. Unit.Activate can remove the current unit, and the next lower index stays put.
@@ -1213,6 +1281,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     // A copy in ascending index order. Activate can dispose a unit and change the live list under the walk.
     private void ActivateUnitsInAscendingIndexOrder()
     {
+        TeardownSequence activation = new();
         int count = Units.Count;
         Troop[] troops = new Troop[count];
         for (int index = 0; index < count; index++)
@@ -1225,9 +1294,11 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             Troop troop = troops[index];
             if (!troop.UnitStatus.Contains(UnitStatuses.Activated))
             {
-                troop.Activate();
+                activation.Step("activate the unit", step: troop.Activate);
             }
         }
+
+        activation.Finish();
     }
 
     // Army.PAS:1186
@@ -2142,39 +2213,48 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
         int locationMapLevel;
         ArmyHexSprite? PlaceIndependentArmy(int x, int y, int mapLevel, Army army)
         {
-            ArmyHexSprite result;
+            if (army.Units.Count == 0)
+            {
+                return null;
+            }
+
+            ArmyHexSprite? result = null;
             try
             {
-                if (army.Units.Count != 0)
+                result = new ArmyHexSprite(null) { Holder = CreationHolder() };
+                Army independentArmy = result.Army;
+                _ = independentArmy.BeginUpdate();
+                try
                 {
-                    result = new ArmyHexSprite(null) { Holder = CreationHolder() };
-                    _ = result.Army.BeginUpdate();
-                    _ = result.Army.AddUnits(army.Units);
+                    _ = independentArmy.AddUnits(army.Units);
                     if (result.Place(locationX, locationY, locationMapLevel, mode: ArmyPlaceModes.Safe | ArmyPlaceModes.ScanArea))
                     {
                         result.Activate();
-                        result.Army.EndUpdate();
                     }
                     else
                     {
-                        result.Army.Kill(255);
+                        independentArmy.Kill(255);
                         result.Dispose();
-                        return null;
                     }
                 }
-                else
+                catch (Exception error)
                 {
-                    return null;
+                    HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+                }
+                finally
+                {
+                    // An army that keeps the lock never updates again (deviations.md section 261).
+                    independentArmy.EndUpdate();
                 }
             }
             catch (Exception error)
             {
                 // { Original suppresses placement failures without releasing a partly built army. }
                 HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
-                return null;
             }
 
-            return result;
+            // An army that failed after it got its hex is on the map.
+            return result is { OwnerOrNull: not null } ? result : null;
         }
 
         Army? goodArmy;
@@ -2187,82 +2267,111 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
             evilArmy = null;
             raceArmies = [];
             units = [];
-            for (int i = 0, last = Units.Count - 1; i <= last; i++)
+            try
             {
-                if ((selection & 1) != 0)
+                for (int i = 0, last = Units.Count - 1; i <= last; i++)
                 {
-                    _ = units.Add(Units[i]);
-                }
-
-                selection >>>= 1;
-            }
-
-            // The loop above adds units only, so no entry of units is empty. A race index that is set
-            // names a filled entry of raceArmies.
-            Troop troop;
-            for (int i = units.Count - 1; i >= 0; i--)
-            {
-                troop = units.List[i]!;
-                if (troop.GetRace() != -1 && !troop.GetAbilityEnabled(AbilityId.Possessed))
-                {
-                    if (troop.GetRace() >= raceArmies.Count)
+                    if ((selection & 1) != 0)
                     {
-                        raceArmies.Count = troop.GetRace() + 1;
+                        _ = units.Add(Units[i]);
                     }
 
-                    int raceIndex = troop.GetRace();
-                    if (raceArmies.List[raceIndex] is null)
-                    {
-                        Army raceArmy = new(null) { Holder = CreationHolder() };
-                        int raceIndexForArmy = troop.GetRace();
-                        raceArmies.List[raceIndexForArmy] = raceArmy;
-                    }
-
-                    int raceIndexForUnit = troop.GetRace();
-                    _ = raceArmies.List[raceIndexForUnit]!.AddUnit(troop);
-                    units.Delete(i);
+                    selection >>>= 1;
                 }
-            }
 
-            for (int i = units.Count - 1; i >= 0; i--)
-            {
-                troop = units.List[i]!;
-                Alignment alignment = troop.GetAlignment();
-                int bestRaceIndex = -1;
-                for (int raceIndex = raceArmies.Count - 1; raceIndex >= 0; raceIndex--)
+                // The loop above adds units only, so no entry of units is empty. A race index that is set
+                // names a filled entry of raceArmies.
+                Troop troop;
+                for (int i = units.Count - 1; i >= 0; i--)
                 {
-                    if (raceArmies.List[raceIndex] is not null && GetEngine().GamePack.RaceResources.GetRaceResource(raceIndex).Alignments.Contains(alignment.ToFlag()))
+                    troop = units.List[i]!;
+                    if (troop.GetRace() != -1 && !troop.GetAbilityEnabled(AbilityId.Possessed))
                     {
-                        // { Original chooses the largest compatible race group. }
-                        if (bestRaceIndex == -1 || raceArmies.List[bestRaceIndex]!.Units.Count <= raceArmies.List[raceIndex]!.Units.Count)
+                        if (troop.GetRace() >= raceArmies.Count)
                         {
-                            bestRaceIndex = raceIndex;
+                            raceArmies.Count = troop.GetRace() + 1;
+                        }
+
+                        int raceIndex = troop.GetRace();
+                        if (raceArmies.List[raceIndex] is null)
+                        {
+                            Army raceArmy = new(null) { Holder = CreationHolder() };
+                            int raceIndexForArmy = troop.GetRace();
+                            raceArmies.List[raceIndexForArmy] = raceArmy;
+                        }
+
+                        int raceIndexForUnit = troop.GetRace();
+                        _ = raceArmies.List[raceIndexForUnit]!.AddUnit(troop);
+                        units.Delete(i);
+                    }
+                }
+
+                for (int i = units.Count - 1; i >= 0; i--)
+                {
+                    troop = units.List[i]!;
+                    Alignment alignment = troop.GetAlignment();
+                    int bestRaceIndex = -1;
+                    for (int raceIndex = raceArmies.Count - 1; raceIndex >= 0; raceIndex--)
+                    {
+                        if (raceArmies.List[raceIndex] is not null && GetEngine().GamePack.RaceResources.GetRaceResource(raceIndex).Alignments.Contains(alignment.ToFlag()))
+                        {
+                            // { Original chooses the largest compatible race group. }
+                            if (bestRaceIndex == -1 || raceArmies.List[bestRaceIndex]!.Units.Count <= raceArmies.List[raceIndex]!.Units.Count)
+                            {
+                                bestRaceIndex = raceIndex;
+                            }
                         }
                     }
-                }
 
-                if (bestRaceIndex != -1)
-                {
-                    _ = raceArmies.List[bestRaceIndex]!.AddUnit(troop);
-                    units.Delete(i);
-                }
-                else
-                {
-                    if (AlignmentTables.GoodAlignments.Contains(alignment.ToFlag()) && (!AlignmentTables.EvilAlignments.Contains(alignment.ToFlag()) || (goodArmy is not null && evilArmy is null) || (goodArmy is null && evilArmy is null) || (goodArmy is not null && evilArmy is not null && goodArmy.Units.Count >= evilArmy.Units.Count)))
+                    if (bestRaceIndex != -1)
                     {
-                        goodArmy ??= new Army(null) { Holder = CreationHolder() };
-
-                        _ = goodArmy.AddUnit(troop);
+                        _ = raceArmies.List[bestRaceIndex]!.AddUnit(troop);
                         units.Delete(i);
                     }
                     else
                     {
-                        evilArmy ??= new Army(null) { Holder = CreationHolder() };
+                        if (AlignmentTables.GoodAlignments.Contains(alignment.ToFlag()) && (!AlignmentTables.EvilAlignments.Contains(alignment.ToFlag()) || (goodArmy is not null && evilArmy is null) || (goodArmy is null && evilArmy is null) || (goodArmy is not null && evilArmy is not null && goodArmy.Units.Count >= evilArmy.Units.Count)))
+                        {
+                            goodArmy ??= new Army(null) { Holder = CreationHolder() };
 
-                        _ = evilArmy.AddUnit(troop);
-                        units.Delete(i);
+                            _ = goodArmy.AddUnit(troop);
+                            units.Delete(i);
+                        }
+                        else
+                        {
+                            evilArmy ??= new Army(null) { Holder = CreationHolder() };
+
+                            _ = evilArmy.AddUnit(troop);
+                            units.Delete(i);
+                        }
                     }
                 }
+            }
+            catch
+            {
+                // Units that wait in an army without a hex are lost with it (deviations.md section 260).
+                List<Army> waitingArmies = [.. raceArmies.List.Append(goodArmy).Append(evilArmy).OfType<Army>()];
+                TeardownSequence giveBack = new();
+                foreach (Troop waitingTroop in waitingArmies.SelectMany(static army => army.Units).ToList())
+                {
+                    giveBack.Step("give a unit back", step: () => TakeBack(waitingTroop));
+                }
+
+                foreach (Army army in waitingArmies)
+                {
+                    giveBack.Step("dispose an army", step: army.Dispose);
+                }
+
+                try
+                {
+                    giveBack.Finish();
+                }
+                catch (Exception error)
+                {
+                    HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+                }
+
+                throw;
             }
 
             locationX = Location.X;

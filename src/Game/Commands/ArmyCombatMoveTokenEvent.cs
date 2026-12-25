@@ -830,9 +830,15 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
             }
 
             GetEngine().StrategicMap.SynchronizeBegin();
-            // The battle creates its logbook in its constructor.
-            DistributeCombatEvent(combat.Logbook!, execute: false);
-            GetEngine().StrategicMap.SynchronizeEnd();
+            try
+            {
+                // The battle creates its logbook in its constructor.
+                DistributeCombatEvent(combat.Logbook!, execute: false);
+            }
+            finally
+            {
+                GetEngine().StrategicMap.SynchronizeEnd();
+            }
         }
     }
 

@@ -55,9 +55,17 @@ public class TownGate : CityTargetSpell
         if (!isJoining && armyHexSprite.Army.ValidateSelection(selection) != armyHexSprite.Army.ValidateSelection(255))
         {
             ArmyHexSprite newArmyHexSprite = new(null) { Holder = CreationHolder() };
-            newArmyHexSprite.Army.SetPlayer(armyHexSprite.Army.Player);
-            _ = newArmyHexSprite.Army.AddUnitSelection(armyHexSprite.Army.Units, selection);
-            _ = GetEngine().StrategicMap.PlaceHex(newArmyHexSprite, townGateEvent.TeleportLocation.X, townGateEvent.TeleportLocation.Y, L: townGateEvent.TeleportLocation.MapLevel);
+            try
+            {
+                newArmyHexSprite.Army.SetPlayer(armyHexSprite.Army.Player);
+                _ = newArmyHexSprite.Army.AddUnitSelection(armyHexSprite.Army.Units, selection);
+                _ = GetEngine().StrategicMap.PlaceHex(newArmyHexSprite, townGateEvent.TeleportLocation.X, townGateEvent.TeleportLocation.Y, L: townGateEvent.TeleportLocation.MapLevel);
+            }
+            catch
+            {
+                newArmyHexSprite.GiveUnitsBack(armyHexSprite.Army);
+                throw;
+            }
         }
         else
         {
