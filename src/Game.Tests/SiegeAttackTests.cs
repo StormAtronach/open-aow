@@ -27,7 +27,7 @@ public sealed class SiegeAttackTests
             _ = new CombatPlayer(_combat.CombatData.Players) { SideIndex = 1, Player = 2 };
             _combat.CombatData.WallType = 1;
             Map.SetCombat(_combat);
-            typeof(CombatMap).GetProperty(nameof(CombatMap.Round))!.SetValue(Map, value: round);
+            _combat.CombatData.Round = round;
             Attacker = Unit(slot: 0);
             Defender = AddDefender(hitPoints: 10);
             Wall = new CombatWall(_combat.CombatData.CombatObjects) { Combat = _combat };

@@ -32,6 +32,15 @@ public class GlobalTargetSpellTokenEvent(CustomNode? owner) : SpellTokenEvent(ow
     public void SetLocation(int x, int y, int layer)
         => SetLocation(new MapCoordinate((sbyte)x, (sbyte)y, (sbyte)layer));
 
+    // A picture that stays for the whole event goes with the event, also with one that the game drops after a failure
+    // (deviations.md section 182).
+    protected static void EndPicture(ref Animation? picture)
+    {
+        Animation? animation = picture;
+        picture = null;
+        animation?.Dispose();
+    }
+
     // GlobalTargetSpells.pas:419
     public void PlayDefaultEffects(int x, int y, int mapLevel)
     {

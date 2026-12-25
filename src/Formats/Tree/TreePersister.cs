@@ -33,7 +33,7 @@ internal sealed class LoadErrorPolicy(LoadErrorHandler? handler, ICollection<Dro
             return false;
         }
 
-        if (error is ConversionException { Diagnostic.Code: Codes.Range } range && range.Data[TreeErrors.NarrowModelDataKey] is true)
+        if (error is ConversionException range && range.Data[TreeErrors.NarrowModelDataKey] is true)
         {
             _stopped = true;
             if (range.Data[nameof(LoadErrorPolicy)] is true)
@@ -301,19 +301,29 @@ internal sealed class MemberPersister : IPersister
         => (int)Integer(name, current: value, fallback, width: 4, signed: true);
 
     public int Byte(string name, int value, int fallback = 0)
-        => checked((int)Integer(name, current: value, fallback, width: 1, signed: false));
+        => Loading
+            ? TreeErrors.Narrow<byte>(name, path: _path.Member(name), value: Integer(name, current: value, fallback, width: 1, signed: false))
+            : (int)Integer(name, current: value, fallback, width: 1, signed: false);
 
-    public int SByte(string name, int value, int fallback = 0)
-        => checked((int)Integer(name, current: value, fallback, width: 1, signed: true));
+    public int SByte(string name, int value, int fallback = 0, bool allowNaturalWidth = false)
+        => Loading && !allowNaturalWidth
+            ? TreeErrors.Narrow<sbyte>(name, path: _path.Member(name), value: Integer(name, current: value, fallback, width: 1, signed: true))
+            : (int)Integer(name, current: value, fallback, width: 1, signed: true);
 
-    public int UInt16(string name, int value, int fallback = 0)
-        => checked((int)Integer(name, current: value, fallback, width: 2, signed: false));
+    public int UInt16(string name, int value, int fallback = 0, bool allowNaturalWidth = false)
+        => Loading && !allowNaturalWidth
+            ? TreeErrors.Narrow<ushort>(name, path: _path.Member(name), value: Integer(name, current: value, fallback, width: 2, signed: false))
+            : (int)Integer(name, current: value, fallback, width: 2, signed: false);
 
     public int Int16(string name, int value, int fallback = 0)
-        => checked((int)Integer(name, current: value, fallback, width: 2, signed: true));
+        => Loading
+            ? TreeErrors.Narrow<short>(name, path: _path.Member(name), value: Integer(name, current: value, fallback, width: 2, signed: true))
+            : (int)Integer(name, current: value, fallback, width: 2, signed: true);
 
     public uint UInt32(string name, uint value, uint fallback = 0)
-        => (uint)Integer(name, current: value, fallback, width: 4, signed: false);
+        => Loading
+            ? TreeErrors.Narrow<uint>(name, path: _path.Member(name), value: Integer(name, current: value, fallback, width: 4, signed: false))
+            : (uint)Integer(name, current: value, fallback, width: 4, signed: false);
 
     public TEnum Enum<TEnum>(string name, TEnum value, TEnum fallback = default) where TEnum : struct, Enum
     {
@@ -509,9 +519,13 @@ internal sealed class MemberPersister : IPersister
 
     public int RawInt32(string name, int value) => checked((int)RawInteger(name, current: value, width: 4, signed: true));
 
-    public int RawByte(string name, int value) => checked((int)RawInteger(name, current: value, width: 1, signed: false));
+    public int RawByte(string name, int value) => Loading
+        ? TreeErrors.Narrow<byte>(name, path: _path.Member(name), value: RawInteger(name, current: value, width: 1, signed: false))
+        : (int)RawInteger(name, current: value, width: 1, signed: false);
 
-    public int RawSByte(string name, int value) => checked((int)RawInteger(name, current: value, width: 1, signed: true));
+    public int RawSByte(string name, int value, bool allowNaturalWidth = false) => Loading && !allowNaturalWidth
+        ? TreeErrors.Narrow<sbyte>(name, path: _path.Member(name), value: RawInteger(name, current: value, width: 1, signed: true))
+        : (int)RawInteger(name, current: value, width: 1, signed: true);
 
     public int UnsignedByte(string name, int value, int fallback = 0)
         => checked((int)Integer(name, current: value, fallback, width: 1, signed: true, mapping: IntegerMapping.TwosComplement));
@@ -1025,6 +1039,12 @@ internal sealed class MemberPersister : IPersister
                 {
                     throw TreeErrors.Fail(Codes.MissingMember, message: "A child needs a class and a slot.", path: _path.Member(name));
                 }
+                if (children.MaximumSlot is int maximumSlot && slot > maximumSlot)
+                {
+                    ConversionException error = TreeErrors.Fail(Codes.Limit, message: "A collection has too many items.", path: _path.Member(name).Item(slot).Member("$slot"), value: slot.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"a slot of at most {maximumSlot}");
+                    error.Data[TreeErrors.NarrowModelDataKey] = true;
+                    throw error;
+                }
 
                 IPersistable? created = null;
                 try
@@ -1444,15 +1464,15 @@ internal sealed class ItemSlot(TreeValue? loaded, bool loading, IPersistableFact
 
     public int Int32(int value) => (int)Integer(value, width: 4, signed: true);
 
-    public int Byte(int value) => checked((int)Integer(value, width: 1, signed: false));
+    public int Byte(int value) => _loading ? TreeErrors.Narrow<byte>("A list item", path: _path, value: Integer(value, width: 1, signed: false)) : (int)Integer(value, width: 1, signed: false);
 
-    public int SByte(int value) => checked((int)Integer(value, width: 1, signed: true));
+    public int SByte(int value) => _loading ? TreeErrors.Narrow<sbyte>("A list item", path: _path, value: Integer(value, width: 1, signed: true)) : (int)Integer(value, width: 1, signed: true);
 
-    public int UInt16(int value) => checked((int)Integer(value, width: 2, signed: false));
+    public int UInt16(int value) => _loading ? TreeErrors.Narrow<ushort>("A list item", path: _path, value: Integer(value, width: 2, signed: false)) : (int)Integer(value, width: 2, signed: false);
 
-    public int Int16(int value) => checked((int)Integer(value, width: 2, signed: true));
+    public int Int16(int value) => _loading ? TreeErrors.Narrow<short>("A list item", path: _path, value: Integer(value, width: 2, signed: true)) : (int)Integer(value, width: 2, signed: true);
 
-    public uint UInt32(uint value) => (uint)Integer(value, width: 4, signed: false);
+    public uint UInt32(uint value) => _loading ? TreeErrors.Narrow<uint>("A list item", path: _path, value: Integer(value, width: 4, signed: false)) : (uint)Integer(value, width: 4, signed: false);
 
     public bool Boolean(bool value)
     {

@@ -175,6 +175,10 @@ internal static class ObjectImage
             {
                 Slot s = list[0];
                 ValueSite site = new() { Property = prop, Id = s.Entry.Id, Path = memberPath, Owner = target };
+                if (prop.Codec is BitArrayCodec)
+                {
+                    context.CheckItems((s.End - s.Start) * 8L, offset: s.Start, path: memberPath);
+                }
                 value = prop.Codec.Decode(context, s.Start, s.End, site);
             }
             target.Members.Add(new JsonMember(prop.Name, value));

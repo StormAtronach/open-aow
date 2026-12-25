@@ -41,6 +41,10 @@ public static class DocumentBackend
             {
                 throw site.Fail(Codes.MissingMember, message: "A child needs a non-negative integer $slot.");
             }
+            if (slot >= site.Context.Limits.CollectionItems)
+            {
+                throw site.ForName("$slot").Fail(Codes.Limit, message: "A collection has too many items.", value: slot.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"a slot below {site.Context.Limits.CollectionItems}");
+            }
 
             _ = json.Add("$slot", new JsonInteger(slot));
         }
@@ -141,6 +145,10 @@ public static class DocumentBackend
             if (document["$slot"] is not JsonInteger { Value: >= 0 and <= int.MaxValue } number)
             {
                 throw site.ForName("$slot").Fail(Codes.MissingMember, message: "A child needs a non-negative integer $slot.", at: document["$slot"]);
+            }
+            if (number.Value >= site.Context.Limits.CollectionItems)
+            {
+                throw site.ForName("$slot").Fail(Codes.Limit, message: "A collection has too many items.", at: number, value: number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: $"a slot below {site.Context.Limits.CollectionItems}");
             }
 
             slot = (int)number.Value;

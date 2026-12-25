@@ -135,6 +135,13 @@ public static partial class HostLog
     /// <summary>The same call already reported this failure. A later catch logs it and shows no second dialog (issue 534).</summary>
     public static void CaughtFailureAgain(ILogger logger, Exception error, string text) => Safe(() => CaughtFailureAgainCore(logger, error: error, text: text));
 
+    [LoggerMessage(EventId = 35523, Level = LogLevel.Warning, Message = "{Location}: the army of {UnitCount} units ({Units}) of player {Player} at {X},{Y} level {MapLevel} refused {UnitName} ({Unit}), and the unit left the game")]
+    private static partial void UnitRefusedCore(ILogger logger, string location, int unitCount, string units, int player, int x, int y, int mapLevel, string unitName, string unit);
+
+    /// <summary>An army refused a unit that had already left its old army, so the unit is gone (issue 688).</summary>
+    public static void UnitRefused(ILogger logger, string location, int unitCount, string units, int player, int x, int y, int mapLevel, string unitName, string unit)
+        => Safe(() => UnitRefusedCore(logger, location: location, unitCount: unitCount, units: units, player: player, x: x, y: y, mapLevel: mapLevel, unitName: unitName, unit: unit));
+
     // A draw, a dialog raiser, or one of the eight inner catches of BattleAI can enter the same catch on later frames.
     // The first failure of a site and exception type is an error. A repeat of that pair is debug.
     private static readonly Lock s_caughtFailureSitesGate = new();

@@ -113,6 +113,7 @@ fi
 
 # AOW_GAME_MIRROR names a directory. The copy is opt-in.
 # The macOS launcher does not set it, so that launch keeps the mounted folder.
+# A directory that already holds anything is refused. Nothing in it is removed.
 # The copy is checked by file count and size, then write permission is removed.
 # The mounted game folder stays read only.
 if [ -n "${AOW_GAME_MIRROR:-}" ]; then
@@ -139,34 +140,29 @@ if [ -n "${AOW_GAME_MIRROR:-}" ]; then
             exit 2
             ;;
     esac
+    if [ -L "$AOW_GAME_MIRROR" ]; then
+        echo "The game mirror path is a link: $AOW_GAME_MIRROR" >&2
+        exit 2
+    fi
+    if [ -e "$AOW_GAME_MIRROR" ] && [ ! -d "$AOW_GAME_MIRROR" ]; then
+        echo "The game mirror path is not a directory: $AOW_GAME_MIRROR" >&2
+        exit 2
+    fi
+    if [ -d "$AOW_GAME_MIRROR" ]; then
+        occupied=$(find "$AOW_GAME_MIRROR" -mindepth 1 -maxdepth 1 -print -quit) || exit 1
+        if [ -n "$occupied" ]; then
+            echo "The game mirror is not empty: $AOW_GAME_MIRROR" >&2
+            exit 2
+        fi
+    fi
     mkdir -p "$AOW_GAME_MIRROR" || exit 2
     mirror_start=$(date +%s)
     if ! cp -a "${AOW_GAME_ROOT}/." "$AOW_GAME_MIRROR/"; then
         echo "GAME_COPY_PRESERVE=failed"
-        find "$AOW_GAME_MIRROR" -mindepth 1 -maxdepth 1 -print > /tmp/game-mirror-children.txt || exit 1
-        while IFS= read -r child; do
-            if [ -z "$child" ]; then
-                continue
-            fi
-            if [ -L "$child" ]; then
-                echo "The game mirror contains a link: $child" >&2
-                exit 1
-            fi
-            base=$(basename "$child")
-            if [ "$child" != "$AOW_GAME_MIRROR/$base" ]; then
-                echo "The game mirror child is outside the mirror: $child" >&2
-                exit 1
-            fi
-            rm -rf "$AOW_GAME_MIRROR/$base" || exit 1
-        done < /tmp/game-mirror-children.txt
-        rm -f /tmp/game-mirror-children.txt
-        cp -R "${AOW_GAME_ROOT}/." "$AOW_GAME_MIRROR/" || {
-            echo "Failed to copy the game folder." >&2
-            exit 1
-        }
-    else
-        echo "GAME_COPY_PRESERVE=ok"
+        echo "Failed to copy the game folder." >&2
+        exit 1
     fi
+    echo "GAME_COPY_PRESERVE=ok"
     mirror_end=$(date +%s)
     echo "GAME_COPY_SECONDS=$((mirror_end - mirror_start))"
     (cd "$AOW_GAME_ROOT" && find . -type f -printf '%s %p\n' | sort) > /tmp/game-source-files.txt || exit 1

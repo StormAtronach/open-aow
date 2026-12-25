@@ -12,6 +12,7 @@ using Aow.Game.Session;
 
 using Aow.Game.World.Map;
 using Aow.Graphics;
+using Aow.Rtl.Host;
 
 namespace Aow.Game.Events;
 
@@ -128,7 +129,8 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
                     showCombat = showCombat || (strategicMap.RequestCombatType && strategicMap.ConnectionType == PlayerConnectionType.Email && Logbook.InitialData.Players.GetPlayers(Logbook.InitialData.DefenderPlayer).Player == PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer));
                     showCombat = showCombat || (trigger == ExecuteTrigger.Event && strategicMap.PlayMode == PlayMode.Turn && GetEngine().Registry.GetClassicWindowPopupEvents().Contains(WindowPopupEvents.Combat));
                     showCombat = showCombat || (trigger == ExecuteTrigger.Event && strategicMap.PlayMode == PlayMode.Simultaneous && GetEngine().Registry.GetSimultaneousWindowPopupEvents().Contains(WindowPopupEvents.Combat));
-                    showCombat = showCombat && Logbook.CombatResult != CombatResult.NoDefenders;
+                    // The original reads a result of the logbook that nothing sets, so it never refuses (deviations.md section 223).
+                    showCombat = showCombat && (GateSwitches.EmulateOriginalBugs || Logbook.FinalData.CombatResult != (int)CombatResult.NoDefenders);
                 }
                 else
                 {

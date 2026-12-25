@@ -188,9 +188,9 @@ public sealed class RecoveredConstantCorrectionsTests
 
         public int Byte(string name, int value, int fallback = 0) => value;
 
-        public int SByte(string name, int value, int fallback = 0) => value;
+        public int SByte(string name, int value, int fallback = 0, bool allowNaturalWidth = false) => value;
 
-        public int UInt16(string name, int value, int fallback = 0) => value;
+        public int UInt16(string name, int value, int fallback = 0, bool allowNaturalWidth = false) => value;
 
         public int Int16(string name, int value, int fallback = 0) => value;
 
@@ -220,7 +220,7 @@ public sealed class RecoveredConstantCorrectionsTests
 
         public int RawByte(string name, int value) => value;
 
-        public int RawSByte(string name, int value) => value;
+        public int RawSByte(string name, int value, bool allowNaturalWidth = false) => value;
 
         public int UnsignedByte(string name, int value, int fallback = 0) => value;
 

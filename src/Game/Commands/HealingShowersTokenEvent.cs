@@ -25,6 +25,12 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
     // The first run of Process creates it. The end step tests it.
     private Animation? _animation = null;
 
+    public override void Dispose()
+    {
+        EndPicture(ref _animation);
+        base.Dispose();
+    }
+
     // GlobalTargetSpells.pas:2190
     public override bool Process(Troop source, int executeCount)
     {
@@ -132,7 +138,7 @@ public class HealingShowersTokenEvent(CustomNode? owner) : GlobalTargetSpellToke
         }
         if (executeCount == 80)
         {
-            _animation?.Dispose();
+            EndPicture(ref _animation);
             return false;
         }
         else

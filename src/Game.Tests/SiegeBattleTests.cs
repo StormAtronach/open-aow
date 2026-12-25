@@ -343,7 +343,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         }
 
         // A city whose hex and neighbours hold no army, with a grass neighbour free of structures.
-        private (City City, MapCoordinate From) FindQuietCity()
+        internal (City City, MapCoordinate From) FindQuietCity()
         {
             for (int i = 0; i < Map.Players.GetCount(); i++)
             {

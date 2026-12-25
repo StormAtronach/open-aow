@@ -19,6 +19,7 @@ using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Game.World.Terrain;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 
 namespace Aow.Game.Draw;
@@ -381,6 +382,12 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
                 }
             }
         }
+        else if (Army.Units.Count != 0 && !GateSwitches.EmulateOriginalBugs && StrategicMap.Current is { Day: not 0 } map && !map.Status.Contains(HexSpriteMapStatuses.Editting))
+        {
+            // A save of an older version can hold two armies on a hex. The original drops this one with its
+            // units. The map gives it a hex of its own after the load (StrategicMap.SeparateArmies).
+            UpdateUnitGraphicsResource();
+        }
         else
         {
             Dispose();
@@ -648,6 +655,9 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         }
     }
 
+    // Fire, poison and holy or unholy ground hurt an army that steps on them and is not immune.
+    public bool IsEndangeredOn(MapField field) => field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(this, visit: visit)) is not null;
+
     // Army.PAS:3490
     public bool Place(int x, int y, int mapLevel, ArmyPlaceModes mode)
     {
@@ -664,7 +674,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
                     int playerNumber = PlayerIdExtensions.ToOriginal(field.GetPlayer());
                     if (playerNumber == -1 || (playerNumber == PlayerIdExtensions.ToOriginal(Army.Player) && mode.Contains(ArmyPlaceModes.EnableOwnPlayerLocation)))
                     {
-                        if (field.Ask<IFieldHazard, bool>((hazard, visit) => hazard.Endangers(this, visit: visit)) is null)
+                        if (!IsEndangeredOn(field))
                         {
                             if (Army.CanPlace(walk.X.TruncateToSByte(), walk.Y.TruncateToSByte(), mapLevel: mapLevel))
                             {
