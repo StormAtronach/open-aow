@@ -13,7 +13,6 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 
 using Aow.Rtl;
-using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Commands;
@@ -476,12 +475,6 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         }
     }
 
-    // The original asks for the player, and FleeLocation.CanMoveOn asks for the side. An ally of the
-    // defender left the battle there without a flee cursor (deviations.md section 224).
-    private bool LeavesOverFleeHex() => GateSwitches.EmulateOriginalBugs
-        ? Unit.CombatPlayer != GetEngine().CombatMap.Combat.CombatData.DefenderPlayer
-        : Unit.Side == CombatSideIndex.Attacker;
-
     // CombatTE.pas:253
     public MoveStatus ExecuteDefaultMove()
     {
@@ -497,7 +490,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
             Unit.MovedTo(oldField, newField, path.MoveCost);
             Rect oldFieldRectangle = new(oldField.HexX, oldField.HexY, oldField.HexX + 1, oldField.HexY + 1);
             GetEngine().CombatMap.TriggerMapChangedEvent(oldFieldRectangle, L: 0);
-            if (MoveIndex == 0 && newField.FindChild(World.FleeLocation.ClassId) is not null && LeavesOverFleeHex())
+            if (MoveIndex == 0 && newField.FindChild(World.FleeLocation.ClassId) is not null && World.FleeLocation.IsExitOf(Unit))
             {
                 Unit.SetStatus(CombatObjectStatuses.Fled);
                 int hexY = Unit.UnitHexSprite.HexY;

@@ -59,7 +59,7 @@ public partial class ArmyCombatMoveTokenEvent
                     // An activated army can refuse this merge. SetOwner has already cleared the old owner.
                     if (!ArmyHexSprite.Army.AddUnit(troop))
                     {
-                        troop.RetireForLeavePlay();
+                        ArmyHexSprite.Army.RetireRefused(troop);
                     }
                 }
 

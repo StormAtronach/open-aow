@@ -2826,12 +2826,15 @@ The price of an altar falls with its charge, and a storm takes the charge. A cho
 
 **Original.** A unit that changes sides in a quick battle in the open is placed on the hex of the battle as an army. The winners move in after a victory without the test of an ordinary move (`TArmyCombatMoveTE.ExecuteCombat`). When both do not fit in one army, the end of the move (`TMoveArmyTE.FinishMove`) ignores the refusal and two armies stand on the hex. The next load keeps the one that the hex shows and frees the other with its units (`TArmyHS.Activate`). When the unit belongs to an ally of the attacker, the end of the move gives it to the attacker. An army can also cross the hex of an ally or of a full army of its own player. When the move fails there (section 182), it takes the units of the ally, or two armies stay on the hex. The Town Gate spell has a loss of its own. A part of an army that goes through the gate to a hex with an army of the same player is placed as a second army, the map refuses it, and the units are gone.
 
-**Port.** No army is lost to another one on its hex, and no hex keeps two armies.
+**Port.** No army is lost to another one on its hex, and no hex keeps two armies, with one exception. When an army can stand on no hex of its path and the level has no free hex within 30 hexes, both armies stay on the hex. A load keeps both and tries again.
 
 - After a victory the winners move in when nobody stands on the hex. When an army stands there, the test of an ordinary move decides. Winners that do not fit, or that find the unit of an ally, stay on the hex from which they attacked. That is the rule of the tactical battle, which orders an ordinary move after a victory.
 - The end of a move joins an army only when it belongs to the same player and takes every unit. Otherwise the arriving army goes back along its path to the last hex where it can stand, if possible one without fire, poison or other ground that hurts it. A hex that hurts it is taken only when the path has no other one, and it hurts the army again. The army joins the rest of its units there. When it can stand on no hex of its path, it goes to the nearest free hex that does not hurt it. The move points of the way stay spent.
 - No path attacks from the hex of an ally: its last hex before the enemy is a free one. `ArmyCombatMoveTokenEvent.CanMoveNext` also refuses such a battle. This is a guard, because `ExecuteCombat` takes every unit on the hex of the attacker into the battle.
 - A loaded save with two armies on a hex keeps both. The army that the hex shows stays, and the other one goes to the nearest free hex. The start of a new map is unchanged.
+- The save at the exit of the game does not wait for a move that runs. An army that stands on the hex of another one at that moment is the second army in the save. After the load the army that moved keeps the hex, and the other one stands on the nearest free hex.
+- While an army crosses the hex of another one, the message about damage from a fire or from unholy ground shows the army that is hurt. The original asks the hex for its army, which can be the other one.
+- An army can refuse a unit that its old army already gave up, when the test before the join was too weak (`Army.AddUnits`, `AddUnitSelection`, `ExecuteCombat`). The unit is gone, as in the original. The log gets a warning with the unit, the army, the player and the hex.
 - The units that go through a Town Gate join the army at the target. The spell asks before that they fit.
 
 | way to two armies on a hex | handling |
@@ -2849,7 +2852,7 @@ The price of an altar falls with its charge, and a storm takes the charge. A cho
 
 | layer | handling |
 |---|---|
-| product tests | `OneArmyPerHex682Tests` fights quick and tactical battles with eight attackers and a taken defender, with a save and a load, with six attackers that fit, and with the taken unit of an ally. It opens a save with two armies on a hex in the port and under emulation, ends a move without room, and casts Town Gate with a part of an army. `StormFinish676Tests` fails a move on the hex of an ally, of an enemy, of an independent army and of a full army, with fire on the way back, with fire on every hex of the way back and with no way back. It tests the guard with an army that the test puts in the way |
+| product tests | `OneArmyPerHex682Tests` fights quick and tactical battles with eight attackers and a taken defender, with a save and a load, with six attackers that fit, and with the taken unit of an ally. It opens a save with two armies on a hex in the port and under emulation, ends a move without room, shows the messages of damage of two armies on one hex, reads the warnings about refused units, and casts Town Gate with a part of an army. `StormFinish676Tests` leaves the game with a save in the middle of a move and loads it. It fails a move on the hex of an ally, of an enemy, of an independent army and of a full army, with fire on the way back, with fire on every hex of the way back and with no way back. It tests the guard with an army that the test puts in the way |
 | oracle, scenarios, frames | emulated |
 | persistence | the format is unchanged. The load of a save with two armies on a hex differs as described |
 
@@ -2889,12 +2892,12 @@ The price of an altar falls with its charge, and a storm takes the charge. A cho
 
 ## 224. An ally of the defender does not flee (issue 681)
 
-**Original.** A unit that ends a move on a flee hex leaves the battle when it does not belong to the defending player (`CombatTE.pas` 316). The cursor and the move cost ask for the side (`FleeLoc.pas` 120). So the unit of an ally of the defender leaves at the edge of the field without a sign before.
+**Original.** A unit that ends a move on a flee hex leaves the battle when it does not belong to the defending player (`CombatTE.pas` 316). The flee hexes light up for a selected unit by the same question (`FleeLoc.pas` 138). The move cost and the computer player ask for the side (`FleeLoc.pas` 120, `AoWTC.pas` 1987). So the player of an ally of the defender sees the flee hexes light up, and a unit that ends its move there leaves the battle.
 
-**Port.** The move asks for the side too. Only units on the side of the attacker flee.
+**Port.** The move and the light ask for the side too. Only units on the side of the attacker flee, and the flee hexes light up only for them.
 
 | layer | handling |
 |---|---|
-| product tests | `BattleRules681Tests.AnAllyOfTheDefenderThatEndsAMoveOnAFleeHexStays` in the port and under emulation |
+| product tests | `BattleRules681Tests.AnAllyOfTheDefenderThatEndsAMoveOnAFleeHexStays` and `FleeHexesLightUpForTheAttackerOnly` in the port and under emulation |
 | oracle, scenarios, frames | emulated |
 | persistence | unaffected |

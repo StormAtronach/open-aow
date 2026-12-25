@@ -135,6 +135,52 @@ public sealed class BattleRules681Tests(ITestOutputHelper output)
         Assert.Equal(emulatesOriginalBugs, actual: hasFled);
     }
 
+    // The flee hexes light up for a unit that can leave there.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FleeHexesLightUpForTheAttackerOnly(bool emulatesOriginalBugs)
+    {
+        Unit? ally = null;
+        List<string> results = [];
+        using SiegeBattleTests.Siege siege = new()
+        {
+            BeforeFrame = map =>
+            {
+                if (results.Count == 0)
+                {
+                    sbyte seated = map.SeatedCombatPlayer;
+                    FleeLocation location = map.FleeLocations[0];
+                    foreach (TacticalBattleUnit unit in Enumerable.Range(0, count: map.Combat.CombatData.GetCount()).Select(map.Combat.CombatData.GetObjects).OfType<TacticalBattleUnit>().Where(static unit => unit.UnitHexSpriteOrNull is not null).ToList())
+                    {
+                        // Its player sits at the screen and selects it.
+                        map.SetSeatedCombatPlayer(unit.CombatPlayer);
+                        map.UnitSelection.Select(unit.UnitHexSprite);
+                        Assert.Same(unit.UnitHexSprite, map.UnitSelection.TacticalBattleUnitHexSprite);
+                        using (EmulatedOriginalBugs emulation = new(emulatesOriginalBugs))
+                        {
+                            location.NewFrame(map, EventArgs.Empty);
+                        }
+
+                        bool isHighlighted = (bool)MemberNames.Field(typeof(FleeLocation), name: "_highlighted")!.GetValue(location)!;
+                        results.Add($"{(unit.Troop == ally ? "ally of the defender" : unit.Side)} {isHighlighted}");
+                        map.UnitSelection.Unselect();
+                    }
+
+                    map.SetSeatedCombatPlayer(seated);
+                }
+
+                map.EndCombat();
+            },
+        };
+        Unit defender = siege.NewUnit(static unit => IsMeleeOnly(unit), preference: static (first, second) => second.GetDefense() - first.GetDefense());
+        ally = siege.NewUnit(static unit => IsMeleeOnly(unit), preference: static (first, second) => second.GetDefense() - first.GetDefense());
+        Unit melee = siege.NewUnit(static unit => IsMeleeOnly(unit), preference: static (first, second) => first.GetHits() - second.GetHits());
+        _ = siege.Attack([melee], defender, melee: melee, shooter: null, afterPlacing: () => PlaceAlly(siege.Map, troop: ally, ally: PlayerId.Player2, enemy: PlayerId.Player1));
+        output.WriteLine(string.Join(", ", values: results));
+        Assert.Equal(new[] { "Attacker True", "Defender False", $"ally of the defender {emulatesOriginalBugs}" }.Order(StringComparer.Ordinal), results.Distinct().Order(StringComparer.Ordinal));
+    }
+
     [InstalledManifestTheory(playedSave: true)]
     [InlineData(false)]
     [InlineData(true)]

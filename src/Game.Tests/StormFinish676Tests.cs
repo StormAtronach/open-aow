@@ -522,6 +522,101 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
         Assert.Equal([$"1 fires: [{human}/1/None], [], [{ally}/1/None], []", $"2 fires: [], [{human}/1/None], [{ally}/1/None], []"], actual: results);
     });
 
+    // The player leaves the game while an army is on its way over the hex of another one, and saves (issue 688).
+    [InstalledCreateFact]
+    public Task TheSaveOfTheExitKeepsAnArmyOnTheHexOfAnotherOne() => RunAlone(static (form, report) =>
+    {
+        UIContext ui = form.UI;
+        PlayerId human = ui.Engine.StrategicMap.SeatedPlayer!.Value;
+        PlayerId other = OtherPlayer(ui.Engine.StrategicMap);
+        List<string> failures = [];
+        foreach ((string label, PlayerId mover, int moverCount, int selection, PlayerId resting, int restingCount, int stopIndex) in new[]
+        {
+            ("the hex of an ally", human, 1, 255, other, 1, 1),
+            ("the hex of an ally, a part of the army", human, 3, 1, other, 8, 1),
+            ("an ally on the hex of the player", other, 2, 255, human, 3, 1),
+            ("an own army with room", human, 2, 255, human, 3, 1),
+            ("a full own army", human, 1, 255, human, 8, 1),
+            ("a part of an army over an own army", human, 3, 1, human, 2, 1),
+            ("a part of an army beside the rest", human, 3, 1, other, 1, 2),
+            ("independent armies", PlayerId.Independent, 2, 255, PlayerId.Independent, 8, 1),
+        })
+        {
+            StrategicMap map = ui.Engine.StrategicMap;
+            map.Players.SetDiplomaticRelation(human, otherPlayer: other, relation: DiplomaticRelation.Alliance);
+            ArmyHexSprite army = PlaceArmy(map, player: mover, troop: null);
+            (MapCoordinate start, MapCoordinate middle, MapCoordinate target) = Line(army);
+            Fill(army, count: moverCount);
+            Fill(PlaceArmyAt(map, player: resting, place: middle), count: restingCount);
+            WaitingMove move = new(stopIndex) { Holder = map };
+            Cross(map, army, move: move, way: [start, middle, target], selection: selection);
+            Run(form, count: 100);
+            string places = $"start [{Describe(map, location: start)}] middle [{Describe(map, location: middle)}]";
+            Dictionary<int, string> before = ListUnits(map);
+
+            // The question of the exit, answered with yes. The game has a name, so the save asks no more.
+            map.FileName = SaveName(ui);
+            MessageEventLog yes = new(null, holder: map);
+            _ = yes.Yes();
+            map.PlayerControl.SaveGameOnExitCallback(yes);
+            Assert.True(map.ExitPending);
+            Load(ui, name: map.FileName);
+            map = ui.Engine.StrategicMap;
+            Dictionary<int, string> after = ListUnits(map);
+            List<ArmyHexSprite> armies = [.. ListArmies(map)];
+            List<ArmyHexSprite> beside = [.. armies.Where(sprite => HexGeometry.DeltaHexToRadius(sprite.HexX, sprite.HexY, middle.X, middle.Y) <= 2 && sprite.HexLevel == 0)];
+            _ = report.AppendLine($"{label}: {places}, {before.Count} units, loaded {string.Join(", ", values: beside.Select(sprite => $"{sprite.HexX - start.X},{sprite.HexY - start.Y} [{sprite.Army.Player}/{sprite.Army.Units.Count}/{sprite.Army.Mode}]"))}, {after.Count} units");
+            if (!move.IsWaiting || ArmiesOn(map, location: middle).Count() > 1)
+            {
+                failures.Add($"{label}: the move is not in the middle, or two armies share a hex after the load");
+            }
+
+            failures.AddRange(before.Where(unit => !after.TryGetValue(unit.Key, out string? player) || player != unit.Value).Select(unit => $"{label}: unit {unit.Key} of player {unit.Value} is lost"));
+            if (armies.GroupBy(static sprite => sprite.Owner).Any(static group => group.Count() > 1))
+            {
+                failures.Add($"{label}: a hex has two armies");
+            }
+
+            foreach (ArmyHexSprite sprite in beside)
+            {
+                sprite.Dispose();
+            }
+        }
+
+        Assert.Empty(failures);
+
+        void Fill(ArmyHexSprite army, int count)
+        {
+            while (army.Army.Units.Count < count)
+            {
+                Assert.True(army.Army.AddUnit(NewWalker(ui.Engine.StrategicMap, player: army.Army.Player!.Value)));
+            }
+        }
+    });
+
+    private static IEnumerable<ArmyHexSprite> ListArmies(StrategicMap map)
+    {
+        for (int levelIndex = 0; levelIndex < map.MapContainer.LevelCount; levelIndex++)
+        {
+            MapLevel level = map.MapContainer.GetMapLevel(levelIndex);
+            for (int y = 0; y < level.Height; y++)
+            {
+                for (int x = 0; x < level.Width; x++)
+                {
+                    MapField field = level.GetField(x, y);
+                    foreach (ArmyHexSprite army in field.HexSpriteList.OfType<ArmyHexSprite>().Where(army => army.Owner == field).Distinct())
+                    {
+                        yield return army;
+                    }
+                }
+            }
+        }
+    }
+
+    // The player of every unit in an army on the map.
+    private static Dictionary<int, string> ListUnits(StrategicMap map)
+        => ListArmies(map).SelectMany(static army => army.Army.Units.Select(unit => (unit.UnitId, Player: $"{army.Army.Player}"))).ToDictionary(static unit => unit.UnitId, elementSelector: static unit => unit.Player);
+
     // The hex that the army left has another army by now, so it takes the nearest free one.
     [InstalledCreateFact]
     public Task AMoveThatFailsWithoutAWayBackTakesAFreeHex() => RunAlone(static (form, report) =>
@@ -650,6 +745,23 @@ public sealed class StormFinish676Tests(ITestOutputHelper output)
             {
                 StopCount++;
                 OnTheWay();
+            }
+
+            return base.ProcessMove();
+        }
+    }
+
+    // A move that stays between two frames, as every move does while its army walks.
+    private sealed class WaitingMove(int stopIndex) : MoveArmyTokenEvent(null)
+    {
+        public bool IsWaiting { get; private set; }
+
+        public override MoveStatus ProcessMove()
+        {
+            if (MoveIndex == stopIndex)
+            {
+                IsWaiting = true;
+                return MoveStatus.Moving;
             }
 
             return base.ProcessMove();
