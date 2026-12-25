@@ -423,6 +423,11 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
             }
 
             UI.PyreScreen.EndFailedScreen();
+            if (_host.TextInputShown && UI.General.Manager.FocusedTextField() is null)
+            {
+                _host.HideTextInput();
+            }
+
             StrategicMap? engineStrategicMap = UI.Engine.StrategicMapOrNull;
             if (engineStrategicMap is not null && engineStrategicMap.ExitPending)
             {
@@ -556,6 +561,54 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         }
     }
 
+    // What the fingers moved the map that made no whole step yet.
+    private int _panX, _panY;
+
+    private bool MapFollowsFingers => UI.Engine.StrategicMapOrNull is not null && !General.HasModalWindow(UI.General);
+
+    /// <summary>One finger moves the map or the list under it. Elsewhere it is the left button of a mouse.</summary>
+    public FingerDrag DragAt(int x, int y)
+        => UI.General.Manager.WheelStepHeight(x, y) is > 0 and var stepHeight
+            ? new FingerDrag(FingerDragTarget.List, stepHeight)
+            : MapFollowsFingers && ReferenceEquals(UI.General.Manager.WindowUnder(x, y), objB: UI.MapWindow.MainWindow)
+                ? new FingerDrag(FingerDragTarget.Map)
+                : default;
+
+    /// <summary>The map follows the fingers, where no dialog is above it.</summary>
+    public void Pan(int x, int y)
+    {
+        if (!MapFollowsFingers)
+        {
+            return;
+        }
+
+        // The fog and the shadows are a checkerboard of single pixels that belongs to the map. A move by
+        // an odd number of pixels swaps its two colors on the screen, which flickers.
+        const int Grain = 2;
+        _panX += x;
+        _panY += y;
+        (int stepsX, _panX) = Math.DivRem(_panX, Grain);
+        (int stepsY, _panY) = Math.DivRem(_panY, Grain);
+        UI.MapWindow.MapViewer.SceneX -= stepsX * Grain;
+        UI.MapWindow.MapViewer.SceneY -= stepsY * Grain;
+        UI.ScannerWindow.Scanner.SetTLeft((UI.MapWindow.MapViewer.SceneX / 32) - 6);
+        UI.ScannerWindow.Scanner.SetTTop((UI.MapWindow.MapViewer.SceneY / 32) - 6);
+    }
+
+    // The on-screen keyboard opens for a click in a text field, not for a field that a dialog
+    // focuses by itself, and closes when the field loses the focus or its window closes.
+    private void ShowTextInput(int x, int y)
+    {
+        if (UI.General.Manager.FocusedTextField() is { Window: { } window } field)
+        {
+            int left = window.AbsoluteLeft + field.WinLeft, top = window.AbsoluteTop + field.WinTop;
+            if (x >= left && x < left + field.WinWidth && y >= top && y < top + field.WinHeight)
+            {
+                _host.ShowTextInput(top, bottom: top + field.WinHeight);
+            }
+        }
+    }
+
     public void MouseDown(MouseButton button, ShiftStates shift, int x, int y)
     {
         Display.MouseButtons = shift;
@@ -568,6 +621,10 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         try
         {
             UI.General.Manager.CheckMouseUp(button, shift, x, y);
+            if (button == MouseButton.Left)
+            {
+                ShowTextInput(x, y);
+            }
         }
         finally
         {

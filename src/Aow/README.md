@@ -19,6 +19,11 @@ run. A forced run that the player does not touch writes neither the mode nor the
 size. Alt+Enter and Apply in the video options still save the mode and the size.
 Passing `--fullscreen` and `--windowed` together is refused.
 
+On a touch screen a tap is a left click and a finger that stays down is the right button. One finger
+scrolls the map or a list, and drags with the left button elsewhere. Two fingers zoom the whole
+picture up to four times and move it. The zoom stays when the mouse is used next, and it ends when
+two fingers pinch until the whole picture shows again.
+
 `--min-size WIDTHxHEIGHT` sets the smallest game image of the window, in game pixels. The
 window starts at that size, and no resize makes it smaller. Without the switch it is 640x480,
 the original's. The smallest value is 320x200 and the largest is 16384x16384. It has no effect in full screen, so pass `--windowed` with it when the saved

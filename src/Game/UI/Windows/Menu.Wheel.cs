@@ -19,4 +19,6 @@ public partial class Menu
         UIComponent child = TopWheelChild(X, Y);
         return (child is not null && child.CheckMouseWheel(steps, shift, X, Y)) || ScrollOwnedBar(steps);
     }
+
+    public override int WheelStepHeight(int X, int Y) => Visible && ContainsPoint(X, Y) ? ChildStepHeight(X, Y) : 0;
 }

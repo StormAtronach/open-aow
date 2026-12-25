@@ -33,7 +33,8 @@ public sealed class IdentityHashCarrierTests
     /// <summary>
     /// Every product assembly, loaded: one for each project under src that is not a test project,
     /// named by its AssemblyName or its file name. A new product project joins the walk by itself,
-    /// and one the tests cannot load fails the walk. Aow.Game holds the engine files too.
+    /// and one the tests cannot load fails the walk. Aow.Game holds the engine files too. The
+    /// application of a phone is left out, because a desktop cannot load it.
     /// </summary>
     internal static IEnumerable<Assembly> ProductAssemblies() => ProductAssemblyNames().Select(Assembly.Load);
 
@@ -50,7 +51,8 @@ public sealed class IdentityHashCarrierTests
         foreach (string project in Directory.EnumerateFiles(Path.Combine(root.FullName, "src"), searchPattern: "*.csproj", enumerationOptions: new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive, RecurseSubdirectories = true }).Where(path => Path.GetExtension(path) == ".csproj"))
         {
             string text = File.ReadAllText(project);
-            if (Path.GetFileNameWithoutExtension(project).EndsWith(".Tests", comparisonType: StringComparison.Ordinal) || text.Contains("<IsTestProject>true</IsTestProject>", comparisonType: StringComparison.Ordinal))
+            if (Path.GetFileNameWithoutExtension(project).EndsWith(".Tests", comparisonType: StringComparison.Ordinal) || text.Contains("<IsTestProject>true</IsTestProject>", comparisonType: StringComparison.Ordinal)
+                || Regex.IsMatch(text, pattern: "<TargetFramework>[^<]*-(ios|android)"))
             {
                 continue;
             }

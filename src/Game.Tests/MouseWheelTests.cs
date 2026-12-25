@@ -411,4 +411,39 @@ public sealed class MouseWheelTests
         Assert.Equal(4, bar.Position);
         Assert.Equal(4, changes);
     }
+
+    // A finger scrolls what the wheel scrolls at its place, and one step is one row.
+    [Fact]
+    public void AFingerFindsTheListThatTheWheelScrollsAndTheHeightOfAStep()
+    {
+        WindowManager manager = new(null);
+        Window window = new(null);
+        Place(window, owner: manager, 100, 50, 400, 400, priority: 1);
+        ListBox longList = new(null), shortList = new(null);
+        Place(longList, owner: window, 10, 10, 80, 60);
+        Place(shortList, owner: window, 110, 10, 80, 60);
+        Fill(longList, count: 9, shown: 3);
+        Fill(shortList, count: 2, shown: 3);
+        longList.ItemHeight = 20;
+        Assert.Equal(20, manager.WheelStepHeight(120, 70));
+        Assert.Equal(0, manager.WheelStepHeight(220, 70));
+        Assert.Equal(0, manager.WheelStepHeight(90, 70));
+
+        // With one bar of its own the window scrolls outside its lists too, but not under the bar.
+        VerticalScrollBar bar = Bar(window, 380, 0, 16, 200, max: 9, visible: 4);
+        Assert.Equal(50, manager.WheelStepHeight(220, 70));
+        Assert.Equal(20, manager.WheelStepHeight(120, 70));
+        Assert.Equal(0, manager.WheelStepHeight(485, 70));
+        bar.SetNumberVisibleUnclamped(10);
+        Assert.Equal(0, manager.WheelStepHeight(220, 70));
+
+        // A window above takes the finger, and a modal one takes it everywhere.
+        Window above = new(null);
+        Place(above, owner: manager, 110, 60, 50, 50, priority: 2);
+        Assert.Same(above, manager.WindowUnder(120, 70));
+        Assert.Equal(0, manager.WheelStepHeight(120, 70));
+        Assert.Same(window, manager.WindowUnder(220, 70));
+        above.Modal = true;
+        Assert.Null(manager.WindowUnder(220, 70));
+    }
 }

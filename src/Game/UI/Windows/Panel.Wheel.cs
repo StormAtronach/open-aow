@@ -27,4 +27,6 @@ public sealed partial class Panel
         UIComponent child = TopWheelChild(X, Y);
         return (child is not null && child.CheckMouseWheel(steps, shift, X, Y)) || (PointInside(X, Y, absolute.Left, absolute.Top, WinWidth, WinHeight) && ScrollOwnedBar(steps));
     }
+
+    public override int WheelStepHeight(int X, int Y) => Visible && ContainsPoint(X, Y) ? ChildStepHeight(X, Y) : 0;
 }

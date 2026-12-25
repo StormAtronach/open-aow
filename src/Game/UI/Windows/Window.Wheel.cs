@@ -52,4 +52,7 @@ public partial class Window
 
         return turned;
     }
+
+    public override int WheelStepHeight(int X, int Y)
+        => WindowManager is not null && Visible && ContainsPoint(X, Y) ? ChildStepHeight(X, Y) : 0;
 }

@@ -30,6 +30,7 @@ internal static class IconSet
             File.WriteAllBytes(Path.Combine(outputDirectory, $"{edge}.png"), bytes: encodedData.ToArray());
         }
 
+        PhoneIcons.Write(sourceBitmap, outputDirectory);
         File.WriteAllText(Path.Combine(outputDirectory, "done.stamp"), contents: "openaow-icon\n");
     }
 }
