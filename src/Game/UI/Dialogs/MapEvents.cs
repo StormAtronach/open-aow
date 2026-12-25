@@ -267,9 +267,10 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
             catch when (!GateSwitches.EmulateOriginalBugs)
             {
                 // A window that is half open cannot draw what it shows, so it closes (docs/specs/deviations.md section 166).
+                // It reports its log when it hides, and a callback that fails there stops neither the loop nor the first failure.
                 foreach (WindowControl window in UI.General.FindTransientWindows().Where(window => !openWindows.Contains(window)))
                 {
-                    window.Visible = false;
+                    TeardownSequence.RunRelease(name: "half open window", release: () => window.Visible = false);
                 }
 
                 throw;

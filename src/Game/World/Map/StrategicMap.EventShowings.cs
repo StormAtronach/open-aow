@@ -22,7 +22,8 @@ public sealed partial class StrategicMap
         }
         catch when (!GateSwitches.EmulateOriginalBugs)
         {
-            showing.ReportDone(info.Log);
+            // The callback of the entry can fail too. The failure of the window is the one that leaves.
+            TeardownSequence.RunRelease(name: "event log callback", release: () => showing.ReportDone(info.Log));
             throw;
         }
 
@@ -73,7 +74,7 @@ public sealed partial class StrategicMap
         }
         finally
         {
-            _ = info.Log.Release();
+            TeardownSequence.RunRelease(name: "event log release", release: () => _ = info.Log.Release());
         }
     }
 }

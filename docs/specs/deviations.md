@@ -2536,12 +2536,13 @@ With `GateSwitches.EmulateOriginalBugs` the dialog and the queue do as the origi
 - A log without a renderer is reported done at once.
 - A window that is half open when its handler fails closes, because it cannot draw what it shows (`MapEvents.TheMapExecuteEventLog`). Windows that were open before stay.
 - A callback that raises an exception still releases its log and the lock (`CompleteEventLog`, `ExecuteEventLogDone`). The exception goes on to the caller, and the message appears as before.
+- The first failure is the one that is reported. A callback, a hiding window or a release of the log that fails while an exception is on its way goes to `openaow.log` (`TeardownSequence.RunRelease`).
 
 With `GateSwitches.EmulateOriginalBugs` a failed window reports nothing and each report counts.
 
 | layer | handling |
 |---|---|
-| product tests | `EventWindowBattle670Tests.AWindowThatFailsLetsTheQueueGoOn`: no window, no renderer, a window that is half open, a callback that fails, the same after a battle, three reports, a late report of an old window, an immediate log |
+| product tests | `EventWindowBattle670Tests.AWindowThatFailsLetsTheQueueGoOn`: no window, no renderer, a window that is half open, a callback that fails, the same after a battle, three reports, a late report of an old window, an immediate log. `AFailingCallbackDoesNotHideTheFailureBeforeIt`: a window, a callback and a release that fail together |
 | oracle, scenarios, frames | emulated. Without a failure the order and the lock count are the same with and without the emulation |
 | persistence | unaffected |
 
@@ -2561,7 +2562,7 @@ With `GateSwitches.EmulateOriginalBugs` a failed window reports nothing and each
 
 **Original.** Most dialogs for events store the log and its callback in two fields and overwrite them on the next call. When the dialog is open for one log and gets another, the callback of the first never runs. Five dialogs (arena, army event, hero information, fast battle, relations) raise an assertion error in this case, and the callback of the second log never runs. For an entry of the queue that means the lock stays, as in section 166. The queue shows one entry at a time, so the second log comes from outside it: an immediate log (a request to an arriving army, a revived hero, an out-of-sync message) or the "X is moving" window. `Help` and the tutorial window call `FinishDialog` first and are right.
 
-**Port.** The other dialogs do the same as `Help`: `EventWindows.CloseForNextLog` closes the window as if the player closed it. The first log is reported done, and then the window opens for the second. An offer that is closed this way is not answered, as with the Escape key.
+**Port.** The other dialogs do the same as `Help`: `EventWindows.CloseForNextLog` closes the window as if the player closed it. The first log is reported done, and then the window opens for the second. An offer that is closed this way is not answered, as with the Escape key. A combat question that closes without a click answers as a fight of the preselected kind, as in the original.
 
 | dialog | handling |
 |---|---|

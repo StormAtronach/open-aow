@@ -180,11 +180,10 @@ public sealed partial class EventWindowBattle670Tests
         }
 
         EventLog NewHalfProposal()
-        {
-            DiplomaticActionEventLog log = new(null, holder: map);
-            log.SetDiplomaticAction(new DiplomaticAction(null) { Holder = map, Source = other, Target = human, Day = map.Day, Proposal = new SendMessage { Message = null! } });
-            return log;
-        }
+            => new DiplomaticActionEventLog(null, holder: map)
+            {
+                Action = new DiplomaticAction(null) { Holder = map, Source = other, Target = human, Day = map.Day, Proposal = new SendMessage { Message = null! } },
+            };
 
         EventLog NewProposal()
             => new DiplomaticAction(null) { Holder = map, Source = other, Target = human, Day = map.Day, Proposal = new OfferPeace() }.CreateEventLog();
