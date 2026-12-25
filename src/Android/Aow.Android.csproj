@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Android application. It is not in OpenAow.slnx, because it needs the .NET android workload:
+       dotnet workload install android, then dotnet build src/Android -c Release (README.md). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Aow.Mobile</RootNamespace>
+    <Nullable>enable</Nullable>
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <ApplicationId>io.github.int19h.openaow</ApplicationId>
+    <ApplicationTitle>OpenAoW</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <!-- A Release build is compiled ahead of time, which .NET allows only with trimming. Partial trims
+         the framework alone. The game finds some of its own members by reflection, and keeps them all. -->
+    <PublishTrimmed Condition="'$(Configuration)' == 'Release'">true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <!-- The folder that build-openmpt.sh fills. Without it the game runs with no music. -->
+    <OpenMptLibrary>$(MSBuildThisFileDirectory)../../artifacts/openmpt/arm64-v8a/libopenmpt.so</OpenMptLibrary>
+    <!-- Warnings of the Android build tools and bindings do not stop this experimental build. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(OpenMptLibrary)')">
+    <AndroidNativeLibrary Include="$(OpenMptLibrary)" Abi="arm64-v8a" />
+    <AndroidAsset Include="$(MSBuildThisFileDirectory)../../artifacts/openmpt/LICENSE" LogicalName="licenses/libopenmpt.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Platform/Aow.Platform.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Named here too, so that this project takes the package's android build with SDL's Java classes. -->
+    <PackageReference Include="ppy.SDL3-CS" Version="2026.1002.1" />
+  </ItemGroup>
+</Project>

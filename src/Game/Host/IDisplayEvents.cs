@@ -14,6 +14,9 @@ public interface IDisplayEvents
     // Positive steps are a roll away from the user. A port addition the original does not have.
     void MouseWheel(int steps, ShiftStates shift, int x, int y) { }
 
+    // Two fingers moved by this many pixels of the image. A port addition the original does not have.
+    void Pan(int x, int y) { }
+
     void DoubleClick() { }
 
     void KeyDown(ushort key, ShiftStates shift) { }

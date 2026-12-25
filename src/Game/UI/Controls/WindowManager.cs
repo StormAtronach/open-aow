@@ -627,6 +627,48 @@ public sealed partial class WindowManager : UIComponent
         RaiseKeyPress(ref key);
     }
 
+    /// <summary>The text field that takes the typed characters, or null. A port addition for the on-screen keyboard.</summary>
+    public Control? FocusedTextField()
+    {
+        for (int i = Children.Count - 1; i >= 0; i--)
+        {
+            if (Children[i].Priority >= _overlayPriority && FocusedTextField(Children[i]) is { } field)
+            {
+                return field;
+            }
+        }
+
+        return null;
+    }
+
+    private static Control? FocusedTextField(UIComponent component)
+    {
+        if (!component.Visible)
+        {
+            return null;
+        }
+
+        if (component is Edit { Editable: true, Redraw: true, Valid: true } edit)
+        {
+            return edit;
+        }
+
+        if (component is Memo { Editable: true, Redraw: true, Valid: true } memo)
+        {
+            return memo;
+        }
+
+        for (int i = component.Children.Count - 1; i >= 0; i--)
+        {
+            if (FocusedTextField(component.Children[i]) is { } field)
+            {
+                return field;
+            }
+        }
+
+        return null;
+    }
+
     // AOWWinManager.pas:578
     public override void CheckKeyDown(ref ushort key, ShiftStates shift)
     {
