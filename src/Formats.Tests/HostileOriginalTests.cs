@@ -38,11 +38,8 @@ public sealed class HostileOriginalTests : FormatsTest
         withBits.AsSpan(bytes.Length).Fill(0xFF);
         FormatLimits limits = new() { CollectionItems = 1_000 };
         DecodeContext context = new(withBits, schema: FormatSchema.Current, engine: "game", profile: "world-hsm", file: "bits.hsm", limits);
-        Assert.Equal(Codes.Limit, Assert.Throws<ConversionException>(() => ObjectImage.Decode(
-            context, start: 0, end: withBits.Length, classValue: FormatSchema.Current.Get("CustomAbilityList"), path: DocumentNodePath.Root, target: new JsonObject())).Diagnostic.Code);
-        DecodeContext treeContext = new(withBits, schema: FormatSchema.Current, engine: "game", profile: "world-hsm", file: "bits.hsm", limits);
         Assert.Equal(Codes.Limit, Assert.Throws<ConversionException>(() => ImageTree.Read(
-            treeContext, start: 0, end: withBits.Length, classValue: FormatSchema.Current.Get("CustomAbilityList"))).Diagnostic.Code);
+            context, start: 0, end: withBits.Length, classValue: FormatSchema.Current.Get("CustomAbilityList"))).Diagnostic.Code);
     }
 
     [Fact]
@@ -79,8 +76,8 @@ public sealed class HostileOriginalTests : FormatsTest
         byte[] bytes = image.ToArray();
         DecodeContext context = new(bytes, schema, engine: "game", profile: "game", file: "values.hsm",
             limits: new FormatLimits { CollectionItems = 1_000, DecodedValues = 1_000 });
-        ConversionException error = Assert.Throws<ConversionException>(() => ObjectImage.Decode(
-            context, start: 0, end: bytes.Length, classValue: schema.Get("Holder"), path: DocumentNodePath.Root, target: new JsonObject()));
+        ConversionException error = Assert.Throws<ConversionException>(() => ImageTree.Read(
+            context, start: 0, end: bytes.Length, classValue: schema.Get("Holder")));
         Assert.Equal(Codes.Limit, error.Diagnostic.Code);
         Assert.Equal("root.Second", error.Diagnostic.Path);
     }
@@ -221,8 +218,7 @@ public sealed class HostileOriginalTests : FormatsTest
     {
         SchemaProperty property = FormatSchema.Current.Get(className).PropertyByName(propertyName)!;
         DecodeContext context = new(bytes, schema: FormatSchema.Current, engine: "game", profile: "world-hsm", file: "hostile.hsm", limits: limits ?? FormatLimits.Default);
-        ValueSite site = new() { Property = property, Id = property.Id ?? 0, Path = DocumentNodePath.Root.Member(propertyName), Owner = owner ?? new JsonObject() };
-        return property.Codec.Decode(context, start: 0, end: bytes.Length, site: site);
+        return OneValue.Decode(context, property, owner);
     }
 
     private static void WriteRun(ByteBuffer output, int count)

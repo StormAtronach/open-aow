@@ -247,12 +247,20 @@ public partial class Dungeon : ExplorationSite
             EventLog.DistributeLocationEventLog(y: HexY, level: HexLevel, log: armyLog, player: null, x: HexX, execute: false);
         });
         ArmyHexSprite armyHexSprite = new(null) { Holder = CreationHolder() };
-        using (armyHexSprite.Army.BeginUpdate())
+        try
         {
-            armyHexSprite.Army.SetPlayer(player);
-            _ = armyHexSprite.Army.AddUnits(Prisoners.Units);
-            _ = armyHexSprite.Place(mapLevel: HexLevel, y: HexY, x: HexX, mode: ArmyPlaceModes.Safe | ArmyPlaceModes.ScanArea);
-            armyHexSprite.Activate();
+            using (armyHexSprite.Army.BeginUpdate())
+            {
+                armyHexSprite.Army.SetPlayer(player);
+                _ = armyHexSprite.Army.AddUnits(Prisoners.Units);
+                _ = armyHexSprite.Place(mapLevel: HexLevel, y: HexY, x: HexX, mode: ArmyPlaceModes.Safe | ArmyPlaceModes.ScanArea);
+                armyHexSprite.Activate();
+            }
+        }
+        catch when (armyHexSprite.OwnerOrNull is null && armyHexSprite.ArmyOrNull is not null)
+        {
+            armyHexSprite.GiveUnitsBack(Prisoners);
+            throw;
         }
     }
 

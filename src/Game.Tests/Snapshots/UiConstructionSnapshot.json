@@ -11668,6 +11668,7 @@
             "PyreScreen._animation": null,
             "PyreScreen._animationFrame": 0,
             "PyreScreen._done": null,
+            "PyreScreen._failedMap": null,
             "UIModule.UI": "Aow.Game.UI.Dialogs.UIContext"
           }
         }

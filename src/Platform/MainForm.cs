@@ -422,6 +422,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
                 }
             }
 
+            UI.PyreScreen.EndFailedScreen();
             StrategicMap? engineStrategicMap = UI.Engine.StrategicMapOrNull;
             if (engineStrategicMap is not null && engineStrategicMap.ExitPending)
             {

@@ -91,7 +91,7 @@ public sealed class CoordinateTests : FormatsTest
         Assert.Equal("root.Location.X", written.Diagnostic.Path);
 
         ConversionException image = Assert.Throws<ConversionException>(() => WriteImage("Spot", node));
-        Assert.Equal(Codes.Range, image.Diagnostic.Code);
+        Assert.Equal(Codes.Unrepresentable, image.Diagnostic.Code);
         Assert.Equal("root.Location.X", image.Diagnostic.Path);
 
         ConversionException document = Assert.Throws<ConversionException>(() => ReadDocument("Spot", json: """{"Location":{"Y":128}}"""));

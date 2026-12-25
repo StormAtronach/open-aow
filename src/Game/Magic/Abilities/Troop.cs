@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -568,18 +569,67 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         {
             using OperationPin pin = PinOperation();
             _ = AddRef();
-            _ = (Owner?.RemoveChild(this));
+            CustomNode? previousOwner = Owner;
+            ExceptionDispatchInfo? failure = null;
+            try
+            {
+                _ = previousOwner?.RemoveChild(this);
+            }
+            catch (Exception error)
+            {
+                if (IsListedBy(previousOwner!))
+                {
+                    throw;
+                }
+
+                // The old army let the troop go and failed after that. The move goes on, so the troop has an army.
+                failure = ExceptionDispatchInfo.Capture(error);
+            }
 
             SetOwnerWithoutNotify(owner);
             if (Owner is not null)
             {
-                if (Owner.AddChild(this) == -1)
+                try
                 {
-                    SetOwnerWithoutNotify(null);
+                    if (Owner.AddChild(this) == -1)
+                    {
+                        SetOwnerWithoutNotify(null);
+                    }
+                }
+                catch
+                {
+                    // A troop that did not get into the new army is in none, or it is back in the old one
+                    // (deviations.md section 260).
+                    if (!IsDisposed && !IsListedBy(owner!))
+                    {
+                        SetOwnerWithoutNotify(null);
+                        if (previousOwner is Army previousArmy)
+                        {
+                            ReturnTo(previousArmy);
+                        }
+                    }
+
+                    throw;
                 }
             }
 
             _ = Release();
+            failure?.Throw();
+        }
+    }
+
+    private bool IsListedBy(CustomNode holder) => holder is not ObservableNode { IsDisposed: true } && holder.FindChildIndex(this) != -1;
+
+    // The failure of the move is the one to report.
+    private void ReturnTo(Army army)
+    {
+        try
+        {
+            army.TakeBack(this);
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
         }
     }
 
@@ -2411,7 +2461,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                         armyHexSprite.Army.SetPlayer(player);
                     }
 
-                    if (!armyHexSprite.Army.AddUnit(this) || !GetEngine().StrategicMap.PlaceHex(armyHexSprite, walk.X, walk.Y, L))
+                    if (!JoinNewArmy(armyHexSprite) || !GetEngine().StrategicMap.PlaceHex(armyHexSprite, walk.X, walk.Y, L))
                     {
                         // Detach before the sprite dispose. Army.Clear would otherwise retire the
                         // troop being placed, and a later scan hex could not take it.
@@ -2439,6 +2489,35 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         }
 
         return result;
+    }
+
+    // An army that never got its hex takes no unit with it when it goes (deviations.md section 260).
+    private bool JoinNewArmy(ArmyHexSprite armyHexSprite)
+    {
+        try
+        {
+            return armyHexSprite.Army.AddUnit(this);
+        }
+        catch
+        {
+            TeardownSequence leaving = new();
+            if (Owner == armyHexSprite.Army)
+            {
+                leaving.Step("leave the new army", step: () => SetOwner(null));
+            }
+
+            leaving.Step("dispose the new army", step: armyHexSprite.Dispose);
+            try
+            {
+                leaving.Finish();
+            }
+            catch (Exception error)
+            {
+                HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            }
+
+            throw;
+        }
     }
 
     // Unit.PAS:1486

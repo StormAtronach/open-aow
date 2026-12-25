@@ -16,16 +16,6 @@ namespace Aow.Formats.Original;
 /// </summary>
 internal sealed class SingleCodec : PropertyCodec
 {
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        return end - start != 4
-            ? throw Mismatch(context, start, site, message: $"A single is stored in {end - start} bytes.")
-            : Value(context.Int32(start));
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-        => data.Int32(Bits(context, value, site.Path, name: site.Property?.Name ?? "The value"));
-
     internal override void WriteImage(TreeValue value, EncodeContext context, ByteBuffer data, ImageFrame frame)
     {
         if (value is not SingleNode node)
@@ -117,12 +107,6 @@ internal sealed class SingleCodec : PropertyCodec
 internal sealed class TerrainListCodec : PropertyCodec
 {
     internal override bool AcceptsDocumentArray(int version) => true;
-
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-        => Document(Parse(context, start, end, site.Path));
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-        => Write(Pairs(context, value, site.Path, name: site.Property?.Name ?? "The value"), data);
 
     internal override void WriteImage(TreeValue value, EncodeContext context, ByteBuffer data, ImageFrame frame)
     {
@@ -248,20 +232,6 @@ internal sealed class TerrainGridCodec(string widthName, string heightName) : Pr
     public string HeightName { get; } = heightName;
 
     internal override bool AcceptsDocumentArray(int version) => true;
-
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        (int width, int height) = Dimensions(site.Owner, parent: null, (code, message) => context.Fail(code, message, offset: start, site.Path));
-        Check(width, height, length: end - start, (code, message) => context.Fail(code, message, offset: start, site.Path));
-        context.CheckItems((long)width * height, offset: start, site.Path);
-        return Document(context.Data.AsSpan(start, length: end - start), width);
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-    {
-        (int width, int height) = Dimensions(site.Owner, parent: null, (code, message) => context.Fail(code, message, at: value, site.Path));
-        data.Bytes(Bytes(context, value, site.Path, width, height));
-    }
 
     internal override void WriteImage(TreeValue value, EncodeContext context, ByteBuffer data, ImageFrame frame)
     {
@@ -426,15 +396,6 @@ internal sealed class ImageLibraryCodec : PropertyCodec
     private const int HeaderSize = 24;
 
     private static ReadOnlySpan<byte> Identifier => "\u0004ILB\0"u8;
-
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        Span<byte> bytes = context.Data.AsSpan(start, length: end - start);
-        return Problem(bytes) is string problem ? throw context.Fail(Codes.Corrupt, message: problem, offset: start, site.Path) : (JsonValue)Document(Normalize(bytes));
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-        => data.Bytes(Bytes(context, value, site.Path));
 
     internal override void WriteImage(TreeValue value, EncodeContext context, ByteBuffer data, ImageFrame frame)
     {
@@ -801,12 +762,6 @@ internal sealed class ImageSequencesCodec : PropertyCodec
     private static readonly EnumCodec s_mode = new("SequenceMode", width: 1, signed: false);
 
     internal override bool AcceptsDocumentArray(int version) => true;
-
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-        => Document(Parse(context, start, end, site.Path), context.File, site.Path);
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-        => data.Bytes(Canonical(Entries(context, value, site.Path, name: site.Property?.Name ?? "The value")));
 
     internal override void WriteImage(TreeValue value, EncodeContext context, ByteBuffer data, ImageFrame frame)
     {

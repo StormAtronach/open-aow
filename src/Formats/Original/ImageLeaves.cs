@@ -49,7 +49,7 @@ internal sealed partial class IntegerCodec
     {
         if (end - start != width)
         {
-            throw Mismatch(context, start, site: frame.Value(context), message: $"An integer of {width} bytes is stored in {end - start} bytes.");
+            throw Mismatch(context, start, frame.Path, message: $"An integer of {width} bytes is stored in {end - start} bytes.");
         }
 
         Span<byte> bytes = context.Data.AsSpan(start, length: width);
@@ -113,21 +113,20 @@ internal sealed partial class StringCodec
 
     internal override TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
     {
-        ValueSite site = frame.Value(context);
-        context.Need(start, count: 1, end, site.Path, what: "string length");
+        context.Need(start, count: 1, end, frame.Path, what: "string length");
         int at = start + 1;
         int length = context.Data[start];
         bool longPrefix = length == 255;
         if (longPrefix)
         {
-            context.Need(at, count: 4, end, site.Path, what: "string length");
+            context.Need(at, count: 4, end, frame.Path, what: "string length");
             length = context.Int32(at);
             at += 4;
         }
         return length < 0 || at + (long)length != end
-            ? throw Mismatch(context, start, site, message: $"A string of {length} bytes does not fill its {end - start} stored bytes.")
+            ? throw Mismatch(context, start, frame.Path, message: $"A string of {length} bytes does not fill its {end - start} stored bytes.")
             : length > context.Limits.StringBytes
-            ? throw context.Fail(Codes.Limit, message: "A string is too long.", offset: start, site.Path, value: Text(length), constraint: $"at most {context.Limits.StringBytes} bytes")
+            ? throw context.Fail(Codes.Limit, message: "A string is too long.", offset: start, frame.Path, value: Text(length), constraint: $"at most {context.Limits.StringBytes} bytes")
             : (TreeValue)new StringNode(TextCodec.Decode(context.Data.AsSpan(at, length)));
     }
 }
@@ -148,10 +147,9 @@ internal partial class StringsCodec
 
     internal override TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
     {
-        ValueSite site = frame.Value(context);
-        (string? text, int after) = Block(context, start, end, site);
-        context.CheckItems(LineCount(text), offset: start, site.Path);
-        return after != end ? throw Mismatch(context, start, site, message: "Bytes follow the text block.") : (TreeValue)LinesNode.FromText(text);
+        (string? text, int after) = Block(context, start, end, frame.Path);
+        context.CheckItems(LineCount(text), offset: start, frame.Path);
+        return after != end ? throw Mismatch(context, start, frame.Path, message: "Bytes follow the text block.") : (TreeValue)LinesNode.FromText(text);
     }
 }
 
@@ -182,20 +180,19 @@ internal sealed partial class StringsWithValuesCodec
 
     internal override TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
     {
-        ValueSite site = frame.Value(context);
-        (string? text, int after) = Block(context, start, end, site);
+        (string? text, int after) = Block(context, start, end, frame.Path);
         if ((end - after) % 4 != 0)
         {
-            throw Mismatch(context, start, site, message: "The object values are not whole 32-bit integers.");
+            throw Mismatch(context, start, frame.Path, message: "The object values are not whole 32-bit integers.");
         }
 
         int count = (end - after) / 4;
         if (count != LineCount(text))
         {
-            throw Mismatch(context, start, site, message: $"The text has {LineCount(text)} lines and {count} object values.");
+            throw Mismatch(context, start, frame.Path, message: $"The text has {LineCount(text)} lines and {count} object values.");
         }
-        context.CheckItems(count, offset: after, site.Path);
-        context.CheckValues(count, offset: after, path: site.Path);
+        context.CheckItems(count, offset: after, frame.Path);
+        context.CheckValues(count, offset: after, path: frame.Path);
 
         int[] ids = new int[count];
         for (int i = 0; i < count; i++)
@@ -234,7 +231,7 @@ internal sealed partial class DataCodec
         int length = end - start;
         if (Size is int n && length != n)
         {
-            throw Mismatch(context, start, site: frame.Value(context), message: $"A record of {n} bytes is stored in {length} bytes.");
+            throw Mismatch(context, start, frame.Path, message: $"A record of {n} bytes is stored in {length} bytes.");
         }
 
         if (length > context.Limits.DecompressedBytes)
@@ -265,7 +262,7 @@ internal sealed partial class EnumCodec
     {
         if (end - start != Width)
         {
-            throw Mismatch(context, start, site: frame.Value(context), message: $"An enum of {Width} bytes is stored in {end - start} bytes.");
+            throw Mismatch(context, start, frame.Path, message: $"An enum of {Width} bytes is stored in {end - start} bytes.");
         }
         long number = RequireDeclared(Read(context.Data.AsSpan(start, length: Width)), context, offset: start, path: frame.Path);
         return new EnumNode(TypeName, Width, Signed, value: number);
@@ -287,7 +284,7 @@ internal sealed partial class SetCodec
     internal override TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
     {
         return end - start != Width
-            ? throw Mismatch(context, start, site: frame.Value(context), message: $"A set of {Width} bytes is stored in {end - start} bytes.")
+            ? throw Mismatch(context, start, frame.Path, message: $"A set of {Width} bytes is stored in {end - start} bytes.")
             : (TreeValue)new SetNode(TypeName, Width, mask: Mask(context.Data.AsSpan(start, length: Width)));
     }
 }
@@ -329,7 +326,7 @@ internal sealed partial class FixedArrayCodec
         int bytes = Count * Width;
         if (end - start != bytes)
         {
-            throw Mismatch(context, start, site: frame.Value(context), message: $"An array of {Count} integers is stored in {end - start} bytes.");
+            throw Mismatch(context, start, frame.Path, message: $"An array of {Count} integers is stored in {end - start} bytes.");
         }
 
         context.CheckItems(Count, offset: start, frame.Path);
@@ -351,7 +348,7 @@ internal sealed partial class RawBooleanCodec
     {
         if (end - start != 1)
         {
-            throw Mismatch(context, start, site: frame.Value(context), message: $"A raw boolean is stored in {end - start} bytes.");
+            throw Mismatch(context, start, frame.Path, message: $"A raw boolean is stored in {end - start} bytes.");
         }
 
         byte stored = context.Data[start];
@@ -376,19 +373,6 @@ internal sealed partial class RawBooleanCodec
 /// </summary>
 internal sealed class RecordBooleanCodec(string name) : PropertyCodec
 {
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        if (end - start != 1)
-        {
-            throw Mismatch(context, start, site, message: $"{name} is one byte.");
-        }
-
-        byte stored = context.Data[start];
-        return stored == 0 ? new JsonBoolean(false) : stored == 1 ? new JsonBoolean(true) : new JsonInteger(stored);
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site) => data.Byte(Stored(context, value, site.Path));
-
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         return value is BooleanNode bit
@@ -420,18 +404,8 @@ internal sealed class RecordBooleanCodec(string name) : PropertyCodec
     internal override TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
     {
         return end - start != 1
-            ? throw Mismatch(context, start, site: frame.Value(context), message: $"{name} is one byte.")
+            ? throw Mismatch(context, start, frame.Path, message: $"{name} is one byte.")
             : (TreeValue)new IntegerNode(1, signed: false, value: context.Data[start]);
-    }
-
-    private byte Stored(EncodeContext context, JsonValue value, DocumentNodePath path)
-    {
-        return value switch
-        {
-            JsonBoolean bit => bit.Value ? (byte)1 : (byte)0,
-            JsonInteger integer => checked((byte)OriginalWidth.Require(context, property: null, path, value: integer.Value, width: 1, signed: false)),
-            _ => throw context.Fail(Codes.Type, message: $"{name} is a boolean.", at: value, path, value: value.KindName),
-        };
     }
 
     private static byte ImageByte(EncodeContext context, TreeValue value, ImageFrame frame)
@@ -508,7 +482,7 @@ internal sealed partial class CatalogRecordCodec
         RecordTypeInfo info = Info(context.File, path: frame.Path.ToString());
         if (end - start != info.Size)
         {
-            throw Mismatch(context, start, site: frame.Value(context), message: $"A record of {info.Size} bytes is stored in {end - start} bytes.");
+            throw Mismatch(context, start, frame.Path, message: $"A record of {info.Size} bytes is stored in {end - start} bytes.");
         }
 
         if (info.BareSet)
@@ -534,7 +508,6 @@ internal sealed partial class CatalogRecordCodec
         Property = frame.Property,
         Id = frame.Id,
         Path = frame.Path.Member(fieldName),
-        Owner = frame.Owner,
         Parent = frame.Parent,
     };
 }

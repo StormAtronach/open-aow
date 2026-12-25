@@ -13,6 +13,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
@@ -21,7 +22,7 @@ namespace Aow.Game.Combat;
 
 // FCombatStatus. CombatData. NextCombatObjectId. FResult. Logbook. Sides. Executed.
 // ExecutedLock. OnExecuted. Terminated. OnTerminated. FVisibilityMode
-public class Battle : EngineObject
+public partial class Battle : EngineObject
 {
 
     // Combat.pas:6067
@@ -86,22 +87,30 @@ public class Battle : EngineObject
     // Combat.pas:6082
     public override void Dispose()
     {
-        if (Status.Contains(CombatStatuses.Activated))
+        TeardownSequence teardown = new();
+        teardown.Step("deactivate", step: () =>
         {
-            Deactivate();
-        }
-
-        if (Status.Contains(CombatStatuses.Executing))
+            if (Status.Contains(CombatStatuses.Activated))
+            {
+                Deactivate();
+            }
+        });
+        teardown.Step("finalize", step: () =>
         {
-            Finalize();
-        }
-
+            if (Status.Contains(CombatStatuses.Executing))
+            {
+                Finalize();
+            }
+        });
         Executed = null;
-        Sides[(int)CombatSideIndex.Attacker].Dispose();
-        Sides[(int)CombatSideIndex.Defender].Dispose();
-        CombatData.Dispose();
-        _ = Logbook.Release();
-        base.Dispose();
+        teardown.Step("dispose attacker side", step: Sides[(int)CombatSideIndex.Attacker].Dispose);
+        teardown.Step("dispose defender side", step: Sides[(int)CombatSideIndex.Defender].Dispose);
+        teardown.Step("dispose combat data", step: CombatData.Dispose);
+        teardown.Step("release logbook", step: () => _ = Logbook.Release());
+        teardown.Step("dispose base", step: DisposeBase);
+        teardown.Finish();
+
+        void DisposeBase() => base.Dispose();
     }
 
     // Combat.pas:6103
@@ -297,64 +306,88 @@ public class Battle : EngineObject
     public virtual void Finalize()
     {
         Assert((Status & (CombatStatuses.Executing | CombatStatuses.Activated)) == CombatStatuses.Executing, message: "Combat Finalize Failure", file: "Combat.pas", line: 6523);
-        try
+        // Every step runs, and the first failure leaves the method (deviations.md section 260).
+        TeardownSequence ending = new();
+        ending.Step("end the games of the players without a leader", step: () => EndLostGames(firstIndex: 0));
+        int lostGameCount = CombatData.DefeatedLeaders.Count;
+        ending.Step("record the final data", step: () => Logbook.SetFinalData(CombatData));
+        Status &= ~CombatStatuses.Executing;
+        for (int i = CombatData.GetCount() - 1; i >= 0; i--)
         {
-            CombatData data;
-            for (int i = 0, last = CombatData.DefeatedLeaders.Count - 1; i <= last; i++)
-            {
-                data = CombatData;
-                int defeatedPlayerIndex = data.DefeatedLeaders[i];
-                CombatPlayer combatPlayer = data.Players.GetPlayers((sbyte)defeatedPlayerIndex);
-                GetEngine().StrategicMap.GameOver(PlayerId.FromOriginal(combatPlayer.Player), status: GameOverStatus.Lost);
-                Logbook.PlayerEliminated = true;
-            }
+            int index = i;
+            ending.Step("end the effects of the battle", step: () => CombatData.GetObjects(index).CombatDone());
+        }
 
-            Logbook.SetFinalData(CombatData);
-            Status &= ~CombatStatuses.Executing;
-            data = CombatData;
-            for (int i = data.GetCount() - 1; i >= 0; i--)
-            {
-                CombatData.GetObjects(i).CombatDone();
-            }
+        // The second time is for a unit that fails while its death ends.
+        ending.Step("finish the deaths", step: FinishDeaths);
+        ending.Step("finish the deaths again", step: FinishDeaths);
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            // A leader that dies here: Decay ends it after the battle, or its death failed before.
+            ending.Step("end the games of the players who lost their leader now", step: () => EndLostGames(firstIndex: lostGameCount));
+        }
 
-            for (int modeOrdinal = (int)FinalizeMode.Original; modeOrdinal <= (int)FinalizeMode.All; modeOrdinal++)
+        for (int modeOrdinal = (int)FinalizeMode.Original; modeOrdinal <= (int)FinalizeMode.All; modeOrdinal++)
+        {
+            FinalizeMode mode = (FinalizeMode)modeOrdinal;
+            for (int i = CombatData.GetCount() - 1; i >= 0; i--)
             {
-                FinalizeMode mode = (FinalizeMode)modeOrdinal;
-                for (int i = data.GetCount() - 1; i >= 0; i--)
-                {
-                    CombatData.GetObjects(i).Finalize(mode);
-                }
-            }
-
-            string combatResultText = GetCombatResultText();
-            Logbook.FinalData.Header = combatResultText;
-            Logbook.FinalData.CombatResult = ((int)CombatResult).TruncateToByte();
-            int playerIndex = CombatData.Players.Count;
-            while (playerIndex != 0 && !Logbook.PlayerEliminated)
-            {
-                playerIndex -= 1;
-                CombatPlayer combatPlayer = CombatData.Players.GetPlayers((sbyte)playerIndex);
-                Player? player = GetEngine().StrategicMap.Players.GetPlayers(combatPlayer.Player);
-                int armyIndex = player.Armies.Count;
-                bool alive = false;
-                while (armyIndex != 0 && !alive)
-                {
-                    armyIndex -= 1;
-                    alive = player.Armies.GetArmy(armyIndex).Units.FindLastIndex(static troop => troop.GetHitPoints() != 0) != -1;
-                }
-
-                Logbook.PlayerEliminated = !alive;
-            }
-
-            CombatData finalData = CombatData;
-            if (finalData.Location.X != -1)
-            {
-                GetEngine().StrategicMap.MapContainer.GetField(finalData.Location.X, finalData.Location.Y, finalData.Location.MapLevel).Visit<PlayerStructure>((structure, visit) => structure.FinalizeCombat(this, visit: visit));
+                int index = i;
+                ending.Step("place a unit", step: () => FinalizeObject(CombatData.GetObjects(index), mode: mode));
             }
         }
-        finally
+
+        ending.Step("return the units", step: ReturnUnits);
+        ending.Step("remove the empty armies", step: RemoveEmptyArmies);
+        ending.Step("write the result", step: () => Logbook.FinalData.Header = GetCombatResultText());
+        ending.Step("record the result", step: () => Logbook.FinalData.CombatResult = ((int)CombatResult).TruncateToByte());
+        ending.Step("find eliminated players", step: FindEliminatedPlayers);
+        ending.Step("end the battle for the structure", step: () =>
         {
-            ReleaseExecutedLock();
+            MapCoordinate location = CombatData.Location;
+            if (location.X != -1)
+            {
+                GetEngine().StrategicMap.MapContainer.GetField(location.X, location.Y, location.MapLevel).Visit<PlayerStructure>((structure, visit) => structure.FinalizeCombat(this, visit: visit));
+            }
+        });
+        ending.Step("release the executed lock", step: ReleaseExecutedLock);
+        ending.Finish();
+    }
+
+    private void EndLostGames(int firstIndex)
+    {
+        TeardownSequence ending = new();
+        for (int i = firstIndex, last = CombatData.DefeatedLeaders.Count - 1; i <= last; i++)
+        {
+            int defeatedPlayerIndex = CombatData.DefeatedLeaders[i];
+            ending.Step("end the game of a player", step: () =>
+            {
+                CombatPlayer combatPlayer = CombatData.Players.GetPlayers((sbyte)defeatedPlayerIndex);
+                GetEngine().StrategicMap.GameOver(PlayerId.FromOriginal(combatPlayer.Player), status: GameOverStatus.Lost);
+                Logbook.PlayerEliminated = true;
+            });
+        }
+
+        ending.Finish();
+    }
+
+    private void FindEliminatedPlayers()
+    {
+        int playerIndex = CombatData.Players.Count;
+        while (playerIndex != 0 && !Logbook.PlayerEliminated)
+        {
+            playerIndex -= 1;
+            CombatPlayer combatPlayer = CombatData.Players.GetPlayers((sbyte)playerIndex);
+            Player? player = GetEngine().StrategicMap.Players.GetPlayers(combatPlayer.Player);
+            int armyIndex = player.Armies.Count;
+            bool alive = false;
+            while (armyIndex != 0 && !alive)
+            {
+                armyIndex -= 1;
+                alive = player.Armies.GetArmy(armyIndex).Units.FindLastIndex(static troop => troop.GetHitPoints() != 0) != -1;
+            }
+
+            Logbook.PlayerEliminated = !alive;
         }
     }
 
@@ -384,13 +417,28 @@ public class Battle : EngineObject
     public virtual void Deactivate()
     {
         Assert(Status.Contains(CombatStatuses.Activated), message: "Combat Failure during Deactivating", file: "Combat.pas", line: 6612);
+        // Every step runs, and the first failure leaves the method (deviations.md section 260).
+        TeardownSequence deactivation = new();
+        // The window of a battle deactivates copies from the logbook. Its battle never executes, and a copy of a dead
+        // unit has no mark of its death and keeps its items. Only the battle on the map finishes a death.
+        if (Status.Contains(CombatStatuses.Executing))
+        {
+            deactivation.Step("finish the deaths", step: FinishDeaths);
+        }
+
         Status &= ~CombatStatuses.Activated;
         for (int i = CombatData.GetCount() - 1; i >= 0; i--)
         {
-            CombatData.GetObjects(i).Deactivate();
+            CombatObject combatObject = CombatData.GetObjects(i);
+            // A battle that failed at its start has objects that never joined it.
+            if (combatObject.CombatOrNull is not null)
+            {
+                deactivation.Step("deactivate an object", step: combatObject.Deactivate);
+            }
         }
 
-        CombatData.Parties.Deactivate(this);
+        deactivation.Step("deactivate the parties", step: () => CombatData.Parties.Deactivate(this));
+        deactivation.Finish();
     }
 
     // Combat.pas:6180
@@ -701,8 +749,11 @@ public class Battle : EngineObject
     public CombatParty AddArmy(Army army, CombatSideIndex side, int x, int y, int L)
     {
         ProbeCombatArmy(army, side);
-        CombatParty party;
-        using (army.BeginUpdate())
+        // Both can fail, and the first failure is the one to report.
+        CombatParty? party = null;
+        TeardownSequence addition = new();
+        _ = army.BeginUpdate();
+        addition.Step("add the units", step: () =>
         {
             byte combatPlayerIndex = (byte)CombatData.Players.IndexOf((byte)PlayerIdExtensions.ToOriginal(army.Player), relation: army.IndependentRelation.TruncateToByte());
             if (combatPlayerIndex == 255)
@@ -744,16 +795,21 @@ public class Battle : EngineObject
                     party.Wall = wall.TruncateToByte();
                 }
             }
-        }
-        return party;
+        });
+        addition.Step("update the army", step: army.EndUpdate);
+        addition.Finish();
+        return party!;
     }
 
     // Combat.pas:6345
     public CombatParty AddArmy(Army army, CombatSideIndex side, int x, int y, int L, byte position)
     {
         ProbeCombatArmy(army, side);
-        CombatParty party;
-        using (army.BeginUpdate())
+        // Both can fail, and the first failure is the one to report.
+        CombatParty? party = null;
+        TeardownSequence addition = new();
+        _ = army.BeginUpdate();
+        addition.Step("add the units", step: () =>
         {
             byte combatPlayerIndex = (byte)CombatData.Players.IndexOf((byte)PlayerIdExtensions.ToOriginal(army.Player), relation: army.IndependentRelation.TruncateToByte());
             if (combatPlayerIndex == 255)
@@ -770,8 +826,10 @@ public class Battle : EngineObject
                 CombatData.AddObject(unit);
                 index += 1;
             }
-        }
-        return party;
+        });
+        addition.Step("update the army", step: army.EndUpdate);
+        addition.Finish();
+        return party!;
     }
 
     // Combat.pas:6364

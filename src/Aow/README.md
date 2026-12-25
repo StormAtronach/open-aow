@@ -32,14 +32,16 @@ passed too:
 | Name | `--min-size` | `--scale` | Mode |
 |---|---|---|---|
 | `iphone-15-pro` | 734x372 | 3 | `--windowed` |
+| `ipad-mini-6` | 1133x744 | 2 | `--windowed` |
 | `pixel-3` | 720x360 | 3 | `--windowed` |
 
 734x372 is the part of the iPhone's landscape screen that the camera and the home indicator
-leave free, in points. Scale 3 draws one game pixel per point. 720x360 is the whole landscape
+leave free, in points. Scale 3 draws one game pixel per point. 1133x744 is the whole landscape
+screen of the iPad mini, 2266 by 1488 pixels, also with one game pixel per point. 720x360 is the whole landscape
 screen of the Pixel 3, 2160 by 1080 pixels, at scale 3. That phone has no notch, and a game can
 hide the system bars.
 
-The windows at scale 3 are 2202 by 1116 and 2160 by 1080 pixels. On a desktop without room for
+The windows are 2202 by 1116, 2266 by 1488 and 2160 by 1080 pixels. On a desktop without room for
 them the game takes the largest scale that fits, as for `--scale`, and the image keeps its size
 in game pixels. An unknown name ends the game with the
 list of the known names. The mode of the device applies to that run only, as `--windowed` does.

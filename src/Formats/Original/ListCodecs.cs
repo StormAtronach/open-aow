@@ -51,7 +51,7 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
 
     internal override Tree.TreeValue ReadImage(DecodeContext context, int start, int end, ImageFrame frame)
     {
-        (List<long> items, long defaultValue) = Parse(context, start, end, site: frame.Value(context));
+        (List<long> items, long defaultValue) = Parse(context, start, end, frame.Path);
         return new Tree.DefaultListNode(width, defaultValue: defaultValue, items);
     }
 
@@ -72,7 +72,6 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
             throw site.At(site.Path.Member("default"), element: false).Fail(Codes.Range, message: "A list value is outside its storage range.", value: Text(node.Default), constraint: $"{Min} to {Max}");
         }
 
-        DecodeContext? decoding = Element is null ? null : ListElement.Decoding(site.Context);
         JsonArray array = new();
         for (int i = 0; i < node.Items.Count; i++)
         {
@@ -82,9 +81,9 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
                 throw site.At(site.Path.Member("items").Item(i), element: true).Fail(Codes.Range, message: "A list value is outside its storage range.", value: Text(item), constraint: $"{Min} to {Max}");
             }
 
-            _ = array.Add(Value(item, context: decoding, path: site.Path.Member("items").Item(i)));
+            _ = array.Add(Value(item, context: site.Context, path: site.Path.Member("items").Item(i)));
         }
-        return new JsonObject().Add("default", Value(node.Default, context: decoding, path: site.Path.Member("default"))).Add("items", array);
+        return new JsonObject().Add("default", Value(node.Default, context: site.Context, path: site.Path.Member("default"))).Add("items", array);
     }
 
     internal override Tree.TreeValue? ReadTree(JsonValue value, Tree.DocumentSite site)
@@ -125,58 +124,46 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
         return new Tree.DefaultListNode(width, defaultValue: defaultValue, items);
     }
 
-    private JsonValue Value(long value, DecodeContext? context, DocumentNodePath path)
-        => Element is null ? new JsonInteger(value) : Element.Write(value, context!, path);
+    private JsonValue Value(long value, EncodeContext context, DocumentNodePath path)
+        => Element is null ? new JsonInteger(value) : Element.Write(value, context, path);
 
     private long Read(byte[] data, int at) => width == 1 ? data[at] : BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(at, length: 4));
 
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        (List<long> items, long defaultValue) = DecodeRuns(context, start, end, site);
-        JsonArray array = new();
-        array.Items.AddRange(items.Select((value, index) => Value(value, context: context, path: site.Path.Member("items").Item(index))));
-
-        return new JsonObject().Add("default", Value(defaultValue, context, path: site.Path.Member("default"))).Add("items", array);
-    }
-
     /// <summary>The default and the items of a stored list.</summary>
-    internal (List<long>, long Default) DecodeRuns(DecodeContext context, int start, int end, ValueSite site)
-        => Parse(context, start, end, site);
-
-    internal (List<long> Items, long Default) Parse(DecodeContext context, int start, int end, ValueSite site)
+    private (List<long> Items, long Default) Parse(DecodeContext context, int start, int end, DocumentNodePath path)
     {
-        context.Need(start, count: width + 4, end, site.Path, what: "list header");
+        context.Need(start, count: width + 4, end, path, what: "list header");
         long defaultValue = Read(context.Data, at: start);
         int count = context.Int32(start + width);
         if (count < 0)
         {
-            throw Mismatch(context, start, site, message: "A list has a negative count.");
+            throw Mismatch(context, start, path, message: "A list has a negative count.");
         }
 
-        context.CheckItems(count, offset: start, site.Path);
+        context.CheckItems(count, offset: start, path);
         if (Element is EnumListElement defaultEnum)
         {
-            defaultEnum.RequireDeclared(defaultValue, context, offset: start, path: site.Path.Member("default"));
+            defaultEnum.RequireDeclared(defaultValue, context, offset: start, path: path.Member("default"));
         }
         List<long> items = [with(count)];
         int at = start + width + 4;
         while (items.Count < count)
         {
-            context.Need(at, count: width, end, site.Path, what: "list item");
+            context.Need(at, count: width, end, path, what: "list item");
             long v = Read(context.Data, at);
             at += width;
             if (Element is EnumListElement itemEnum)
             {
-                itemEnum.RequireDeclared(v, context, offset: at - width, path: site.Path.Member("items").Item(items.Count));
+                itemEnum.RequireDeclared(v, context, offset: at - width, path: path.Member("items").Item(items.Count));
             }
             if (v == defaultValue)
             {
-                context.Need(at, count: width, end, site.Path, what: "list run");
+                context.Need(at, count: width, end, path, what: "list run");
                 long run = Read(context.Data, at);
                 at += width;
                 if (run < 0 || items.Count + run > count)
                 {
-                    throw Mismatch(context, start: at, site, message: "A list run passes the stored count.");
+                    throw Mismatch(context, start: at, path, message: "A list run passes the stored count.");
                 }
 
                 for (long k = 0; k < run; k++)
@@ -189,7 +176,7 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
                 items.Add(v);
             }
         }
-        return (at != end ? throw Mismatch(context, start: at, site, message: "Bytes follow the list items.") : items, defaultValue);
+        return (at != end ? throw Mismatch(context, start: at, path, message: "Bytes follow the list items.") : items, defaultValue);
     }
 
     private void Put(ByteBuffer b, long v)
@@ -238,46 +225,6 @@ internal sealed class RunListCodec(int width, ListElement? element = null, strin
         }
         return b.ToArray();
     }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-    {
-        if (value is not JsonObject objectValue)
-        {
-            throw context.Fail(Codes.Type, message: $"{site.Property.Name} is {{ \"default\": ..., \"items\": [...] }}.", at: value, site.Path, value: value.KindName);
-        }
-
-        foreach (JsonMember m in objectValue.Members)
-        {
-            if (m.Name is not ("default" or "items"))
-            {
-                throw new ConversionException(new FormatDiagnostic(Codes.UnknownMember, Message: $"Member \"{m.Name}\" is not allowed in a list.")
-                { File = context.File, Span = m.NameSpan, Path = site.Path.Member(m.Name).ToString() });
-            }
-        }
-
-        long Item(JsonValue? v, DocumentNodePath p)
-        {
-            return Element is not null && v is not null
-                ? Element.Read(v, context, path: p)
-                : v is JsonInteger n && n.Value >= Min && n.Value <= Max ? n.Value
-                : throw context.Fail(v is JsonInteger ? Codes.Range : Codes.Type, message: "A list value is outside its storage range.", at: v ?? objectValue, path: p, value: null, constraint: $"{Min} to {Max}");
-        }
-        long defaultValue = OriginalWidth.Require(context, site.Property, path: site.Path.Member("default"), value: Item(objectValue["default"], p: site.Path.Member("default")), width, signed: width != 1);
-        JsonArray array = objectValue["items"] as JsonArray ?? throw context.Fail(Codes.MissingMember, message: "items is an array.", at: objectValue, site.Path);
-        if (array.Items.Count > context.Limits.CollectionItems)
-        {
-            throw context.Fail(Codes.Limit, message: "A collection has too many items.", at: array, site.Path, value: null, constraint: $"at most {context.Limits.CollectionItems} items");
-        }
-
-        List<long> items = [with(array.Items.Count)];
-        items.AddRange(array.Items.Select((value, index) => OriginalWidth.Require(context, site.Property, path: site.Path.Member("items").Item(index), value: Item(value, p: site.Path.Member("items").Item(index)), width, signed: width != 1)));
-
-        EncodeRuns(defaultValue, items, data);
-    }
-
-    /// <summary>Writes the canonical runs.</summary>
-    internal void EncodeRuns(long defaultValue, List<long> items, ByteBuffer data)
-        => data.Bytes(Canonical(defaultValue, items));
 }
 
 /// <summary>
@@ -339,18 +286,6 @@ internal sealed class GroupedListCodec(int size, string? domain = null) : Proper
     {
         (long defaultValue, List<long>? items) = Flat(site.Context, value, site.Path, name: site.Property?.Name ?? "The value");
         return new Tree.DefaultListNode(4, defaultValue: defaultValue, items);
-    }
-
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        (List<long> items, long defaultValue) = _flat.DecodeRuns(context, start, end, site);
-        return Document(defaultValue, items);
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-    {
-        (long defaultValue, List<long>? items) = Flat(context, value, site.Path, name: site.Property?.Name ?? "The value");
-        _flat.EncodeRuns(defaultValue, items, data);
     }
 
     private JsonObject Document(long defaultValue, IReadOnlyList<long> items)
@@ -500,7 +435,8 @@ internal sealed class BitListCodec(bool indices = false) : PropertyCodec
 
         context.CheckItems(count, offset: start, frame.Path);
         byte defaultValue = context.Data[start];
-        int[] set = Unpack(defaultValue, count, bytes: context.Data.AsSpan(start + 5, length: end - start - 5), context, tailOffset: end - 1, path: frame.Path.Member("bits"));
+        int[] set = Unpack(defaultValue, count, bytes: context.Data.AsSpan(start + 5, length: end - start - 5), (tail, expected) => context.Fail(Codes.Range, message: "Bits past the bit list count do not match the default bit.",
+            offset: end - 1, path: frame.Path.Member("bits"), value: tail, constraint: expected));
         return new Tree.BitListNode(defaultValue, count, indices: set) { ReadPast = ReadPast(context.Data, count, end) };
     }
 
@@ -545,94 +481,10 @@ internal sealed class BitListCodec(bool indices = false) : PropertyCodec
 
     internal override Tree.TreeValue? ReadTree(JsonValue value, Tree.DocumentSite site)
     {
-        // The converter's rules check the document. The bytes they write are the node.
-        ByteBuffer data = new();
-        Encode(site.Context, value, data, site: new ValueSite { Property = site.Property!, Id = site.Property!.Id ?? 0, Path = site.Path, Owner = site.Owner ?? new JsonObject() });
-        byte[] bytes = data.ToArray();
-        int count = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(1));
-        List<int> set = [];
-        for (int i = 0; i < count; i++)
-        {
-            if ((bytes[5 + (i >> 3)] & (1 << (i & 7))) != 0)
-            {
-                set.Add(i);
-            }
-        }
-
-        return new Tree.BitListNode(defaultValue: bytes[0], count: count, indices: [.. set]);
-    }
-
-    private static byte[] Bits(Tree.BitListNode node)
-    {
-        byte[] bits = new byte[(node.Count + 7) >> 3];
-        foreach (int index in node.Indices)
-        {
-            bits[index >> 3] |= (byte)(1 << (index & 7));
-        }
-
-        if ((node.Count & 7) != 0 && bits.Length != 0)
-        {
-            bits[^1] |= ExpectedTail(node.Default, node.Count);
-        }
-
-        return bits;
-    }
-
-    private static int[] Unpack(byte defaultValue, int count, ReadOnlySpan<byte> bytes, DecodeContext context, int tailOffset, DocumentNodePath path)
-    {
-        int used = count & 7;
-        if (used != 0 && bytes.Length != 0)
-        {
-            byte tail = (byte)(bytes[^1] & (byte)(0xFF << used));
-            byte expected = ExpectedTail(defaultValue, count);
-            if (tail != expected)
-            {
-                throw context.Fail(Codes.Range, message: "Bits past the bit list count do not match the default bit.", offset: tailOffset, path, value: HexText.Encode([tail]), constraint: HexText.Encode([expected]));
-            }
-        }
-
-        List<int> indices = [];
-        for (int i = 0; i < count; i++)
-        {
-            if ((bytes[i >> 3] & (1 << (i & 7))) != 0)
-            {
-                indices.Add(i);
-            }
-        }
-
-        return [.. indices];
-    }
-
-    internal override JsonValue Decode(DecodeContext context, int start, int end, ValueSite site)
-    {
-        context.Need(start, count: 5, end, site.Path, what: "bit list header");
-        int count = context.Int32(start + 1);
-        if (count < 0 || start + 5L + ((count + 7L) >> 3) != end)
-        {
-            throw Mismatch(context, start, site, message: $"A bit list of {count} bits does not fill its {end - start} stored bytes.");
-        }
-
-        context.CheckItems(count, offset: start, site.Path);
-        byte defaultValue = context.Data[start];
-        ReadOnlySpan<byte> bitBytes = context.Data.AsSpan(start + 5, length: end - start - 5);
-        int[] set = Unpack(defaultValue, count, bytes: bitBytes, context, tailOffset: end - 1, path: site.Path.Member("bits"));
-        if (!Indices)
-        {
-            return new JsonObject().Add("default", new JsonInteger(defaultValue)).Add("count", new JsonInteger(count))
-                .Add("bits", new JsonString(HexText.Encode(bitBytes)));
-        }
-
-        JsonArray bits = new();
-        bits.Items.AddRange(set.Select(static index => new JsonInteger(index)));
-
-        return new JsonObject().Add("default", RawBooleanCodec.Value(defaultValue)).Add("count", new JsonInteger(count)).Add("bits", bits);
-    }
-
-    internal override void Encode(EncodeContext context, JsonValue value, ByteBuffer data, ValueSite site)
-    {
+        EncodeContext context = site.Context;
         if (value is not JsonObject objectValue)
         {
-            throw context.Fail(Codes.Type, message: $"{site.Property.Name} is {{ \"default\", \"count\", \"bits\" }}.", at: value, site.Path, value: value.KindName);
+            throw context.Fail(Codes.Type, message: $"{site.Property?.Name ?? "The value"} is {{ \"default\", \"count\", \"bits\" }}.", at: value, site.Path, value: value.KindName);
         }
 
         foreach (JsonMember m in objectValue.Members)
@@ -658,44 +510,63 @@ internal sealed class BitListCodec(bool indices = false) : PropertyCodec
             throw context.Fail(Codes.Limit, message: "A collection has too many items.", at: objectValue["count"], path: site.Path.Member("count"), value: Text(count.Value), constraint: $"at most {context.Limits.CollectionItems} items");
         }
 
-        byte[] bits;
         if (Indices)
         {
             JsonArray array = objectValue["bits"] as JsonArray
                 ?? throw context.Fail(Codes.Type, message: "bits is an array of set bit indices.", at: objectValue["bits"] ?? objectValue, path: site.Path.Member("bits"), value: (objectValue["bits"] ?? objectValue).KindName);
-            int length = (int)((count.Value + 7) >> 3);
-            bits = new byte[length];
-            foreach (int index in BitArrayCodec.ReadIndices(array, limit: (int)count.Value, context, path: site.Path.Member("bits"), name: site.Property?.Name ?? "The value"))
-            {
-                bits[index >> 3] |= (byte)(1 << (index & 7));
-            }
-
-            if ((count.Value & 7) != 0 && bits.Length != 0)
-            {
-                bits[^1] |= ExpectedTail(defaultValue, count: (int)count.Value);
-            }
+            int[] set = BitArrayCodec.ReadIndices(array, limit: (int)count.Value, context, path: site.Path.Member("bits"), name: site.Property?.Name ?? "The value");
+            return new Tree.BitListNode(defaultValue, count: (int)count.Value, indices: set);
         }
-        else
+
+        byte[] bits = DataCodec.HexValue(context, value: objectValue["bits"] ?? new JsonNull(), site);
+        if (bits.Length != (count.Value + 7) >> 3)
         {
-            bits = DataCodec.HexValue(context, value: objectValue["bits"] ?? new JsonNull(), site);
-            if (bits.Length != (count.Value + 7) >> 3)
-            {
-                throw context.Fail(Codes.Range, message: $"A bit list of {count.Value} bits holds {(count.Value + 7) >> 3} bytes.", at: objectValue["bits"], path: site.Path.Member("bits"));
-            }
+            throw context.Fail(Codes.Range, message: $"A bit list of {count.Value} bits holds {(count.Value + 7) >> 3} bytes.", at: objectValue["bits"], path: site.Path.Member("bits"));
+        }
 
-            int used = (int)(count.Value & 7);
-            if (used != 0 && bits.Length != 0)
+        int[] hexIndices = Unpack(defaultValue, count: (int)count.Value, bytes: bits, (tail, expected) => context.Fail(Codes.Range, message: "Bits past the bit list count do not match the default bit.",
+            at: objectValue["bits"], path: site.Path.Member("bits"), value: tail, constraint: expected));
+        return new Tree.BitListNode(defaultValue, count: (int)count.Value, indices: hexIndices);
+    }
+
+    private static byte[] Bits(Tree.BitListNode node)
+    {
+        byte[] bits = new byte[(node.Count + 7) >> 3];
+        foreach (int index in node.Indices)
+        {
+            bits[index >> 3] |= (byte)(1 << (index & 7));
+        }
+
+        if ((node.Count & 7) != 0 && bits.Length != 0)
+        {
+            bits[^1] |= ExpectedTail(node.Default, node.Count);
+        }
+
+        return bits;
+    }
+
+    private static int[] Unpack(byte defaultValue, int count, ReadOnlySpan<byte> bytes, Func<string, string, ConversionException> refuse)
+    {
+        int used = count & 7;
+        if (used != 0 && bytes.Length != 0)
+        {
+            byte tail = (byte)(bytes[^1] & (byte)(0xFF << used));
+            byte expected = ExpectedTail(defaultValue, count);
+            if (tail != expected)
             {
-                byte tail = (byte)(bits[^1] & (byte)(0xFF << used));
-                byte expected = ExpectedTail(defaultValue, count: (int)count.Value);
-                if (tail != expected)
-                {
-                    throw context.Fail(Codes.Range, message: "Bits past the bit list count do not match the default bit.", at: objectValue["bits"], path: site.Path.Member("bits"), value: HexText.Encode([tail]), constraint: HexText.Encode([expected]));
-                }
+                throw refuse(HexText.Encode([tail]), HexText.Encode([expected]));
             }
         }
-        data.Byte(defaultValue);
-        data.Int32((int)count.Value);
-        data.Bytes(bits);
+
+        List<int> indices = [];
+        for (int i = 0; i < count; i++)
+        {
+            if ((bytes[i >> 3] & (1 << (i & 7))) != 0)
+            {
+                indices.Add(i);
+            }
+        }
+
+        return [.. indices];
     }
 }

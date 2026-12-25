@@ -102,7 +102,7 @@ public sealed class NarrowModelLoadTests
         TreeReader.Read(read, objectValue: loaded, factory);
         Assert.Equal(200, loaded.View.X);
         ConversionException error = Assert.Throws<ConversionException>(() => OriginalBackend.Write(tree, classValue: FormatSchema.Current.Get("Player"), schema: FormatSchema.Current, engine: "game"));
-        Assert.Equal(Codes.Range, error.Diagnostic.Code);
+        Assert.Equal(Codes.Unrepresentable, error.Diagnostic.Code);
     }
 
     [Fact]

@@ -5,9 +5,9 @@ using Aow.Formats.Schema;
 namespace Aow.Formats.Tree;
 
 /// <summary>
-/// The direct document backend. It maps a tree to a versioned JSON object and back, using the
-/// schema for names, order and codecs. Version 1 writes the same object the converter writes
-/// for the same state. There is no engine image and no property table on this path.
+/// The document backend. It maps a tree to a versioned JSON object and back, using the schema for
+/// names, order and codecs. An import writes its document through it, and an export reads its
+/// document through it. There is no engine image and no property table on this path.
 /// </summary>
 public static class DocumentBackend
 {
@@ -89,7 +89,7 @@ public static class DocumentBackend
                 throw site.ForName(name).Fail(Codes.UnknownMember, message: $"Class {classValue.Name} has no member \"{name}\".", value: name);
             }
         }
-        // A mapped class stores its case: the stored discriminator selects it, as on the converter.
+        // A mapped class stores its case: the stored discriminator selects it.
         if (classValue.Mapping is { } mapping)
         {
             CaseCodec.ToDocument(classValue, mapping, target: json, site);
