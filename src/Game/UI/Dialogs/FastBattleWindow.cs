@@ -589,47 +589,37 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
     // The original leaves both (docs/specs/deviations.md section 240).
     internal static void ShowCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent done)
     {
-        if (GateSwitches.EmulateOriginalBugs)
-        {
-            OpenCombatEvent(dialog, eventValue: eventValue, done: done, added: out _);
-            return;
-        }
+        EventWindows.CloseForNextLog(dialog.MainWindow, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
+        Assert(dialog._event is null, message: "", file: "FastCombatWin.pas", line: 159);
 
+        // The overlay is read after the window of an earlier log closed, because that overlay went with it.
         WindowManager manager = dialog.UI.General.Manager;
         int applied = manager.OverlayPriority;
         int pending = manager.PendingOverlayPriority;
-        bool added = false;
         try
         {
-            OpenCombatEvent(dialog, eventValue: eventValue, done: done, added: out added);
+            OpenCombatEvent(dialog, eventValue: eventValue, done: done);
         }
-        catch
+        catch when (!GateSwitches.EmulateOriginalBugs)
         {
+            TeardownSequence.RunRelease(name: "fast battle viewer", release: dialog._viewer.Finalize);
             TeardownSequence.RunRelease(name: "fast battle reference", release: () =>
             {
-                if (!added)
-                {
-                    return;
-                }
-
+                EventLog? log = dialog._event;
                 dialog._event = null;
                 dialog._done = null;
                 dialog._logbook = null;
-                _ = eventValue.Release();
+                _ = log?.Release();
             });
             TeardownSequence.RunRelease(name: "fast battle overlay", release: () => manager.RestoreOverlay(applied, pending: pending));
             throw;
         }
     }
 
-    private static void OpenCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent done, out bool added)
+    private static void OpenCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent done)
     {
-        added = false;
-        EventWindows.CloseForNextLog(dialog.MainWindow, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
-        Assert(dialog._event is null, message: "", file: "FastCombatWin.pas", line: 159);
         dialog.UI.General.Manager.OverlayPriority = 49;
         _ = eventValue.AddRef();
-        added = true;
         dialog._event = eventValue;
         dialog._done = done;
         dialog._logbook = eventValue.Logbook;

@@ -260,7 +260,8 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
         bool IsTitleScene,
         bool ModeChanged,
         int DisplayWidth,
-        int DisplayHeight);
+        int DisplayHeight,
+        (int Width, int Height) BackSurface);
 
     internal SceneState CaptureScene()
         => new(
@@ -271,7 +272,8 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
             IsTitleScene: _isTitleScene,
             ModeChanged: ModeChanged,
             DisplayWidth: DisplayWidth,
-            DisplayHeight: DisplayHeight);
+            DisplayHeight: DisplayHeight,
+            BackSurface: BackSurfaceSize());
 
     internal void RestoreScene(SceneState scene)
     {
@@ -280,10 +282,15 @@ public sealed partial class VideoDialog(UIContext ui) : UIModule(ui)
         _sceneWidth = scene.SceneWidth;
         _sceneHeight = scene.SceneHeight;
         _isTitleScene = scene.IsTitleScene;
-        ModeChanged = scene.ModeChanged;
         DisplayWidth = scene.DisplayWidth;
         DisplayHeight = scene.DisplayHeight;
+
+        // A mode that was already applied left its size on the screen. The next frame applies the old mode again.
+        ModeChanged = scene.ModeChanged || BackSurfaceSize() != scene.BackSurface;
     }
+
+    private static (int Width, int Height) BackSurfaceSize()
+        => GameHost.MainForm is { } form ? (form.Display.BackSurfaceWidth, form.Display.BackSurfaceHeight) : default;
 
     internal static void SetVideoMode(VideoDialog dialog, ScreenMode fullScreen)
     {

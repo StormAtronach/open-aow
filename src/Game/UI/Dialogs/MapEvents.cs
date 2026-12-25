@@ -276,8 +276,12 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
                     TeardownSequence.RunRelease(name: "half open window", release: () => window.Visible = false);
                 }
 
-                // The overlay returns to the value it had before this log. A window that never opened leaves that value in place (docs/specs/deviations.md section 240).
-                TeardownSequence.RunRelease(name: "event overlay", release: () => manager.RestoreOverlay(appliedOverlay, pending: pendingOverlay));
+                // The overlay returns to the value it had before this log. When the log closed a window that was open, the
+                // overlay of that window went with it, as after any close (docs/specs/deviations.md section 240).
+                bool isEachStillOpen = openWindows.All(static window => window.Visible);
+                TeardownSequence.RunRelease(name: "event overlay", release: () => manager.RestoreOverlay(
+                    applied: isEachStillOpen ? appliedOverlay : 0,
+                    pending: isEachStillOpen ? pendingOverlay : 0));
                 throw;
             }
         }

@@ -12,6 +12,7 @@ using Aow.Game.UI.Windows;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.UI.Dialogs;
@@ -334,20 +335,75 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     // AoWResultsWin.pas:294
     public void ContinueBtnClick()
     {
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            EndGameOver(isClick: true);
+            return;
+        }
+
         FinishPyre(UI.PyreScreen);
         UI.General.PlayButtonSound(0);
         UI.ResultsWindow.ResultsPanel.Visible = false;
         AudioPlayback.FadeMusicVolume(UI.SoundDialog.MusicVolumeSlider.Position, speed: 2);
-        if (UI.Engine.StrategicMap.GameStatus == StrategicMapGameStatus.Terminated)
+        LeaveResults(isHandled: true);
+    }
+
+    // The end of the chain defeat or victory screen, results screen, way out. The continue button runs it, and so
+    // does a screen of the chain that failed. Every step runs, so a step that fails does not keep the player from
+    // the way out. The first failure leaves (docs/specs/deviations.md section 240).
+    internal void EndGameOver(bool isClick)
+    {
+        PyreScreen pyre = UI.PyreScreen;
+        GameOverEventLog? log = pyre.GameOverEvent;
+        bool isHandled = false;
+        TeardownSequence end = new();
+        end.Step("effects volume", step: () => AudioPlayback.SetSfxVolume(UI.SoundDialog.EffectsVolumeSlider.Position));
+        end.Step("fire", step: pyre.ClearFire);
+        end.Step("song", step: () =>
         {
-            if (UI.Engine.Campaign is null)
+            SongStatus? song = pyre.SavedSongStatus;
+            pyre.SavedSongStatus = null;
+            if (song is not null)
             {
-                UI.General.ReturnToTitle();
+                _ = SongStatus.RestoreSongStatus(song);
             }
-            else
-            {
-                WorldMap.ShowCampaignMap(UI.WorldMap);
-            }
+        });
+        end.Step("handled", step: () =>
+        {
+            log?.Handled();
+            isHandled = true;
+        });
+        end.Step("overlay", step: () => UI.General.Manager.OverlayPriority = 0);
+        end.Step("done", step: () =>
+        {
+            ExecuteDoneEvent? done = pyre.TakeDoneHandler();
+            pyre.GameOverEvent = null;
+            done?.Invoke(log);
+        });
+        end.Step("reference", step: () => _ = log?.Release());
+        if (isClick)
+        {
+            end.Step("click", step: () => UI.General.PlayButtonSound(0));
+        }
+
+        end.Step("results panel", step: () => ResultsPanel.Visible = false);
+        end.Step("music volume", step: () => AudioPlayback.FadeMusicVolume(UI.SoundDialog.MusicVolumeSlider.Position, speed: 2));
+        end.Step("way out", step: () => LeaveResults(isHandled));
+        end.Finish();
+    }
+
+    // A game that is over leaves for the title or the campaign map. A game that goes on shows its map.
+    // A fallen player that the game did not take out keeps the turn for ever, so that game ends too.
+    private void LeaveResults(bool isHandled)
+    {
+        bool isOver = UI.Engine.StrategicMap.GameStatus == StrategicMapGameStatus.Terminated;
+        if (isOver && UI.Engine.Campaign is not null)
+        {
+            WorldMap.ShowCampaignMap(UI.WorldMap);
+        }
+        else if (isOver || !isHandled)
+        {
+            UI.General.ReturnToTitle();
         }
         else
         {
@@ -418,9 +474,6 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     }
 
     private static readonly string s_turnText = "Turn";
-
-    // The same end the continue button runs, for a results screen that failed to open.
-    internal static void EndFailedPyre(PyreScreen dialog) => FinishPyre(dialog);
 
     private static void FinishPyre(PyreScreen dialog)
     {

@@ -18,6 +18,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiConversions;
 using static Aow.Rtl.DelphiPaths;
 using static Aow.Rtl.DelphiTextCompare;
@@ -77,20 +78,49 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
     public TacticalBattleUnitHexSprite? CombatUnit { get; set; }
 
     // AoWWinMan.pas:503
+    // The last way out of a chain of screens that fails. Every step runs, so a map that fails to close still
+    // ends at the title. The first failure leaves (docs/specs/deviations.md section 240).
     public void ReturnToTitle()
     {
-        UI.Engine.CloseHsm(null);
-        UI.Engine.CloseCampaign();
-        UI.ScannerWindow.Scanner.SetMap(null);
-        UI.CombatScanner.Scanner.SetMap(null);
-        _ = AudioHost.SongPlayer.Stop(false);
-        AudioHost.SongPlayer.Songs.Clear();
-        _ = RtlHost.Files.SetCurrentDirectory(UI.Engine.StartupDirectory);
-        UI.General.HideWindows();
-        UI.TaskBar.TaskWindow.Visible = false;
-        UI.TitleWindow.MainWindow.Visible = false;
-        UI.TitleScene.ResetScene();
-        UI.TitleScene.ShowScene(true);
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            foreach ((_, Action run) in TitleSteps())
+            {
+                run();
+            }
+
+            return;
+        }
+
+        TeardownSequence teardown = new();
+        foreach ((string name, Action run) in TitleSteps())
+        {
+            teardown.Step(name, step: run);
+        }
+
+        teardown.Finish();
+    }
+
+    private (string Name, Action Run)[] TitleSteps()
+    {
+        return
+        [
+            ("close map", () => UI.Engine.CloseHsm(null)),
+            ("close campaign", UI.Engine.CloseCampaign),
+            ("scanner", () => UI.ScannerWindow.Scanner.SetMap(null)),
+            ("combat scanner", () => UI.CombatScanner.Scanner.SetMap(null)),
+            ("music", () =>
+            {
+                _ = AudioHost.SongPlayer.Stop(false);
+                AudioHost.SongPlayer.Songs.Clear();
+            }),
+            ("directory", () => _ = RtlHost.Files.SetCurrentDirectory(UI.Engine.StartupDirectory)),
+            ("hide windows", UI.General.HideWindows),
+            ("task bar", () => UI.TaskBar.TaskWindow.Visible = false),
+            ("title window", () => UI.TitleWindow.MainWindow.Visible = false),
+            ("reset title", UI.TitleScene.ResetScene),
+            ("show title", () => UI.TitleScene.ShowScene(true)),
+        ];
     }
 
     // AoWWinMan.pas:415

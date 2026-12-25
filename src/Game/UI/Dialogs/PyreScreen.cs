@@ -49,8 +49,11 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
         }
     }
 
+    // The map of a screen that failed. The end of the chain is still to run for it.
+    private StrategicMap? _failedMap;
+
     // AOWPyreScrn.pas:119
-    // A results screen that fails still ends the pyre. The map takes input again (docs/specs/deviations.md section 240).
+    // A results screen that fails ends as the continue button ends it (docs/specs/deviations.md section 240).
     public void FinishScreen()
     {
         if (GateSwitches.EmulateOriginalBugs)
@@ -66,30 +69,26 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
         catch
         {
             TeardownSequence.RunRelease(name: "results panel", release: () => UI.ResultsWindow.ResultsPanel.Visible = false);
-            TeardownSequence.RunRelease(name: "results end", release: () => ResultsWindow.EndFailedPyre(this));
+            _failedMap = UI.Engine.StrategicMapOrNull;
             throw;
         }
     }
 
     // AOWPyreScrn.pas:127
-    // A picture or a mode that fails gives the map back and still ends this player's part.
-    // The original leaves the overlay and the reference (docs/specs/deviations.md section 240).
+    // A picture or a mode that fails puts the screen back, and the end of the chain runs as after the
+    // continue button. The original leaves the overlay and the reference (docs/specs/deviations.md section 240).
     public void ShowGameOver(GameOverEventLog eventValue, ExecuteDoneEvent done)
     {
         if (GateSwitches.EmulateOriginalBugs)
         {
-            bool ignored = false;
-            OpenGameOver(eventValue, done: done, addReference: true, added: ref ignored);
+            OpenGameOver(eventValue, done: done, addReference: true);
             return;
         }
 
         bool same = ReferenceEquals(GameOverEvent, eventValue);
         if (!same && GameOverEvent is not null)
         {
-            GameOverEventLog previous = GameOverEvent;
-            GameOverEvent = null;
-            _done = null;
-            _ = previous.Release();
+            ReleaseGameOver();
         }
 
         WindowManager manager = UI.General.Manager;
@@ -101,14 +100,16 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
         SongStatus previousSong = SavedSongStatus;
         VideoDialog.SceneState scene = UI.VideoDialog.CaptureScene();
         string directory = RtlHost.Files.CurrentDirectory;
-        bool added = false;
         try
         {
-            OpenGameOver(eventValue, done: done, addReference: !same, added: ref added);
+            OpenGameOver(eventValue, done: done, addReference: !same);
         }
         catch
         {
             TeardownSequence.RunRelease(name: "pyre fire", release: ClearFire);
+
+            // The volume comes first, because the song fades in to it.
+            TeardownSequence.RunRelease(name: "pyre volume", release: () => AudioPlayback.FadeMusicVolume(UI.SoundDialog.MusicVolumeSlider.Position, speed: 1));
             TeardownSequence.RunRelease(name: "pyre song", release: () =>
             {
                 if (!ReferenceEquals(SavedSongStatus, previousSong) && SavedSongStatus is not null)
@@ -127,24 +128,46 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
             TeardownSequence.RunRelease(name: "pyre video", release: () => UI.VideoDialog.RestoreScene(scene));
             TeardownSequence.RunRelease(name: "pyre overlay", release: () => manager.RestoreOverlay(applied, pending: pending));
             TeardownSequence.RunRelease(name: "pyre directory", release: () => _ = RtlHost.Files.SetCurrentDirectory(directory));
-            TeardownSequence.RunRelease(name: "pyre reference", release: () =>
-            {
-                if (!added)
-                {
-                    return;
-                }
-
-                if (ReferenceEquals(GameOverEvent, eventValue))
-                {
-                    GameOverEvent = null;
-                    _done = null;
-                }
-
-                _ = eventValue.Release();
-            });
-            TeardownSequence.RunRelease(name: "pyre handled", release: eventValue.Handled);
+            _failedMap = UI.Engine.StrategicMapOrNull;
             throw;
         }
+    }
+
+    // Runs the end of the chain after a screen that failed. The frame calls it when the map and the windows
+    // are done, because the end can close the map, and the screen can fail inside a move of that map.
+    // The player has read the first failure, so a failure of the end goes to the log file.
+    internal void EndFailedScreen()
+    {
+        if (_failedMap is not { } map)
+        {
+            return;
+        }
+
+        _failedMap = null;
+        try
+        {
+            if (ReferenceEquals(map, UI.Engine.StrategicMapOrNull))
+            {
+                UI.ResultsWindow.EndGameOver(isClick: false);
+            }
+            else
+            {
+                // Another way out closed the game first. The log belongs to that game.
+                ReleaseGameOver();
+            }
+        }
+        catch (Exception error)
+        {
+            HostLog.Fallback(RtlHost.Logger, error: error, location: "PyreScreen.EndFailedScreen");
+        }
+    }
+
+    private void ReleaseGameOver()
+    {
+        GameOverEventLog? log = GameOverEvent;
+        GameOverEvent = null;
+        _done = null;
+        _ = log?.Release();
     }
 
     private void OpenResults()
@@ -155,13 +178,12 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
         ShowResults(UI.ResultsWindow);
     }
 
-    private void OpenGameOver(GameOverEventLog eventValue, ExecuteDoneEvent done, bool addReference, ref bool added)
+    private void OpenGameOver(GameOverEventLog eventValue, ExecuteDoneEvent done, bool addReference)
     {
         _animationFrame = 0;
         if (addReference)
         {
             _ = eventValue.AddRef();
-            added = true;
         }
 
         GameOverEvent = eventValue;

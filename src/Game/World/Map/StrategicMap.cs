@@ -1,7 +1,6 @@
 // Translated from AoWE.pas.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Runtime.ExceptionServices;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats;
@@ -1683,8 +1682,8 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:1926
     // Issue 520 (docs/specs/deviations.md section 24): each callback receives its own log. The original
     // passed the next record's log, and a one-item queue read the slot past Count.
-    // Each callback runs, and the log is released, also when a callback fails. The first failure leaves.
-    // The original stops at the first callback and keeps every log (docs/specs/deviations.md section 240).
+    // Each callback runs and each log is released. The caller ends a turn, so a failure goes to the log file and
+    // the turn ends. The original stops at the first callback and keeps every log (docs/specs/deviations.md section 240).
     public void ClearExecuteEventLogBuffer()
     {
         if (GateSwitches.EmulateOriginalBugs)
@@ -1703,36 +1702,25 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             return;
         }
 
-        ExceptionDispatchInfo? first = null;
         while (_executeEventLogCallBacks.GetCount() > 0)
         {
             ExecuteEventLogInfo info = _executeEventLogCallBacks.GetItem(0);
             _executeEventLogCallBacks.Delete(0);
+            RunLogged("event log callback", action: () => info.Done?.Invoke(info.Log));
+            RunLogged("event log release", action: () => _ = info.Log.Release());
+        }
+
+        static void RunLogged(string name, Action action)
+        {
             try
             {
-                try
-                {
-                    info.Done?.Invoke(info.Log);
-                }
-                finally
-                {
-                    TeardownSequence.RunRelease(name: "event log", release: () => _ = info.Log.Release());
-                }
+                action();
             }
             catch (Exception error)
             {
-                if (first is null)
-                {
-                    first = ExceptionDispatchInfo.Capture(error);
-                }
-                else
-                {
-                    HostLog.Fallback(RtlHost.Logger, error: error, location: "ClearExecuteEventLogBuffer");
-                }
+                HostLog.Fallback(RtlHost.Logger, error: error, location: $"ClearExecuteEventLogBuffer, {name}");
             }
         }
-
-        first?.Throw();
     }
 
     // AoWHSMap.PAS:1937
