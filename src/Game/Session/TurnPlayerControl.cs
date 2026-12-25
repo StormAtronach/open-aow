@@ -9,6 +9,7 @@ using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiStrings;
 
 namespace Aow.Game.Session;
@@ -264,10 +265,12 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
     }
 
     // PlayerC.PAS:842
+    // A second report of the same player does nothing. The original ends the turn of whoever plays then
+    // (docs/specs/deviations.md section 240).
     public override void GameOverEventHandled(PlayerId? player)
     {
         StrategicMap strategicMap = GetEngine().StrategicMap;
-        if (strategicMap.RequestCombatType)
+        if (strategicMap.RequestCombatType && (GateSwitches.EmulateOriginalBugs || strategicMap.Players.GetPlayers(player).Status != PlayerStatus.Terminated))
         {
             strategicMap.Players.GetPlayers(player).Status = PlayerStatus.Terminated;
             strategicMap.Players.Update();

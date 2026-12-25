@@ -1682,17 +1682,44 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:1926
     // Issue 520 (docs/specs/deviations.md section 24): each callback receives its own log. The original
     // passed the next record's log, and a one-item queue read the slot past Count.
+    // Each callback runs and each log is released. The caller ends a turn, so a failure goes to the log file and
+    // the turn ends. The original stops at the first callback and keeps every log (docs/specs/deviations.md section 240).
     public void ClearExecuteEventLogBuffer()
     {
+        if (GateSwitches.EmulateOriginalBugs)
+        {
+            while (_executeEventLogCallBacks.GetCount() > 0)
+            {
+                ExecuteEventLogInfo info = _executeEventLogCallBacks.GetItem(0);
+                if (info.Done is not null)
+                {
+                    info.Done(info.Log);
+                }
+
+                _executeEventLogCallBacks.Delete(0);
+            }
+
+            return;
+        }
+
         while (_executeEventLogCallBacks.GetCount() > 0)
         {
             ExecuteEventLogInfo info = _executeEventLogCallBacks.GetItem(0);
-            if (info.Done is not null)
-            {
-                info.Done(info.Log);
-            }
-
             _executeEventLogCallBacks.Delete(0);
+            RunLogged("event log callback", action: () => info.Done?.Invoke(info.Log));
+            RunLogged("event log release", action: () => _ = info.Log.Release());
+        }
+
+        static void RunLogged(string name, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception error)
+            {
+                HostLog.Fallback(RtlHost.Logger, error: error, location: $"ClearExecuteEventLogBuffer, {name}");
+            }
         }
     }
 

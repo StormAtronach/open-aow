@@ -209,6 +209,12 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
     // PlayerC.PAS:1646
     public override void GameOverEventHandled(PlayerId? player)
     {
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        if (!GateSwitches.EmulateOriginalBugs && strategicMap.SeatedPlayer is null && strategicMap.GameStatus == StrategicMapGameStatus.Terminated)
+        {
+            return;
+        }
+
         GetEngine().StrategicMap.SetSeatedPlayer(null);
         GetEngine().StrategicMap.TriggerGameTerminatedEvent();
     }
