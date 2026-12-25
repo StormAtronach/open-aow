@@ -2946,8 +2946,6 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
     private static readonly string s_oneMomentPleaseText = "One moment please...";
 
-    public static StrategicMap? Current { get; set; }
-
     // { Interface declaration run owned by P5. }
     // allied victory. . points. gold. mana. next scenario
     public sealed class MapCampaignSettings(CustomNode? owner) : EngineObject(owner)

@@ -34,7 +34,7 @@ public sealed class OfflineStubTests
     private sealed class SavedGlobals : IDisposable
     {
         private readonly object?[] _values = [.. s_globals.Select(field => field.GetValue(null))];
-        private readonly IDisposable _mapScope = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable _mapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         private readonly TextControl _text = EngineFixture.Engine.GamePack.TextControl;
         private readonly HeroResourceList _heroes = EngineFixture.Engine.GamePack.HeroResources;
 

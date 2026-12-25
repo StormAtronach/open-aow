@@ -24,7 +24,7 @@ public sealed class ObjectCastCrashTests
 {
     private sealed class MapScope : IDisposable
     {
-        private readonly IDisposable _previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable _previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
 
         public MapScope()
         {
@@ -382,7 +382,7 @@ public sealed class ObjectCastCrashTests
     [Fact]
     public void MovingAPlacedBridgeSkipsTheLevelOverlay()
     {
-        IDisposable previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        IDisposable previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         try
         {
             StrategicMap map = new(null, holder: EngineFixture.Engine);

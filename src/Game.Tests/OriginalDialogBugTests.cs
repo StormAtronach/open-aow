@@ -479,7 +479,7 @@ public sealed class OriginalDialogBugTests
     public void CombatExplorationDebugTextNamesTheDisabledState()
     {
         using UnitMapScope scope = new();
-        using IDisposable previousCombat = EngineFixture.UseCombatMap(CombatMap.Current);
+        using IDisposable previousCombat = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         using CombatMap combat = new(null, holder: EngineFixture.Engine);
         using MapContainer container = AttachContainer(combat);
         using UIContext ui = new(EngineFixture.Engine);

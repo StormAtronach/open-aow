@@ -224,7 +224,7 @@ public sealed class PortReview578Tests
         using IDisposable packScope = EngineFixture.UsePack(pack);
         using StrategicMap strategicMap = new(null, holder: EngineFixture.Engine);
         using IDisposable mapScope = EngineFixture.UseMap(strategicMap);
-        using IDisposable combatScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        using IDisposable combatScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         using CombatMap combatMap = new(null, holder: EngineFixture.Engine);
         try
         {
@@ -297,7 +297,7 @@ public sealed class PortReview578Tests
         using IDisposable packScope = EngineFixture.UsePack(pack);
         using StrategicMap strategicMap = new(null, holder: EngineFixture.Engine);
         using IDisposable mapScope = EngineFixture.UseMap(strategicMap);
-        using IDisposable combatScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        using IDisposable combatScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         using CombatMap combatMap = new(null, holder: EngineFixture.Engine);
         try
         {

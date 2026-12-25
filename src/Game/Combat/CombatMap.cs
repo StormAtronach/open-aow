@@ -115,8 +115,7 @@ public class CombatMap : GameMap
 
     // AoWTC.pas:2213 around AoWHSMap.PAS:914.
     // Every step runs, and the first exception leaves the method. The registration clear names
-    // this map, including a dispose outside the engine slot. An older map leaves a newer map in
-    // Current and in the engine slot.
+    // the engine that took this map. An older map leaves a newer map in the engine slot.
     // A map whose constructor threw is disposed half built, so the null tests of its members are live.
     public override void Dispose()
     {
@@ -161,15 +160,10 @@ public class CombatMap : GameMap
         void DisposeBase() => base.Dispose();
     }
 
-    // AoWTC.pas:2222. Current is the static the constructor writes, and the engine slot is the
-    // same registration. Each clear runs only when the pointer still holds this map.
+    // AoWTC.pas:2222. The engine slot is the registration that the constructor made. The clear runs
+    // only when the slot still holds this map.
     private void ClearCombatRegistration(GameEngine? slotEngine)
     {
-        if (Current == this)
-        {
-            Current = null;
-        }
-
         if (slotEngine?.CombatMap == this)
         {
             slotEngine.CombatMap = null;
@@ -181,7 +175,6 @@ public class CombatMap : GameMap
     // AoWTC.pas:2189
     private protected sealed override void InitializeBeforeInherited(CustomNode? owner)
     {
-        Current = this;
         GameEngine? engine = owner?.FindEngine() ?? ConstructionHolder?.FindEngine();
         _slotEngine = engine;
         engine?.CombatMap = this;
@@ -814,6 +807,4 @@ public class CombatMap : GameMap
 
         return placed;
     }
-
-    internal static CombatMap? Current { get; set; }
 }

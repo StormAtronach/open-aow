@@ -12,7 +12,7 @@ using Aow.Game.World.Terrain;
 
 namespace Aow.Game.Tests;
 
-// G5 guard rule (issue 335). A guard that tested StrategicMap.Current tests the map of the engine
+// G5 guard rule (issue 335). A guard on the current map tests the map of the engine
 // the object reaches, and an object with no reachable engine takes the original's no-map branch.
 [Collection("Engine")]
 [EngineState]
@@ -82,19 +82,10 @@ public sealed class WorldGuardTests
         GameEngine otherEngine = new(null) { Registry = EngineFixture.Engine.Registry, Dictionary = EngineFixture.Engine.Dictionary };
         StrategicMap unslottedMap = new(null, holder: otherEngine);
         int countBefore = unslottedMap.AIPlayerActionManager.GetCount();
-        StrategicMap? previousMap = StrategicMap.Current;
-        try
-        {
-            StrategicMap.Current = unslottedMap;
-            CityRegistrar.MapLoaded(null, e: new GameMapEventArgs(unslottedMap));
-            GameMap detachedMap = new(null);
-            Assert.Null(detachedMap.GetEngine());
-            CityRegistrar.MapLoaded(null, e: new GameMapEventArgs(detachedMap));
-        }
-        finally
-        {
-            StrategicMap.Current = previousMap;
-        }
+        CityRegistrar.MapLoaded(null, e: new GameMapEventArgs(unslottedMap));
+        GameMap detachedMap = new(null);
+        Assert.Null(detachedMap.GetEngine());
+        CityRegistrar.MapLoaded(null, e: new GameMapEventArgs(detachedMap));
 
         Assert.Equal(countBefore, unslottedMap.AIPlayerActionManager.GetCount());
     }

@@ -14,10 +14,10 @@ public sealed class EventLogEngineTests
     [Fact]
     public void ALogTakesTheDayOfTheMapOfItsEngine()
     {
-        GameEngine engine = EngineFixture.Engine;
+        GameEngine engine = new(null) { Registry = EngineFixture.Engine.Registry, Dictionary = EngineFixture.Engine.Dictionary };
         StrategicMap engineMap = new(null, holder: engine) { Day = 7 };
-        using IDisposable scope = EngineFixture.UseMap(engineMap);
-        StrategicMap.Current = new StrategicMap(null, holder: engine) { Day = 3 };
+        engine.StrategicMap = engineMap;
+        using IDisposable scope = EngineFixture.UseMap(new StrategicMap(null, holder: EngineFixture.Engine) { Day = 3 });
 
         EventLog log = new(null, holder: engine);
 

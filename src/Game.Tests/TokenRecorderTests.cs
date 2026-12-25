@@ -354,7 +354,7 @@ public sealed class TokenRecorderTests
     public void TheBattleAIHoldsOnlyTheTurnOfItsSeat()
     {
         using RecordedMap recorded = new();
-        using IDisposable previousCombat = EngineFixture.UseCombatMap(CombatMap.Current);
+        using IDisposable previousCombat = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         using CombatMap combat = new(null, holder: EngineFixture.Engine) { CurrentPlayer = PlayerId.Player1 };
         combat.AI.Status = BattleAI.AIStatus.Done;
         recorded.Map.CombatMap = combat;

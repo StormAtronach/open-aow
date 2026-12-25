@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Aow.Formats;
+using Aow.Game;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Host;
@@ -82,7 +83,10 @@ internal sealed class FrameFixture
             FileStampUtc(DateTime.Parse(fixture._fileLocalTime, provider: CultureInfo.InvariantCulture), DateTimeOffset.Now.Offset);
         HeadlessDisplayHost display = new(output, width, height, captureFrame: frame) { Mouse = mouse, FixtureFrame = frame };
         _ = Directory.CreateDirectory(output);
-        using FrameDiagnostics? diagnostics = FrameDiagnostics.Start(output);
+        // The engine exists from the creation of the form on. The world map comes and goes with the games.
+        GameEngine? engine = null;
+        StrategicMap? CurrentMap() => engine?.StrategicMapOrNull;
+        using FrameDiagnostics? diagnostics = FrameDiagnostics.Start(output, currentMap: CurrentMap);
         ILoggerFactory fixtureLoggerFactory = RtlHost.LoggerFactory;
         ILogger logger = fixtureLoggerFactory.CreateLogger("OpenAoW.FrameFixture.FirstChance");
         void Record(object? sender, FirstChanceExceptionEventArgs error)
@@ -166,28 +170,28 @@ internal sealed class FrameFixture
         int lastCombatWorldFrame = 0;
         void ObserveDay()
         {
-            if (StrategicMap.Current is not null)
+            if (CurrentMap() is not null)
             {
                 titleOrigin = display.Frame;
             }
 
-            if (StrategicMap.Current?.CombatMap is not null)
+            if (CurrentMap()?.CombatMap is not null)
             {
                 sawCombat = true;
-                lastCombatWorldFrame = StrategicMap.Current.Frame;
+                lastCombatWorldFrame = CurrentMap()!.Frame;
             }
-            if (StrategicMap.Current is { } map && observedDay != map.Day)
+            if (CurrentMap() is { } map && observedDay != map.Day)
             {
                 observedDay = map.Day;
                 dayOrigin = map.Frame;
             }
         }
-        int DayFrame() => StrategicMap.Current is { } map ? map.Frame - dayOrigin + 1 : -1;
-        int AfterCombatFrame() => sawCombat && StrategicMap.Current is { CombatMap: null } map ? map.Frame - lastCombatWorldFrame : -1;
+        int DayFrame() => CurrentMap() is { } map ? map.Frame - dayOrigin + 1 : -1;
+        int AfterCombatFrame() => sawCombat && CurrentMap() is { CombatMap: null } map ? map.Frame - lastCombatWorldFrame : -1;
         long ScriptFrame(Click click)
         {
             string clock = click.Clock ?? fixture._defaults.GetValueOrDefault("frame_clock", "world");
-            StrategicMap? map = StrategicMap.Current;
+            StrategicMap? map = CurrentMap();
             return clock switch
             {
                 "presentation" => display.Frame,
@@ -201,7 +205,7 @@ internal sealed class FrameFixture
         using StreamWriter script = new(Path.Combine(output, "script.jsonl")) { NewLine = "\n", AutoFlush = true };
         try
         {
-            using MainForm form = MainForm.Create(display, argument);
+            using MainForm form = MainForm.Create(display, argument, engineCreated: created => engine = created);
             if (saveDirectory is not null)
             {
                 form.UI.FileDialogWindow.Directory = $"{Path.Combine(gameRoot, saveDirectory).Replace('/', '\\')}\\";
@@ -211,7 +215,7 @@ internal sealed class FrameFixture
             sbyte seatedCombatPlayer = fixture._values.TryGetValue("seated_combat", out string? seatedText) ? sbyte.Parse(seatedText, provider: CultureInfo.InvariantCulture) : (sbyte)0;
             FrameFixtureInputs.TacticalInitialized = () =>
             {
-                if (StrategicMap.Current?.CombatMap is not CombatMap combat)
+                if (CurrentMap()?.CombatMap is not CombatMap combat)
                 {
                     return;
                 }
@@ -225,18 +229,18 @@ internal sealed class FrameFixture
             {
                 ObserveDay();
                 return applied == clicks.Count && (afterCombatCapture ? AfterCombatFrame() == frame :
-                combatCapture ? StrategicMap.Current?.CombatMap?.Frame == frame :
-                titleCapture ? StrategicMap.Current is null && display.Frame - titleOrigin == frame :
-                dayCapture ? StrategicMap.Current?.Day == int.Parse(fixture.Get("day"), provider: CultureInfo.InvariantCulture) && DayFrame() == frame :
+                combatCapture ? CurrentMap()?.CombatMap?.Frame == frame :
+                titleCapture ? CurrentMap() is null && display.Frame - titleOrigin == frame :
+                dayCapture ? CurrentMap()?.Day == int.Parse(fixture.Get("day"), provider: CultureInfo.InvariantCulture) && DayFrame() == frame :
                 !worldCapture && (scene == "title" || presentationClock) ? display.Frame == frame :
                 // TacticalInitialized sets tacticalReady when the map has its combat map.
-                tactical ? tacticalReady && StrategicMap.Current!.CombatMap!.Frame == frame :
-                StrategicMap.Current is { } map && map.Day == int.Parse(fixture.Get("day"), provider: CultureInfo.InvariantCulture) && map.Frame == frame);
+                tactical ? tacticalReady && CurrentMap()!.CombatMap!.Frame == frame :
+                CurrentMap() is { } map && map.Day == int.Parse(fixture.Get("day"), provider: CultureInfo.InvariantCulture) && map.Frame == frame);
             }
             display.CaptureWhen = () =>
             {
                 ObserveDay();
-                pendingSnapshot = snapshots.FirstOrDefault(s => StrategicMap.Current?.Day == s.Day && DayFrame() == s.Frame && !capturedSnapshots.Contains(s.Name));
+                pendingSnapshot = snapshots.FirstOrDefault(s => CurrentMap()?.Day == s.Day && DayFrame() == s.Frame && !capturedSnapshots.Contains(s.Name));
                 display.CaptureName = pendingSnapshot is null ? null : $"snapshot-{pendingSnapshot.Name}";
                 if (pendingSnapshot is not null)
                 {
@@ -262,7 +266,7 @@ internal sealed class FrameFixture
                 if (pendingSnapshot is { } snapshot)
                 {
                     diagnostics?.Snapshot(snapshot.Name, ui: form.UI);
-                    StrategicMap.Current!.PlayerControl.AutoSave(); // A snapshot waits for a day of the map.
+                    CurrentMap()!.PlayerControl.AutoSave(); // A snapshot waits for a day of the map.
                     File.Copy(Path.Combine(output, "user", "Save", "autosave.asg"), destFileName: Path.Combine(output, $"snapshot-{snapshot.Name}.asg"), overwrite: true);
                     _ = capturedSnapshots.Add(snapshot.Name);
                     pendingSnapshot = null;
@@ -273,10 +277,10 @@ internal sealed class FrameFixture
                     {
                         presentation = display.Frame,
                         applied,
-                        day = StrategicMap.Current?.Day,
-                        map_frame = StrategicMap.Current?.Frame,
-                        seat = StrategicMap.Current?.SeatedPlayer,
-                        combat_frame = StrategicMap.Current?.CombatMap?.Frame
+                        day = CurrentMap()?.Day,
+                        map_frame = CurrentMap()?.Frame,
+                        seat = CurrentMap()?.SeatedPlayer,
+                        combat_frame = CurrentMap()?.CombatMap?.Frame
                     }) + "\n");
                 }
 
@@ -405,8 +409,8 @@ internal sealed class FrameFixture
             TaskBar taskbar = form.UI.TaskBar;
             ControlWindow controls = form.UI.ControlWindow;
             File.WriteAllText(Path.Combine(output, "controls.json"), contents: $"{JsonSerializer.Serialize(new[] { controls.Unit1CheckBox.Text, controls.Unit2CheckBox.Text, controls.MovesLabel.Text })}\n");
-            ArmyHexSprite? selected = StrategicMap.Current?.SelectedArmy.ArmyHexSprite;
-            if (StrategicMap.Current is { } world)
+            ArmyHexSprite? selected = CurrentMap()?.SelectedArmy.ArmyHexSprite;
+            if (CurrentMap() is { } world)
             {
                 List<object> heroes = [];
                 for (int i = 0; i < world.HeroControl.GetCount(); i++)
@@ -462,7 +466,7 @@ internal sealed class FrameFixture
                     }, options: new JsonSerializerOptions { WriteIndented = true }) + "\n");
                 }
             }
-            if (StrategicMap.Current?.CombatMap is CombatMap combatMap)
+            if (CurrentMap()?.CombatMap is CombatMap combatMap)
             {
                 HexSpriteMapViewer viewer = form.UI.MapWindow.MapViewer;
                 List<object> units = [];
@@ -498,7 +502,7 @@ internal sealed class FrameFixture
             }
             File.WriteAllText(Path.Combine(output, "selection.json"), contents: JsonSerializer.Serialize(new
             {
-                count = StrategicMap.Current?.SelectedArmy.MoveSettingsList.Count,
+                count = CurrentMap()?.SelectedArmy.MoveSettingsList.Count,
                 x = selected?.HexX,
                 y = selected?.HexY,
                 level = selected?.HexLevel,
@@ -506,7 +510,7 @@ internal sealed class FrameFixture
             }) + "\n");
             if (fixture._values.GetValueOrDefault("save_state") == "true")
             {
-                StrategicMap map = StrategicMap.Current ?? throw new InvalidOperationException("State capture requires a map");
+                StrategicMap map = CurrentMap() ?? throw new InvalidOperationException("State capture requires a map");
                 string saveName = "autosave.asg";
                 if (fixture._values.GetValueOrDefault("save_world") == "true")
                 {
@@ -548,9 +552,9 @@ internal sealed class FrameFixture
                 fixture = name,
                 complete,
                 display_presentations = display.Frame,
-                map_frame = StrategicMap.Current?.Frame,
-                day = StrategicMap.Current?.Day,
-                combat_frame = StrategicMap.Current?.CombatMap?.Frame,
+                map_frame = CurrentMap()?.Frame,
+                day = CurrentMap()?.Day,
+                combat_frame = CurrentMap()?.CombatMap?.Frame,
                 clicks_applied = applied,
                 input_sha256 = input is null ? null : Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(input))),
                 local_time = now,
@@ -567,7 +571,7 @@ internal sealed class FrameFixture
                 invariant_violations = invariantViolations,
                 debug_failures = debugFailures
             }, options: new JsonSerializerOptions { WriteIndented = true }) + "\n");
-            Console.WriteLine($"fixture {name}: map frame {StrategicMap.Current?.Frame}, combat frame {StrategicMap.Current?.CombatMap?.Frame}, {display.Frame} presentations, {applied} clicks, {width}x{height} RGB555LE, no window, silent, {invariantViolations.Count} invariant violations");
+            Console.WriteLine($"fixture {name}: map frame {CurrentMap()?.Frame}, combat frame {CurrentMap()?.CombatMap?.Frame}, {display.Frame} presentations, {applied} clicks, {width}x{height} RGB555LE, no window, silent, {invariantViolations.Count} invariant violations");
             if (invariantViolations.Count != 0 || debugFailures.Count != 0)
             {
                 throw new InvalidOperationException($"Fixture broke invariants or failed a debug check:\n{string.Join("\n", values: invariantViolations.Concat(debugFailures))}");

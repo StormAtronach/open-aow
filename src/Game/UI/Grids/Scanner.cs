@@ -35,6 +35,10 @@ public sealed class Scanner(Component owner) : Control(owner)
     public event EventHandler? TileBoxChanged;
     private int _steps = 1;
     private GameMap? _map;
+
+    // The engine of the map or the level that the scanner shows. Its battle map decides the border.
+    // SetMap and SetLevel set it before the window shows the scanner.
+    private GameEngine _engine = null!;
     private InterfaceImageLibrary? _imageLibraryFrame;
     private int _imageLibraryIndexFrame;
     private int _mapWidth;
@@ -358,7 +362,8 @@ public sealed class Scanner(Component owner) : Control(owner)
     public void SetLevel(MapLevel value)
     {
         Level = value;
-        if (value.GetEngine().StrategicMap.CombatMap is not null)
+        _engine = value.GetEngine();
+        if (_engine.StrategicMap.CombatMap is not null)
         {
             _mapWidth = Level.Width - 16;
             _mapHeight = Level.Height - 12;
@@ -371,14 +376,12 @@ public sealed class Scanner(Component owner) : Control(owner)
     }
 
     // Scanner.pas:205
-    // The scanner shows a map of the running game.
-    public void SetMapWidth(int value) => _mapWidth = StrategicMap.Current!.CombatMap is not null ? value - 16 : value - 12;
+    public void SetMapWidth(int value) => _mapWidth = _engine.StrategicMap.CombatMap is not null ? value - 16 : value - 12;
 
     // Scanner.pas:211
     public void SetMapHeight(int value)
     {
-        // The scanner shows a map of the running game.
-        if (StrategicMap.Current!.CombatMap is not null)
+        if (_engine.StrategicMap.CombatMap is not null)
         {
             _mapHeight = value - 12;
         }
@@ -392,8 +395,7 @@ public sealed class Scanner(Component owner) : Control(owner)
     // Scanner.pas:217
     public int GetTerrain(int X, int Y)
     {
-        // The scanner shows a map of the running game.
-        return StrategicMap.Current!.CombatMap is not null
+        return _engine.StrategicMap.CombatMap is not null
             ? Level.GetField(X + 8, Y + 6).TerrainNumber.TruncateToByte() : Level.GetField(X + 6, Y + 6).TerrainNumber.TruncateToByte();
     }
 
@@ -405,8 +407,7 @@ public sealed class Scanner(Component owner) : Control(owner)
     // Scanner.pas:226
     public int GetOverlay(int X, int Y)
     {
-        // The scanner shows a map of the running game.
-        return StrategicMap.Current!.CombatMap is not null
+        return _engine.StrategicMap.CombatMap is not null
             ? Level.GetField(X + 8, Y + 6).GetDecorationType() switch
             {
                 1 or 2 or 3 or 9 => 1,
@@ -428,10 +429,9 @@ public sealed class Scanner(Component owner) : Control(owner)
     // Scanner.pas:246
     public int GetExplored(int X, int Y)
     {
-        // The scanner shows a map of the running game.
-        _ = Level.GetField(StrategicMap.Current!.CombatMap is not null ? X + 8 : X + 6, Y + 6);
+        _ = Level.GetField(_engine.StrategicMap.CombatMap is not null ? X + 8 : X + 6, Y + 6);
 
-        MapField field = StrategicMap.Current!.CombatMap is not null ? Level.GetField(X + 8, Y + 6) : Level.GetField(X + 6, Y + 6);
+        MapField field = _engine.StrategicMap.CombatMap is not null ? Level.GetField(X + 8, Y + 6) : Level.GetField(X + 6, Y + 6);
 
         // Validate accepts the scanner only with a map.
         return _map!.ExplorationEnabled
@@ -447,8 +447,7 @@ public sealed class Scanner(Component owner) : Control(owner)
     // Scanner.pas:280
     public int GetObject(int X, int Y)
     {
-        // The scanner shows a map of the running game.
-        return StrategicMap.Current!.CombatMap is not null
+        return _engine.StrategicMap.CombatMap is not null
             ? Level.GetField(X + 8, Y + 6).GetScannerIcon()
             : Level.GetField(X + 6, Y + 6).GetScannerIcon();
     }
@@ -549,8 +548,8 @@ public sealed class Scanner(Component owner) : Control(owner)
         if (_map is not null)
         {
             Level = _map.MapContainer.GetMapLevel(0);
-            // The map that the line above reads.
-            if (value!.GetEngine().StrategicMap.CombatMap is not null)
+            _engine = _map.GetEngine();
+            if (_engine.StrategicMap.CombatMap is not null)
             {
                 _mapWidth = Level.Width - 16;
                 _mapHeight = Level.Height - 12;

@@ -30,7 +30,7 @@ internal static class RandomUnits
         {
             Holder = units.Holder
         };
-        GamePack gamePack = GamePack.Current!;
+        GamePack gamePack = units.Holder.GetEngine().GamePack;
         int result = 0;
         using (units.Holder.BeginUpdate())
         {

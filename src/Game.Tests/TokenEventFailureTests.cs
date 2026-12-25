@@ -668,7 +668,6 @@ public sealed class TokenEventFailureTests
         using IDisposable loggerScope = RtlHost.IsolateLoggerFactory(factory);
         GameMap? previousMap = EngineFixture.Engine.HexSpriteMap;
         StrategicMap? previousStrategic = EngineFixture.Engine.StrategicMap;
-        StrategicMap? previousCurrent = StrategicMap.Current;
         using StrategicMap created = new(null, holder: EngineFixture.Engine);
         try
         {
@@ -695,7 +694,6 @@ public sealed class TokenEventFailureTests
         {
             EngineFixture.Engine.SetHexSpriteMap(previousMap);
             EngineFixture.Engine.StrategicMap = previousStrategic;
-            StrategicMap.Current = previousCurrent;
             LegacyApplication.MessageHandler = saved;
             control.Dispose();
         }
@@ -714,7 +712,6 @@ public sealed class TokenEventFailureTests
         GameEngine engine = EngineFixture.Engine;
         GameMap? previousMap = engine.HexSpriteMap;
         StrategicMap? previousStrategic = engine.StrategicMap;
-        StrategicMap? previousCurrent = StrategicMap.Current;
         using StrategicMap running = new(null, holder: engine);
         engine.SetHexSpriteMap(running);
         try
@@ -741,7 +738,6 @@ public sealed class TokenEventFailureTests
         {
             engine.SetHexSpriteMap(previousMap);
             engine.StrategicMap = previousStrategic;
-            StrategicMap.Current = previousCurrent;
             control.Dispose();
         }
     }

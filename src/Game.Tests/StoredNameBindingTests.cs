@@ -6,7 +6,6 @@ using Aow.Formats.Json;
 using Aow.Formats.Original;
 using Aow.Formats.Schema;
 using Aow.Formats.Tree;
-using Aow.Game.Combat;
 using Aow.Game.Session;
 using Xunit.Abstractions;
 using EngineReferenceNode = Aow.Engine.Nodes.ReferenceNode;
@@ -133,7 +132,7 @@ public sealed class StoredNameBindingTests(ITestOutputHelper output)
         List<string> failures = [];
         List<string> skipped = [];
         int objects = 0, values = 0;
-        IDisposable combatMapScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        IDisposable combatMapScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         foreach (EngineClass? engineClass in EngineClass.All)
         {
             SchemaClass? classValue = schema.Find(engineClass.StorageKey);

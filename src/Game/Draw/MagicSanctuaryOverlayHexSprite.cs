@@ -30,9 +30,10 @@ public sealed class MagicSanctuaryOverlayHexSprite(CustomNode? owner) : SingleHe
         if (sequence is not null)
         {
             int blend = 50;
-            if (_fadeEndFrame != -1 && _fadeEndFrame > StrategicMap.Current.Frame)
+            GameEngine engine = GetEngine();
+            if (_fadeEndFrame != -1 && _fadeEndFrame > engine.StrategicMap.Frame)
             {
-                int framesLeft = _fadeEndFrame - StrategicMap.Current.Frame;
+                int framesLeft = _fadeEndFrame - engine.StrategicMap.Frame;
                 if (framesLeft <= 20)
                 {
                     blend += (10 - Math.Abs(framesLeft - 10)) * 3;
@@ -53,5 +54,5 @@ public sealed class MagicSanctuaryOverlayHexSprite(CustomNode? owner) : SingleHe
     }
 
     // MagicSanctuary.pas:105
-    public void FadeUp() => _fadeEndFrame = StrategicMap.Current.Frame + 20;
+    public void FadeUp() => _fadeEndFrame = GetEngine().StrategicMap.Frame + 20;
 }

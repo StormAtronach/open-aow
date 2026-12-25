@@ -73,12 +73,17 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     public GamePack GamePack { get => field!; internal set; }
     public GamePack? GamePackOrNull => GamePack;
 
-    // AoWTC.pas:2189 and 2222, aowTCMapEvents.pas:64. The battle map with the global's lifetime.
+    // AoWTC.pas:2189 and 2222, aowTCMapEvents.pas:64. The battle map from its construction to its disposal.
     // The tactical battle commands run only while the map is there, so the readers read on. A reader that
     // runs without a battle asks CombatMapOrNull.
     [AllowNull]
     public CombatMap CombatMap { get => field!; internal set; }
     public CombatMap? CombatMapOrNull => CombatMap;
+
+    // Play and the title keep the pixels of an image after its draw and after the last link to its
+    // library drops. The editor drops them.
+    internal bool MapIsEditing => StrategicMapOrNull?.Status.Contains(HexSpriteMapStatuses.Editting) == true
+        || CombatMapOrNull?.Status.Contains(HexSpriteMapStatuses.Editting) == true;
 
     // The main form sets it before anything draws. A host that draws nothing has none.
     [AllowNull]
@@ -151,11 +156,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     public virtual string TranslateText(string text) => DictionaryOrNull is null ? text : TranslateResourceString(text);
 
     // Army.PAS:5955
-    public virtual void CreateHexSpriteSet()
-    {
-        GamePack = GamePack.Create(this, holder: this);
-        GamePack.Current = GamePack;
-    }
+    public virtual void CreateHexSpriteSet() => GamePack = GamePack.Create(this, holder: this);
 
     // Army.PAS:5973. The HSEngine body assigns the map, then the game body records an AoW map.
     // The strategic copy follows this pointer for every value. A null or a combat map clears it,
@@ -165,16 +166,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     public virtual void SetHexSpriteMap(GameMap? map)
     {
         _hexSpriteMap = map;
-        if (map is StrategicMap strategicMap)
-        {
-            StrategicMap = strategicMap;
-            StrategicMap.Current = strategicMap;
-        }
-        else
-        {
-            StrategicMap = null;
-            StrategicMap.Current = null;
-        }
+        StrategicMap = map as StrategicMap;
     }
 
     // Army.PAS:5962. The HSEngine body closes the map, then the game body clears the current map.

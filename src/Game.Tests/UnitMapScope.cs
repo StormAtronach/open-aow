@@ -9,7 +9,7 @@ namespace Aow.Game.Tests;
 /// </summary>
 internal sealed class UnitMapScope : IDisposable
 {
-    private readonly IDisposable _previousScope = EngineFixture.UseMap(StrategicMap.Current);
+    private readonly IDisposable _previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
 
     public UnitMapScope()
     {

@@ -57,8 +57,8 @@ internal static class OrderingRecording
 
         internal IvBinaryDictionary Dictionary { get; } = EngineFixture.Engine.Dictionary;
 
-        private readonly IDisposable _setScope = EngineFixture.UsePack(GamePack.Current);
-        private readonly IDisposable _mapScope = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable _setScope = EngineFixture.UsePack(EngineFixture.Engine.GamePackOrNull);
+        private readonly IDisposable _mapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
 
         internal ImageLibraryManager Manager { get; } = new ImageLibraryManager(null);
         internal GameEngine Engine { get; }
@@ -77,7 +77,7 @@ internal static class OrderingRecording
             if (type != typeof(ArmyHexSprite))
             {
                 // The pack holds no unit graphics here, as before the game data loads.
-                EngineFixture.GlobalPack!.UnitGraphicsResources = null!;
+                EngineFixture.Engine.GamePack.UnitGraphicsResources = null!;
             }
 
             DelphiRandom.RandSeed = 123456789;
@@ -104,7 +104,7 @@ internal static class OrderingRecording
             Engine.Dispose();
             EngineFixture.Engine.Dictionary = Dictionary;
             // The constructor sets null for every type but the army sprite.
-            EngineFixture.GlobalPack?.UnitGraphicsResources?.Dispose();
+            EngineFixture.Engine.GamePackOrNull?.UnitGraphicsResources?.Dispose();
             _setScope.Dispose();
             _mapScope.Dispose();
             DelphiRandom.RandSeed = _seed;
@@ -182,7 +182,7 @@ internal static class OrderingRecording
             {
                 foreach (FieldInfo field in current.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).OrderBy(MemberNames.Of, comparer: StringComparer.Ordinal))
                 {
-                    if (MemberNames.Of(field) is "_engineClass" or "EngineClass" or "Holder" or "Creator" or "_slotEngine" or "ConstructionHolder" or "_rememberedEngine" or "Aow.Rtl.IAddressed.Address")
+                    if (MemberNames.Of(field) is "_engineClass" or "EngineClass" or "Holder" or "Creator" or "_slotEngine" or "ConstructionHolder" or "_rememberedEngine" or "GameEngine" or "Aow.Rtl.IAddressed.Address")
                     {
                         continue; // the descriptor cache and the link to the engine are not constructor state
                     }

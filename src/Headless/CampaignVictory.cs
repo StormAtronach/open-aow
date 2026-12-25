@@ -59,7 +59,7 @@ internal sealed class CampaignVictory(GameEngine engine, PlayerType seatType, in
     public void BeforeSetGameOverStatus(Player player, GameOverStatus status)
     {
         if (status != GameOverStatus.Won || player.GameOverStatus != GameOverStatus.None || Day is not null
-            || Seat < 0 || StrategicMap.Current is not { } map || !ReferenceEquals(player, map.Players.GetPlayers(Seat))
+            || Seat < 0 || engine.StrategicMapOrNull is not { } map || !ReferenceEquals(player, map.Players.GetPlayers(Seat))
             || player.PlayerType == PlayerType.Human)
         {
             return;

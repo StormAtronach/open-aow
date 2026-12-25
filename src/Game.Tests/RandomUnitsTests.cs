@@ -28,7 +28,7 @@ public sealed class RandomUnitsTests
         UnitIndexList indexes = new() { Default = defaultIndex };
         UnitList list = new(null) { Holder = engine };
         // A unit reads its morale from the strategic map when it takes a resource.
-        IDisposable mapScope = EngineFixture.UseMap(EngineFixture.GlobalMap);
+        IDisposable mapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         StrategicMap strategicMap = new(null, holder: engine);
         EngineFixture.SetMap(strategicMap);
         try

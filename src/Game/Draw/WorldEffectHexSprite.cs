@@ -5,7 +5,6 @@ using Aow.Engine.Nodes;
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;
 using Aow.Game.Magic.Spells;
-using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.RtlHost;
@@ -161,38 +160,39 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
         {
             if (Frame >= 0)
             {
+                GameEngine engine = GetEngine();
                 switch (EffectType)
                 {
                     case WorldEffectType.EMParticle:
-                        sequence = GamePack.Current.SpellControl[SpellId.EarthMastery].CastImages.GetImageSequence(0);
+                        sequence = engine.GamePack.SpellControl[SpellId.EarthMastery].CastImages.GetImageSequence(0);
                         ShowGlobal(false, inverse: false);
                         break;
                     case WorldEffectType.WMParticle:
-                        sequence = GamePack.Current.SpellControl[SpellId.WaterMastery].CastImages.GetImageSequence(0);
+                        sequence = engine.GamePack.SpellControl[SpellId.WaterMastery].CastImages.GetImageSequence(0);
                         ShowGlobal(false, inverse: false);
                         break;
                     case WorldEffectType.WMLParticle:
-                        if (StrategicMap.Current.ViewMapLevel == Layer)
+                        if (engine.StrategicMap.ViewMapLevel == Layer)
                         {
-                            sequence = GamePack.Current.SpellControl[SpellId.Crusade].CastImages.GetImageSequence(1);
+                            sequence = engine.GamePack.SpellControl[SpellId.Crusade].CastImages.GetImageSequence(1);
                             ShowLocal(false);
                         }
 
                         break;
                     case WorldEffectType.HatredParticle:
-                        sequence = GamePack.Current.SpellControl[SpellId.Hatred].CastImages.GetImageSequence(0);
+                        sequence = engine.GamePack.SpellControl[SpellId.Hatred].CastImages.GetImageSequence(0);
                         ShowGlobal(true, inverse: false);
                         break;
                     case WorldEffectType.TranqParticle:
-                        sequence = GamePack.Current.SpellControl[SpellId.Harmony].CastImages.GetImageSequence(0);
+                        sequence = engine.GamePack.SpellControl[SpellId.Harmony].CastImages.GetImageSequence(0);
                         ShowGlobal(false, inverse: false);
                         break;
                     case WorldEffectType.SWParticle:
-                        sequence = GamePack.Current.SpellControl[SpellId.SpellWard].CastImages.GetImageSequence(1);
+                        sequence = engine.GamePack.SpellControl[SpellId.SpellWard].CastImages.GetImageSequence(1);
                         ShowGlobal(false, inverse: true);
                         break;
                     case WorldEffectType.SWBeamParticle:
-                        sequence = GamePack.Current.SpellControl[SpellId.SpellWard].CastImages.GetImageSequence(1);
+                        sequence = engine.GamePack.SpellControl[SpellId.SpellWard].CastImages.GetImageSequence(1);
                         ShowGlobal(false, inverse: false);
                         break;
                     case WorldEffectType.Hatred:
@@ -219,14 +219,14 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
     public override void Activate()
     {
         base.Activate();
-        StrategicMap.Current.FrameStarted += NewFrame;
+        GetEngine().StrategicMap.FrameStarted += NewFrame;
         Frame = -1;
     }
 
     // Army.PAS:5347
     public override void Deactivate()
     {
-        StrategicMap.Current.FrameStarted -= NewFrame;
+        GetEngine().StrategicMap.FrameStarted -= NewFrame;
         base.Deactivate();
     }
 
@@ -244,6 +244,7 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
             float vz;
             float speed;
             float z;
+            GameEngine engine = GetEngine();
             switch (EffectType)
             {
                 case WorldEffectType.Hatred:
@@ -256,7 +257,7 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
                                 radiusY = 200;
                                 for (int i = 0; i <= 29; i++)
                                 {
-                                    effect = StrategicMap.Current.AddEffect(WorldEffectType.HatredParticle);
+                                    effect = engine.StrategicMap.AddEffect(WorldEffectType.HatredParticle);
                                     effect.X = 50;
                                     effect.Y = 50;
                                     radiusX = -radiusX;
@@ -290,7 +291,7 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
                                 radiusY = 200;
                                 for (int i = 0; i <= 29; i++)
                                 {
-                                    effect = StrategicMap.Current.AddEffect(WorldEffectType.TranqParticle);
+                                    effect = engine.StrategicMap.AddEffect(WorldEffectType.TranqParticle);
                                     effect.X = 50;
                                     effect.Y = 50;
                                     radiusX = -radiusX;
@@ -324,7 +325,7 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
                                 radiusY = 150;
                                 for (int i = 0; i <= 59; i++)
                                 {
-                                    effect = StrategicMap.Current.AddEffect(WorldEffectType.WMLParticle);
+                                    effect = engine.StrategicMap.AddEffect(WorldEffectType.WMLParticle);
                                     effect.Layer = Layer;
                                     radiusX = -radiusX;
                                     double pi = Math.PI;
@@ -354,11 +355,11 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
                         case >= 0 and <= 199:
                             if (Frame % 5 == 0)
                             {
-                                _ = GamePack.Current.SpellControl[SpellId.WaterMastery].CastSounds.Play(1);
+                                _ = engine.GamePack.SpellControl[SpellId.WaterMastery].CastSounds.Play(1);
                                 count2 = PresentationRandom.Draw(10) + 100;
                                 for (int j = 0; j <= count2; j++)
                                 {
-                                    effect = StrategicMap.Current.AddEffect(WorldEffectType.WMParticle);
+                                    effect = engine.StrategicMap.AddEffect(WorldEffectType.WMParticle);
                                     effect.X = 50;
                                     effect.Y = 50;
                                     speed = (float)((PresentationRandom.Draw(50) + 50) * 0.1);
@@ -377,7 +378,7 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
                                     count2 = PresentationRandom.Draw(3) + 7;
                                     for (int i = 1; i <= count2 - 1; i++)
                                     {
-                                        effect = StrategicMap.Current.AddEffect(WorldEffectType.WMParticle);
+                                        effect = engine.StrategicMap.AddEffect(WorldEffectType.WMParticle);
                                         double pi = Math.PI;
                                         effect.X = 50 + (Round((double)Math.Cos((double)((double)(Frame * 360 * 0.005) * pi) / 180) * Frame) / 4);
                                         double mathPI = Math.PI;
@@ -417,7 +418,7 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
                             {
                                 for (int i = 0; i <= 29; i++)
                                 {
-                                    effect = StrategicMap.Current.AddEffect(WorldEffectType.SWParticle);
+                                    effect = engine.StrategicMap.AddEffect(WorldEffectType.SWParticle);
                                     effect.X = 50;
                                     effect.Y = 50;
                                     radiusX = -radiusX;
@@ -451,7 +452,7 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
                                 count2 = PresentationRandom.Draw(10) + 100;
                                 for (int j = 0; j <= count2; j++)
                                 {
-                                    effect = StrategicMap.Current.AddEffect(WorldEffectType.SWBeamParticle);
+                                    effect = engine.StrategicMap.AddEffect(WorldEffectType.SWBeamParticle);
                                     effect.X = 50;
                                     effect.Y = 50;
                                     speed = (float)((PresentationRandom.Draw(50) + 50) * 0.1);
@@ -480,7 +481,7 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
                             {
                                 for (int i = 0; i <= 29; i++)
                                 {
-                                    effect = StrategicMap.Current.AddEffect(WorldEffectType.EMParticle);
+                                    effect = engine.StrategicMap.AddEffect(WorldEffectType.EMParticle);
                                     radiusX = PresentationRandom.Draw(12);
                                     double pi = Math.PI;
                                     effect.X = Round((double)Math.Cos((double)(((i * 12) + radiusX) * pi) / 180) * Frame) + 50;

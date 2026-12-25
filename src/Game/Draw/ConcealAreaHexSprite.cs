@@ -27,12 +27,14 @@ public sealed class ConcealAreaHexSprite(CustomNode? owner) : FixedVisibleHexSpr
     // GlobalSpells.pas:244
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
-        if (StrategicMap.Current.ViewMapLevel == _layer)
+        GameEngine engine = GetEngine();
+        StrategicMap strategicMap = engine.StrategicMap;
+        if (strategicMap.ViewMapLevel == _layer)
         {
             _frame += 1;
             int pixelX = default;
             int pixelY = default;
-            if (GetEngine().AnimationDetail == 2 && StrategicMap.Current.ViewMapLevel == _layer)
+            if (engine.AnimationDetail == 2 && strategicMap.ViewMapLevel == _layer)
             {
                 int intensity = 60 - Math.Abs((_frame * 3) - 60);
                 HexGeometry.HexToPixel(_x, _y, out pixelX, out pixelY);
@@ -45,12 +47,12 @@ public sealed class ConcealAreaHexSprite(CustomNode? owner) : FixedVisibleHexSpr
                     HexGeometry.HexNumberToPixel(_hexes[i], ref imageX, ref imageY);
                     imageX += pixelX;
                     imageY += pixelY;
-                    ImageDraw.Required(GamePack.Current.GeneralImages, index: 5).ShowBlended(imageX, imageY, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
+                    ImageDraw.Required(engine.GamePack.GeneralImages, index: 5).ShowBlended(imageX, imageY, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
                 }
             }
 
             // { Original bug: Xhp/Yhp are uninitialized outside high detail. }
-            PresentationRandom.Seed = StrategicMap.Current.InitialRandomSeed;
+            PresentationRandom.Seed = engine.StrategicMap.InitialRandomSeed;
             for (int i = 0; i <= 200; i++)
             {
                 int radius = PresentationRandom.Draw(448);
@@ -59,7 +61,7 @@ public sealed class ConcealAreaHexSprite(CustomNode? owner) : FixedVisibleHexSpr
                 if (_frame - delay >= 0)
                 {
                     AbilityRules.PolarToCartesian(direction, radius, out int x, out int y);
-                    _ = GamePack.Current.SpellControl[SpellId.Watcher].CastImages.Show(0, pixelX + x, pixelY + y, frame: _frame - delay, lockedSurface);
+                    _ = engine.GamePack.SpellControl[SpellId.Watcher].CastImages.Show(0, pixelX + x, pixelY + y, frame: _frame - delay, lockedSurface);
                 }
             }
 
@@ -77,15 +79,17 @@ public sealed class ConcealAreaHexSprite(CustomNode? owner) : FixedVisibleHexSpr
         _y = y;
         _layer = layer;
         _frame = 0;
-        _ = GamePack.Current.SpellControl[SpellId.ConcealArea].CastSounds.Play(0);
-        _ = StrategicMap.Current.DynamicFixedVisibleHexSprite.AddChild(this);
+        GameEngine engine = GetEngine();
+        _ = engine.GamePack.SpellControl[SpellId.ConcealArea].CastSounds.Play(0);
+        StrategicMap strategicMap = engine.StrategicMap;
+        _ = strategicMap.DynamicFixedVisibleHexSprite.AddChild(this);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, _x, _y, radius: 0);
-        MapLevel level = StrategicMap.Current.MapContainer.MapLevels[_layer];
+        MapLevel level = strategicMap.MapContainer.MapLevels[_layer];
         while (walk.Radius <= radius)
         {
             if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
             {
-                if (level.GetField(walk.X, walk.Y).GetExplored(StrategicMap.Current.SeatedPlayer))
+                if (level.GetField(walk.X, walk.Y).GetExplored(strategicMap.SeatedPlayer))
                 {
                     _hexes.Add(walk.HexNumber);
                 }
@@ -98,8 +102,9 @@ public sealed class ConcealAreaHexSprite(CustomNode? owner) : FixedVisibleHexSpr
     // GlobalSpells.pas:237
     public void StopAnimation()
     {
-        _ = StrategicMap.Current.DynamicFixedVisibleHexSprite.RemoveChild(this);
-        _ = StrategicMap.Current.DynamicVisibleHexSprite.RemoveChild(this);
+        StrategicMap strategicMap = GetEngine().StrategicMap;
+        _ = strategicMap.DynamicFixedVisibleHexSprite.RemoveChild(this);
+        _ = strategicMap.DynamicVisibleHexSprite.RemoveChild(this);
         Dispose();
     }
 }

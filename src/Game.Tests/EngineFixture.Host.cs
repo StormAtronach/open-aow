@@ -15,7 +15,7 @@ namespace Aow.Game.Tests;
 
 public sealed partial class EngineFixture
 {
-    internal sealed record Entry(string Call, string Argument, bool Set, string[] DestroyFrames);
+    internal sealed record Entry(string Call, string Argument, string[] DestroyFrames);
 
     internal sealed class RecordingHost : IRtlHost, IFileSystem, ISettingsStore, IDialogService, IDisposable
     {
@@ -77,19 +77,16 @@ public sealed partial class EngineFixture
             }
 
             _ = _files.SetCurrentDirectory(GameRoot);
-            GamePack.Current = null;
-            StrategicMap.Current = null;
             ImageLibraries.BaseImageLibraryPath = AudioHost.BaseSoundEnginePath = "";
             LocalizationRuntime.StartupDirectory = "";
         }
 
         internal string Relative(string value) => value.Replace('\\', '/').Replace(GameRoot.Replace('\\', '/'), "$root", comparisonType: StringComparison.OrdinalIgnoreCase);
-        internal Entry Event(string call, string argument, string[]? destroy = null) => new(call, Argument: Relative(argument), Set: GamePack.Current is not null, DestroyFrames: destroy ?? []);
+        internal Entry Event(string call, string argument, string[]? destroy = null) => new(call, Argument: Relative(argument), DestroyFrames: destroy ?? []);
         private void Record(string call, string argument) => Events.Add(Event(call, argument));
 
         internal JsonObject State() => new()
         {
-            ["AoWHSSet"] = GamePack.Current is not null,
             ["BaseImageLibraryPath"] = Relative(ImageLibraries.BaseImageLibraryPath),
             ["BaseSoundEnginePath"] = Relative(AudioHost.BaseSoundEnginePath),
             ["LocalizationStartupDirectory"] = Relative(LocalizationRuntime.StartupDirectory)

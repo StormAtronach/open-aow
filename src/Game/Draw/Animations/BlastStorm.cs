@@ -59,7 +59,8 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
         Rect dimensions = default;
         base.InitializeStorm(player, x, y, mapLevel);
         string stormFileName = StormFileName();
-        _stormImages = GamePack.Current.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: stormFileName);
+        GameEngine engine = GetEngine();
+        _stormImages = engine.GamePack.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: stormFileName);
         if (Visible)
         {
             _stormImages.LoadDiscardableImageData();
@@ -71,25 +72,28 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
         dimensions.Top = -(stormImage.Height >>> 1);
         dimensions.Bottom = stormImage.Height >>> 1;
         SetDimensions(dimensions);
-        _ = StrategicMap.Current.ValidateTerrainObservation(StrategicMap.Current.CurrentPlayer, x, y, L: mapLevel, radius: 4);
-        if (StrategicMap.Current.CurrentPlayer == StrategicMap.Current.SeatedPlayer || StrategicMap.Current.TerrainVisible(x, y, L: mapLevel, radius: 4))
+        StrategicMap strategicMap = engine.StrategicMap;
+        _ = strategicMap.ValidateTerrainObservation(strategicMap.CurrentPlayer, x, y, L: mapLevel, radius: 4);
+        StrategicMap engineStrategicMap = engine.StrategicMap;
+        if (engineStrategicMap.CurrentPlayer == engineStrategicMap.SeatedPlayer || engineStrategicMap.TerrainVisible(x, y, L: mapLevel, radius: 4))
         {
             _ = AudioPlayback.PlaySample("SFX\\ATTACK\\STORMBIG.WAV");
         }
 
-        _ = PlaceHex(StrategicMap.Current.MapContainer, x, y, mapLevel);
+        _ = PlaceHex(engine.StrategicMap.MapContainer, x, y, mapLevel);
     }
 
     // Storms.pas:312
     public override bool UpdateStorm()
     {
+        GameEngine engine = GetEngine();
         NewFrame();
         if (FrameCounter == 8)
         {
             int hexLevel = HexLevel;
             int hexY = HexY;
             int hexX = HexX;
-            _ = StrategicMap.Current.ChangeTerrain(null, hexX, hexY, L: hexLevel, radius: 1, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: StormTerrainChanged);
+            _ = engine.StrategicMap.ChangeTerrain(null, hexX, hexY, L: hexLevel, radius: 1, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: StormTerrainChanged);
         }
         else
         {
@@ -98,7 +102,7 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
                 int hexLevel = HexLevel;
                 int hexY = HexY;
                 int hexX = HexX;
-                _ = StrategicMap.Current.ChangeTerrain(null, hexX, hexY, L: hexLevel, radius: 2, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: StormTerrainChanged);
+                _ = engine.StrategicMap.ChangeTerrain(null, hexX, hexY, L: hexLevel, radius: 2, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: StormTerrainChanged);
             }
             else
             {
@@ -107,7 +111,7 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
                     int hexLevel = HexLevel;
                     int hexY = HexY;
                     int hexX = HexX;
-                    _ = StrategicMap.Current.ChangeTerrain(null, hexX, hexY, L: hexLevel, radius: 3, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: StormTerrainChanged);
+                    _ = engine.StrategicMap.ChangeTerrain(null, hexX, hexY, L: hexLevel, radius: 3, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: StormTerrainChanged);
                 }
                 else
                 {
@@ -116,14 +120,13 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
                         int hexLevel = HexLevel;
                         int hexY = HexY;
                         int hexX = HexX;
-                        _ = StrategicMap.Current.ChangeTerrain(null, hexX, hexY, L: hexLevel, radius: 4, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: StormTerrainChanged);
+                        _ = engine.StrategicMap.ChangeTerrain(null, hexX, hexY, L: hexLevel, radius: 4, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: StormTerrainChanged);
                     }
                 }
             }
         }
         if (_stormImages.Count == FrameCounter)
         {
-            GameEngine engine = GetEngine()!;
             AbilityRules.TriggerStormDamage(mapLevel: HexLevel, y: HexY, x: HexX, storm: StormType(), innerRadius: 0, outerRadius: 4, player: engine.StrategicMap.CurrentPlayer, engine: engine);
             return false;
         }
@@ -142,7 +145,7 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
             _stormImages = null;
             images.ReleaseDiscardableImageData();
             string stormFileName = StormFileName();
-            GamePack.Current.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: stormFileName);
+            GetEngine().GamePack.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: stormFileName);
         }
 
         base.FinalizeStorm();

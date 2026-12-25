@@ -878,7 +878,7 @@ public sealed partial class PersistEquivalenceTests
     [Fact]
     public void ArmyViewCoversBothArrayWidths()
     {
-        IDisposable previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        IDisposable previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         StrategicMap map = new(null, holder: EngineFixture.Engine)
         {
             Status = HexSpriteMapStatuses.Destroying
@@ -1519,7 +1519,7 @@ public sealed partial class PersistEquivalenceTests
 
     private static void WithDestroyingMap(Action<StrategicMap> body)
     {
-        IDisposable previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        IDisposable previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         StrategicMap map = new(null, holder: EngineFixture.Engine)
         {
             Status = HexSpriteMapStatuses.Destroying

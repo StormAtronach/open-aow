@@ -17,8 +17,8 @@ public sealed class CombatMapControlLinkTests
     [Fact]
     public void TwoBattlesLeaveOneCombatRelayOnEachPlayerEvent()
     {
-        using IDisposable mapScope = EngineFixture.UseMap(StrategicMap.Current);
-        using IDisposable combatScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        using IDisposable mapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
+        using IDisposable combatScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         using StrategicMap world = new(null, holder: EngineFixture.Engine);
         world.Players.SetNumberOfPlayers(2);
         EngineFixture.SetMap(world);

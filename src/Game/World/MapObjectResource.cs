@@ -82,6 +82,7 @@ public class MapObjectResource : EngineResource, IEngineAttachment, IEditorDropT
     public virtual void AttachToEngineAfterChildren(GameEngine engine)
     {
         Engine = engine;
+        ImageLibrary.GameEngine = engine;
         if (ImageSequenceList is not null)
         {
             ImageSequenceList.ImageLibraryManager = Engine.GamePack.ImageLibraryManager;

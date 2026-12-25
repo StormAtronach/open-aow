@@ -75,12 +75,14 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     // GlobalTargetSpells.pas:1255
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
-        bool isVisible = StrategicMap.Current.ViewMapLevel == HexLevel;
+        GameEngine engine = GetEngine();
+        StrategicMap strategicMap = engine.StrategicMap;
+        bool isVisible = strategicMap.ViewMapLevel == HexLevel;
         if (isVisible)
         {
             int hexY = HexY;
             int hexX = HexX;
-            isVisible = StrategicMap.Current.Visible(hexX, hexY, L: HexLevel, radius: 0);
+            isVisible = strategicMap.Visible(hexX, hexY, L: HexLevel, radius: 0);
         }
 
         if (isVisible)
@@ -89,14 +91,14 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
             HexGeometry.HexToPixel(HexX, hexY, out int x, out int y);
             x = x - pixelXSurface + 16;
             y = y - pixelYSurface + 16;
-            GamePack.Current.SpellControl[SpellId.Watcher].CastImages?.ShowLooped(1, x, y, StrategicMap.Current.Frame, lockedSurface);
+            engine.GamePack.SpellControl[SpellId.Watcher].CastImages?.ShowLooped(1, x, y, strategicMap.Frame, lockedSurface);
 
             if (_animationFrame != -1)
             {
                 _animationFrame += 1;
                 // The original reads the shared AoWEngine animation detail. The map engine is
                 // not the global read by this routine.
-                if (GetEngine().AnimationDetail == 2 && StrategicMap.Current.ViewMapLevel == HexLevel)
+                if (engine.AnimationDetail == 2 && engine.StrategicMap.ViewMapLevel == HexLevel)
                 {
                     int intensity = 100 - _animationFrame;
                     int hexY2 = HexY;
@@ -110,12 +112,12 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
                         HexGeometry.HexNumberToPixel(_unexplored[i], ref pixelX, ref pixelY);
                         pixelX += x;
                         pixelY += y;
-                        ImageDraw.Required(GamePack.Current.GeneralImages, index: 5).ShowBlended(pixelX, pixelY, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
+                        ImageDraw.Required(engine.GamePack.GeneralImages, index: 5).ShowBlended(pixelX, pixelY, lockedSurface, table: GraphicsState.AlphaBlendTable.LookupTables[intensity]);
                     }
                 }
 
                 // { Original resets the shared random generator for deterministic particles. }
-                PresentationRandom.Seed = StrategicMap.Current.InitialRandomSeed;
+                PresentationRandom.Seed = engine.StrategicMap.InitialRandomSeed;
                 for (int i = 0; i <= 300; i++)
                 {
                     int radius = PresentationRandom.Draw(VisibilityRange() << 5);
@@ -124,7 +126,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
                     if (_animationFrame - delay >= 0)
                     {
                         AbilityRules.PolarToCartesian(angle, radius, out int deltaX, out int deltaY);
-                        _ = GamePack.Current.SpellControl[SpellId.Watcher].CastImages.Show(0, x + deltaX, y + deltaY, frame: _animationFrame - delay, lockedSurface);
+                        _ = engine.GamePack.SpellControl[SpellId.Watcher].CastImages.Show(0, x + deltaX, y + deltaY, frame: _animationFrame - delay, lockedSurface);
                     }
                 }
 
@@ -158,7 +160,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
         {
             PlayerId? targetPlayer = player.NormalizeOptional();
             int ownerPlayerNumber = PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex);
-            if (ownerPlayerNumber == PlayerIdExtensions.ToOriginal(targetPlayer) || (byte)StrategicMap.Current.Players.GetPlayers(ownerPlayerNumber << 0).DiplomaticRelations.GetDiplomaticRelation(targetPlayer) == 2)
+            if (ownerPlayerNumber == PlayerIdExtensions.ToOriginal(targetPlayer) || (byte)GetEngine().StrategicMap.Players.GetPlayers(ownerPlayerNumber << 0).DiplomaticRelations.GetDiplomaticRelation(targetPlayer) == 2)
             {
                 int visibilityRange = VisibilityRange();
                 if (radius <= visibilityRange)
@@ -177,7 +179,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
         {
             PlayerId? targetPlayer = player.NormalizeOptional();
             int ownerPlayerNumber = PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex);
-            if (ownerPlayerNumber == PlayerIdExtensions.ToOriginal(targetPlayer) || (byte)StrategicMap.Current.Players.GetPlayers(ownerPlayerNumber << 0).DiplomaticRelations.GetDiplomaticRelation(targetPlayer) == 2)
+            if (ownerPlayerNumber == PlayerIdExtensions.ToOriginal(targetPlayer) || (byte)GetEngine().StrategicMap.Players.GetPlayers(ownerPlayerNumber << 0).DiplomaticRelations.GetDiplomaticRelation(targetPlayer) == 2)
             {
                 int visibilityRange = VisibilityRange();
                 if (radius <= visibilityRange)
@@ -194,7 +196,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     {
         if (VisibilityRange() >= radius)
         {
-            StrategicMap.Current.UpdatePlayerSeen(Enchantment.PlayerIndex, Owner.HexX, Owner.HexY, L: Owner.HexLevel, sightRadius: radius, radius: radius);
+            GetEngine().StrategicMap.UpdatePlayerSeen(Enchantment.PlayerIndex, Owner.HexX, Owner.HexY, L: Owner.HexLevel, sightRadius: radius, radius: radius);
         }
 
         UpdateVisibleForSeatedPlayer();
@@ -207,12 +209,13 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
         WatcherState = (byte)((States)WatcherState | States.Active);
         _ = Enchantment.Activate(Enchantment.PlayerIndex);
         MapField? mapField = Owner;
-        StrategicMap.Current.NotifyPlayerChanged(mapField.HexX, mapField.HexY, L: mapField.HexLevel);
+        GameEngine engine = GetEngine();
+        engine.StrategicMap.NotifyPlayerChanged(mapField.HexX, mapField.HexY, L: mapField.HexLevel);
 
         MapField? watcherField = Owner;
         int visibilityRange = VisibilityRange();
         int visibilityRange2 = VisibilityRange();
-        StrategicMap.Current.UpdatePlayerSeen(Enchantment.PlayerIndex, watcherField.HexX, watcherField.HexY, L: watcherField.HexLevel, sightRadius: visibilityRange, radius: visibilityRange2);
+        engine.StrategicMap.UpdatePlayerSeen(Enchantment.PlayerIndex, watcherField.HexX, watcherField.HexY, L: watcherField.HexLevel, sightRadius: visibilityRange, radius: visibilityRange2);
         UpdateExploration();
         UpdateUnfog();
     }
@@ -227,7 +230,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
             _ = Enchantment.Deactivate(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex)));
         }
 
-        StrategicMap.Current.NotifyPlayerChanged(Owner.HexX, Owner.HexY, L: Owner.HexLevel);
+        GetEngine().StrategicMap.NotifyPlayerChanged(Owner.HexX, Owner.HexY, L: Owner.HexLevel);
         UpdateUnfog();
     }
 
@@ -244,13 +247,15 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     public void StartAnimation(int x, int y, int layer)
     {
         _animationFrame = 0;
-        _ = StrategicMap.Current.DynamicFixedVisibleHexSprite.AddChild(this);
-        _ = GamePack.Current.SpellControl[SpellId.Watcher].CastSounds.Play(0);
+        GameEngine engine = GetEngine();
+        _ = engine.StrategicMap.DynamicFixedVisibleHexSprite.AddChild(this);
+        _ = engine.GamePack.SpellControl[SpellId.Watcher].CastSounds.Play(0);
         _unexplored.Clear();
-        if (StrategicMap.Current.ExplorationEnabled)
+        StrategicMap strategicMap = engine.StrategicMap;
+        if (strategicMap.ExplorationEnabled)
         {
             HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, x, y, radius: 0);
-            MapLevel level = StrategicMap.Current.MapContainer.MapLevels[layer];
+            MapLevel level = strategicMap.MapContainer.MapLevels[layer];
             while (true)
             {
                 int visibilityRange = VisibilityRange();
@@ -261,7 +266,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
 
                 if (walk.X >= 0 && walk.Y >= 0 && walk.X < level.Width && walk.Y < level.Height)
                 {
-                    if (!level.Field[walk.X, walk.Y].GetExplored(StrategicMap.Current.SeatedPlayer))
+                    if (!level.Field[walk.X, walk.Y].GetExplored(strategicMap.SeatedPlayer))
                     {
                         _unexplored.Add(walk.HexNumber);
                     }
@@ -275,7 +280,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     // GlobalTargetSpells.pas:1248
     public void StopAnimation()
     {
-        _ = StrategicMap.Current.DynamicFixedVisibleHexSprite.RemoveChild(this);
+        _ = GetEngine().StrategicMap.DynamicFixedVisibleHexSprite.RemoveChild(this);
         _animationFrame = -1;
         _unexplored.Clear();
     }
@@ -285,15 +290,16 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     {
         if (Activated())
         {
-            for (int playerNumber = 1, last = StrategicMap.Current.Players.Count - 1; playerNumber <= last; playerNumber++)
+            GameEngine engine = GetEngine();
+            for (int playerNumber = 1, last = engine.StrategicMap.Players.Count - 1; playerNumber <= last; playerNumber++)
             {
                 int ownerPlayerNumber = PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex);
-                if (ownerPlayerNumber == playerNumber || (byte)StrategicMap.Current.Players.GetPlayers(ownerPlayerNumber).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)playerNumber)) == 2)
+                if (ownerPlayerNumber == playerNumber || (byte)engine.StrategicMap.Players.GetPlayers(ownerPlayerNumber).DiplomaticRelations.GetDiplomaticRelation(PlayerId.FromOriginal((sbyte)(byte)playerNumber)) == 2)
                 {
                     int visibilityRange = VisibilityRange();
                     int hexY = HexY;
                     int hexX = HexX;
-                    _ = StrategicMap.Current.ExploreArea(hexX, hexY, HexLevel, player: PlayerId.FromOriginal((sbyte)playerNumber), range: visibilityRange);
+                    _ = engine.StrategicMap.ExploreArea(hexX, hexY, HexLevel, player: PlayerId.FromOriginal((sbyte)playerNumber), range: visibilityRange);
                 }
             }
         }
@@ -305,7 +311,9 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     // GlobalTargetSpells.pas:1321
     public void UpdateUnfog()
     {
-        int radius = (byte)PlayerIdExtensions.ToOriginal(StrategicMap.Current.SeatedPlayer) != 255 && (Enchantment.PlayerIndex == StrategicMap.Current.SeatedPlayer || (byte)StrategicMap.Current.Players.GetPlayers(Enchantment.PlayerIndex).DiplomaticRelations.GetDiplomaticRelation(StrategicMap.Current.SeatedPlayer) == 2) && Activated()
+        GameEngine engine = GetEngine();
+        StrategicMap strategicMap = engine.StrategicMap;
+        int radius = (byte)PlayerIdExtensions.ToOriginal(strategicMap.SeatedPlayer) != 255 && (Enchantment.PlayerIndex == strategicMap.SeatedPlayer || (byte)strategicMap.Players.GetPlayers(Enchantment.PlayerIndex).DiplomaticRelations.GetDiplomaticRelation(strategicMap.SeatedPlayer) == 2) && Activated()
             ? VisibilityRange()
             : 0;
         if (radius != _unfogRadius)
@@ -314,7 +322,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
             {
                 int hexY = HexY;
                 int hexX = HexX;
-                _ = StrategicMap.Current.FogArea(hexX, hexY, HexLevel, range: _unfogRadius);
+                _ = strategicMap.FogArea(hexX, hexY, HexLevel, range: _unfogRadius);
             }
 
             _unfogRadius = radius.TruncateToByte();
@@ -322,7 +330,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
             {
                 int hexY = HexY;
                 int hexX = HexX;
-                _ = StrategicMap.Current.UnFogArea(hexX, hexY, HexLevel, range: _unfogRadius);
+                _ = engine.StrategicMap.UnFogArea(hexX, hexY, HexLevel, range: _unfogRadius);
             }
         }
     }
@@ -331,7 +339,7 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     public int VisibilityRange()
     {
         int result = 8;
-        if (HexLevel != 0 || (PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex) > 0 && StrategicMap.Current.Players.GetPlayers(Enchantment.PlayerIndex).MagicControl.EnemyEnchantments.Contains(PlayerEnchantmentTypes.WaterMastery)))
+        if (HexLevel != 0 || (PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex) > 0 && GetEngine().StrategicMap.Players.GetPlayers(Enchantment.PlayerIndex).MagicControl.EnemyEnchantments.Contains(PlayerEnchantmentTypes.WaterMastery)))
         {
             result += 1;
             return result >>> 1;
@@ -343,11 +351,12 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     // GlobalTargetSpells.pas:1410
     public void UpdateVisibleForSeatedPlayer()
     {
-        bool isVisible = Enchantment.VisibleForPlayer(StrategicMap.Current.SeatedPlayer);
+        GameEngine engine = GetEngine();
+        bool isVisible = Enchantment.VisibleForPlayer(engine.StrategicMap.SeatedPlayer);
         if (_visibleForSeatedPlayer ^ isVisible)
         {
             _visibleForSeatedPlayer = isVisible;
-            StrategicMap.Current.GlobalMagicControl.TriggerChangedEvent();
+            engine.StrategicMap.GlobalMagicControl.TriggerChangedEvent();
         }
     }
 

@@ -20,7 +20,7 @@ public sealed class UncheckedOwnerCastTests
 {
     private sealed class MapScope : IDisposable
     {
-        private readonly IDisposable _previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable _previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
 
         public MapScope()
         {

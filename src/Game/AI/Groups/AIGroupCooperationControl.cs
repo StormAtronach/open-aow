@@ -219,13 +219,14 @@ public class AIGroupCooperationControl : AIGroupTask
             {
                 location = group.Group.GetLocation();
                 int otherStrength = group.Group.Units.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+                StrategicMap strategicMap = GetEngine().StrategicMap;
                 AIGroup otherGroup = group.Group;
-                int otherAdvantage = -GetBattleFieldStrengthAdvantage(location, otherGroup.Player, relation: otherGroup.IndependentRelation, otherGroup.Units, friendlyRadius: 1, enemyRadius: 10, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+                int otherAdvantage = -GetBattleFieldStrengthAdvantage(strategicMap, location, player: otherGroup.Player, relation: otherGroup.IndependentRelation, units: otherGroup.Units, friendlyRadius: 1, enemyRadius: 10, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
 
                 location = _control.Group.GetLocation();
                 int ownStrength = _control.Group.Units.GetStrengthMax(AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
                 AIGroup ownGroup = _control.Group;
-                int ownAdvantage = -GetBattleFieldStrengthAdvantage(location, ownGroup.Player, relation: ownGroup.IndependentRelation, ownGroup.Units, friendlyRadius: 1, enemyRadius: 10, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
+                int ownAdvantage = -GetBattleFieldStrengthAdvantage(strategicMap, location, player: ownGroup.Player, relation: ownGroup.IndependentRelation, units: ownGroup.Units, friendlyRadius: 1, enemyRadius: 10, damageTypes: AbilityRules.AllDamageTypes & ~DamageTypes.Wall);
 
                 int strength = otherStrength < ownStrength ? otherStrength : ownStrength;
 
@@ -283,19 +284,19 @@ public class AIGroupCooperationControl : AIGroupTask
     private static int SelectCooperationAdvantage(int otherAdvantage, int ownAdvantage)
         => GateSwitches.EmulateOriginalBugs ? ownAdvantage : Math.Max(otherAdvantage, ownAdvantage);
 
-    private static int GetBattleFieldStrengthAdvantage(MapCoordinate location, PlayerId? player, int relation, UnitCollection units, int friendlyRadius, int enemyRadius, DamageTypes damageTypes)
+    private static int GetBattleFieldStrengthAdvantage(StrategicMap strategicMap, MapCoordinate location, PlayerId? player, int relation, UnitCollection units, int friendlyRadius, int enemyRadius, DamageTypes damageTypes)
     {
         BattleFieldInfo.SetupBattleFieldInfo(out BattleFieldInfo info, player, relation, requests: BattleFieldInfoRequests.None, damageTypes);
         info.EnemyRelations = DiplomaticRelations.None;
         info.Units = units;
         info.Requests |= BattleFieldInfoRequests.IgnorePassiveIndependents;
-        StrategicMap.Current!.RetrieveBattleFieldInfo(location.X, location.Y, location.MapLevel, radius: friendlyRadius, ref info);
+        strategicMap.RetrieveBattleFieldInfo(location.X, location.Y, location.MapLevel, radius: friendlyRadius, ref info);
         int friendlyStrength = info.FriendlyStrength;
         BattleFieldInfo.SetupBattleFieldInfo(out info, player, relation, requests: BattleFieldInfoRequests.None, damageTypes);
         info.FriendlyRelations = DiplomaticRelations.None;
         info.Units = units;
         info.Requests |= BattleFieldInfoRequests.IgnorePassiveIndependents;
-        StrategicMap.Current!.RetrieveBattleFieldInfo(location.X, location.Y, location.MapLevel, radius: enemyRadius, ref info);
+        strategicMap.RetrieveBattleFieldInfo(location.X, location.Y, location.MapLevel, radius: enemyRadius, ref info);
         int strength = info.Strength;
         return friendlyStrength - strength;
     }

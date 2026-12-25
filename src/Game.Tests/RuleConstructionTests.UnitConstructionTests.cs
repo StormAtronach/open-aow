@@ -71,7 +71,7 @@ public sealed partial class RuleConstructionTests
     public void UnitCreationMatchesTheBaseCommitThroughEveryFacade(string name)
     {
         Type type = TypeNamed(name);
-        IDisposable previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        IDisposable previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         EngineFixture.SetMap(null);
         try
         {
@@ -112,8 +112,8 @@ public sealed partial class RuleConstructionTests
     [MemberData(nameof(UnitClasses))]
     public void BinarySavedClassIdLoadsTheExactUnitWithOneReference(string name)
     {
-        IDisposable previousMapScope = EngineFixture.UseMap(StrategicMap.Current);
-        IDisposable previousSetScope = EngineFixture.UsePack(GamePack.Current);
+        IDisposable previousMapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
+        IDisposable previousSetScope = EngineFixture.UsePack(EngineFixture.Engine.GamePackOrNull);
         EngineFixture.SetMap(null);
         GamePack set = EngineFixture.Configure(GamePack.Create(null, holder: EngineFixture.Engine), value =>
         {
@@ -223,7 +223,7 @@ public sealed partial class RuleConstructionTests
     [InlineData(true, true)]
     public void UnitReferenceCountsKeepThePreBaseSequence(bool hero, bool reject)
     {
-        IDisposable previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        IDisposable previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         EngineFixture.SetMap(null);
         UnitOwner owner = new(reject);
         s_refcountOwner = owner;

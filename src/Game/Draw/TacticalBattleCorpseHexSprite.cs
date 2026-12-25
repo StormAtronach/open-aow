@@ -57,7 +57,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
         ImageSequence? sequence;
         if (SequenceIndex > -1)
         {
-            sequence = GamePack.Current.ImageSequences.ImageSequences[SequenceIndex];
+            sequence = GetEngine().GamePack.ImageSequences.ImageSequences[SequenceIndex];
             while (sequence is not null)
             {
                 frame = sequence.GetUnloopedFrameIndex(_sequenceFrame);
@@ -99,11 +99,13 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
 
         int hexY = HexY;
         int hexX = HexX;
-        if (CombatMap.Current.MapContainer.MapLevels[0].Field[hexX, hexY].FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null)
+        GameEngine engine = GetEngine();
+        CombatMap combatMap = engine.CombatMap;
+        if (combatMap.MapContainer.MapLevels[0].Field[hexX, hexY].FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null)
         {
             int hexY2 = HexY;
             int hexX2 = HexX;
-            CombatMap.Current.MakeVisible(hexX2, hexY2, 0, radius: 5);
+            combatMap.MakeVisible(hexX2, hexY2, 0, radius: 5);
             int hexY3 = HexY;
             HexGeometry.HexToPixel(HexX, hexY3, out int x, out int y);
             for (int ring = 1; ring <= 3; ring++)
@@ -113,7 +115,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                 int deltaY = PresentationRandom.Draw(20) + (ring * 30);
                 for (int particle = 0; particle <= 17; particle++)
                 {
-                    BattleEffectSprite effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                    BattleEffectSprite effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                     effect.AbilityIndex = AbilityId.SpellCasting;
                     effect.SpellIndex = SpellIdExtensions.ToOriginal(spellId);
                     deltaX = -deltaX;
@@ -143,7 +145,8 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
 
         int hexY = HexY;
         int hexX = HexX;
-        if (CombatMap.Current.MapContainer.MapLevels[0].Field[hexX, hexY].FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null)
+        GameEngine engine = GetEngine();
+        if (engine.CombatMap.MapContainer.MapLevels[0].Field[hexX, hexY].FindOwnedChild(TacticalBattleUnitHexSprite.ClassId) is null)
         {
             int hexY2 = HexY;
             HexGeometry.HexToPixel(HexX, hexY2, out int x, out int y);
@@ -151,7 +154,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
             int particleCount = Random(6) + 25;
             for (int particle = 1; particle <= particleCount - 1; particle++)
             {
-                BattleEffectSprite effect = CombatMap.Current.AddEffect(BattleEffectType.GeyserWater);
+                BattleEffectSprite effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
                 effect.AbilityIndex = AbilityId.SpellCasting;
                 effect.SpellIndex = SpellIdExtensions.ToOriginal(spellId);
                 // AoWTC.pas:4064,4066. AoWTCPCK.dpl 0x0042414C holds 0.1 for both horizontal and vertical speed.
@@ -166,15 +169,15 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
 
             if (spellId == SpellId.AnimateDead)
             {
-                RandSeed = StrategicMap.Current.Random(16_777_215);
-                CombatAction? animateAction = GamePack.Current.SpellControl[SpellId.AnimateDead].CreateCombatAction(caster, target: Unit, chargeMana: false);
-                RefCountedInitialization.HandOffAndRelease(animateAction, handOff: () => CombatMap.Current.Combat.ExecuteCombatAction(animateAction));
+                RandSeed = engine.StrategicMap.Random(16_777_215);
+                CombatAction? animateAction = engine.GamePack.SpellControl[SpellId.AnimateDead].CreateCombatAction(caster, target: Unit, chargeMana: false);
+                RefCountedInitialization.HandOffAndRelease(animateAction, handOff: () => GetEngine().CombatMap.Combat.ExecuteCombatAction(animateAction));
             }
             else if (spellId == SpellId.RecallSpirits)
             {
-                RandSeed = StrategicMap.Current.Random(16_777_215);
-                CombatAction? raiseAction = GamePack.Current.SpellControl[SpellId.RecallSpirits].CreateCombatAction(caster, target: Unit, chargeMana: false);
-                RefCountedInitialization.HandOffAndRelease(raiseAction, handOff: () => CombatMap.Current.Combat.ExecuteCombatAction(raiseAction));
+                RandSeed = engine.StrategicMap.Random(16_777_215);
+                CombatAction? raiseAction = engine.GamePack.SpellControl[SpellId.RecallSpirits].CreateCombatAction(caster, target: Unit, chargeMana: false);
+                RefCountedInitialization.HandOffAndRelease(raiseAction, handOff: () => GetEngine().CombatMap.Combat.ExecuteCombatAction(raiseAction));
             }
 
             if (Unit.GetEnabled())
@@ -184,7 +187,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
                 unitHexSprite.SetDirection((PresentationRandom.Draw(6) + 1).TruncateToByte());
                 int hexY3 = HexY;
                 int hexX2 = HexX;
-                _ = CombatMap.Current.PlaceHex(unitHexSprite, hexX2, hexY3, L: 0);
+                _ = engine.CombatMap.PlaceHex(unitHexSprite, hexX2, hexY3, L: 0);
             }
 
             Dispose();
@@ -197,7 +200,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
         base.Activate();
         if (SequenceIndex > -1)
         {
-            CombatMap.Current.FrameStarted += NewFrame;
+            GetEngine().CombatMap.FrameStarted += NewFrame;
         }
 
         _ = UnitGraphics.AddRef();
@@ -207,7 +210,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
     // AoWTC.pas:3966
     public override void Deactivate()
     {
-        CombatMap.Current.FrameStarted -= NewFrame;
+        GetEngine().CombatMap.FrameStarted -= NewFrame;
         _ = UnitGraphics.Release();
         base.Deactivate();
     }
@@ -215,7 +218,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode owner) : SingleHexS
     // AoWTC.pas:3978
     public void NewFrame(object? sender, EventArgs e)
     {
-        ImageSequence? sequence = GamePack.Current.ImageSequences.ImageSequences[SequenceIndex];
+        ImageSequence? sequence = GetEngine().GamePack.ImageSequences.ImageSequences[SequenceIndex];
         int totalSequenceFrames = sequence.TotalSequenceFrames;
         if (_sequenceFrame + 1 < totalSequenceFrames)
         {

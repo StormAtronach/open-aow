@@ -11,7 +11,7 @@ public sealed class BattleAICameraTests
 {
     private sealed class BattleSetup : IDisposable
     {
-        private readonly IDisposable _previousCombatScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        private readonly IDisposable _previousCombatScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         private readonly CombatMap _map = new(null, holder: EngineFixture.Engine);
         private readonly TacticalBattle _combat = new(null) { Holder = EngineFixture.Engine };
 

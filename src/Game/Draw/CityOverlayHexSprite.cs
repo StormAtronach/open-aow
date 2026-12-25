@@ -33,9 +33,10 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
             int intensity;
             int index;
             ImageSequence? sequence;
+            GameEngine engine = GetEngine();
             if (City.Enchantments.Contains(CityEnchantmentIds.Warmonger))
             {
-                intensity = Math.Abs(((StrategicMap.Current.Frame >>> 1) % 20) - 10) + 50;
+                intensity = Math.Abs(((engine.StrategicMap.Frame >>> 1) % 20) - 10) + 50;
                 sequence = City.Resource.ImageSequenceList.ImageSequences[17];
                 while (sequence is not null)
                 {
@@ -55,7 +56,7 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
 
             if (City.Enchantments.Contains(CityEnchantmentIds.GoldRush))
             {
-                intensity = Math.Abs(((StrategicMap.Current.Frame >>> 1) % 20) - 10) + 70;
+                intensity = Math.Abs(((engine.StrategicMap.Frame >>> 1) % 20) - 10) + 70;
                 sequence = City.Resource.ImageSequenceList.ImageSequences[18];
                 while (sequence is not null)
                 {
@@ -69,7 +70,7 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
                     }
                     else
                     {
-                        index = sequence.GetFrameIndex(0, offset: StrategicMap.Current.Frame);
+                        index = sequence.GetFrameIndex(0, offset: engine.StrategicMap.Frame);
                         if (ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                         {
                             drawnImage.Show(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface);
@@ -87,13 +88,13 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
                 {
                     intensity = 50;
                     index = sequence.GetFrameIndex(0, offset: 0);
-                    if (_shellEndFrame != -1 && StrategicMap.Current.Frame < _shellEndFrame)
+                    if (_shellEndFrame != -1 && engine.StrategicMap.Frame < _shellEndFrame)
                     {
                         int frame;
                         switch (_shellAnimation)
                         {
                             case ShellAnimationPhase.Setup:
-                                frame = _shellEndFrame - StrategicMap.Current.Frame;
+                                frame = _shellEndFrame - engine.StrategicMap.Frame;
                                 if (frame <= 50)
                                 {
                                     intensity = 50 - frame;
@@ -105,7 +106,7 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
 
                                 break;
                             case ShellAnimationPhase.Fade:
-                                frame = _shellEndFrame - StrategicMap.Current.Frame;
+                                frame = _shellEndFrame - engine.StrategicMap.Frame;
                                 if (frame <= 20)
                                 {
                                     intensity += (10 - Math.Abs(frame - 10)) * 3;
@@ -135,14 +136,14 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
     public void PlaySetupShellAnimation()
     {
         _shellAnimation = ShellAnimationPhase.Setup;
-        _shellEndFrame = StrategicMap.Current.Frame + 50;
+        _shellEndFrame = GetEngine().StrategicMap.Frame + 50;
     }
 
     // City.pas:727
     public void PlayFadeShellAnimation()
     {
         _shellAnimation = ShellAnimationPhase.Fade;
-        _shellEndFrame = StrategicMap.Current.Frame + 20;
+        _shellEndFrame = GetEngine().StrategicMap.Frame + 20;
     }
 
     // City.pas:815

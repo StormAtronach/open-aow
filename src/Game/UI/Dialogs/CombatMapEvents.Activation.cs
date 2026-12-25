@@ -44,7 +44,6 @@ public sealed partial class CombatMapEvents
         UI.MapWindow.MainWindow.Visible = true;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
         strategicMap.HideWindowsForBattle(UI.General.HideWindows);
-        CombatMap.Current = strategicMap.CombatMap;
         UI.Engine.CombatMap = strategicMap.CombatMap;
         UI.MapWindow.MainWindow.Visible = UI.Engine.CombatMap.PlaySounds;
         UI.MapWindow.WorldAlignWidth = UI.MapWindow.MainWindow.Alignment.AlignWidth;

@@ -312,7 +312,7 @@ public sealed class PrisonersSaveListingTests
     {
         GameFileTree tree = FileBoundary.OpenOrRaise(file, profile: GameProfile.WorldMap);
         StrategicMap map = (StrategicMap)engine.CreateEngineObject(tree.ClassId, owner: engine);
-        IDisposable previousScope = EngineFixture.UseMap(StrategicMap.Current);
+        IDisposable previousScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         EngineFixture.SetMap(map);
         Exception? caught = null;
         try

@@ -42,7 +42,7 @@ public sealed class RecoveredConstantCorrectionsTests
 
     private sealed class PackFixture : IDisposable
     {
-        private readonly IDisposable _previousPack = EngineFixture.UsePack(GamePack.Current);
+        private readonly IDisposable _previousPack = EngineFixture.UsePack(EngineFixture.Engine.GamePackOrNull);
         private readonly ImageLibraryManager _manager = new(null);
 
         internal GamePack Pack { get; }

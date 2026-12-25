@@ -53,7 +53,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
     /// <summary>Starts the game on a host.</summary>
     /// <param name="playIntro">True for the played game. A test or a fixture leaves the film out and starts
     /// on the title scene, whatever the settings say.</param>
-    public static MainForm Create(IDisplayHost host, string argument = "", bool mute = true, bool audioOutput = false, bool playIntro = false)
+    public static MainForm Create(IDisplayHost host, string argument = "", bool mute = true, bool audioOutput = false, bool playIntro = false, Action<GameEngine>? engineCreated = null)
     {
         VideoDialog.DesktopSize = () => host.DesktopSize;
         VideoDialog.FullscreenSizes = () => host.FullscreenSizes;
@@ -61,6 +61,7 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
         // The engine takes the input before the context exists, and the input reads the context at each choice.
         UIContext? ui = null;
         GameEngine engine = Startup.CreateEngine(new Game.UI.LocalPlayerInput(() => ui));
+        engineCreated?.Invoke(engine);
         SdlSoundSystem.Install(mute, audioOutput);
         LayoutSession layouts = new();
         ui = new(engine);

@@ -991,7 +991,7 @@ public sealed class PresentationRandomTests
 
     private sealed class MapScope : IDisposable
     {
-        private readonly IDisposable _previous = EngineFixture.UseMap(StrategicMap.Current);
+        private readonly IDisposable _previous = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
 
         public MapScope()
         {
@@ -1122,9 +1122,6 @@ public sealed class PresentationRandomTests
         private readonly string _savedImagePath = ImageLibraries.BaseImageLibraryPath;
         private readonly string _savedSoundPath = AudioHost.BaseSoundEnginePath;
         private readonly string _savedLocalizationDirectory = LocalizationRuntime.StartupDirectory;
-        private readonly StrategicMap? _savedGlobalMap = EngineFixture.GlobalMap;
-        private readonly GamePack? _savedGlobalPack = EngineFixture.GlobalPack;
-        private readonly CombatMap? _savedGlobalCombatMap = EngineFixture.GlobalCombatMap;
         private readonly StrategicMap? _savedEngineMap = EngineFixture.Engine.StrategicMap;
         private readonly GamePack? _savedEnginePack = EngineFixture.Engine.GamePack;
         private readonly CombatMap? _savedEngineCombatMap = EngineFixture.Engine.CombatMap;
@@ -1198,11 +1195,8 @@ public sealed class PresentationRandomTests
                 AudioHost.BaseSoundEnginePath = _savedSoundPath;
                 LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory;
                 EngineFixture.Engine.StrategicMap = _savedEngineMap;
-                StrategicMap.Current = _savedGlobalMap;
                 EngineFixture.Engine.GamePack = _savedEnginePack;
-                GamePack.Current = _savedGlobalPack;
                 EngineFixture.Engine.CombatMap = _savedEngineCombatMap;
-                CombatMap.Current = _savedGlobalCombatMap;
             }
         }
     }

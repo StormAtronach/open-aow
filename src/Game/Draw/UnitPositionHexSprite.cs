@@ -52,17 +52,19 @@ public sealed class UnitPositionHexSprite(CustomNode? owner) : SingleHexSprite(o
     public override void Activate()
     {
         base.Activate();
-        if (CombatMap.Current.Status.Contains(HexSpriteMapStatuses.Editting) && CombatMap.Current.UnitPositions.ValidatePosition(ref _position, ref _index))
+        GameEngine engine = GetEngine();
+        CombatMap combatMap = engine.CombatMap;
+        if (combatMap.Status.Contains(HexSpriteMapStatuses.Editting) && combatMap.UnitPositions.ValidatePosition(ref _position, ref _index))
         {
             MapCoordinate packMapCoordinate = HexGeometry.PackMapCoordinate(y: HexY, x: HexX, mapLevel: 0);
-            CombatMap.Current.UnitPositions.SetUnitPosition(_position, _index, unitPosition: new UnitPosition(Location: packMapCoordinate, Facing: 0));
-            _images = GamePack.Current.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "TCUNITS.ILB");
+            combatMap.UnitPositions.SetUnitPosition(_position, _index, unitPosition: new UnitPosition(Location: packMapCoordinate, Facing: 0));
+            _images = engine.GamePack.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "TCUNITS.ILB");
             UpdateImageIndex();
         }
         else
         {
             MapCoordinate location = new(X: HexX, Y: HexY, MapLevel: 0);
-            CombatMap.Current.UnitPositions.SetUnitPosition(_position, _index, unitPosition: new UnitPosition(Location: location, Facing: (byte)_direction));
+            engine.CombatMap.UnitPositions.SetUnitPosition(_position, _index, unitPosition: new UnitPosition(Location: location, Facing: (byte)_direction));
             Dispose();
         }
     }
@@ -72,20 +74,22 @@ public sealed class UnitPositionHexSprite(CustomNode? owner) : SingleHexSprite(o
     {
         if (Activated() && Owner.Owner.Map.Status.Contains(HexSpriteMapStatuses.Editting))
         {
-            GamePack.Current.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "TCUNITS.ILB");
-            UnitPosition positionForX = CombatMap.Current.UnitPositions.GetUnitPosition(_position, _index);
+            GameEngine engine = GetEngine();
+            engine.GamePack.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "TCUNITS.ILB");
+            CombatMap combatMap = engine.CombatMap;
+            UnitPosition positionForX = combatMap.UnitPositions.GetUnitPosition(_position, _index);
             int hexX = HexX;
             bool isHere = positionForX.Location.X == hexX;
             if (isHere)
             {
-                UnitPosition positionForY = CombatMap.Current.UnitPositions.GetUnitPosition(_position, _index);
+                UnitPosition positionForY = combatMap.UnitPositions.GetUnitPosition(_position, _index);
                 int hexY = HexY;
                 isHere = positionForY.Location.Y == hexY;
             }
 
             if (isHere)
             {
-                CombatMap.Current.UnitPositions.SetUnitPosition(_position, _index, unitPosition: UnitPosition.None);
+                combatMap.UnitPositions.SetUnitPosition(_position, _index, unitPosition: UnitPosition.None);
             }
         }
 
@@ -93,7 +97,7 @@ public sealed class UnitPositionHexSprite(CustomNode? owner) : SingleHexSprite(o
     }
 
     // AoWTC.pas:5068
-    public override bool CanPlace(MapContainer map, int hexX, int hexY, int hexLevel) => map.GetField(hexX, hexY, hexLevel).FindOwnedChild(ClassId) is null && CombatMap.Current.UnitPositions.ValidatePosition(ref _position, ref _index);
+    public override bool CanPlace(MapContainer map, int hexX, int hexY, int hexLevel) => map.GetField(hexX, hexY, hexLevel).FindOwnedChild(ClassId) is null && GetEngine().CombatMap.UnitPositions.ValidatePosition(ref _position, ref _index);
 
     // AoWTC.pas:5026
     public void UpdateImageIndex() => _imageIndex = (_position * 8) + _index;

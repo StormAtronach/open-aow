@@ -45,7 +45,7 @@ public sealed class TacticalBattleWallCastTests
     [Fact]
     public void UnitLocationSkipsTheCombatWallAndFindsTheUnit()
     {
-        IDisposable previousScope = EngineFixture.UseCombatMap(CombatMap.Current);
+        IDisposable previousScope = EngineFixture.UseCombatMap(EngineFixture.Engine.CombatMapOrNull);
         CombatMap map = new(null, holder: EngineFixture.Engine);
         try
         {

@@ -505,9 +505,6 @@ public sealed class InvariantFlowTests
         private readonly string _savedImagePath;
         private readonly string _savedSoundPath;
         private readonly string _savedLocalizationDirectory;
-        private readonly StrategicMap? _savedGlobalMap;
-        private readonly GamePack? _savedGlobalPack;
-        private readonly CombatMap? _savedGlobalCombatMap;
         private readonly StrategicMap? _savedEngineMap;
         private readonly GamePack? _savedEnginePack;
         private readonly CombatMap? _savedEngineCombatMap;
@@ -524,9 +521,6 @@ public sealed class InvariantFlowTests
             _savedImagePath = ImageLibraries.BaseImageLibraryPath;
             _savedSoundPath = AudioHost.BaseSoundEnginePath;
             _savedLocalizationDirectory = LocalizationRuntime.StartupDirectory;
-            _savedGlobalMap = EngineFixture.GlobalMap;
-            _savedGlobalPack = EngineFixture.GlobalPack;
-            _savedGlobalCombatMap = EngineFixture.GlobalCombatMap;
             _savedEngineMap = EngineFixture.Engine.StrategicMap;
             _savedEnginePack = EngineFixture.Engine.GamePack;
             _savedEngineCombatMap = EngineFixture.Engine.CombatMap;
@@ -613,11 +607,8 @@ public sealed class InvariantFlowTests
                 ("sound path", () => AudioHost.BaseSoundEnginePath = _savedSoundPath),
                 ("localization", () => LocalizationRuntime.StartupDirectory = _savedLocalizationDirectory),
                 ("engine map", () => EngineFixture.Engine.StrategicMap = _savedEngineMap),
-                ("map", () => StrategicMap.Current = _savedGlobalMap),
                 ("engine pack", () => EngineFixture.Engine.GamePack = _savedEnginePack),
-                ("pack", () => GamePack.Current = _savedGlobalPack),
-                ("engine combat map", () => EngineFixture.Engine.CombatMap = _savedEngineCombatMap),
-                ("combat map", () => CombatMap.Current = _savedGlobalCombatMap));
+                ("engine combat map", () => EngineFixture.Engine.CombatMap = _savedEngineCombatMap));
         }
     }
 }
