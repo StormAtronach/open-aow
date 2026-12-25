@@ -295,23 +295,11 @@ public sealed partial class RealmWindow(UIContext ui) : UIModule(ui)
         if (column < strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Armies.GetArmy(drawItem).Units.Count)
         {
             Rect oldClip = lockedSurface.ClipRectangle;
-            Rect clipRectangle = lockedSurface.ClipRectangle;
-            clipRectangle.Left = drawRectangle.Left + 2;
-            lockedSurface.ClipRectangle = clipRectangle;
-            Rect clipRectangle2 = lockedSurface.ClipRectangle;
-            clipRectangle2.Top = drawRectangle.Top + 1;
-            lockedSurface.ClipRectangle = clipRectangle2;
-            Rect clipRectangle3 = lockedSurface.ClipRectangle;
-            clipRectangle3.Right = drawRectangle.Right - 2;
-            lockedSurface.ClipRectangle = clipRectangle3;
-            Rect clipRectangle4 = lockedSurface.ClipRectangle;
-            clipRectangle4.Bottom = drawRectangle.Top + Unit1List.ItemHeight - 6;
-            lockedSurface.ClipRectangle = clipRectangle4;
-            if (drawRectangle.Bottom - drawRectangle.Top < Unit1List.ItemHeight - 6)
+            int unitHeight = Unit1List.ItemHeight - 6;
+            int bottom = drawRectangle.Bottom - drawRectangle.Top < unitHeight ? drawRectangle.Bottom : drawRectangle.Top + unitHeight;
+            if (!lockedSurface.TryNarrowClip(new Rect(drawRectangle.Left + 2, drawRectangle.Top + 1, drawRectangle.Right - 2, bottom)))
             {
-                Rect clipRectangle5 = lockedSurface.ClipRectangle;
-                clipRectangle5.Bottom = drawRectangle.Bottom;
-                lockedSurface.ClipRectangle = clipRectangle5;
+                return;
             }
 
             Troop? u = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Armies.GetArmy(drawItem).Units.GetUnit(column);

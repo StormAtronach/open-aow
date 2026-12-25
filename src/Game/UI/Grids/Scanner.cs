@@ -201,20 +201,22 @@ public sealed class Scanner(Component owner) : Control(owner)
                 Rect r = new(0, 0, WinWidth, WinHeight);
                 surfaceDescription = lockedSurface;
                 Rect rectangle = new(Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, Window.AbsoluteLeft + WinLeft + WinWidth, Window.AbsoluteTop + WinTop + WinHeight);
-                surfaceDescription.ClipRectangle = rectangle;
-                _ = _mapSurface.Lock(ref lockedSurface);
-                _ = LockedSurface.BlitSurfaceDescriptionRectangleClipped(lockedSurface, sourceRectangle: r, destination: surfaceDescription, Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop);
-                _ = _mapSurface.Unlock();
-                _ = _objectSurface.Lock(ref lockedSurface);
-                _ = LockedSurface.BlitSpriteClipped16(lockedSurface, sourceRectangle: r, destination: surfaceDescription, Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, colorKey: Color.Lime);
-                _ = _objectSurface.Unlock();
-                if (_mapWidth > 0 && _mapHeight > 0)
+                if (surfaceDescription.TryNarrowClip(rectangle))
                 {
-                    SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + (TLeft * WinWidth / _mapWidth), Window.AbsoluteTop + WinTop + (TTop * WinHeight / _mapHeight), _tWidth * WinWidth / _mapWidth, (_tHeight + 2) * WinHeight / _mapHeight);
-                    _imageLibraryFrame.DrawFrame(_imageLibraryIndexFrame, area: rectangle2, lockedSurface: ref surfaceDescription);
-                }
+                    _ = _mapSurface.Lock(ref lockedSurface);
+                    _ = LockedSurface.BlitSurfaceDescriptionRectangleClipped(lockedSurface, sourceRectangle: r, destination: surfaceDescription, Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop);
+                    _ = _mapSurface.Unlock();
+                    _ = _objectSurface.Lock(ref lockedSurface);
+                    _ = LockedSurface.BlitSpriteClipped16(lockedSurface, sourceRectangle: r, destination: surfaceDescription, Window.AbsoluteLeft + WinLeft, Window.AbsoluteTop + WinTop, colorKey: Color.Lime);
+                    _ = _objectSurface.Unlock();
+                    if (_mapWidth > 0 && _mapHeight > 0)
+                    {
+                        SizedRectangle rectangle2 = new(Window.AbsoluteLeft + WinLeft + (TLeft * WinWidth / _mapWidth), Window.AbsoluteTop + WinTop + (TTop * WinHeight / _mapHeight), _tWidth * WinWidth / _mapWidth, (_tHeight + 2) * WinHeight / _mapHeight);
+                        _imageLibraryFrame.DrawFrame(_imageLibraryIndexFrame, area: rectangle2, lockedSurface: ref surfaceDescription);
+                    }
 
-                RaiseDraw(surfDesc: surfaceDescription);
+                    RaiseDraw(surfDesc: surfaceDescription);
+                }
             }
         }
         catch (Exception error)

@@ -51,7 +51,7 @@ public sealed class WindowedFlagTests
         Assert.DoesNotContain("Title scene", text, comparisonType: StringComparison.Ordinal);
     }
 
-    private static async Task<(int Code, string Output, string Error)> Launch(params string[] arguments)
+    internal static async Task<(int Code, string Output, string Error)> Launch(params string[] arguments)
     {
         string game = GameAssembly();
         DirectoryInfo user = Directory.CreateTempSubdirectory("openaow-537-cli-");

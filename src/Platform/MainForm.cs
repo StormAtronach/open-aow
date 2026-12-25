@@ -261,8 +261,10 @@ public sealed class MainForm : IGameHost, IDisplayEvents, IDisposable
 
     public void DisplayResizeBackSurface(int width, int height)
     {
-        UI.General.Manager.WinWidth = Math.Max(640, Display.BackSurfaceWidth);
-        UI.General.Manager.WinHeight = Math.Max(480, Display.BackSurfaceHeight);
+        // The host's minimum image is the window's. The full screen image comes from the video settings.
+        (int minimumWidth, int minimumHeight) = _host.Fullscreen ? (640, 480) : _host.MinimumImage;
+        UI.General.Manager.WinWidth = Math.Max(minimumWidth, Display.BackSurfaceWidth);
+        UI.General.Manager.WinHeight = Math.Max(minimumHeight, Display.BackSurfaceHeight);
         UI.General.ResetLayout();
     }
 

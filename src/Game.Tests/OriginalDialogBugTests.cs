@@ -460,8 +460,8 @@ public sealed class OriginalDialogBugTests
         Assert.True(army.AddUnit(sorted));
         general.UnitList = army;
         general.SelectedUnits[0] = 1;
-        LockedSurface surface = default;
         Rect rectangle = new(0, 0, 10, 10);
+        LockedSurface surface = new() { Width = 10, Height = 10, ClipRectangle = rectangle };
 
         dialog.DrawUnit(0, R: rectangle, lockedSurface: ref surface);
 

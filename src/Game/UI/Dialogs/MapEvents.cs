@@ -324,7 +324,11 @@ public sealed partial class MapEvents(UIContext? ui) : UIModule(ui)
     }
 
     // aowMapEvents.pas:320
-    public void TheMapGlobalMagicChanged() => GlobalMagicChanged(UI.MagicWindow);
+    public void TheMapGlobalMagicChanged()
+    {
+        GlobalMagicChanged(UI.MagicWindow);
+        UI.DisjunctionDialog?.RefreshWhileOpen();
+    }
 
     // aowMapEvents.pas:323
     public void TheMapIncomeChanged(sbyte player)

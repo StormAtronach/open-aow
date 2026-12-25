@@ -70,9 +70,9 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         public SdlDisplayController Controller { get; }
         public Sink Sink { get; } = new();
 
-        public Window(int scale)
+        public Window(int scale, int width = 640, int height = 480)
         {
-            Host = new SdlDisplayHost("OpenAoW test", scale: scale, hidden: true);
+            Host = new SdlDisplayHost("OpenAoW test", width: width, height: height, scale: scale, hidden: true);
             Display = new Display(null) { Host = Host, EventSink = Sink };
             Controller = new SdlDisplayController(Host);
             Sink.Display = Display;
@@ -320,6 +320,47 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         window.Pump();
         Assert.Equal(scale, window.Host.Scale);
         Assert.Equal((700, 500), window.BackSurface);
+    }
+
+    // Issue 663. The minimum image of a phone, smaller than the original's in height.
+    [SdlWindowFact]
+    public unsafe void ALowerMinimumImageIsTheStartAndTheMinimumOfTheWindow()
+    {
+        if (SdlWindowTestHost.Dispatch(typeof(DesktopWindowTests), methodName: nameof(ALowerMinimumImageIsTheStartAndTheMinimumOfTheWindow), output: _output))
+        {
+            return;
+        }
+
+        using Window window = new(scale: 1, width: 734, height: 372);
+        Assert.Equal((734, 372), window.Host.MinimumImage);
+        Assert.Equal((734, 372), window.Host.ClientSize);
+        Assert.Equal((734, 372), window.BackSurface);
+        int minimumWidth, minimumHeight;
+        Assert.True(SDL_GetWindowMinimumSize(SdlWindow(), w: &minimumWidth, h: &minimumHeight));
+        Assert.Equal((ToPoints(734), ToPoints(372)), (minimumWidth, minimumHeight));
+    }
+
+    // Issue 663. A minimum image no desktop holds: the scale is 1, and the image keeps its size
+    // whatever window the desktop allows.
+    [SdlWindowFact]
+    public void AMinimumImageAboveTheDesktopKeepsItsSizeAtScaleOne()
+    {
+        if (SdlWindowTestHost.Dispatch(typeof(DesktopWindowTests), methodName: nameof(AMinimumImageAboveTheDesktopKeepsItsSizeAtScaleOne), output: _output))
+        {
+            return;
+        }
+
+        int desktopWidth, desktopHeight;
+        using (Window probe = new(scale: 1))
+        {
+            (desktopWidth, desktopHeight) = probe.Host.DesktopSize;
+        }
+
+        using Window window = new(scale: 3, width: desktopWidth + 200, height: desktopHeight + 200);
+        _output.WriteLine($"desktop {desktopWidth} by {desktopHeight}, window {WindowPixels()}");
+        Assert.Equal(1, window.Host.Scale);
+        Assert.Equal((desktopWidth + 200, desktopHeight + 200), window.Host.ClientSize);
+        Assert.Equal((desktopWidth + 200, desktopHeight + 200), window.BackSurface);
     }
 
     // The start scale's arithmetic with hand-computed values: a measured frame, the allowance on each

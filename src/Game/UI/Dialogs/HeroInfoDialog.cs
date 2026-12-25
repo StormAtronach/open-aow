@@ -53,7 +53,11 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
         if (index < _armyInfo.ArmyView.Units.Count)
         {
             Rect oldClip = surface.ClipRectangle;
-            surface.ClipRectangle = R;
+            if (!surface.TryNarrowClip(R))
+            {
+                return;
+            }
+
             int x = (R.Right + R.Left) / 2;
             int y = (R.Top + R.Bottom) / 2;
             Units.Alignment alignment = _armyInfo.ArmyView.Units.GetUnit(index).GetAlignment();

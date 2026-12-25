@@ -95,6 +95,7 @@ public sealed partial class CombatMapEvents(UIContext ui) : UIModule(ui)
         UI.TaskBar.WorldTurnButton.ButtonChecked = player.SingleProcessCycle;
         UI.CombatScanner.CombatScannerWindow.Visible = false;
         UI.CombatUnitInfo.MainWindow.Visible = false;
+        UI.General.CombatUnit = null;
         UI.CombatScanner.Scanner.SetMap(null);
         UI.General.Manager.OverlayPriority = 0;
         UI.MapEvents.TheMapGemsChanged((sbyte)PlayerIdExtensions.ToOriginal(UI.Engine.StrategicMap.SeatedPlayer));

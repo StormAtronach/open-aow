@@ -21,4 +21,6 @@ public interface IEnginePersistableFactory : IPersistableFactory
     /// comparison with the original. False on the game's own loads.
     /// </summary>
     bool EmulateOriginalBugs => false;
+
+    bool OwnDocument => false;
 }

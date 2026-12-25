@@ -8,20 +8,22 @@ namespace Aow.Formats.Original;
 /// <summary>
 /// One map coordinate stored as three original properties and one document member.
 /// Width 1 is an unsigned byte, the two's complement byte of an sbyte. Width 4 is a
-/// signed 32-bit integer in the range -128 to 127, the range of a MapCoordinate.
+/// signed 32-bit integer in the document. The original image accepts only -128 to 127.
 /// A component the tree or the document carries is written, and a present zero is written
 /// too. An empty coordinate writes no image entry and no document member.
 /// </summary>
 internal sealed class CoordinateCodec : PropertyCodec
 {
     private readonly int _width;
+    private readonly int _modelWidth;
     private readonly bool _signed;
     private readonly IntegerCodec _integers;
     private readonly (string Name, int Id)[] _parts;
 
-    private CoordinateCodec(int width, (string Name, int Id)[] parts)
+    private CoordinateCodec(int width, int modelWidth, (string Name, int Id)[] parts)
     {
         _width = width;
+        _modelWidth = modelWidth;
         _signed = width != 1;
         _integers = new IntegerCodec(width, signed: _signed, mapping: width == 1 ? IntegerMapping.TwosComplement : IntegerMapping.None);
         _parts = parts;
@@ -74,9 +76,12 @@ internal sealed class CoordinateCodec : PropertyCodec
 
             parsed[i] = (name, (int)id.Value);
         }
-        return source["id"] is not JsonInteger property || (int)property.Value != parsed[0].Id
+        int modelWidth = source["modelWidth"] is JsonInteger declaredModelWidth ? (int)declaredModelWidth.Value : (int)width.Value;
+        return modelWidth is not (1 or 4) || modelWidth < width.Value
+            ? throw new InvalidOperationException($"{path} coordinate modelWidth is 1 or 4 and no smaller than width.")
+            : source["id"] is not JsonInteger property || (int)property.Value != parsed[0].Id
             ? throw new InvalidOperationException($"{path} coordinate id is the id of X.")
-            : new CoordinateCodec((int)width.Value, parts: parsed);
+            : new CoordinateCodec((int)width.Value, modelWidth, parts: parsed);
     }
 
     internal override bool StoresImage(TreeValue value) => value is not RecordNode node || node.Members.Count != 0;
@@ -148,7 +153,7 @@ internal sealed class CoordinateCodec : PropertyCodec
             DocumentNodePath part = site.Path.Member(name);
             if (member.Value is JsonInteger number)
             {
-                CheckRange(number.Value, value => context.Fail(Codes.Range, message: $"{name} is outside -128 to 127.", at: member.Value, path: part, value: Text(number.Value), constraint: "-128 to 127"));
+                CheckRange(number.Value, value => context.Fail(_modelWidth == 4 ? Codes.Unrepresentable : Codes.Range, message: $"{name} is outside -128 to 127.", at: member.Value, path: part, value: Text(number.Value), constraint: "-128 to 127"));
             }
 
             ValueSite partSite = new() { Property = site.Property, Id = id, Path = part, Owner = site.Owner };
@@ -207,8 +212,8 @@ internal sealed class CoordinateCodec : PropertyCodec
             }
 
             DocumentSite part = site.At(site.Path.Member(name), element: false);
-            long number = Require(found, name, message => part.Mismatch(message));
-            CheckRange(number, stored => part.Fail(Codes.Range, message: $"{name} is outside -128 to 127.", at: null, value: Text(stored), constraint: "-128 to 127"));
+            long number = RequireDocument(found, name, message => part.Mismatch(message));
+            CheckDocumentRange(number, stored => part.Fail(Codes.Range, message: $"{name} is outside {DocumentRangeText}.", at: null, value: Text(stored), constraint: DocumentRangeText));
             _ = json.Add(name, _integers.WriteTree(new IntegerNode(_width, signed: _integers.LogicalSigned, value: number, _integers.Mapping), site: part)!);
         }
         foreach ((string? name, _) in node.Members)
@@ -245,7 +250,7 @@ internal sealed class CoordinateCodec : PropertyCodec
                 throw part.Mismatch($"{name} is an integer.", at: member.Value);
             }
 
-            CheckRange(integer.Value, number => part.Fail(Codes.Range, message: $"{name} is outside -128 to 127.", at: member.Value, value: Text(number), constraint: "-128 to 127"));
+            CheckDocumentRange(integer.Value, number => part.Fail(Codes.Range, message: $"{name} is outside {DocumentRangeText}.", at: member.Value, value: Text(number), constraint: DocumentRangeText));
             node.Add(name, integer);
         }
         return node;
@@ -276,11 +281,21 @@ internal sealed class CoordinateCodec : PropertyCodec
         return integer.Value;
     }
 
-    private long Require(TreeValue found, string name, Func<string, ConversionException> mismatch)
+    private long RequireDocument(TreeValue found, string name, Func<string, ConversionException> mismatch)
     {
         return found is not IntegerNode integer || integer.Width != _width || integer.Signed != _integers.LogicalSigned || integer.Mapping != _integers.Mapping
             ? throw mismatch($"{name} is an integer.")
             : integer.Value;
+    }
+
+    private string DocumentRangeText => _width == 1 && _modelWidth == 4 ? $"{int.MinValue} to {int.MaxValue}" : "-128 to 127";
+
+    private void CheckDocumentRange(long number, Func<long, ConversionException> fail)
+    {
+        if (_width != 1 || _modelWidth != 4)
+        {
+            CheckRange(number, fail);
+        }
     }
 
     private void CheckRange(long number, Func<long, ConversionException> fail)

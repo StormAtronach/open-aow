@@ -1,4 +1,5 @@
 // Translated from CitySpells.pas.
+using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Draw;
@@ -32,7 +33,7 @@ public class TownGateTokenEvent(CustomNode? owner) : CityTargetSpellTokenEvent(o
     {
         base.PersistFields(persister);
         int location = persister.Int32("TeleportLocation", value: StoredCoordinateImage.From(TeleportLocation).ToInt32());
-        TeleportLocation = StoredCoordinateImage.FromInt32(location).Location;
+        TeleportLocation = StoredCoordinateImage.FromInt32(location).ReadCheckedLocation("TeleportLocation", ownDocument: persister.OwnDocument(), refuseOriginal: false);
         ArmyId = persister.Created("ArmyId", objectValue: ArmyId);
     }
 

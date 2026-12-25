@@ -326,7 +326,7 @@ nothing, which is the shipped behavior for English.
 `General.Manager` (`WindowManager`, 640 by 480 in the file, `BackgroundTexture` and
 `ForegroundTexture` `UIGraphics.GenericT` indices 0 and 1, `BorderBottom` 48 for the bottom bar,
 `OverlayPriority` 0) owns every window; `DisplayResizeBackSurface` sets its size to the back
-surface's, never below 640 by 480, and `General.ResetLayout` re-aligns the windows by their
+surface's, never below the host's minimum image (640 by 480 by default), and `General.ResetLayout` re-aligns the windows by their
 `Alignment` rules. Each frame `MainForm.DisplayUpdateFrame` calls `General.Manager.DrawSurface`
 with the back surface (`graphics.md` 7.2), which validates, aligns, redraws the dirty rectangles and
 blits window back surfaces. Input arrives from the display control's handlers, which the host

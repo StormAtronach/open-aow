@@ -195,9 +195,12 @@ Flags, one per line:
 - `--scale 2`
 - `--fullscreen`
 - `--windowed`
+- `--min-size 800x600`
+- `--target-device iphone-15-pro`
 - `--mute`
 
-Passing `--fullscreen` and `--windowed` together is refused.
+Passing `--fullscreen` and `--windowed` together is refused. `src/Aow/README.md` describes
+`--min-size` and `--target-device`.
 
 `dotnet run` builds the Debug configuration by default, with optimizations off. Debug is for
 development.
@@ -270,9 +273,12 @@ Flags, one per line:
 - `--scale 2`
 - `--fullscreen`
 - `--windowed`
+- `--min-size 800x600`
+- `--target-device iphone-15-pro`
 - `--mute`
 
-Passing `--fullscreen` and `--windowed` together is refused.
+Passing `--fullscreen` and `--windowed` together is refused. `src/Aow/README.md` describes
+`--min-size` and `--target-device`.
 
 Under WSL with WSLg and systemd, `/run/user/1000` has no `wayland-0` socket and `/tmp/.X11-unix`
 is empty, so SDL finds no display. X11 works after linking WSLg's socket:
@@ -320,7 +326,9 @@ The output folder is the game root, with `AoW.exe` at the top level. `--exclude-
 `__redist/`). `--gog` changes nothing for this installer.
 
 SDL3 comes with the `ppy.SDL3-CS` package. For music, build libopenmpt with the triplet under
-Native libraries, after the prerequisites there.
+Native libraries, after the prerequisites there. On Apple Silicon, Homebrew installs that library
+under `/opt/homebrew/lib`, and the loader does not look there, so the vcpkg triplet under Native
+libraries is what places it next to the game.
 
 From the repository root, `./play.sh` runs that command. The script changes to the repository
 root first. From any other directory, pass the full path to `play.sh`, as under Running.
@@ -338,9 +346,12 @@ Flags, one per line:
 - `--scale 2`
 - `--fullscreen`
 - `--windowed`
+- `--min-size 800x600`
+- `--target-device iphone-15-pro`
 - `--mute`
 
-Passing `--fullscreen` and `--windowed` together is refused.
+Passing `--fullscreen` and `--windowed` together is refused. `src/Aow/README.md` describes
+`--min-size` and `--target-device`.
 
 ## Application icon
 

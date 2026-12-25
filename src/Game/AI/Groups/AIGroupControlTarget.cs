@@ -66,7 +66,7 @@ public sealed class AIGroupControlTarget(CustomNode? owner) : EngineObject(owner
     // AIGroup.pas:676
     public string GetDebugInfo()
     {
-        string text = $"Target({((int)Location.X).ToString(CultureInfo.InvariantCulture)},{((int)Location.Y).ToString(CultureInfo.InvariantCulture)},{((int)Location.MapLevel).ToString(CultureInfo.InvariantCulture)}): Prio:{Data.Priority.ToString(CultureInfo.InvariantCulture)}";
+        string text = $"Target({Location.X.ToString(CultureInfo.InvariantCulture)},{Location.Y.ToString(CultureInfo.InvariantCulture)},{Location.MapLevel.ToString(CultureInfo.InvariantCulture)}): Prio:{Data.Priority.ToString(CultureInfo.InvariantCulture)}";
         if (TransporterId != -1)
         {
             text = $"{text}/Transporter({TransporterId.ToString(CultureInfo.InvariantCulture)})";

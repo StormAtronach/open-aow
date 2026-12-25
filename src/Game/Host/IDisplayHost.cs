@@ -7,6 +7,8 @@ public interface IDisplayHost
 {
     (int Width, int Height) ClientSize { get; }
     (int Width, int Height) DesktopSize => ClientSize;
+    /// <summary>The smallest image the toolkit is laid out for in a window, the original's 640 by 480 unless the run lowers or raises it. Full screen keeps 640 by 480.</summary>
+    (int Width, int Height) MinimumImage => (640, 480);
     /// <summary>The full screen sizes to offer, or null for the fixed list.</summary>
     IReadOnlyList<(int Width, int Height)>? FullscreenSizes => null;
 

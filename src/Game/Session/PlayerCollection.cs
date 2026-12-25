@@ -153,9 +153,9 @@ public partial class PlayerCollection : ControlStyleNode, IChildList<Player>
     // Player.PAS:1526
     public void BeginUpdate()
     {
-        foreach (Player player in this)
+        for (int i = 0; i < Count; i++)
         {
-            player.BeginUpdate();
+            GetPlayers(i)?.BeginUpdate();
         }
     }
 

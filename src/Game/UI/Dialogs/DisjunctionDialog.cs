@@ -12,6 +12,7 @@ using Aow.Game.UI.Windows;
 using Aow.Game.World.Map;
 using Aow.Graphics;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.IntegerObjects;
 
 namespace Aow.Game.UI.Dialogs;
@@ -105,7 +106,11 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
         int mana = _caster.GetMana();
         Spell? fSpellControlSpell = UI.Engine.GamePack.SpellControl[SpellId.Disjunction];
         int fCasterMana = _caster.GetMana();
-        DisjunctionManaLabel.Text = $"{spell.GetCastingManaWithOriginalSlip().ToString(CultureInfo.InvariantCulture)} + {mana.ToString(CultureInfo.InvariantCulture)} = {(fSpellControlSpell.GetCastingManaWithOriginalSlip() + fCasterMana).ToString(CultureInfo.InvariantCulture)}";
+        int spellMana = spell.GetCastingManaWithOriginalSlip();
+        // A missing enchantment has mana -1. The line shows the spell cost alone (deviations.md section 160).
+        DisjunctionManaLabel.Text = _caster.SelectedEnchantment() is null && !GateSwitches.EmulateOriginalBugs
+            ? spellMana.ToString(CultureInfo.InvariantCulture)
+            : $"{spellMana.ToString(CultureInfo.InvariantCulture)} + {mana.ToString(CultureInfo.InvariantCulture)} = {(fSpellControlSpell.GetCastingManaWithOriginalSlip() + fCasterMana).ToString(CultureInfo.InvariantCulture)}";
         DisjunctionChanceLabel.Text = $"{_caster.DispelChance.ToString(CultureInfo.InvariantCulture)}%";
         int dispelChanceMax = _caster.DispelChanceMax;
         ChanceSlider.Max = dispelChanceMax;
@@ -213,6 +218,7 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
         _sortOrder = _sortOrder == 0 ? 1 : 0;
 
         SortEnchantments();
+        KeepHeldEnchantment(intoView: true);
     }
 
     // AoWDisjunctionDlg.pas:128
@@ -222,6 +228,43 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
         _sortOrder = _sortOrder == 2 ? 3 : 2;
 
         SortEnchantments();
+        KeepHeldEnchantment(intoView: true);
+    }
+
+    // The list changes while the window is open. MapEvents calls this from the global magic event.
+    public void RefreshWhileOpen()
+    {
+        if (GateSwitches.EmulateOriginalBugs || Window is null || !Window.Visible || _caster is null)
+        {
+            return;
+        }
+
+        bool intoView = HeldRow.IsInView(index: EnchantmentList.Selected, list: EnchantmentList);
+        UpdateEnchantments();
+        KeepHeldEnchantment(intoView: intoView);
+    }
+
+    // The original leaves the highlight on the index after a sort (deviations.md section 160).
+    private void KeepHeldEnchantment(bool intoView)
+    {
+        if (GateSwitches.EmulateOriginalBugs || _caster is null)
+        {
+            return;
+        }
+
+        int held = _caster.EnchantmentId;
+        int index = HeldRow.IndexOf(EnchantmentList.Items, holds: item => ObjectToInt(item) == held);
+        if (index >= 0)
+        {
+            SelectEnchantment(index);
+            HeldRow.Show(index, bar: EnchantmentsScrollBar, list: EnchantmentList, intoView: intoView, linked: [OwnerList]);
+            return;
+        }
+
+        _caster.SetEnchantmentId(-1);
+        SelectEnchantment(-1);
+        UpdateChance();
+        HeldRow.Show(index: -1, bar: EnchantmentsScrollBar, list: EnchantmentList, intoView: false, linked: [OwnerList]);
     }
 
     // AoWDisjunctionDlg.pas:136

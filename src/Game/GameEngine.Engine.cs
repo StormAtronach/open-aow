@@ -343,7 +343,17 @@ public partial class GameEngine : OwningNode
     // Engine.pas:8973
     // The file goes through the game's file boundary with the caller's profile. A refused
     // preflight raises EGameFileError before an object is created (own-formats.md 4.1).
-    public EngineObject? RetrieveFromFile(string fileName, ProgressEvent progress, GameProfile profile) => RetrieveFromTree(FileBoundary.OpenOrRaise(fileName, profile: profile), progress: progress);
+    public EngineObject? RetrieveFromFile(string fileName, ProgressEvent progress, GameProfile profile)
+    {
+        try
+        {
+            return RetrieveFromTree(FileBoundary.OpenOrRaise(fileName, profile: profile), progress: progress);
+        }
+        catch (ConversionException error)
+        {
+            throw FileBoundary.TreeFailure(fileName, profile, error);
+        }
+    }
 
     // Retrieves the object of a tree whose preflight has passed, as RetrieveEObject retrieves the
     // object of a stream: the stored class is created and loaded, and a failure gives nil. A
@@ -363,7 +373,7 @@ public partial class GameEngine : OwningNode
     // rwEObject passes it to OnError. No handler continues. A player-facing load passes a list for
     // the objects the load goes on without (issue 384).
     public void ReadTree(GameFileTree tree, EngineObject objectValue, ProgressEvent? progress, bool preview = false, LoadErrorHandler? onError = null, ICollection<DroppedObject>? dropped = null)
-        => UseOwnSpriteOrder(tree, read: () => TreeReader.ReadObject(tree.Root, objectValue: objectValue, factory: new EnginePersistableFactory(this, progress: progress), onError: onError, preview: preview, dropped: dropped));
+        => UseOwnSpriteOrder(tree, read: () => TreeReader.ReadObject(tree.Root, objectValue: objectValue, factory: new EnginePersistableFactory(this, progress: progress) { OwnDocument = tree.Own }, onError: onError, preview: preview, dropped: dropped));
 
     // An own document already holds the live sprite order. Appending keeps a run of equal show
     // priorities. An original image still inserts before equals (deviations.md section 86).
@@ -408,7 +418,14 @@ public partial class GameEngine : OwningNode
     {
         List<DroppedObject>? owned = null;
         ICollection<DroppedObject> drops = dropped ?? (owned = []);
-        ReadTree(FileBoundary.OpenOrRaise(fileName, profile: profile), objectValue: objectValue, progress: progress, dropped: drops);
+        try
+        {
+            ReadTree(FileBoundary.OpenOrRaise(fileName, profile: profile), objectValue: objectValue, progress: progress, dropped: drops);
+        }
+        catch (ConversionException error)
+        {
+            throw FileBoundary.TreeFailure(fileName, profile, error);
+        }
         if (owned is { Count: > 0 })
         {
             FileBoundary.RecordDropped(fileName, profile: profile, operation: "open", dropped: owned[0]);

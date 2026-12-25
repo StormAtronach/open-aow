@@ -42,7 +42,11 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
         {
             Rect saveRectangle = lockedSurface.ClipRectangle;
             Rect rectangle = new(X + 5, Y + 4, X + 46, Y + 56);
-            lockedSurface.ClipRectangle = rectangle;
+            if (!lockedSurface.TryNarrowClip(rectangle))
+            {
+                return;
+            }
+
             Units.Alignment alignment = u.GetAlignment();
             LibraryImage? image;
             if ((byte)alignment < UI.Graphics.UnitBackgrounds.Count)
