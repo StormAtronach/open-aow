@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWCityRebelDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Events;
 using Aow.Game.UI.Controls;
 using Aow.Game.UI.Windows;
@@ -11,20 +11,27 @@ namespace Aow.Game.UI.Dialogs;
 // completion callback. city-rebellion event
 public sealed partial class CityRebelDialog(UIContext ui) : UIModule(ui)
 {
-    public Window RebelWindow { get; private set; }
-    public Label CityNameLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window RebelWindow { get; private set; } = null!;
+    public Label CityNameLabel { get; private set; } = null!;
 
     private ExecuteDoneEvent? _close;
-    private CityRebellionEventLog? _event;
+
+    // The log that the open window shows. ShowRebellion sets it and the hide clears it.
+    [AllowNull]
+    private CityRebellionEventLog Event { get => field!; set; }
+
+    private CityRebellionEventLog? EventOrNull => Event;
 
     // AoWCityRebelDlg.pas:49
     public void ClearEvent()
     {
         ExecuteDoneEvent? notify = _close;
-        CityRebellionEventLog? eventValue = _event;
+        CityRebellionEventLog? eventValue = EventOrNull;
         _close = null;
-        _event = null;
-        notify?.Invoke(eventValue);
+        Event = null;
+        // The Show method sets the callback and the log together.
+        notify?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
@@ -40,7 +47,7 @@ public sealed partial class CityRebelDialog(UIContext ui) : UIModule(ui)
     public void CenterButClick()
     {
         UI.General.PlayButtonSound(0);
-        CityRebellionEventLog? cityRebellionEventLog = _event;
+        CityRebellionEventLog cityRebellionEventLog = Event;
         UI.Engine.StrategicMap.CenterViewTo(cityRebellionEventLog.Location.X, cityRebellionEventLog.Location.Y, cityRebellionEventLog.Location.MapLevel);
     }
 
@@ -56,13 +63,13 @@ public sealed partial class CityRebelDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowRebellion(CityRebelDialog dialog, CityRebellionEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowRebellion(CityRebelDialog dialog, CityRebellionEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(dialog.RebelWindow, holdsLog: () => dialog._event is not null, finish: dialog.ClearEvent);
+        EventWindows.CloseForNextLog(dialog.RebelWindow, holdsLog: () => dialog.EventOrNull is not null, finish: dialog.ClearEvent);
         dialog._close = done;
         _ = eventValue.AddRef();
-        dialog._event = eventValue;
-        dialog.CityNameLabel.Text = dialog._event.CityName;
+        dialog.Event = eventValue;
+        dialog.CityNameLabel.Text = dialog.Event.CityName;
         dialog.RebelWindow.Visible = true;
     }
 }

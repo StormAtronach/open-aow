@@ -106,9 +106,9 @@ public sealed class JoinUnitListTests
         HeroJoinDialog dialog = new(new UIContext(EngineFixture.Engine));
         DialogControls.Fill(dialog, owner: owner);
         dialog.HeroJoinDialogCreate();
-        FieldInfo field = typeof(HeroJoinDialog).GetField("_joinEvent", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("The join event field is missing.");
-        field.SetValue(dialog, value: log);
+        PropertyInfo property = typeof(HeroJoinDialog).GetProperty("JoinEvent", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The join event property is missing.");
+        property.SetValue(dialog, value: log);
         return dialog;
     }
 }

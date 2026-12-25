@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.UI.Controls;
@@ -11,7 +10,8 @@ public sealed partial class CombatMapEvents
 {
     public void CombatMapActivateMap()
     {
-        _ = AudioHost.SongPlayer.Pause(false);
+        // The host makes the song player at startup.
+        _ = AudioHost.SongPlayer!.Pause(false);
         if (UI.Engine.Demo)
         {
             _ = AudioPlayback.PlaySong("Songs\\Combat\\Defend.IT", fadeOut: 2, fadeIn: 0, loop: true);

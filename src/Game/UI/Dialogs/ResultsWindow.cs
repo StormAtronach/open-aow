@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWResultsWin.pas.
 using System.Globalization;
 using Aow.Game.Audio;
@@ -20,32 +19,33 @@ namespace Aow.Game.UI.Dialogs;
 // player indices, checkbox controls
 public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
 {
-    public CheckBox Player1CheckBox { get; private set; }
-    public CheckBox Player2CheckBox { get; private set; }
-    public CheckBox Player3CheckBox { get; private set; }
-    public CheckBox Player4CheckBox { get; private set; }
-    public CheckBox Player5CheckBox { get; private set; }
-    public CheckBox Player6CheckBox { get; private set; }
-    public CheckBox Player7CheckBox { get; private set; }
-    public CheckBox Player8CheckBox { get; private set; }
-    public CheckBox Player9CheckBox { get; private set; }
-    public CheckBox Player10CheckBox { get; private set; }
-    public CheckBox Player11CheckBox { get; private set; }
-    public CheckBox Player12CheckBox { get; private set; }
-    public Label TurnLabel { get; private set; }
-    public Memo ResultValuesMemo { get; private set; }
-    public Label SideLabel { get; private set; }
-    public Image AxisImage { get; private set; }
-    public Button ExitButton { get; private set; }
-    public Button ContinueButton { get; private set; }
-    public Panel ResultsPanel { get; private set; }
-    public CheckBox StrengthCheckBox { get; private set; }
-    public CheckBox GoldCheckBox { get; private set; }
-    public CheckBox ArmiesCheckBox { get; private set; }
-    public CheckBox HeroesCheckBox { get; private set; }
-    public CheckBox StructuresCheckBox { get; private set; }
-    public Label KeyMaximumLabel { get; private set; }
-    public CheckBox ManaCheckBox { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public CheckBox Player1CheckBox { get; private set; } = null!;
+    public CheckBox Player2CheckBox { get; private set; } = null!;
+    public CheckBox Player3CheckBox { get; private set; } = null!;
+    public CheckBox Player4CheckBox { get; private set; } = null!;
+    public CheckBox Player5CheckBox { get; private set; } = null!;
+    public CheckBox Player6CheckBox { get; private set; } = null!;
+    public CheckBox Player7CheckBox { get; private set; } = null!;
+    public CheckBox Player8CheckBox { get; private set; } = null!;
+    public CheckBox Player9CheckBox { get; private set; } = null!;
+    public CheckBox Player10CheckBox { get; private set; } = null!;
+    public CheckBox Player11CheckBox { get; private set; } = null!;
+    public CheckBox Player12CheckBox { get; private set; } = null!;
+    public Label TurnLabel { get; private set; } = null!;
+    public Memo ResultValuesMemo { get; private set; } = null!;
+    public Label SideLabel { get; private set; } = null!;
+    public Image AxisImage { get; private set; } = null!;
+    public Button ExitButton { get; private set; } = null!;
+    public Button ContinueButton { get; private set; } = null!;
+    public Panel ResultsPanel { get; private set; } = null!;
+    public CheckBox StrengthCheckBox { get; private set; } = null!;
+    public CheckBox GoldCheckBox { get; private set; } = null!;
+    public CheckBox ArmiesCheckBox { get; private set; } = null!;
+    public CheckBox HeroesCheckBox { get; private set; } = null!;
+    public CheckBox StructuresCheckBox { get; private set; } = null!;
+    public Label KeyMaximumLabel { get; private set; } = null!;
+    public CheckBox ManaCheckBox { get; private set; } = null!;
 
     private int _maxTurns;
     private int _maxGold;
@@ -56,8 +56,9 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
     private int _maxStructures;
     private int _maxStrength;
 
-    public List<byte> Players { get; private set; }
-    public List<CheckBox> Controls { get; private set; }
+    // ResultsWinCreate sets both.
+    public List<byte> Players { get; private set; } = null!;
+    public List<CheckBox> Controls { get; private set; } = null!;
 
     // AoWResultsWin.pas:93
     public void UpdateSelection()
@@ -189,7 +190,8 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
                 // { Original advances from the rounded previous x coordinate. }
                 x2 = Round((double)x1 + xStep);
                 y2 = Round((double)nextY * yStep);
-                DrawImageLine(image, x1 + R.Left, R.Bottom - y1, R.Left + x2, R.Bottom - y2, spacing: 1, lockedSurface: surface);
+                // The scene library has a line image for every race.
+                DrawImageLine(image!, x1 + R.Left, R.Bottom - y1, R.Left + x2, R.Bottom - y2, spacing: 1, lockedSurface: surface);
                 lastY = nextY;
             }
 
@@ -202,7 +204,8 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
                 // { Original repeats the rounding and discards its result. }
                 _ = Round((double)lastY * yStep);
                 y2 = nextY;
-                DrawImageLine(image, x1 + R.Left, R.Bottom - y1, R.Left + x2, R.Bottom - y2, spacing: 1, lockedSurface: surface);
+                // The scene library has a line image for every race.
+                DrawImageLine(image!, x1 + R.Left, R.Bottom - y1, R.Left + x2, R.Bottom - y2, spacing: 1, lockedSurface: surface);
             }
         }
     }
@@ -378,7 +381,8 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
         {
             ExecuteDoneEvent? done = pyre.TakeDoneHandler();
             pyre.GameOverEvent = null;
-            done?.Invoke(log);
+            // The pyre screen takes the callback and the log together.
+            done?.Invoke(log!);
         });
         end.Step("reference", step: () => _ = log?.Release());
         if (isClick)
@@ -443,7 +447,8 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
             if (UI.Engine.StrategicMap.Players.GetPlayers(player).GetFace() is not null)
             {
                 byte player2 = Players[slot];
-                UI.Engine.StrategicMap.Players.GetPlayers(player2).Leader.ShowFace(r, lockedSurface: surface);
+                // The face that the test found is the face of the leader.
+                UI.Engine.StrategicMap.Players.GetPlayers(player2).Leader!.ShowFace(r, lockedSurface: surface);
             }
 
             byte player3 = Players[slot];
@@ -484,16 +489,17 @@ public sealed partial class ResultsWindow(UIContext ui) : UIModule(ui)
             _ = SongStatus.RestoreSongStatus(dialog.SavedSongStatus);
             dialog.SavedSongStatus = null;
         }
-        dialog.GameOverEvent.Handled();
+        // The pyre screen is open only with its log.
+        dialog.GameOverEvent!.Handled();
         dialog.UI.General.Manager.OverlayPriority = 0;
         ExecuteDoneEvent? fDone = dialog.TakeDoneHandler();
         GameOverEventLog fGameOverEvent = dialog.GameOverEvent;
         dialog.GameOverEvent = null;
         fDone?.Invoke(fGameOverEvent);
-        _ = (fGameOverEvent?.Release());
+        _ = fGameOverEvent.Release();
     }
 
-    private static void DrawImageLine(LibraryImage? image, int x1, int y1, int x2, int y2, int spacing, in LockedSurface lockedSurface)
+    private static void DrawImageLine(LibraryImage image, int x1, int y1, int x2, int y2, int spacing, in LockedSurface lockedSurface)
     {
         int number = 0;
         int i;

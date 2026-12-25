@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWHeroInfoDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -16,15 +16,22 @@ namespace Aow.Game.UI.Dialogs;
 // done callback, army event, unit-details flag
 public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
 {
-    public Panel UnitPanel { get; private set; }
-    public Window Window { get; private set; }
-    public Label HeroNameLabel { get; private set; }
-    public Label HeroLevelLabel { get; private set; }
-    public Image FaceFrame { get; private set; }
-    public Memo MessageMemo { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Panel UnitPanel { get; private set; } = null!;
+    public Window Window { get; private set; } = null!;
+    public Label HeroNameLabel { get; private set; } = null!;
+    public Label HeroLevelLabel { get; private set; } = null!;
+    public Image FaceFrame { get; private set; } = null!;
+    public Memo MessageMemo { get; private set; } = null!;
 
     private ExecuteDoneEvent? _done;
-    private ArmyInfoEventLog? _armyInfo;
+
+    // The log that the open window shows. ShowHeroInfo sets it and the hide clears it.
+    [AllowNull]
+    private ArmyInfoEventLog ArmyInfo { get => field!; set; }
+
+    private ArmyInfoEventLog? ArmyInfoOrNull => ArmyInfo;
+
     private bool _detailsOpen;
 
     // AoWHeroInfoDlg.pas:99
@@ -38,10 +45,11 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
         }
 
         ExecuteDoneEvent? done = _done;
-        EventLog? eventValue = _armyInfo;
+        EventLog? eventValue = ArmyInfoOrNull;
         _done = null;
-        _armyInfo = null;
-        done?.Invoke(eventValue);
+        ArmyInfo = null;
+        // The Show method sets the callback and the log together.
+        done?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
@@ -50,7 +58,7 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
     public void DrawUnit(int index, in Rect R, ref LockedSurface surface)
     {
         UnitShowInfo info;
-        if (index < _armyInfo.ArmyView.Units.Count)
+        if (index < ArmyInfo.ArmyView.Units.Count)
         {
             Rect oldClip = surface.ClipRectangle;
             if (!surface.TryNarrowClip(R))
@@ -60,7 +68,7 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
 
             int x = (R.Right + R.Left) / 2;
             int y = (R.Top + R.Bottom) / 2;
-            Units.Alignment alignment = _armyInfo.ArmyView.Units.GetUnit(index).GetAlignment();
+            Units.Alignment alignment = ArmyInfo.ArmyView.Units.GetUnit(index).GetAlignment();
             if ((int)alignment < UI.Graphics.UnitBackgrounds.Count)
             {
                 LibraryImage? image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: (int)alignment);
@@ -70,8 +78,8 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
             info = default;
             info.Direction = 3;
             info.Overlays = UnitOverlayModes.HitPoints | UnitOverlayModes.Rank;
-            _ = _armyInfo.ArmyView.Units.GetUnit(index).Show(x - 33, y - 35, lockedSurface: surface, info);
-            if (((_armyInfo.Selection >>> index) & 1) == 0)
+            _ = ArmyInfo.ArmyView.Units.GetUnit(index).Show(x - 33, y - 35, lockedSurface: surface, info);
+            if (((ArmyInfo.Selection >>> index) & 1) == 0)
             {
                 LibraryImage? image = ImageDraw.Required(UI.Graphics.UnitBackgrounds, index: 7);
                 image.ShowClipped(x - (image.Width / 2), y - (image.Height / 2), lockedSurface: surface);
@@ -97,7 +105,8 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
         r.Top = FaceFrame.WinTop + Window.WinTop;
         r.Bottom = FaceFrame.WinHeight + r.Top;
 
-        Hero? hero = _armyInfo.ArmyView.Hero(_armyInfo.Selection, types: RosterTables.AllHeroTypes);
+        // ArmyInfoEventLog.View picks this dialog only when the selection has a hero.
+        Hero hero = ArmyInfo.ArmyView.Hero(ArmyInfo.Selection, types: RosterTables.AllHeroTypes)!;
         if (hero.GetFace() is not null)
         {
             hero.ShowFace(r, lockedSurface: surface);
@@ -105,14 +114,14 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
         else
         {
             int i = 0;
-            while (((1 << i) & _armyInfo.Selection) == 0 && i != _armyInfo.ArmyView.Units.Count)
+            while (((1 << i) & ArmyInfo.Selection) == 0 && i != ArmyInfo.ArmyView.Units.Count)
             {
                 i += 1;
             }
 
-            if (i < _armyInfo.ArmyView.Units.Count)
+            if (i < ArmyInfo.ArmyView.Units.Count)
             {
-                _armyInfo.ArmyView.Units.GetUnit(i).ShowFace(r, lockedSurface: surface);
+                ArmyInfo.ArmyView.Units.GetUnit(i).ShowFace(r, lockedSurface: surface);
             }
         }
     }
@@ -132,10 +141,10 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
     // AoWHeroInfoDlg.pas:189
     public void U1MouseDown(MouseButton button, ShiftStates shift, int X, int Y, int slot)
     {
-        int count = _armyInfo.ArmyView.Units.Count;
+        int count = ArmyInfo.ArmyView.Units.Count;
         if (slot < count)
         {
-            Troop? troop = _armyInfo.ArmyView.Units.GetUnit(slot);
+            Troop? troop = ArmyInfo.ArmyView.Units.GetUnit(slot);
             UI.General.SelectedUnit = troop;
             if (button == MouseButton.Left)
             {
@@ -158,16 +167,16 @@ public sealed partial class HeroInfoDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowHeroInfo(HeroInfoDialog dialog, ArmyInfoEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowHeroInfo(HeroInfoDialog dialog, ArmyInfoEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._armyInfo is not null, finish: dialog.FinishDialog);
-        Assert(dialog._armyInfo is null, message: "", file: "AoWHeroInfoDlg.pas", line: 80);
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog.ArmyInfoOrNull is not null, finish: dialog.FinishDialog);
+        Assert(dialog.ArmyInfoOrNull is null, message: "", file: "AoWHeroInfoDlg.pas", line: 80);
         dialog._done = done;
         _ = eventValue.AddRef();
-        dialog._armyInfo = eventValue;
+        dialog.ArmyInfo = eventValue;
         string text = eventValue.Messages.Text;
         dialog.MessageMemo.Items.Text = text;
-        Hero? hero = dialog._armyInfo.ArmyView.Hero(dialog._armyInfo.Selection, types: RosterTables.AllHeroTypes);
+        Hero? hero = dialog.ArmyInfo.ArmyView.Hero(dialog.ArmyInfo.Selection, types: RosterTables.AllHeroTypes);
         if (hero is not null)
         {
             dialog.HeroNameLabel.Text = hero.HeroName;

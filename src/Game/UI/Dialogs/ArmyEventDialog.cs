@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWArmyEventDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Collections;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
@@ -19,15 +19,23 @@ namespace Aow.Game.UI.Dialogs;
 // completion callback. army event. frame. visible unit indices
 public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
 {
-    public Window ArmyEventWindow { get; private set; }
-    public Panel UnitPanel { get; private set; }
-    public Label EventTextLabel { get; private set; }
-    public Image DamagePicture { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window ArmyEventWindow { get; private set; } = null!;
+    public Panel UnitPanel { get; private set; } = null!;
+    public Label EventTextLabel { get; private set; } = null!;
+    public Image DamagePicture { get; private set; } = null!;
 
     private ExecuteDoneEvent? _close;
-    private ArmyEventLog? _event;
+
+    // The log that the open window shows. ShowArmyEvent sets it and the hide clears it.
+    [AllowNull]
+    private ArmyEventLog Event { get => field!; set; }
+
+    private ArmyEventLog? EventOrNull => Event;
+
     private int _frame;
-    private List<byte> _units;
+    // ArmyEventDialogCreate sets it.
+    private List<byte> _units = null!;
 
     // AoWArmyEventDlg.pas:113
     public void DrawUnits(int X, int Y, in LockedSurface lockedSurface)
@@ -44,7 +52,7 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
     public void DrawUnit(int index, int X, int Y, LockedSurface lockedSurface)
     {
         UnitShowInfo info;
-        ArmyEventLog? eventValue = _event;
+        ArmyEventLog eventValue = Event;
         byte unit = _units[index];
         // A log with fewer damage values than units (the tornado log stores none) reads the stored default, as TByteList.Get does.
         if (eventValue.DamageValues.ItemOrDefault(unit, defaultValue: eventValue.DamageValuesDefault) != 0)
@@ -117,7 +125,7 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
         for (int i = 0, last = _units.Count - 1; i <= last; i++)
         {
             byte unit = _units[i];
-            int resource = _event.ArmyView.Units.GetUnit(unit).UnitGraphicsResourceIndex;
+            int resource = Event.ArmyView.Units.GetUnit(unit).UnitGraphicsResourceIndex;
             if (resource != -1)
             {
                 _ = UI.Engine.GamePack.UnitGraphicsResources.GetUnitGraphicsResource(resource).Release();
@@ -125,10 +133,11 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
         }
 
         ExecuteDoneEvent? notify = _close;
-        ArmyEventLog? eventValue = _event;
+        ArmyEventLog? eventValue = EventOrNull;
         _close = null;
-        _event = null;
-        notify?.Invoke(eventValue);
+        Event = null;
+        // The Show method sets the callback and the log together.
+        notify?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
@@ -137,7 +146,7 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
     public void ArmyEventDialogCreate() => _units = [];
 
     // AoWArmyEventDlg.pas:176
-    // TByteList.Destroy cleared the list.
+    // TByteList.Destroy cleared the list. A session without create events never made it.
     public void ArmyEventDialogDestroy() => _units?.Clear();
 
     // AoWArmyEventDlg.pas:181
@@ -177,14 +186,14 @@ public sealed partial class ArmyEventDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowArmyEvent(ArmyEventDialog dialog, ArmyEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowArmyEvent(ArmyEventDialog dialog, ArmyEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(dialog.ArmyEventWindow, holdsLog: () => dialog._event is not null, finish: dialog.ClearEvent);
-        Assert(dialog._event is null, message: "", file: "AoWArmyEventDlg.pas", line: 92);
+        EventWindows.CloseForNextLog(dialog.ArmyEventWindow, holdsLog: () => dialog.EventOrNull is not null, finish: dialog.ClearEvent);
+        Assert(dialog.EventOrNull is null, message: "", file: "AoWArmyEventDlg.pas", line: 92);
         dialog._close = done;
         _ = eventValue.AddRef();
-        dialog._event = eventValue;
-        ArmyEventLog log = dialog._event;
+        dialog.Event = eventValue;
+        ArmyEventLog log = dialog.Event;
         dialog.DamagePicture.CurrentImage = log.ArmyIcon;
         string text = log.ArmyMessages.Text;
         dialog.EventTextLabel.Text = text;

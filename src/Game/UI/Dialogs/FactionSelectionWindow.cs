@@ -1,4 +1,3 @@
-#nullable disable warnings
 
 using Aow.Formats;
 using Aow.Game.Draw.Images;
@@ -13,20 +12,21 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
 {
-    public Panel FactionPanel { get; private set; }
-    public Label TopLabel { get; private set; }
-    public Panel LightPanel { get; private set; }
-    public Memo LightTextMemo { get; private set; }
-    public Button LightStartButton { get; private set; }
-    public Button LightBackButton { get; private set; }
-    public Image LightSphereImage { get; private set; }
-    public Panel DarkPanel { get; private set; }
-    public Button DarkStartButton { get; private set; }
-    public Button DarkBackButton { get; private set; }
-    public Label LightNameLabel { get; private set; }
-    public Memo DarkTextMemo { get; private set; }
-    public Label DarkNameLabel { get; private set; }
-    public Image DarkSphereImage { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Panel FactionPanel { get; private set; } = null!;
+    public Label TopLabel { get; private set; } = null!;
+    public Panel LightPanel { get; private set; } = null!;
+    public Memo LightTextMemo { get; private set; } = null!;
+    public Button LightStartButton { get; private set; } = null!;
+    public Button LightBackButton { get; private set; } = null!;
+    public Image LightSphereImage { get; private set; } = null!;
+    public Panel DarkPanel { get; private set; } = null!;
+    public Button DarkStartButton { get; private set; } = null!;
+    public Button DarkBackButton { get; private set; } = null!;
+    public Label LightNameLabel { get; private set; } = null!;
+    public Memo DarkTextMemo { get; private set; } = null!;
+    public Label DarkNameLabel { get; private set; } = null!;
+    public Image DarkSphereImage { get; private set; } = null!;
 
     public int Fade { get; set; }
     public int FadeImage { get; private set; }
@@ -245,7 +245,7 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
                 break;
         }
 
-        WorldMapCampaign? campaign = dialog.UI.WorldMap.Campaign;
+        WorldMapCampaign? campaign = dialog.UI.WorldMap.CampaignOrNull;
         if (campaign is null)
         {
             return false;
@@ -254,8 +254,8 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
         int id = WorldMapCampaign.GetCampaignScenario(campaign, index: 0).GetPath(0);
         WorldMapCampaignScenario campaignScenario = WorldMapCampaign.GetCampaignScenario(index: campaign.Scenarios.IndexOfId(id), campaign: dialog.UI.WorldMap.Campaign);
         string previewName = FileBoundary.ReadName($"{dialog.UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaignScenario.FileName}");
-        FileLogRecord previousPreview = FileBoundary.LastFailure;
-        StrategicMap hexSpriteMap = dialog.UI.Engine.CreatePreviewHsm<StrategicMap>(previewName, profile: GameProfile.WorldMap);
+        FileLogRecord? previousPreview = FileBoundary.LastFailure;
+        StrategicMap? hexSpriteMap = dialog.UI.Engine.CreatePreviewHsm<StrategicMap>(previewName, profile: GameProfile.WorldMap);
         if (hexSpriteMap is null)
         {
             dialog.UI.FileDialogWindow.PresentLoadFailure(previewName, previousFailure: previousPreview);
@@ -266,7 +266,7 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
         for (i = 0; i < hexSpriteMap.Players.Count && hexSpriteMap.Players.GetPlayers(i).PlayerType != PlayerType.Human; i++)
         {
         }
-        Player? players = hexSpriteMap.Players.GetPlayers(i);
+        Player? players = hexSpriteMap.Players.FindPlayer(i);
         if (players is null)
         {
             InvalidOperationException error = new("The first campaign scenario has no human player.");
@@ -297,8 +297,8 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
     private static bool LoadWorldCampaign(WorldMap dialog, string name)
     {
         string fileName = FileBoundary.ReadName($"{dialog.UI.Engine.StartupDirectory}Scenario\\Campaign\\{name}");
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
-        WorldMapCampaign before = dialog.UI.Engine.Campaign;
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
+        WorldMapCampaign? before = dialog.UI.Engine.Campaign;
         try
         {
             _ = DroppedObjectReport.Load(dialog.UI, fileName: fileName, load: dropped => dialog.UI.Engine.LoadCampaign(fileName, dropped: dropped));
@@ -309,7 +309,7 @@ public sealed partial class FactionSelectionWindow(UIContext ui) : UIModule(ui)
             return false;
         }
 
-        WorldMapCampaign after = dialog.UI.Engine.Campaign;
+        WorldMapCampaign? after = dialog.UI.Engine.Campaign;
         if (after is null || ReferenceEquals(after, objB: before))
         {
             dialog.UI.FileDialogWindow.PresentLoadFailure(fileName, previousFailure: previousFailure);

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWCampaignTransferDlg.pas.
 using System.Globalization;
 using Aow.Engine.Collections;
@@ -18,57 +17,58 @@ namespace Aow.Game.UI.Dialogs;
 // hero scroll. unit scroll. item scroll. left selection kind/index. right selection kind/index
 public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
 {
-    public CheckBox AvailableHero1CheckBox { get; private set; }
-    public CheckBox AvailableHero2CheckBox { get; private set; }
-    public CheckBox AvailableHero3CheckBox { get; private set; }
-    public CheckBox AvailableHero4CheckBox { get; private set; }
-    public CheckBox AvailableItem1CheckBox { get; private set; }
-    public Panel AvailableItemPanel { get; private set; }
-    public CheckBox AvailableItem2CheckBox { get; private set; }
-    public CheckBox AvailableItem3CheckBox { get; private set; }
-    public CheckBox AvailableItem4CheckBox { get; private set; }
-    public CheckBox AvailableUnit1CheckBox { get; private set; }
-    public Panel AvailableUnitPanel { get; private set; }
-    public CheckBox AvailableUnit2CheckBox { get; private set; }
-    public CheckBox AvailableUnit3CheckBox { get; private set; }
-    public CheckBox AvailableUnit4CheckBox { get; private set; }
-    public BookWindow Book { get; private set; }
-    public Panel TransferPanel { get; private set; }
-    public Label TransferPointsLabel { get; private set; }
-    public Label AvailableGoldLabel { get; private set; }
-    public Label AvailableManaLabel { get; private set; }
-    public Panel AvailableHeroPanel { get; private set; }
-    public CheckBox TransferHero1CheckBox { get; private set; }
-    public CheckBox TransferHero2CheckBox { get; private set; }
-    public CheckBox TransferHero3CheckBox { get; private set; }
-    public CheckBox TransferHero4CheckBox { get; private set; }
-    public CheckBox TransferItem1CheckBox { get; private set; }
-    public Panel TransferItemPanel { get; private set; }
-    public CheckBox TransferItem2CheckBox { get; private set; }
-    public CheckBox TransferItem3CheckBox { get; private set; }
-    public CheckBox TransferItem4CheckBox { get; private set; }
-    public CheckBox TransferUnit1CheckBox { get; private set; }
-    public Panel TransferUnitPanel { get; private set; }
-    public CheckBox TransferUnit2CheckBox { get; private set; }
-    public CheckBox TransferUnit3CheckBox { get; private set; }
-    public CheckBox TransferUnit4CheckBox { get; private set; }
-    public Panel TransferHeroPanel { get; private set; }
-    public HorizontalScrollBar GoldSlider { get; private set; }
-    public HorizontalScrollBar ManaSlider { get; private set; }
-    public Button AvailableHeroPreviousButton { get; private set; }
-    public Button AvailableItemPreviousButton { get; private set; }
-    public Button AvailableUnitPreviousButton { get; private set; }
-    public Button AvailableHeroNextButton { get; private set; }
-    public Button AvailableItemNextButton { get; private set; }
-    public Button AvailableUnitNextButton { get; private set; }
-    public Button TransferHeroPreviousButton { get; private set; }
-    public Button TransferItemPreviousButton { get; private set; }
-    public Button TransferUnitPreviousButton { get; private set; }
-    public Button TransferHeroNextButton { get; private set; }
-    public Button TransferItemNextButton { get; private set; }
-    public Button TransferUnitNextButton { get; private set; }
-    public Label TransferGoldLabel { get; private set; }
-    public Label TransferManaLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public CheckBox AvailableHero1CheckBox { get; private set; } = null!;
+    public CheckBox AvailableHero2CheckBox { get; private set; } = null!;
+    public CheckBox AvailableHero3CheckBox { get; private set; } = null!;
+    public CheckBox AvailableHero4CheckBox { get; private set; } = null!;
+    public CheckBox AvailableItem1CheckBox { get; private set; } = null!;
+    public Panel AvailableItemPanel { get; private set; } = null!;
+    public CheckBox AvailableItem2CheckBox { get; private set; } = null!;
+    public CheckBox AvailableItem3CheckBox { get; private set; } = null!;
+    public CheckBox AvailableItem4CheckBox { get; private set; } = null!;
+    public CheckBox AvailableUnit1CheckBox { get; private set; } = null!;
+    public Panel AvailableUnitPanel { get; private set; } = null!;
+    public CheckBox AvailableUnit2CheckBox { get; private set; } = null!;
+    public CheckBox AvailableUnit3CheckBox { get; private set; } = null!;
+    public CheckBox AvailableUnit4CheckBox { get; private set; } = null!;
+    public BookWindow Book { get; private set; } = null!;
+    public Panel TransferPanel { get; private set; } = null!;
+    public Label TransferPointsLabel { get; private set; } = null!;
+    public Label AvailableGoldLabel { get; private set; } = null!;
+    public Label AvailableManaLabel { get; private set; } = null!;
+    public Panel AvailableHeroPanel { get; private set; } = null!;
+    public CheckBox TransferHero1CheckBox { get; private set; } = null!;
+    public CheckBox TransferHero2CheckBox { get; private set; } = null!;
+    public CheckBox TransferHero3CheckBox { get; private set; } = null!;
+    public CheckBox TransferHero4CheckBox { get; private set; } = null!;
+    public CheckBox TransferItem1CheckBox { get; private set; } = null!;
+    public Panel TransferItemPanel { get; private set; } = null!;
+    public CheckBox TransferItem2CheckBox { get; private set; } = null!;
+    public CheckBox TransferItem3CheckBox { get; private set; } = null!;
+    public CheckBox TransferItem4CheckBox { get; private set; } = null!;
+    public CheckBox TransferUnit1CheckBox { get; private set; } = null!;
+    public Panel TransferUnitPanel { get; private set; } = null!;
+    public CheckBox TransferUnit2CheckBox { get; private set; } = null!;
+    public CheckBox TransferUnit3CheckBox { get; private set; } = null!;
+    public CheckBox TransferUnit4CheckBox { get; private set; } = null!;
+    public Panel TransferHeroPanel { get; private set; } = null!;
+    public HorizontalScrollBar GoldSlider { get; private set; } = null!;
+    public HorizontalScrollBar ManaSlider { get; private set; } = null!;
+    public Button AvailableHeroPreviousButton { get; private set; } = null!;
+    public Button AvailableItemPreviousButton { get; private set; } = null!;
+    public Button AvailableUnitPreviousButton { get; private set; } = null!;
+    public Button AvailableHeroNextButton { get; private set; } = null!;
+    public Button AvailableItemNextButton { get; private set; } = null!;
+    public Button AvailableUnitNextButton { get; private set; } = null!;
+    public Button TransferHeroPreviousButton { get; private set; } = null!;
+    public Button TransferItemPreviousButton { get; private set; } = null!;
+    public Button TransferUnitPreviousButton { get; private set; } = null!;
+    public Button TransferHeroNextButton { get; private set; } = null!;
+    public Button TransferItemNextButton { get; private set; } = null!;
+    public Button TransferUnitNextButton { get; private set; } = null!;
+    public Label TransferGoldLabel { get; private set; } = null!;
+    public Label TransferManaLabel { get; private set; } = null!;
 
     private int _leftHero;
     private int _rightHero;
@@ -81,10 +81,13 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     private int _rightKind;
     private int _rightSelection;
 
+    // The world map opens this dialog, and it shows a campaign.
+    private CampaignTransferSettings TransferSettings => UI.Engine.Campaign!.TransferSettings;
+
     // AoWCampaignTransferDlg.pas:683
     public void UpdateControls()
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         TransferPointsLabel.Text = $"{s.TransferPointsLeft.ToString(CultureInfo.InvariantCulture)}/{s.TransferPointsMax.ToString(CultureInfo.InvariantCulture)}";
         TransferManaLabel.Text = s.SelectedTransferMana.ToString(CultureInfo.InvariantCulture);
         TransferGoldLabel.Text = s.SelectedTransferGold.ToString(CultureInfo.InvariantCulture);
@@ -166,7 +169,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     {
         Book.Visible = false;
         _ = AudioPlayback.PlaySample("Sfx\\Int\\BookClse.wav");
-        WorldMapCampaign? campaign = UI.WorldMap.Campaign;
+        WorldMapCampaign campaign = UI.WorldMap.Campaign;
         campaign.State += 1;
         UI.WorldMap.UpdateCampaignState();
     }
@@ -175,7 +178,8 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     public void CancelClick()
     {
         Book.Visible = false;
-        UI.Engine.Campaign.ResetNextScenario();
+        // The world map opens this dialog, and it shows a campaign.
+        UI.Engine.Campaign!.ResetNextScenario();
         _ = AudioPlayback.PlaySample("Sfx\\Int\\BookClse.wav");
         UI.WorldMap.Campaign.State = 1;
         UI.WorldMap.UpdateCampaignState();
@@ -184,7 +188,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:190
     public void GoldSliderChange()
     {
-        CampaignTransferSettings campaignTransferSettings = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings campaignTransferSettings = TransferSettings;
         campaignTransferSettings.SetSelectedTransferGold(GoldSlider.Position);
 
         UpdateControls();
@@ -193,7 +197,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:197
     public void ManaSliderChange()
     {
-        CampaignTransferSettings campaignTransferSettings = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings campaignTransferSettings = TransferSettings;
         campaignTransferSettings.SetSelectedTransferMana(ManaSlider.Position);
 
         UpdateControls();
@@ -214,7 +218,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:211
     public void LHeroRBClick()
     {
-        if (UI.Engine.Campaign.TransferSettings.Heroes.Count > _leftHero + 4)
+        if (TransferSettings.Heroes.Count > _leftHero + 4)
         {
             _leftHero += 1;
         }
@@ -238,7 +242,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:225
     public void LItemRBClick()
     {
-        if (UI.Engine.Campaign.TransferSettings.Items.Count > _leftItem + 4)
+        if (TransferSettings.Items.Count > _leftItem + 4)
         {
             _leftItem += 1;
         }
@@ -262,7 +266,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:239
     public void LUnitRBClick()
     {
-        if (UI.Engine.Campaign.TransferSettings.Units.Count > _leftUnit + 4)
+        if (TransferSettings.Units.Count > _leftUnit + 4)
         {
             _leftUnit += 1;
         }
@@ -286,7 +290,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:253
     public void RHeroRBClick()
     {
-        if (_rightHero + 4 < UI.Engine.Campaign.TransferSettings.SelectedHeroes.Count)
+        if (_rightHero + 4 < TransferSettings.SelectedHeroes.Count)
         {
             _rightHero += 1;
         }
@@ -310,7 +314,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:267
     public void RItemRBClick()
     {
-        if (_rightItem + 4 < UI.Engine.Campaign.TransferSettings.SelectedItems.Count)
+        if (_rightItem + 4 < TransferSettings.SelectedItems.Count)
         {
             _rightItem += 1;
         }
@@ -334,7 +338,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:281
     public void RUnitRBClick()
     {
-        if (_rightUnit + 4 < UI.Engine.Campaign.TransferSettings.SelectedUnits.Count)
+        if (_rightUnit + 4 < TransferSettings.SelectedUnits.Count)
         {
             _rightUnit += 1;
         }
@@ -347,8 +351,8 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     public void LHeroesDraw(CheckBox sender, LockedSurface lockedSurface, int slot)
     {
         Rect r;
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
-        Hero objectValue = s.Heroes.GetHero(_leftHero + slot);
+        CampaignTransferSettings s = TransferSettings;
+        Hero? objectValue = s.Heroes.Heroes.GetHeroOrNull(_leftHero + slot);
         if (objectValue is not null)
         {
             CheckBox checkBox = sender;
@@ -377,11 +381,11 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     public void RHeroesDraw(CheckBox sender, LockedSurface lockedSurface, int slot)
     {
         Rect r;
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         if (_rightHero + slot < s.SelectedHeroes.Count)
         {
             int selectedHero = s.SelectedHeroes[_rightHero + slot];
-            Hero objectValue = s.Heroes.GetHero(selectedHero);
+            Hero? objectValue = s.Heroes.Heroes.GetHeroOrNull(selectedHero);
             if (objectValue is not null)
             {
                 CheckBox checkBox = sender;
@@ -406,11 +410,11 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     public void LUnitsDraw(CheckBox sender, LockedSurface lockedSurface, int slot)
     {
         UnitShowInfo info = default;
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         int count = s.Units.Count;
         if (_leftUnit + slot < count)
         {
-            Troop? objectValue = s.Units.GetUnit(_leftUnit + slot);
+            Troop? objectValue = s.Units.Units.GetUnitOrNull(_leftUnit + slot);
             if (objectValue is not null)
             {
                 CheckBox checkBox = sender;
@@ -443,11 +447,11 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     public void RUnitsDraw(CheckBox sender, LockedSurface lockedSurface, int slot)
     {
         UnitShowInfo info = default;
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         if (_rightUnit + slot < s.SelectedUnits.Count)
         {
             int selectedUnit = s.SelectedUnits[_rightUnit + slot];
-            Troop? objectValue = s.Units.GetUnit(selectedUnit);
+            Troop? objectValue = s.Units.Units.GetUnitOrNull(selectedUnit);
             if (objectValue is not null)
             {
                 CheckBox checkBox = sender;
@@ -474,7 +478,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:415
     public void LItemsDraw(CheckBox sender, LockedSurface lockedSurface, int slot)
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         Item? objectValue = s.Items.GetItem(_leftItem + slot);
         if (objectValue is not null)
         {
@@ -501,7 +505,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:442
     public void RItemsDraw(CheckBox sender, LockedSurface lockedSurface, int slot)
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         if (_rightItem + slot < s.SelectedItems.Count)
         {
             int selectedItem = s.SelectedItems[_rightItem + slot];
@@ -590,7 +594,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:539
     public void AddBtnClick()
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         switch (_leftKind)
         {
             case 1:
@@ -631,7 +635,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:569
     public void RemoveBtnClick()
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         switch (_rightKind)
         {
             case 1:
@@ -678,7 +682,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:605
     public void LHeroesUpdate(CheckBox sender, int slot)
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         sender.Checked = _leftKind == 1 && slot + _leftHero == _leftSelection;
         CheckBox checkBox = sender;
         checkBox.CaptureInput = !checkBox.Checked && s.Heroes.Count > slot + _leftHero && s.SelectedHeroes.IndexOf(slot + _leftHero) == -1;
@@ -687,7 +691,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:617
     public void LItemsUpdate(CheckBox sender, int slot)
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         sender.Checked = _leftKind == 2 && slot + _leftItem == _leftSelection;
         CheckBox checkBox = sender;
         checkBox.CaptureInput = !checkBox.Checked && s.Items.Count > slot + _leftItem && s.SelectedItems.IndexOf(slot + _leftItem) == -1;
@@ -696,7 +700,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:629
     public void LUnitsUpdate(CheckBox sender, int slot)
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         sender.Checked = _leftKind == 3 && slot + _leftUnit == _leftSelection;
         CheckBox checkBox = sender;
         checkBox.CaptureInput = !checkBox.Checked && s.Units.Count > slot + _leftUnit && s.SelectedUnits.IndexOf(slot + _leftUnit) == -1;
@@ -705,7 +709,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:641
     public void RHeroesUpdate(CheckBox sender, int slot)
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         sender.Checked = _rightKind == 1 && slot + _rightHero == _rightSelection;
         CheckBox checkBox = sender;
         checkBox.CaptureInput = !checkBox.Checked && slot + _rightHero < s.SelectedHeroes.Count;
@@ -714,7 +718,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:652
     public void RItemsUpdate(CheckBox sender, int slot)
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         sender.Checked = _rightKind == 2 && slot + _rightItem == _rightSelection;
         CheckBox checkBox = sender;
         checkBox.CaptureInput = !checkBox.Checked && slot + _rightItem < s.SelectedItems.Count;
@@ -723,7 +727,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // AoWCampaignTransferDlg.pas:663
     public void RUnitsUpdate(CheckBox sender, int slot)
     {
-        CampaignTransferSettings s = UI.Engine.Campaign.TransferSettings;
+        CampaignTransferSettings s = TransferSettings;
         sender.Checked = _rightKind == 3 && slot + _rightUnit == _rightSelection;
         CheckBox checkBox = sender;
         checkBox.CaptureInput = !checkBox.Checked && slot + _rightUnit < s.SelectedUnits.Count;
@@ -735,7 +739,7 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // a slot past the shorter list as 0 and removes hero, item or unit 0 (deviations.md).
     public void AutoBtnClick()
     {
-        UI.Engine.Campaign.TransferSettings.AutoSelect();
+        TransferSettings.AutoSelect();
         ClearRightSelection();
         UpdateControls();
         Book.IsDrawn = false;
@@ -745,9 +749,10 @@ public sealed partial class CampaignTransferDialog(UIContext ui) : UIModule(ui)
     // False leaves the world-map controls as they were. The selection is unchanged.
     public bool Execute()
     {
-        Campaign? campaign = UI.Engine.Campaign;
-        string scenarioFile = FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaign.Scenarios.GetScenario(campaign.NextScenarioId).FileName}");
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        // The player picked a scenario of the campaign on the world map.
+        Campaign campaign = UI.Engine.Campaign!;
+        string scenarioFile = FileBoundary.ReadName($"{UI.Engine.StartupDirectory}Scenario\\Campaign\\{campaign.Scenarios.GetScenario(campaign.NextScenarioId)!.FileName}");
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
         if (!campaign.TransferSettings.SetupSelection(scenarioFile))
         {
             UI.FileDialogWindow.PresentLoadFailure(scenarioFile, previousFailure: previousFailure);

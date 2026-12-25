@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWDisjunctionDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Game.Draw;
@@ -20,16 +20,22 @@ namespace Aow.Game.UI.Dialogs;
 // caster, sort order, map location
 public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label DisjunctionChanceLabel { get; private set; }
-    public Label DisjunctionManaLabel { get; private set; }
-    public ListBox OwnerList { get; private set; }
-    public ListBox EnchantmentList { get; private set; }
-    public VerticalScrollBar EnchantmentsScrollBar { get; private set; }
-    public HorizontalScrollBar ChanceSlider { get; private set; }
-    public UserDrawBox MapView { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label DisjunctionChanceLabel { get; private set; } = null!;
+    public Label DisjunctionManaLabel { get; private set; } = null!;
+    public ListBox OwnerList { get; private set; } = null!;
+    public ListBox EnchantmentList { get; private set; } = null!;
+    public VerticalScrollBar EnchantmentsScrollBar { get; private set; } = null!;
+    public HorizontalScrollBar ChanceSlider { get; private set; } = null!;
+    public UserDrawBox MapView { get; private set; } = null!;
 
-    private DisjunctionSpellCaster? _caster;
+    // The caster that the open window shows. Execute sets it and the hide clears it.
+    [AllowNull]
+    private DisjunctionSpellCaster Caster { get => field!; set; }
+
+    private DisjunctionSpellCaster? CasterOrNull => Caster;
+
     private int _sortOrder;
 
     private MapCoordinate Location { get; set; }
@@ -38,8 +44,8 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
     public void ClearCaster()
     {
         UI.General.Manager.OverlayPriority = 0;
-        _ = (_caster?.Release());
-        _caster = null;
+        _ = (CasterOrNull?.Release());
+        Caster = null;
     }
 
     // AoWDisjunctionDlg.pas:189
@@ -100,21 +106,21 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
     // AoWDisjunctionDlg.pas:222
     public void UpdateChance()
     {
-        DisjunctionManaLabel.TextColor = _caster.GetEnoughMana() ? Color.Silver : Color.Red;
+        DisjunctionManaLabel.TextColor = Caster.GetEnoughMana() ? Color.Silver : Color.Red;
 
         Spell? spell = UI.Engine.GamePack.SpellControl[SpellId.Disjunction];
-        int mana = _caster.GetMana();
+        int mana = Caster.GetMana();
         Spell? fSpellControlSpell = UI.Engine.GamePack.SpellControl[SpellId.Disjunction];
-        int fCasterMana = _caster.GetMana();
+        int fCasterMana = Caster.GetMana();
         int spellMana = spell.GetCastingManaWithOriginalSlip();
         // A missing enchantment has mana -1. The line shows the spell cost alone (deviations.md section 160).
-        DisjunctionManaLabel.Text = _caster.SelectedEnchantment() is null && !GateSwitches.EmulateOriginalBugs
+        DisjunctionManaLabel.Text = Caster.SelectedEnchantment() is null && !GateSwitches.EmulateOriginalBugs
             ? spellMana.ToString(CultureInfo.InvariantCulture)
             : $"{spellMana.ToString(CultureInfo.InvariantCulture)} + {mana.ToString(CultureInfo.InvariantCulture)} = {(fSpellControlSpell.GetCastingManaWithOriginalSlip() + fCasterMana).ToString(CultureInfo.InvariantCulture)}";
-        DisjunctionChanceLabel.Text = $"{_caster.DispelChance.ToString(CultureInfo.InvariantCulture)}%";
-        int dispelChanceMax = _caster.DispelChanceMax;
+        DisjunctionChanceLabel.Text = $"{Caster.DispelChance.ToString(CultureInfo.InvariantCulture)}%";
+        int dispelChanceMax = Caster.DispelChanceMax;
         ChanceSlider.Max = dispelChanceMax;
-        ChanceSlider.Position = _caster.DispelChance;
+        ChanceSlider.Position = Caster.DispelChance;
     }
 
     // AoWDisjunctionDlg.pas:233
@@ -125,8 +131,8 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
             EnchantmentList.Selected = index;
             OwnerList.Selected = index;
             object? objectValue = EnchantmentList.Items.Objects[index];
-            _caster.SetEnchantmentId(ObjectToInt(objectValue));
-            GlobalEnchantment? enchantment = _caster.SelectedEnchantment();
+            Caster.SetEnchantmentId(ObjectToInt(objectValue));
+            GlobalEnchantment? enchantment = Caster.SelectedEnchantment();
             if (enchantment is not null)
             {
                 MapCoordinate location = enchantment.GetLocation();
@@ -138,7 +144,7 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
             }
 
             // Without a caster the window closes at its next update.
-            if (Location.X == -1 && _caster.Source is { } source)
+            if (Location.X == -1 && Caster.Source is { } source)
             {
                 Location = source.GetLocation();
             }
@@ -155,14 +161,14 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
     // AoWDisjunctionDlg.pas:262
     public void Execute(DisjunctionSpellCaster caster)
     {
-        _ = (_caster?.Release());
+        _ = (CasterOrNull?.Release());
 
         _ = caster.AddRef();
-        _caster = caster;
+        Caster = caster;
         UpdateEnchantments();
         SelectEnchantment(0);
         UI.General.Manager.OverlayPriority = 49;
-        Window.HasSubject = () => _caster is null || _caster.Valid();
+        Window.HasSubject = () => CasterOrNull is null || Caster.Valid();
         Window.Visible = true;
     }
 
@@ -178,9 +184,9 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
             return;
         }
 
-        if (_caster.CanCast(ref reason))
+        if (Caster.CanCast(ref reason))
         {
-            if (_caster.Cast())
+            if (Caster.Cast())
             {
                 Window.Visible = false;
             }
@@ -200,7 +206,7 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
     // AoWDisjunctionDlg.pas:106
     public void ChanceSliderChange()
     {
-        _caster.SetDispelChance(ChanceSlider.Position);
+        Caster.SetDispelChance(ChanceSlider.Position);
         UpdateChance();
     }
 
@@ -234,7 +240,8 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
     // The list changes while the window is open. MapEvents calls this from the global magic event.
     public void RefreshWhileOpen()
     {
-        if (GateSwitches.EmulateOriginalBugs || Window is null || !Window.Visible || _caster is null)
+        // A dialog without its layout has no window.
+        if (GateSwitches.EmulateOriginalBugs || Window is null || !Window.Visible || CasterOrNull is null)
         {
             return;
         }
@@ -247,12 +254,12 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
     // The original leaves the highlight on the index after a sort (deviations.md section 160).
     private void KeepHeldEnchantment(bool intoView)
     {
-        if (GateSwitches.EmulateOriginalBugs || _caster is null)
+        if (GateSwitches.EmulateOriginalBugs || CasterOrNull is null)
         {
             return;
         }
 
-        int held = _caster.EnchantmentId;
+        int held = Caster.EnchantmentId;
         int index = HeldRow.IndexOf(EnchantmentList.Items, holds: item => ObjectToInt(item) == held);
         if (index >= 0)
         {
@@ -261,7 +268,7 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
             return;
         }
 
-        _caster.SetEnchantmentId(-1);
+        Caster.SetEnchantmentId(-1);
         SelectEnchantment(-1);
         UpdateChance();
         HeldRow.Show(index: -1, bar: EnchantmentsScrollBar, list: EnchantmentList, intoView: false, linked: [OwnerList]);

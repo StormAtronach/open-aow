@@ -1374,7 +1374,7 @@ public sealed class FileDialogPreviewErrorTests
             }
             finally
             {
-                run.Dialog.PresentIfNewFailure(@"Save\crc.oasg", previousFailure: previousFailure!, picked: picked);
+                run.Dialog.PresentIfNewFailure(@"Save\crc.oasg", previousFailure: previousFailure, picked: picked);
             }
 
             Assert.True(picked);

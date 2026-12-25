@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWEmailGameSettingsDlg.pas.
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -15,25 +14,27 @@ namespace Aow.Game.UI.Dialogs;
 // editable email address list. setup control
 public sealed partial class EmailGameSettingsDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Edit LocalEmailAddressEdit { get; private set; }
-    public Edit EmailAddressEdit1 { get; private set; }
-    public Panel PlayerPanel { get; private set; }
-    public Label PlayerLabel1 { get; private set; }
-    public VerticalScrollBar PlayerScrollBar { get; private set; }
-    public Label PlayerLabel2 { get; private set; }
-    public Label PlayerLabel3 { get; private set; }
-    public Edit EmailAddressEdit2 { get; private set; }
-    public Edit EmailAddressEdit3 { get; private set; }
-    public Label PlayerLabel4 { get; private set; }
-    public Edit EmailAddressEdit4 { get; private set; }
-    public Edit EmailGameNameEdit { get; private set; }
-    public Label PlayerLabel5 { get; private set; }
-    public Edit EmailAddressEdit5 { get; private set; }
-    public Label PlayerLabel6 { get; private set; }
-    public Edit EmailAddressEdit6 { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Edit LocalEmailAddressEdit { get; private set; } = null!;
+    public Edit EmailAddressEdit1 { get; private set; } = null!;
+    public Panel PlayerPanel { get; private set; } = null!;
+    public Label PlayerLabel1 { get; private set; } = null!;
+    public VerticalScrollBar PlayerScrollBar { get; private set; } = null!;
+    public Label PlayerLabel2 { get; private set; } = null!;
+    public Label PlayerLabel3 { get; private set; } = null!;
+    public Edit EmailAddressEdit2 { get; private set; } = null!;
+    public Edit EmailAddressEdit3 { get; private set; } = null!;
+    public Label PlayerLabel4 { get; private set; } = null!;
+    public Edit EmailAddressEdit4 { get; private set; } = null!;
+    public Edit EmailGameNameEdit { get; private set; } = null!;
+    public Label PlayerLabel5 { get; private set; } = null!;
+    public Edit EmailAddressEdit5 { get; private set; } = null!;
+    public Label PlayerLabel6 { get; private set; } = null!;
+    public Edit EmailAddressEdit6 { get; private set; } = null!;
 
-    public DelphiStringList EmailAddresses { get; private set; }
+    // EmailGameSettingsDialogCreate sets it.
+    public DelphiStringList EmailAddresses { get; private set; } = null!;
 
     private SetupControl? _setupControl;
 
@@ -41,6 +42,7 @@ public sealed partial class EmailGameSettingsDialog(UIContext ui) : UIModule(ui)
     public void EmailGameSettingsDialogCreate() => EmailAddresses = [];
 
     // AoWEmailGameSettingsDlg.pas:90
+    // A session without create events never made the list.
     public void EmailGameSettingsDialogDestroy() => EmailAddresses?.Dispose();
 
     // AoWEmailGameSettingsDlg.pas:95

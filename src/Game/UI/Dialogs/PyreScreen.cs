@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWPyreScrn.pas.
 using Aow.Game.Audio;
 using Aow.Game.Draw;
@@ -16,9 +15,10 @@ namespace Aow.Game.UI.Dialogs;
 // game-over event, animation frame
 public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
 {
-    public Panel DeadPanel { get; private set; }
-    public Image LeaderFaceFrame { get; private set; }
-    public UserDrawBox PyreAnimationView { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Panel DeadPanel { get; private set; } = null!;
+    public Image LeaderFaceFrame { get; private set; } = null!;
+    public UserDrawBox PyreAnimationView { get; private set; } = null!;
 
     private object? _animation;
 
@@ -77,7 +77,7 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
     // AOWPyreScrn.pas:127
     // A picture or a mode that fails puts the screen back, and the end of the chain runs as after the
     // continue button. The original leaves the overlay and the reference (docs/specs/deviations.md section 240).
-    public void ShowGameOver(GameOverEventLog eventValue, ExecuteDoneEvent done)
+    public void ShowGameOver(GameOverEventLog eventValue, ExecuteDoneEvent? done)
     {
         if (GateSwitches.EmulateOriginalBugs)
         {
@@ -97,7 +97,7 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
         bool titlePanel = UI.TitleWindow.TitlePanel.Visible;
         bool deadPanel = DeadPanel.Visible;
         bool mainWindow = UI.TitleWindow.MainWindow.Visible;
-        SongStatus previousSong = SavedSongStatus;
+        SongStatus? previousSong = SavedSongStatus;
         VideoDialog.SceneState scene = UI.VideoDialog.CaptureScene();
         string directory = RtlHost.Files.CurrentDirectory;
         try
@@ -178,7 +178,7 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
         ShowResults(UI.ResultsWindow);
     }
 
-    private void OpenGameOver(GameOverEventLog eventValue, ExecuteDoneEvent done, bool addReference)
+    private void OpenGameOver(GameOverEventLog eventValue, ExecuteDoneEvent? done, bool addReference)
     {
         _animationFrame = 0;
         if (addReference)
@@ -227,14 +227,15 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
     public void LeaderFaceFrPreDraw(LockedSurface lockedSurface)
     {
         Rect r = default;
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             r.Left = DeadPanel.AbsoluteLeft + LeaderFaceFrame.WinLeft + 45;
             r.Right = r.Left + 103;
             r.Top = DeadPanel.AbsoluteTop + LeaderFaceFrame.WinTop + 35;
             r.Bottom = r.Top + 128;
-            strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Leader.ShowFace(r, lockedSurface);
+            // A leader that fell stays with the player.
+            strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Leader!.ShowFace(r, lockedSurface);
         }
     }
 
@@ -269,7 +270,8 @@ public sealed partial class PyreScreen(UIContext ui) : UIModule(ui)
         x += DeadPanel.AbsoluteLeft;
         string text;
         StrategicMap strategicMap = UI.Engine.StrategicMap;
-        switch (strategicMap.Players.GetPlayers(GameOverEvent.Player).GameOverStatus)
+        // The screen is open only with its log.
+        switch (strategicMap.Players.GetPlayers(GameOverEvent!.Player).GameOverStatus)
         {
             case GameOverStatus.Lost:
                 int frame = _animationFrame / 3 % 9;

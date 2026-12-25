@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWFileDialog.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -33,27 +32,28 @@ namespace Aow.Game.UI.Dialogs;
 // directory, last filename, save event, done callback, dialog mode
 public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Button OpenButton { get; private set; }
-    public Label TitleLabel { get; private set; }
-    public ListBox<FileTime> FileList { get; set; }
-    public Edit FileNameEdit { get; set; }
-    public ComboBox DriveComboBox { get; private set; }
-    public Label SavedPlayersLabel { get; set; }
-    public Label SavedSizeLabel { get; set; }
-    public Label SavedTownsLabel { get; set; }
-    public Label SavedTurnsLabel { get; set; }
-    public Label ScenarioPlayersLabel { get; set; }
-    public Label ScenarioSizeLabel { get; set; }
-    public Label ScenarioTownsLabel { get; set; }
-    public Panel NewPanel { get; private set; }
-    public ListBox<FileTime> SaveList { get; set; }
-    public Edit SaveFileNameEdit { get; set; }
-    public Panel SavePanel { get; private set; }
-    public ListBox<FileTime> DateList { get; set; }
-    public Edit PathEdit { get; set; }
-    public Panel SaveListFrame { get; private set; }
-    public VerticalScrollBar SaveScrollBar { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Button OpenButton { get; private set; } = null!;
+    public Label TitleLabel { get; private set; } = null!;
+    public ListBox<FileTime> FileList { get; set; } = null!;
+    public Edit FileNameEdit { get; set; } = null!;
+    public ComboBox DriveComboBox { get; private set; } = null!;
+    public Label SavedPlayersLabel { get; set; } = null!;
+    public Label SavedSizeLabel { get; set; } = null!;
+    public Label SavedTownsLabel { get; set; } = null!;
+    public Label SavedTurnsLabel { get; set; } = null!;
+    public Label ScenarioPlayersLabel { get; set; } = null!;
+    public Label ScenarioSizeLabel { get; set; } = null!;
+    public Label ScenarioTownsLabel { get; set; } = null!;
+    public Panel NewPanel { get; private set; } = null!;
+    public ListBox<FileTime> SaveList { get; set; } = null!;
+    public Edit SaveFileNameEdit { get; set; } = null!;
+    public Panel SavePanel { get; private set; } = null!;
+    public ListBox<FileTime> DateList { get; set; } = null!;
+    public Edit PathEdit { get; set; } = null!;
+    public Panel SaveListFrame { get; private set; } = null!;
+    public VerticalScrollBar SaveScrollBar { get; private set; } = null!;
 
     public string Directory { get; set; } = "";
     public string LastFileName { get; set; } = "";
@@ -75,19 +75,19 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     private SaveGameEventLog? _saveEvent;
     private ExecuteDoneEvent? _done;
-    private StrategicMap _attemptMap;
-    private WorldMapCampaign _attemptCampaign;
-    private GameMap _attemptStartedMap;
-    private List<DroppedObject> _attemptDrops;
+    private StrategicMap? _attemptMap;
+    private WorldMapCampaign? _attemptCampaign;
+    private GameMap? _attemptStartedMap;
+    private List<DroppedObject>? _attemptDrops;
     private bool _attemptIsCampaign;
     private long _attemptLength;
-    private string _attemptName;
+    private string? _attemptName;
     private long _attemptStampTicks;
     private bool _attemptStamped;
     private int _campaignOverlay;
     private bool _campaignOverlayRaised;
-    private List<Label> _saveErrorRows;
-    private List<Label> _scenarioErrorRows;
+    private List<Label>? _saveErrorRows;
+    private List<Label>? _scenarioErrorRows;
 
     // is the data pointer of FDone
     public int Mode { get; set; }
@@ -100,7 +100,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         SaveGameEventLog? eventValue = _saveEvent;
         _done = null;
         _saveEvent = null;
-        done?.Invoke(eventValue);
+        // The Show method sets the callback and the log together.
+        done?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
@@ -153,7 +154,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     private void PresentFileError(string text)
     {
-        if (UI.MessageDialog is MessageDialog dialog && dialog.MessageMemo != null && dialog.Window != null && dialog.OKPanel != null)
+        // A message dialog without its layout shows nothing, so the host message replaces it.
+        if (UI.Find<MessageDialog>() is { } dialog && dialog.MessageMemo is not null && dialog.Window is not null && dialog.OKPanel is not null)
         {
             MessageDialog.ResetMessageDialog(dialog);
             foreach (string line in text.Split('\n', options: StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -174,9 +176,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     // text is only for a false result that stored a new non-continued failure. A true pick keeps
     // a later CRC failure off this dialog. A false result that left the failure record alone is
     // a joining client, a demo restriction or an e-mail map.
-    internal void PresentIfNewFailure(string name, FileLogRecord previousFailure, bool picked)
+    internal void PresentIfNewFailure(string name, FileLogRecord? previousFailure, bool picked)
     {
-        FileLogRecord failure = FileBoundary.LastFailure;
+        FileLogRecord? failure = FileBoundary.LastFailure;
         if (ReferenceEquals(failure, objB: previousFailure) || failure is null || failure.Succeeded)
         {
             return;
@@ -195,7 +197,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     }
 
     // A load outside this dialog shows the same file and reason. An unchanged record shows nothing.
-    internal void PresentLoadFailure(string name, FileLogRecord previousFailure)
+    internal void PresentLoadFailure(string name, FileLogRecord? previousFailure)
     {
         if (!HasNewFailure(previousFailure))
         {
@@ -219,13 +221,13 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     private static bool HasNewFailure(FileLogRecord? previousFailure)
     {
-        FileLogRecord failure = FileBoundary.LastFailure;
+        FileLogRecord? failure = FileBoundary.LastFailure;
         return !ReferenceEquals(failure, objB: previousFailure) && failure is not null && !failure.Succeeded;
     }
 
     internal string[] InlineRows(bool scenario)
     {
-        List<Label> rows = scenario ? _scenarioErrorRows : _saveErrorRows;
+        List<Label>? rows = scenario ? _scenarioErrorRows : _saveErrorRows;
         if (rows is null)
         {
             return [];
@@ -258,7 +260,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     private static string FileErrorText(string fileName, FileLogRecord? previousFailure)
     {
-        FileLogRecord failure = FileBoundary.LastFailure;
+        FileLogRecord? failure = FileBoundary.LastFailure;
         if (!ReferenceEquals(failure, objB: previousFailure) && failure is not null)
         {
             (string text, bool namesTheFile) = ShownRecordText(fileName, record: failure);
@@ -312,9 +314,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     // stable code and the location wrapped by words, then the message wrapped by words. A word
     // wider than the strip is fitted with an ellipsis. The last row ends with an ellipsis when
     // more words remain. A good preview puts the cells back. The modal on Open keeps the full text.
-    private void ShowPreviewError(string fileName, FileLogRecord previousFailure)
+    private void ShowPreviewError(string fileName, FileLogRecord? previousFailure)
     {
-        FileLogRecord failure = FileBoundary.LastFailure;
+        FileLogRecord? failure = FileBoundary.LastFailure;
         string codeLine = "";
         string message = "The open did not read the file.";
         if (!ReferenceEquals(failure, objB: previousFailure) && failure is not null && failure.Report.Error is FormatDiagnostic diagnostic)
@@ -363,13 +365,14 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     private void ShowInline(string fileName, string codeLine, string message, bool scenario)
     {
         ShowStatCells(scenario, visible: false);
-        Label source = scenario ? ScenarioPlayersLabel : SavedPlayersLabel;
-        BaseWindow strip = StripOf(source);
+        // A dialog without its layout has no stat label, no strip and no font.
+        Label? source = scenario ? ScenarioPlayersLabel : SavedPlayersLabel;
+        BaseWindow? strip = StripOf(source);
         int width = strip is { WinWidth: > 0 } ? strip.WinWidth : InlineStripWidth;
         int top = EditBand(scenario, strip: strip);
         int height = strip is not null && strip.WinHeight > top ? strip.WinHeight - top : InlineStripHeight - top;
         int limit = Math.Max(1, width - 4);
-        ImageLibraryFont font = source?.Font;
+        ImageLibraryFont? font = source?.Font;
         string[] lines = WrapInline(fileName, codeLine: codeLine, message: message, font: font, width: limit, height: height);
         List<Label> rows = EnsureRows(scenario, count: lines.Length, source: source, strip: strip, width: width);
         int rowHeight = RowHeight(font);
@@ -379,7 +382,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             bool used = i < lines.Length && lines[i].Length > 0;
             row.Text = used ? lines[i] : "";
             row.Visible = used;
-            row.Font = font;
+            row.Font = font!;
             if (source is not null)
             {
                 row.TextColor = source.TextColor;
@@ -399,7 +402,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         HideRows(_scenarioErrorRows);
     }
 
-    private static void HideRows(List<Label> rows)
+    private static void HideRows(List<Label>? rows)
     {
         if (rows is null)
         {
@@ -429,7 +432,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         SetStatVisible(SavedTurnsLabel, visible: visible);
     }
 
-    private static void SetStatVisible(Label label, bool visible)
+    private static void SetStatVisible(Label? label, bool visible)
     {
         if (label is null)
         {
@@ -449,12 +452,12 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         }
     }
 
-    private static BaseWindow StripOf(Label stat)
+    private static BaseWindow? StripOf(Label? stat)
         => stat?.Window is Panel { Window: { WinWidth: > 0 } strip } ? strip : null;
 
-    private int EditBand(bool scenario, BaseWindow strip)
+    private int EditBand(bool scenario, BaseWindow? strip)
     {
-        Edit edit = scenario ? FileNameEdit : SaveFileNameEdit;
+        Edit? edit = scenario ? FileNameEdit : SaveFileNameEdit;
         if (strip is null || edit?.Window != strip)
         {
             return 0;
@@ -464,9 +467,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         return band is > 0 and < InlineStripHeight ? band : InlineEditBand;
     }
 
-    private List<Label> EnsureRows(bool scenario, int count, Label source, BaseWindow strip, int width)
+    private List<Label> EnsureRows(bool scenario, int count, Label? source, BaseWindow? strip, int width)
     {
-        List<Label> rows = scenario ? _scenarioErrorRows : _saveErrorRows;
+        List<Label>? rows = scenario ? _scenarioErrorRows : _saveErrorRows;
         rows ??= [];
         if (scenario)
         {
@@ -508,7 +511,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         return rows;
     }
 
-    private static string[] WrapInline(string fileName, string codeLine, string message, ImageLibraryFont font, int width, int height)
+    private static string[] WrapInline(string fileName, string codeLine, string message, ImageLibraryFont? font, int width, int height)
     {
         int rowHeight = RowHeight(font);
         int maxRows = Math.Max(1, height / rowHeight);
@@ -523,7 +526,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         return [.. lines];
     }
 
-    private static void AppendWrapped(List<string> lines, string text, ImageLibraryFont font, int width, int maxRows)
+    private static void AppendWrapped(List<string> lines, string text, ImageLibraryFont? font, int width, int maxRows)
     {
         if (text.Length == 0 || lines.Count >= maxRows)
         {
@@ -546,7 +549,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         }
     }
 
-    private static int RowHeight(ImageLibraryFont font)
+    private static int RowHeight(ImageLibraryFont? font)
     {
         if (font is null)
         {
@@ -557,7 +560,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         return height > 0 ? height : 12;
     }
 
-    private static string TakeWords(ImageLibraryFont font, int width, string[] words, ref int index, bool ellipsis)
+    private static string TakeWords(ImageLibraryFont? font, int width, string[] words, ref int index, bool ellipsis)
     {
         if (index >= words.Length)
         {
@@ -599,7 +602,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         return built;
     }
 
-    private static string FitWidth(ImageLibraryFont font, int width, string text, bool ellipsis)
+    private static string FitWidth(ImageLibraryFont? font, int width, string text, bool ellipsis)
     {
         if (font is null || width <= 0 || text.Length == 0 || font.GetTextWidth(text) <= width || !ellipsis)
         {
@@ -815,7 +818,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                     bool campaignName = DocumentKind.CampaignSave.HasExtension(ExtractFileExt(SaveFileNameEdit.Text));
                     if (!RtlHost.Files.FileExists(SaveFileNameEdit.Text))
                     {
-                        FileLogRecord previousFailure = FileBoundary.LastFailure;
+                        FileLogRecord? previousFailure = FileBoundary.LastFailure;
                         _ = FileBoundary.Open(chosenFileName, profile: campaignName ? GameProfile.Campaign : GameProfile.WorldMap);
                         PresentFileError(FileErrorText(chosenFileName, previousFailure: previousFailure));
                         break;
@@ -833,7 +836,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                         break;
                     }
 
-                    StrategicMap strategicMap = UI.Engine.StrategicMap;
+                    StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
                     if (strategicMap is not null)
                     {
                         if (strategicMap.CombatMap is not null)
@@ -856,7 +859,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                         }
                     }
 
-                    StrategicMap engineStrategicMap = UI.Engine.StrategicMap;
+                    StrategicMap? engineStrategicMap = UI.Engine.StrategicMapOrNull;
                     if (engineStrategicMap is null || engineStrategicMap.ExitPending)
                     {
                         Window.Visible = false;
@@ -878,7 +881,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                             break;
                         }
 
-                        FileLogRecord previousFailure = FileBoundary.LastFailure;
+                        FileLogRecord? previousFailure = FileBoundary.LastFailure;
                         try
                         {
                             if (UI.Engine.Campaign is not null)
@@ -921,7 +924,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                 case 2:
                     if (!IsEmpty(FileNameEdit.Text) && !RtlHost.Files.FileExists(FileNameEdit.Text))
                     {
-                        FileLogRecord previousFailure = FileBoundary.LastFailure;
+                        FileLogRecord? previousFailure = FileBoundary.LastFailure;
                         string fullName = path + FileNameEdit.Text;
                         _ = FileBoundary.Open(fullName, profile: GameProfile.WorldMap);
                         PresentFileError(FileErrorText(fullName, previousFailure: previousFailure));
@@ -978,9 +981,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             SaveFileNameEdit.Text = item;
             if (!DocumentKind.CampaignSave.HasExtension(ExtractFileExt(SaveFileNameEdit.Text)))
             {
-                FileLogRecord previousFailure = FileBoundary.LastFailure;
+                FileLogRecord? previousFailure = FileBoundary.LastFailure;
                 List<DroppedObject> dropped = [];
-                StrategicMap map = UI.Engine.CreatePreviewHsm<StrategicMap>(SaveFileNameEdit.Text, profile: GameProfile.WorldMap, dropped: dropped);
+                StrategicMap? map = UI.Engine.CreatePreviewHsm<StrategicMap>(SaveFileNameEdit.Text, profile: GameProfile.WorldMap, dropped: dropped);
                 if (map is not null)
                 {
                     int count = map.Players.GetCount();
@@ -1020,7 +1023,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
                         RestoreStatStrips();
                     }
 
-                    map?.Dispose();
+                    map.Dispose();
                 }
                 else
                 {
@@ -1029,8 +1032,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             }
             else
             {
-                FileLogRecord previousFailure = FileBoundary.LastFailure;
-                GameFileTree tree = FileBoundary.Open(SaveFileNameEdit.Text, profile: GameProfile.Campaign);
+                FileLogRecord? previousFailure = FileBoundary.LastFailure;
+                GameFileTree? tree = FileBoundary.Open(SaveFileNameEdit.Text, profile: GameProfile.Campaign);
                 if (tree is null)
                 {
                     ShowPreviewError(SaveFileNameEdit.Text, previousFailure: previousFailure);
@@ -1240,11 +1243,11 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     private static readonly string s_selectText = "Select";
 
-    internal DelphiStringList? Drives { get; set; }
+    internal DelphiStringList Drives { get; set; } = null!;
 
-    internal DelphiStringList? Directories { get; set; }
+    internal DelphiStringList Directories { get; set; } = null!;
 
-    internal DelphiStringList<FileTime>? Files { get; set; }
+    internal DelphiStringList<FileTime> Files { get; set; } = null!;
 
     internal static int CompareFileDates(string s1, string s2, object? o1, object? o2)
     {
@@ -1361,8 +1364,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     private bool TryPrepareCampaign(string name)
     {
         ReleaseAttempt();
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
-        GameFileTree tree = FileBoundary.Open(name, profile: GameProfile.Campaign);
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
+        GameFileTree? tree = FileBoundary.Open(name, profile: GameProfile.Campaign);
         if (tree is null)
         {
             PresentFileError(FileErrorText(name, previousFailure: previousFailure));
@@ -1376,7 +1379,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             return false;
         }
 
-        GameMap started = null;
+        GameMap? started = null;
         if (campaign.ScenarioStarted)
         {
             bool shown = ShowCampaignProgress(name);
@@ -1414,7 +1417,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     // read has returned a map. The song keeps playing until that install.
     private bool ShowCampaignProgress(string name)
     {
-        ProgressDialog progress = UI.ProgressDialog;
+        // A progress dialog without its layout shows nothing.
+        ProgressDialog? progress = UI.Find<ProgressDialog>();
         if (progress?.Window is null || progress.StatusLabel is null || progress.TitleLabel is null || progress.ProgressBar is null)
         {
             return false;
@@ -1427,7 +1431,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         progress.ProgressBar.Position = 0;
         progress.ProgressBar.Max = 100;
         progress.Window.Visible = true;
-        if (!_campaignOverlayRaised && UI.TitleScene?.Window is { Visible: false } && UI.General?.Manager is not null)
+        if (!_campaignOverlayRaised && UI.Find<TitleScene>()?.Window is { Visible: false } && UI.Find<General>()?.Manager is not null)
         {
             _campaignOverlay = UI.General.Manager.PendingOverlayPriority;
             _campaignOverlayRaised = true;
@@ -1444,7 +1448,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             return;
         }
 
-        if (_campaignOverlayRaised && UI.General?.Manager is not null)
+        if (_campaignOverlayRaised && UI.Find<General>()?.Manager is not null)
         {
             UI.General.Manager.OverlayPriority = _campaignOverlay;
             _campaignOverlayRaised = false;
@@ -1462,9 +1466,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     private bool TryPrepareMap(string name)
     {
         ReleaseAttempt();
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
         List<DroppedObject> dropped = [];
-        StrategicMap map = UI.Engine.CreatePreviewHsm<StrategicMap>(name, profile: GameProfile.WorldMap, dropped: dropped);
+        StrategicMap? map = UI.Engine.CreatePreviewHsm<StrategicMap>(name, profile: GameProfile.WorldMap, dropped: dropped);
         if (map is null)
         {
             PresentFileError(FileErrorText(name, previousFailure: previousFailure));
@@ -1481,8 +1485,9 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     private void InstallPreparedMap(string name)
     {
-        StrategicMap map = _attemptMap;
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        // LoadSelectedGame prepared the map or found it prepared.
+        StrategicMap map = _attemptMap!;
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
         ClearAttempt();
         try
         {
@@ -1511,7 +1516,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         }
         finally
         {
-            if (map is not null && !ReferenceEquals(map, UI.Engine.HexSpriteMap))
+            if (!ReferenceEquals(map, UI.Engine.HexSpriteMap))
             {
                 map.Dispose();
             }
@@ -1520,12 +1525,13 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     private void InstallPreparedCampaign(string name)
     {
-        WorldMapCampaign campaign = _attemptCampaign;
-        GameMap started = _attemptStartedMap;
+        // LoadSelectedGame prepared the campaign or found it prepared.
+        WorldMapCampaign campaign = _attemptCampaign!;
+        GameMap? started = _attemptStartedMap;
         List<DroppedObject> drops = _attemptDrops ?? [];
-        StrategicMap previous = UI.Engine.StrategicMap;
+        StrategicMap? previous = UI.Engine.StrategicMapOrNull;
         ClearAttempt();
-        if (UI.Engine.StrategicMap is not null)
+        if (UI.Engine.StrategicMapOrNull is not null)
         {
             UI.Engine.CloseHsm(null);
         }
@@ -1533,7 +1539,8 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
         UI.Engine.InstallReadCampaign(name, campaign: campaign);
         if (campaign.ScenarioStarted && started is not null)
         {
-            _ = AudioHost.SongPlayer.Stop(false);
+            // The host makes the song player at startup.
+            _ = AudioHost.SongPlayer!.Stop(false);
             AudioHost.SongPlayer.Songs.Clear();
             _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
             UI.Engine.InstallReadMap(started);
@@ -1557,7 +1564,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
             _ = report.Report(UI);
         }
 
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null && !ReferenceEquals(strategicMap, objB: previous))
         {
             General.StartGame(UI.General);
@@ -1574,7 +1581,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
     {
         string currentDirectory = RtlHost.Files.CurrentDirectory;
         string relative = RtlHost.Files.ExtractRelativePath(dialog.UI.Engine.StartupDirectory, destination: $"{currentDirectory}\\{name}");
-        FileLogRecord previousFailure = FileBoundary.LastFailure;
+        FileLogRecord? previousFailure = FileBoundary.LastFailure;
         bool picked = false;
         try
         {
@@ -1589,7 +1596,7 @@ public sealed partial class FileDialogWindow(UIContext ui) : UIModule(ui)
 
     internal static void OpenSelectedGame(FileDialogWindow dialog) => dialog.LoadSelectedGame(dialog.LastFileName);
 
-    internal static void ShowSaveGameEvent(FileDialogWindow dialog, SaveGameEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowSaveGameEvent(FileDialogWindow dialog, SaveGameEventLog eventValue, ExecuteDoneEvent? done)
     {
         EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._saveEvent is not null, finish: dialog.FinishDialog);
         dialog._done = done;

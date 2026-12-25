@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from FastCombatWin.pas.
 using Aow.Game.Combat;
 using Aow.Game.Draw;
@@ -17,29 +16,30 @@ namespace Aow.Game.UI.Dialogs;
 // event, retained event
 public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
 {
-    public Window MainWindow { get; private set; }
-    public Label LeftSideLabel { get; private set; }
-    public Label RightSideLabel { get; private set; }
-    public Panel Party1Panel { get; private set; }
-    public Image Party1Background { get; private set; }
-    public Panel Party2Panel { get; private set; }
-    public Image Party2Background { get; private set; }
-    public Panel Party3Panel { get; private set; }
-    public Image Party3Background { get; private set; }
-    public Panel Party4Panel { get; private set; }
-    public Image Party4Background { get; private set; }
-    public Panel Party5Panel { get; private set; }
-    public Image Party5Background { get; private set; }
-    public Panel Party6Panel { get; private set; }
-    public Image Party6Background { get; private set; }
-    public Panel Party7Panel { get; private set; }
-    public Image Party7Background { get; private set; }
-    public HorizontalScrollBar SequencePositionSlider { get; private set; }
-    public HorizontalScrollBar SequenceSpeedSlider { get; private set; }
-    public Image GlowImage { get; private set; }
-    public Label ModeLabel { get; private set; }
-    public UserDrawBox LeftShieldView { get; private set; }
-    public UserDrawBox RightShieldView { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window MainWindow { get; private set; } = null!;
+    public Label LeftSideLabel { get; private set; } = null!;
+    public Label RightSideLabel { get; private set; } = null!;
+    public Panel Party1Panel { get; private set; } = null!;
+    public Image Party1Background { get; private set; } = null!;
+    public Panel Party2Panel { get; private set; } = null!;
+    public Image Party2Background { get; private set; } = null!;
+    public Panel Party3Panel { get; private set; } = null!;
+    public Image Party3Background { get; private set; } = null!;
+    public Panel Party4Panel { get; private set; } = null!;
+    public Image Party4Background { get; private set; } = null!;
+    public Panel Party5Panel { get; private set; } = null!;
+    public Image Party5Background { get; private set; } = null!;
+    public Panel Party6Panel { get; private set; } = null!;
+    public Image Party6Background { get; private set; } = null!;
+    public Panel Party7Panel { get; private set; } = null!;
+    public Image Party7Background { get; private set; } = null!;
+    public HorizontalScrollBar SequencePositionSlider { get; private set; } = null!;
+    public HorizontalScrollBar SequenceSpeedSlider { get; private set; } = null!;
+    public Image GlowImage { get; private set; } = null!;
+    public Label ModeLabel { get; private set; } = null!;
+    public UserDrawBox LeftShieldView { get; private set; } = null!;
+    public UserDrawBox RightShieldView { get; private set; } = null!;
 
     private int _phase;
     private int _phaseFrame;
@@ -49,7 +49,8 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
     private int _leftOpacity;
     private int _rightShield;
     private int _rightOpacity;
-    private CombatViewer _viewer;
+    // FastBattleWindowCreate sets it.
+    private CombatViewer _viewer = null!;
     private ExecuteDoneEvent? _done;
     private EventLog? _event;
 
@@ -245,7 +246,8 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
             {
                 if (combat.CombatData.Parties.GetParty((byte)i) is not null)
                 {
-                    if (combat.CombatData.Parties.GetParty((byte)i).Army.Units.Count == 0)
+                    // The test above found the party.
+                    if (combat.CombatData.Parties.GetParty((byte)i)!.Army.Units.Count == 0)
                     {
                         if (_viewer.Logbook.FinalData.CombatResult is not ((byte)CombatResult.CannotInflictDamage or (byte)CombatResult.Undecided or (byte)CombatResult.CannotBreachWall))
                         {
@@ -324,7 +326,8 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
         EventLog? log = _event;
         _done = null;
         _event = null;
-        done?.Invoke(log);
+        // The Show method sets the callback and the log together.
+        done?.Invoke(log!);
 
         _ = (log?.Release());
     }
@@ -350,7 +353,7 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
     }
 
     // FastCombatWin.pas:405
-    public void FCWinDrawSurface(Surface surface, int left, int top)
+    public void FCWinDrawSurface(Surface? surface, int left, int top)
     {
         LockedSurface lockedSurface = default;
         try
@@ -365,7 +368,8 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
                 _viewer.Update();
             }
 
-            if (surface.Lock(ref lockedSurface) >= 0)
+            // The caller passes the surface of the display.
+            if (surface!.Lock(ref lockedSurface) >= 0)
             {
                 if (SequencePositionSlider.Position != _viewer.Position)
                 {
@@ -587,7 +591,7 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
 
     // A fast battle that fails before the window opens gives the overlay and the reference back.
     // The original leaves both (docs/specs/deviations.md section 240).
-    internal static void ShowCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent? done)
     {
         EventWindows.CloseForNextLog(dialog.MainWindow, holdsLog: () => dialog._event is not null, finish: dialog.FinishDialog);
         Assert(dialog._event is null, message: "", file: "FastCombatWin.pas", line: 159);
@@ -616,7 +620,7 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
         }
     }
 
-    private static void OpenCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent done)
+    private static void OpenCombatEvent(FastBattleWindow dialog, CombatEventLog eventValue, ExecuteDoneEvent? done)
     {
         dialog.UI.General.Manager.OverlayPriority = 49;
         _ = eventValue.AddRef();
@@ -627,7 +631,7 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
         dialog.MainWindow.Visible = true;
     }
 
-    internal static void InitializeCombatDialog(FastBattleWindow dialog, CombatLogbook? logbook)
+    internal static void InitializeCombatDialog(FastBattleWindow dialog, CombatLogbook logbook)
     {
         dialog._viewer.Initialize(logbook);
         Battle combat = dialog._viewer.Combat;
@@ -652,14 +656,15 @@ public sealed partial class FastBattleWindow(UIContext ui) : UIModule(ui)
                 sbyte playerIndex = combat.CombatData.Players.GetPlayers((sbyte)party.PlayerIndex).Player;
                 int partyRace = playerIndex != 0 ? dialog.UI.Engine.StrategicMap.Players.GetPlayers(playerIndex).PlayerRace : 12;
 
-                image.CurrentImage = partyRace + 21;
+                // The loop counts to 7, and each of those parties has its image.
+                image!.CurrentImage = partyRace + 21;
                 image.Visible = true;
             }
             else
             {
                 if (i != 7)
                 {
-                    image.Visible = false;
+                    image!.Visible = false;
                 }
             }
 

@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWConstructDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.UI.Controls;
@@ -12,21 +12,26 @@ namespace Aow.Game.UI.Dialogs;
 // activation request
 public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public ListBox<ConstructionControl> ConstructionList { get; private set; }
-    public ListBox ConstructionCostList { get; private set; }
-    public ListBox ConstructionTurnsList { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public ListBox<ConstructionControl> ConstructionList { get; private set; } = null!;
+    public ListBox ConstructionCostList { get; private set; } = null!;
+    public ListBox ConstructionTurnsList { get; private set; } = null!;
 
-    private AbilityActivation? _request;
+    // The request that the open window shows. Execute sets it and the hide clears it.
+    [AllowNull]
+    private AbilityActivation Request { get => field!; set; }
+
+    private AbilityActivation? RequestOrNull => Request;
 
     // AoWConstructDlg.pas:117
     public void Execute(AbilityActivation request)
     {
-        _ = (_request?.Release());
+        _ = (RequestOrNull?.Release());
 
         _ = request.AddRef();
-        _request = request;
-        if (UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(_request.UnitId) is null)
+        Request = request;
+        if (UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Request.UnitId) is null)
         {
             Window.Visible = false;
             Finish();
@@ -34,22 +39,22 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
         }
 
         UpdateConstructions();
-        Window.HasSubject = () => _request is null || UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(_request.UnitId) is not null;
+        Window.HasSubject = () => RequestOrNull is null || UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Request.UnitId) is not null;
         Window.Visible = true;
     }
 
     // AoWConstructDlg.pas:108
     public void Finish()
     {
-        _ = (_request?.Release());
-        _request = null;
+        _ = (RequestOrNull?.Release());
+        Request = null;
     }
 
     // AoWConstructDlg.pas:142
     public void UpdateConstructions()
     {
         Window.IsDrawn = false;
-        Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(_request.UnitId);
+        Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Request.UnitId);
         if (u is null)
         {
             Window.Visible = false;
@@ -122,8 +127,9 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
 
         if (condition)
         {
-            Troop? u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(_request.UnitId);
-            ConstructionControl? control = ConstructionList.Items.Objects[ConstructionList.Selected];
+            // ValidateSubject found the unit, and each row carries its construction.
+            Troop u = UI.Engine.StrategicMap.UnitControl.FindUnitInPlay(Request.UnitId)!;
+            ConstructionControl control = ConstructionList.Items.Objects[ConstructionList.Selected]!;
             string reason = "";
             if (control.CanConstruct(u, ref reason))
             {

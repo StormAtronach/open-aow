@@ -167,9 +167,9 @@ public sealed class Issue675CityScreenTests
         {
             CityScreen screen = Ui.Add(new CityScreen(Ui));
             DialogControls.Fill(screen, Owner);
-            FieldInfo field = typeof(CityScreen).GetField("_city", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("The field _city is missing.");
-            field.SetValue(screen, value: city);
+            PropertyInfo property = typeof(CityScreen).GetProperty("City", bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("The property City is missing.");
+            property.SetValue(screen, value: city);
             screen.Window.Visible = true;
             return screen;
         }

@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWCastUnitSpellDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
@@ -16,33 +16,36 @@ namespace Aow.Game.UI.Dialogs;
 // retained unit spell caster
 public sealed partial class CastUnitSpellDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Panel UnitPanel { get; private set; }
-    public Panel TopPanel { get; private set; }
-    public Label SpellUpkeepLabel { get; private set; }
-    public Label SpellManaLabel { get; private set; }
-    public Label CastingManaLabel { get; private set; }
-    public Label SpellNameLabel { get; private set; }
-    public Label CasterNameLabel { get; private set; }
-    public Label CastingPointsLabel { get; private set; }
-    public CheckBox Unit1CheckBox { get; private set; }
-    public CheckBox Unit2CheckBox { get; private set; }
-    public CheckBox Unit3CheckBox { get; private set; }
-    public CheckBox Unit4CheckBox { get; private set; }
-    public CheckBox Unit5CheckBox { get; private set; }
-    public CheckBox Unit6CheckBox { get; private set; }
-    public CheckBox Unit7CheckBox { get; private set; }
-    public CheckBox Unit8CheckBox { get; private set; }
-    public Image SpellFrame { get; private set; }
-    public Image FaceFrame { get; private set; }
-    public Label SelectionInfoLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Panel UnitPanel { get; private set; } = null!;
+    public Panel TopPanel { get; private set; } = null!;
+    public Label SpellUpkeepLabel { get; private set; } = null!;
+    public Label SpellManaLabel { get; private set; } = null!;
+    public Label CastingManaLabel { get; private set; } = null!;
+    public Label SpellNameLabel { get; private set; } = null!;
+    public Label CasterNameLabel { get; private set; } = null!;
+    public Label CastingPointsLabel { get; private set; } = null!;
+    public CheckBox Unit1CheckBox { get; private set; } = null!;
+    public CheckBox Unit2CheckBox { get; private set; } = null!;
+    public CheckBox Unit3CheckBox { get; private set; } = null!;
+    public CheckBox Unit4CheckBox { get; private set; } = null!;
+    public CheckBox Unit5CheckBox { get; private set; } = null!;
+    public CheckBox Unit6CheckBox { get; private set; } = null!;
+    public CheckBox Unit7CheckBox { get; private set; } = null!;
+    public CheckBox Unit8CheckBox { get; private set; } = null!;
+    public Image SpellFrame { get; private set; } = null!;
+    public Image FaceFrame { get; private set; } = null!;
+    public Label SelectionInfoLabel { get; private set; } = null!;
 
-    public UnitSpellCaster? Caster { get; set; }
+    // The caster that the open window shows. MapEvents.ShowUnitSpellCaster sets it and the hide clears it.
+    [AllowNull] public UnitSpellCaster Caster { get => field!; set; }
+    public UnitSpellCaster? CasterOrNull => Caster;
 
     // AoWCastUnitSpellDlg.pas:79
     public void ClearCaster()
     {
-        _ = (Caster?.Release());
+        _ = (CasterOrNull?.Release());
         Caster = null;
     }
 
@@ -117,12 +120,13 @@ public sealed partial class CastUnitSpellDialog(UIContext ui) : UIModule(ui)
         {
             if (u.GetFace() is not null)
             {
+                // The test above found the face.
                 r.Left = FaceFrame.WinLeft + TopPanel.AbsoluteLeft;
                 r.Right = r.Left + FaceFrame.WinWidth;
                 r.Top = FaceFrame.WinTop + TopPanel.AbsoluteTop;
                 r.Bottom = r.Top + FaceFrame.WinHeight;
 
-                u.GetFace().ShowStretched(r, lockedSurface: surface);
+                u.GetFace()!.ShowStretched(r, lockedSurface: surface);
             }
         }
     }
@@ -136,7 +140,7 @@ public sealed partial class CastUnitSpellDialog(UIContext ui) : UIModule(ui)
     public void SpellFrPreDraw(LockedSurface surface)
     {
         Rect r = default;
-        if (Caster is not null)
+        if (CasterOrNull is not null)
         {
             Spell? spell = UI.Engine.GamePack.SpellControl[Caster.CasterSpellId];
             if (spell is not null)

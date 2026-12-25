@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWItemsFoundDlg.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 
@@ -19,25 +19,31 @@ namespace Aow.Game.UI.Dialogs;
 // item offset, completion event, item event
 public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public Label TitleLabel { get; private set; }
-    public Panel PickupPanel { get; private set; }
-    public Panel OKPanel { get; private set; }
-    public Memo MessageMemo { get; private set; }
-    public Button LeftButton { get; private set; }
-    public Button RightButton { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public Label TitleLabel { get; private set; } = null!;
+    public Panel PickupPanel { get; private set; } = null!;
+    public Panel OKPanel { get; private set; } = null!;
+    public Memo MessageMemo { get; private set; } = null!;
+    public Button LeftButton { get; private set; } = null!;
+    public Button RightButton { get; private set; } = null!;
 
     private int _itemOffset;
     private ExecuteDoneEvent? _done;
-    private ItemExplorationSiteEventLog? _event;
+
+    // The log that the open window shows. ShowItemsFound sets it and the hide clears it.
+    [AllowNull]
+    private ItemExplorationSiteEventLog Event { get => field!; set; }
+
+    private ItemExplorationSiteEventLog? EventOrNull => Event;
 
     // AoWItemsFoundDlg.pas:80
     public Hero? GetHero()
     {
-        if (_event is not null)
+        if (EventOrNull is not null)
         {
             StrategicMap strategicMap = UI.Engine.StrategicMap;
-            ArmyHexSprite army = strategicMap.MapContainer.GetFieldMapCoordinate(_event.Location).GetArmyHexSprite();
+            ArmyHexSprite? army = strategicMap.MapContainer.GetFieldMapCoordinate(Event.Location).GetArmyHexSprite();
             if (army is not null && army.Army.Player == strategicMap.SeatedPlayer)
             {
                 return army.Army.Hero(255, types: RosterTables.AllHeroTypes);
@@ -52,10 +58,11 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
     {
         Window.Visible = false;
         ExecuteDoneEvent? done = _done;
-        ItemExplorationSiteEventLog? eventValue = _event;
+        ItemExplorationSiteEventLog? eventValue = EventOrNull;
         _done = null;
-        _event = null;
-        done?.Invoke(eventValue);
+        Event = null;
+        // The Show method sets the callback and the log together.
+        done?.Invoke(eventValue!);
 
         _ = (eventValue?.Release());
     }
@@ -77,12 +84,12 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
     // AoWItemsFoundDlg.pas:95
     public void Gnd3Draw(CheckBox sender, LockedSurface lockedSurface, int slot)
     {
-        ItemExplorationSiteEventLog? eventValue = _event;
+        ItemExplorationSiteEventLog? eventValue = EventOrNull;
         if (eventValue is not null)
         {
             if (slot + _itemOffset < eventValue.ItemIds.Count)
             {
-                int itemId = _event.ItemIds[slot + _itemOffset];
+                int itemId = Event.ItemIds[slot + _itemOffset];
                 Item? item = UI.Engine.StrategicMap.ItemControl.FindItem(itemId);
                 item?.Show(Window.WinLeft + sender.WinLeft, Window.WinTop + sender.WinTop, surface: lockedSurface);
             }
@@ -110,7 +117,8 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
                 {
                     if (UI.Engine.StrategicMap.TextControl.FindId(55) is not null)
                     {
-                        TextControlItem? id = UI.Engine.StrategicMap.TextControl.FindId(55);
+                        // The test above found the text.
+                        TextControlItem id = UI.Engine.StrategicMap.TextControl.FindId(55)!;
                         eventValue.Message.Assign(id.Text);
                         UI.Engine.StrategicMap.TriggerExecuteEventLog(eventValue, immediate: true, done: null);
                     }
@@ -128,9 +136,9 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
         if (button == MouseButton.Right)
         {
             box.PopupMenu = null;
-            if (_itemOffset + slot < _event.ItemIds.Count)
+            if (_itemOffset + slot < Event.ItemIds.Count)
             {
-                int itemId = _event.ItemIds[_itemOffset + slot];
+                int itemId = Event.ItemIds[_itemOffset + slot];
                 Item? item = UI.Engine.StrategicMap.ItemControl.FindItem(itemId);
                 if (item is not null)
                 {
@@ -154,7 +162,7 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
     // AoWItemsFoundDlg.pas:164
     public void RightBtnClick()
     {
-        if (_itemOffset + 5 < _event.ItemIds.Count)
+        if (_itemOffset + 5 < Event.ItemIds.Count)
         {
             _itemOffset += 1;
             Window.IsDrawn = false;
@@ -170,14 +178,14 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
         }
     }
 
-    internal static void ShowItemsFound(ItemsFoundDialog dialog, ItemExplorationSiteEventLog eventValue, ExecuteDoneEvent done)
+    internal static void ShowItemsFound(ItemsFoundDialog dialog, ItemExplorationSiteEventLog eventValue, ExecuteDoneEvent? done)
     {
-        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog._event is not null, finish: dialog.Finish);
+        EventWindows.CloseForNextLog(dialog.Window, holdsLog: () => dialog.EventOrNull is not null, finish: dialog.Finish);
         dialog.Reset();
         dialog._done = done;
         _ = eventValue.AddRef();
-        dialog._event = eventValue;
-        ItemExplorationSiteEventLog log = dialog._event;
+        dialog.Event = eventValue;
+        ItemExplorationSiteEventLog log = dialog.Event;
         dialog.TitleLabel.Text = log.Title;
         string text = log.Messages.Text;
         dialog.MessageMemo.Items.Text = text;

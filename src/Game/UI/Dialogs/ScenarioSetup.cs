@@ -1,6 +1,6 @@
-#nullable disable warnings
 // Translated from AoWScenSetup.pas.
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Aow.Game.Audio;
 using Aow.Game.Draw;
@@ -20,116 +20,122 @@ namespace Aow.Game.UI.Dialogs;
 // map-validation delay. setup control. ping delay. chat scroll pending
 public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
 {
-    public Memo ChatMemo { get; private set; }
-    public VerticalScrollBar ChatScrollBar { get; private set; }
-    public Edit ChatEdit { get; private set; }
-    public ListBox PlayerList { get; private set; }
-    public Button PickScenarioButton { get; private set; }
-    public Button StartButton { get; private set; }
-    public Panel ScenarioSetupPanel { get; private set; }
-    public Image Side1PlayerIcon { get; private set; }
-    public ComboBox Side1PlayerComboBox { get; private set; }
-    public HorizontalScrollBar TurnTimeSlider { get; private set; }
-    public Label TurnTimeValueLabel { get; private set; }
-    public HorizontalScrollBar TurnsSlider { get; private set; }
-    public Label TurnsValueLabel { get; private set; }
-    public ComboBox PlayModeComboBox { get; private set; }
-    public Label Side1InfoLabel { get; private set; }
-    public ComboBox Side1BehaviorComboBox { get; private set; }
-    public ComboBox Side3BehaviorComboBox { get; private set; }
-    public Image Side3PlayerIcon { get; private set; }
-    public Label Side3PlayerLabel { get; private set; }
-    public ComboBox Side3PlayerComboBox { get; private set; }
-    public Label Side3InfoLabel { get; private set; }
-    public ComboBox Side2BehaviorComboBox { get; private set; }
-    public Image Side2PlayerIcon { get; private set; }
-    public Label Side2InfoLabel { get; private set; }
-    public ComboBox Side2PlayerComboBox { get; private set; }
-    public Label Side2PlayerLabel { get; private set; }
-    public Label Side4InfoLabel { get; private set; }
-    public Label Side4PlayerLabel { get; private set; }
-    public ComboBox Side4PlayerComboBox { get; private set; }
-    public Image Side4PlayerIcon { get; private set; }
-    public Image Side5PlayerIcon { get; private set; }
-    public ComboBox Side5PlayerComboBox { get; private set; }
-    public ComboBox Side5BehaviorComboBox { get; private set; }
-    public Label Side5InfoLabel { get; private set; }
-    public Label Side5PlayerLabel { get; private set; }
-    public ComboBox Side6BehaviorComboBox { get; private set; }
-    public Image Side6PlayerIcon { get; private set; }
-    public Label Side6PlayerLabel { get; private set; }
-    public ComboBox Side6PlayerComboBox { get; private set; }
-    public Label Side6InfoLabel { get; private set; }
-    public ComboBox Side7BehaviorComboBox { get; private set; }
-    public Image Side7PlayerIcon { get; private set; }
-    public Label Side7PlayerLabel { get; private set; }
-    public ComboBox Side7PlayerComboBox { get; private set; }
-    public Label Side7InfoLabel { get; private set; }
-    public Label Side8InfoLabel { get; private set; }
-    public Label Side8PlayerLabel { get; private set; }
-    public ComboBox Side8BehaviorComboBox { get; private set; }
-    public ComboBox Side8PlayerComboBox { get; private set; }
-    public Image Side8PlayerIcon { get; private set; }
-    public Image Side9PlayerIcon { get; private set; }
-    public ComboBox Side9PlayerComboBox { get; private set; }
-    public ComboBox Side9BehaviorComboBox { get; private set; }
-    public Label Side9InfoLabel { get; private set; }
-    public Label Side9PlayerLabel { get; private set; }
-    public ComboBox Side10BehaviorComboBox { get; private set; }
-    public Image Side10PlayerIcon { get; private set; }
-    public Label Side10PlayerLabel { get; private set; }
-    public ComboBox Side10PlayerComboBox { get; private set; }
-    public Label Side10InfoLabel { get; private set; }
-    public ComboBox Side11BehaviorComboBox { get; private set; }
-    public Image Side11PlayerIcon { get; private set; }
-    public Label Side11PlayerLabel { get; private set; }
-    public ComboBox Side11PlayerComboBox { get; private set; }
-    public Label Side11InfoLabel { get; private set; }
-    public Label Side12InfoLabel { get; private set; }
-    public Label Side12PlayerLabel { get; private set; }
-    public ComboBox Side12BehaviorComboBox { get; private set; }
-    public ComboBox Side12PlayerComboBox { get; private set; }
-    public Image Side12PlayerIcon { get; private set; }
-    public ComboBox PreferredRaceComboBox { get; private set; }
-    public Label PreferredRaceLabel { get; private set; }
-    public CheckBox CustomizeLeadersCheckBox { get; private set; }
-    public Label CustomizeLeadersLabel { get; private set; }
-    public Button EjectButton { get; private set; }
-    public ComboBox Side4BehaviorComboBox { get; private set; }
-    public Panel Side1FogPanel { get; private set; }
-    public Label Side1PlayerLabel { get; private set; }
-    public Panel Side2FogPanel { get; private set; }
-    public Panel Side3FogPanel { get; private set; }
-    public Panel Side4FogPanel { get; private set; }
-    public Panel Side8FogPanel { get; private set; }
-    public Panel Side7FogPanel { get; private set; }
-    public Panel Side6FogPanel { get; private set; }
-    public Panel Side5FogPanel { get; private set; }
-    public Panel Side12FogPanel { get; private set; }
-    public Panel Side11FogPanel { get; private set; }
-    public Panel Side10FogPanel { get; private set; }
-    public Panel Side9FogPanel { get; private set; }
-    public ListBox PreferredRaceList { get; private set; }
-    public ListBox PingList { get; private set; }
-    public VerticalScrollBar PlayerListScrollBar { get; private set; }
-    public Panel SettingsFogPanel { get; private set; }
-    public CheckBox ExplorationCheckBox { get; private set; }
-    public Label ScenarioLabel { get; private set; }
-    public Label HostNameLabel { get; private set; }
-    public Label PlayerNameLabel { get; private set; }
-    public Label FileNameLabel { get; private set; }
-    public Button MakeHostButton { get; private set; }
-    public Panel RestartSettingsFogPanel { get; private set; }
-    public Image ChatFogImage { get; private set; }
-    public CheckBox LeadersOnMapCheckBox { get; private set; }
-    public CheckBox AlliedVictoryCheckBox { get; private set; }
-    public Label AlliedVictoryLabel { get; private set; }
-    public ComboBox TacticalCombatComboBox { get; private set; }
-    public Label TacticalCombatLabel { get; private set; }
-    public CheckBox AlwaysViewTacticalCombatCheckBox { get; private set; }
-    public Label AlwaysViewTacticalCombatLabel { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Memo ChatMemo { get; private set; } = null!;
+    public VerticalScrollBar ChatScrollBar { get; private set; } = null!;
+    public Edit ChatEdit { get; private set; } = null!;
+    public ListBox PlayerList { get; private set; } = null!;
+    public Button PickScenarioButton { get; private set; } = null!;
+    public Button StartButton { get; private set; } = null!;
+    public Panel ScenarioSetupPanel { get; private set; } = null!;
+    public Image Side1PlayerIcon { get; private set; } = null!;
+    public ComboBox Side1PlayerComboBox { get; private set; } = null!;
+    public HorizontalScrollBar TurnTimeSlider { get; private set; } = null!;
+    public Label TurnTimeValueLabel { get; private set; } = null!;
+    public HorizontalScrollBar TurnsSlider { get; private set; } = null!;
+    public Label TurnsValueLabel { get; private set; } = null!;
+    public ComboBox PlayModeComboBox { get; private set; } = null!;
+    public Label Side1InfoLabel { get; private set; } = null!;
+    public ComboBox Side1BehaviorComboBox { get; private set; } = null!;
+    public ComboBox Side3BehaviorComboBox { get; private set; } = null!;
+    public Image Side3PlayerIcon { get; private set; } = null!;
+    public Label Side3PlayerLabel { get; private set; } = null!;
+    public ComboBox Side3PlayerComboBox { get; private set; } = null!;
+    public Label Side3InfoLabel { get; private set; } = null!;
+    public ComboBox Side2BehaviorComboBox { get; private set; } = null!;
+    public Image Side2PlayerIcon { get; private set; } = null!;
+    public Label Side2InfoLabel { get; private set; } = null!;
+    public ComboBox Side2PlayerComboBox { get; private set; } = null!;
+    public Label Side2PlayerLabel { get; private set; } = null!;
+    public Label Side4InfoLabel { get; private set; } = null!;
+    public Label Side4PlayerLabel { get; private set; } = null!;
+    public ComboBox Side4PlayerComboBox { get; private set; } = null!;
+    public Image Side4PlayerIcon { get; private set; } = null!;
+    public Image Side5PlayerIcon { get; private set; } = null!;
+    public ComboBox Side5PlayerComboBox { get; private set; } = null!;
+    public ComboBox Side5BehaviorComboBox { get; private set; } = null!;
+    public Label Side5InfoLabel { get; private set; } = null!;
+    public Label Side5PlayerLabel { get; private set; } = null!;
+    public ComboBox Side6BehaviorComboBox { get; private set; } = null!;
+    public Image Side6PlayerIcon { get; private set; } = null!;
+    public Label Side6PlayerLabel { get; private set; } = null!;
+    public ComboBox Side6PlayerComboBox { get; private set; } = null!;
+    public Label Side6InfoLabel { get; private set; } = null!;
+    public ComboBox Side7BehaviorComboBox { get; private set; } = null!;
+    public Image Side7PlayerIcon { get; private set; } = null!;
+    public Label Side7PlayerLabel { get; private set; } = null!;
+    public ComboBox Side7PlayerComboBox { get; private set; } = null!;
+    public Label Side7InfoLabel { get; private set; } = null!;
+    public Label Side8InfoLabel { get; private set; } = null!;
+    public Label Side8PlayerLabel { get; private set; } = null!;
+    public ComboBox Side8BehaviorComboBox { get; private set; } = null!;
+    public ComboBox Side8PlayerComboBox { get; private set; } = null!;
+    public Image Side8PlayerIcon { get; private set; } = null!;
+    public Image Side9PlayerIcon { get; private set; } = null!;
+    public ComboBox Side9PlayerComboBox { get; private set; } = null!;
+    public ComboBox Side9BehaviorComboBox { get; private set; } = null!;
+    public Label Side9InfoLabel { get; private set; } = null!;
+    public Label Side9PlayerLabel { get; private set; } = null!;
+    public ComboBox Side10BehaviorComboBox { get; private set; } = null!;
+    public Image Side10PlayerIcon { get; private set; } = null!;
+    public Label Side10PlayerLabel { get; private set; } = null!;
+    public ComboBox Side10PlayerComboBox { get; private set; } = null!;
+    public Label Side10InfoLabel { get; private set; } = null!;
+    public ComboBox Side11BehaviorComboBox { get; private set; } = null!;
+    public Image Side11PlayerIcon { get; private set; } = null!;
+    public Label Side11PlayerLabel { get; private set; } = null!;
+    public ComboBox Side11PlayerComboBox { get; private set; } = null!;
+    public Label Side11InfoLabel { get; private set; } = null!;
+    public Label Side12InfoLabel { get; private set; } = null!;
+    public Label Side12PlayerLabel { get; private set; } = null!;
+    public ComboBox Side12BehaviorComboBox { get; private set; } = null!;
+    public ComboBox Side12PlayerComboBox { get; private set; } = null!;
+    public Image Side12PlayerIcon { get; private set; } = null!;
+    public ComboBox PreferredRaceComboBox { get; private set; } = null!;
+    public Label PreferredRaceLabel { get; private set; } = null!;
+    public CheckBox CustomizeLeadersCheckBox { get; private set; } = null!;
+    public Label CustomizeLeadersLabel { get; private set; } = null!;
+    public Button EjectButton { get; private set; } = null!;
+    public ComboBox Side4BehaviorComboBox { get; private set; } = null!;
+    public Panel Side1FogPanel { get; private set; } = null!;
+    public Label Side1PlayerLabel { get; private set; } = null!;
+    public Panel Side2FogPanel { get; private set; } = null!;
+    public Panel Side3FogPanel { get; private set; } = null!;
+    public Panel Side4FogPanel { get; private set; } = null!;
+    public Panel Side8FogPanel { get; private set; } = null!;
+    public Panel Side7FogPanel { get; private set; } = null!;
+    public Panel Side6FogPanel { get; private set; } = null!;
+    public Panel Side5FogPanel { get; private set; } = null!;
+    public Panel Side12FogPanel { get; private set; } = null!;
+    public Panel Side11FogPanel { get; private set; } = null!;
+    public Panel Side10FogPanel { get; private set; } = null!;
+    public Panel Side9FogPanel { get; private set; } = null!;
+    public ListBox PreferredRaceList { get; private set; } = null!;
+    public ListBox PingList { get; private set; } = null!;
+    public VerticalScrollBar PlayerListScrollBar { get; private set; } = null!;
+    public Panel SettingsFogPanel { get; private set; } = null!;
+    public CheckBox ExplorationCheckBox { get; private set; } = null!;
+    public Label ScenarioLabel { get; private set; } = null!;
+    public Label HostNameLabel { get; private set; } = null!;
+    public Label PlayerNameLabel { get; private set; } = null!;
+    public Label FileNameLabel { get; private set; } = null!;
+    public Button MakeHostButton { get; private set; } = null!;
+    public Panel RestartSettingsFogPanel { get; private set; } = null!;
+    public Image ChatFogImage { get; private set; } = null!;
+    public CheckBox LeadersOnMapCheckBox { get; private set; } = null!;
+    public CheckBox AlliedVictoryCheckBox { get; private set; } = null!;
+    public Label AlliedVictoryLabel { get; private set; } = null!;
+    public ComboBox TacticalCombatComboBox { get; private set; } = null!;
+    public Label TacticalCombatLabel { get; private set; } = null!;
+    public CheckBox AlwaysViewTacticalCombatCheckBox { get; private set; } = null!;
+    public Label AlwaysViewTacticalCombatLabel { get; private set; } = null!;
 
-    public SetupControl? SetupControl { get; set; }
+    // The setup of the new game that the open screen shows. Execute sets it and CloseSetup clears it.
+    [AllowNull]
+    public SetupControl SetupControl { get => field!; set; }
+
+    public SetupControl? SetupControlOrNull => SetupControl;
+
     public bool ChatScrollPending { get; set; }
 
     // AoWScenSetup.pas:526
@@ -188,7 +194,8 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
             _ = PlayModeComboBox.Items.AddObject(classic, item: IntToObject(1));
         }
 
-        bool condition = AudioHost.SongPlayer.CurrentIndex == -1;
+        // The host makes the song player at startup.
+        bool condition = AudioHost.SongPlayer!.CurrentIndex == -1;
         if (!condition)
         {
             int count = AudioHost.SongPlayer.Songs.Count;
@@ -252,7 +259,8 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
             CloseSetup();
             if (UI.SetupEvents.LobbyGame)
             {
-                _ = GameHost.MainForm.CloseRequested();
+                // A game from a lobby runs in the main window.
+                _ = GameHost.MainForm!.CloseRequested();
             }
             else
             {
@@ -572,7 +580,7 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
 
     internal static void UpdateScenarioSetup(ScenarioSetup setup)
     {
-        if (setup.SetupControl is not null)
+        if (setup.SetupControlOrNull is not null)
         {
             SetupControl control = setup.SetupControl;
             setup.PlayerList.Items.Clear();

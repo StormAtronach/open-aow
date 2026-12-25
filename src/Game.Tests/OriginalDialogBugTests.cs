@@ -180,7 +180,7 @@ public sealed class OriginalDialogBugTests
             MapEvents.ShowUnitSpellCaster(dialog, caster);
 
             Assert.False(dialog.Window.Visible);
-            Assert.Null(dialog.Caster);
+            Assert.Null(dialog.CasterOrNull);
             Assert.Equal(1, caster.ReleaseCount);
             Assert.Equal(0, caster.Release());
         }

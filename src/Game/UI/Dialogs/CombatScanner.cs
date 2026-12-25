@@ -1,4 +1,3 @@
-#nullable disable warnings
 
 using Aow.Game.UI.Grids;
 using Aow.Game.UI.Windows;
@@ -7,8 +6,9 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class CombatScanner(UIContext ui) : UIModule(ui)
 {
-    public Window CombatScannerWindow { get; private set; }
-    public Scanner Scanner { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window CombatScannerWindow { get; private set; } = null!;
+    public Scanner Scanner { get; private set; } = null!;
 
     // AoWTCScanner.pas:38
     public void ScannerChangeTileBox()
@@ -27,7 +27,8 @@ public sealed partial class CombatScanner(UIContext ui) : UIModule(ui)
     // AoWTCScanner.pas:51
     public void TCScannerWinDrag()
     {
-        CombatScannerWindow.Alignment.RightOffset = CombatScannerWindow.WindowManager.WinWidth - CombatScannerWindow.WinLeft - CombatScannerWindow.WinWidth;
+        // Only a window on the screen moves, and its manager holds it.
+        CombatScannerWindow.Alignment.RightOffset = CombatScannerWindow.WindowManager!.WinWidth - CombatScannerWindow.WinLeft - CombatScannerWindow.WinWidth;
         CombatScannerWindow.Alignment.TopOffset = CombatScannerWindow.WinTop;
     }
 

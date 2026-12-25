@@ -857,7 +857,7 @@ public sealed class PreparedUnitSpellCastTests
 
             prepared.PlaceParty(party);
             prepared.Spell.TargetPartySelected(prepared.Hero, party: party);
-            UnitSpellCaster caster = dialog.Caster ?? throw new InvalidOperationException("The dialog has no caster.");
+            UnitSpellCaster caster = dialog.CasterOrNull ?? throw new InvalidOperationException("The dialog has no caster.");
             ClickFirstUnit(dialog.Unit1CheckBox);
             if (targetCount == 2)
             {
@@ -924,7 +924,7 @@ public sealed class PreparedUnitSpellCastTests
         }
         finally
         {
-            if (dialog is not null && dialog.Caster is not null)
+            if (dialog is not null && dialog.CasterOrNull is not null)
             {
                 dialog.ClearCaster();
             }

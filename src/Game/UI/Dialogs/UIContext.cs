@@ -1,4 +1,3 @@
-#nullable disable warnings
 using System.Runtime.InteropServices;
 using Aow.Game.Layout;
 using Aow.Rtl;
@@ -14,7 +13,8 @@ namespace Aow.Game.UI.Dialogs;
 // The context fills while the modules load: a module is published before its layout runs, as
 // Application.CreateForm published the global, so the layout of a later module reads the earlier
 // ones through the context. A context that loaded only some modules, as a test builds one, reads
-// null for a module it does not hold.
+// null for a module it does not hold. The module properties read as non-null, because the game
+// loads every module before a window opens, and code that tests for a module asks Find.
 //
 // The context carries the game engine the host owns, so the modules reach it as UI.Engine.
 public sealed class UIContext(GameEngine engine) : IDisposable
@@ -139,18 +139,21 @@ public sealed class UIContext(GameEngine engine) : IDisposable
         _disposed = true;
         try
         {
-            Fonts?.Dispose();
+            Find<UIFonts>()?.Dispose();
         }
         finally
         {
-            Graphics?.Dispose();
+            Find<UIGraphics>()?.Dispose();
         }
     }
 
-    private T Module<T>() where T : DataModule
-        => ModuleSlot<T>.Index >= 0 && ModuleSlot<T>.Index < _modules.Count ? (T)_modules[ModuleSlot<T>.Index] : null;
+    // The module, or null when this context has not loaded it.
+    public T? Find<T>() where T : DataModule => Module<T>();
 
-    private ref DataModule Slot<T>() where T : DataModule
+    private T Module<T>() where T : DataModule
+        => ModuleSlot<T>.Index >= 0 && ModuleSlot<T>.Index < _modules.Count ? (T)_modules[ModuleSlot<T>.Index]! : null!;
+
+    private ref DataModule? Slot<T>() where T : DataModule
     {
         int index = ModuleSlot<T>.Index;
         if (index < 0)

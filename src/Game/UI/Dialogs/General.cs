@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWWinMan.pas.
 using System.Globalization;
 using Aow.Formats;
@@ -29,8 +28,9 @@ namespace Aow.Game.UI.Dialogs;
 // unit. combat sprite
 public sealed partial class General(UIContext ui) : UIModule(ui)
 {
-    public WindowManager Manager { get; set; }
-    public ToolTip ToolTip { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public WindowManager Manager { get; set; } = null!;
+    public ToolTip ToolTip { get; private set; } = null!;
 
     public bool WindowsHidden { get; set; }
     public bool InfoVisible { get; set; }
@@ -46,7 +46,8 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
     public UnitShowInfo UnitShowInfo { get; private set; }
 
     // are part of UnitShowInfo
-    public List<CombatAbilityRef> Abilities { get; private set; }
+    // GeneralCreate sets it.
+    public List<CombatAbilityRef> Abilities { get; private set; } = null!;
     public int ActiveAbilityCount { get; private set; }
 
     public int[] SelectedUnits { get; } = new int[8];
@@ -111,7 +112,8 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
             ("combat scanner", () => UI.CombatScanner.Scanner.SetMap(null)),
             ("music", () =>
             {
-                _ = AudioHost.SongPlayer.Stop(false);
+                // The host makes the song player at startup.
+                _ = AudioHost.SongPlayer!.Stop(false);
                 AudioHost.SongPlayer.Songs.Clear();
             }),
             ("directory", () => _ = RtlHost.Files.SetCurrentDirectory(UI.Engine.StartupDirectory)),
@@ -142,7 +144,8 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
             {
                 if (UI.General.Manager.Children[i] != UI.TaskBar.TaskWindow)
                 {
-                    UI.General.Manager.Children[i].Visible = false;
+                    // A child list holds no empty slot.
+                    UI.General.Manager.Children[i]!.Visible = false;
                 }
             }
         }
@@ -274,7 +277,8 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
     // AoWWinMan.pas:123
     public void SortLists(DelphiList<ListBox> lists, int order)
     {
-        ListBox? l = lists[0];
+        // The caller fills the list with the columns of its page.
+        ListBox l = lists[0]!;
         for (int i = 1, last = l.Items.Count - 1; i <= last; i++)
         {
             int j = i - 1;
@@ -346,20 +350,20 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
                 int limit = lists.Count - 1;
                 for (; j <= limit; j += 1)
                 {
-                    lists[j].Items.Move(i, target: insertAt);
+                    lists[j]!.Items.Move(i, target: insertAt);
                 }
             }
         }
 
         foreach (ListBox? box in lists)
         {
-            l = box;
+            l = box!;
             l.ListOffset = 0;
             l.Selected = -1;
             l.Sized = false;
         }
 
-        lists?.Dispose();
+        lists.Dispose();
     }
 
     // AoWWinMan.pas:152
@@ -424,13 +428,14 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         foreach (CatalogSlot<Ability?> abilityRow in CatalogSequence.Range(UI.Engine.GamePack.AbilityControl.Abilities, first: 0, last: 169))
         {
             int i = abilityRow.Slot;
-            if (SelectedUnit.GetAbilityEnabled(AbilityId.FromInt32(i)))
+            // The caller sets the unit before it opens the ability list.
+            if (SelectedUnit!.GetAbilityEnabled(AbilityId.FromInt32(i)))
             {
                 CombatAbilityRef a = new()
                 {
                     Ability = AbilityId.FromInt32(i)
                 };
-                if (UI.General.SelectedUnit.Player == UI.Engine.StrategicMap.SeatedPlayer && (UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(i)].GetControlType(UI.General.SelectedUnit) & AbilityControlTypes.Action) != AbilityControlTypes.None)
+                if (UI.General.SelectedUnit!.Player == UI.Engine.StrategicMap.SeatedPlayer && (UI.Engine.GamePack.AbilityControl[AbilityId.FromInt32(i)].GetControlType(UI.General.SelectedUnit) & AbilityControlTypes.Action) != AbilityControlTypes.None)
                 {
                     Abilities.Insert(ActiveAbilityCount, item: a);
                     ActiveAbilityCount += 1;
@@ -524,7 +529,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
             (Abilities[i] as IDisposable)?.Dispose();
         }
 
-        Abilities?.Clear();
+        Abilities.Clear();
     }
 
     // AoWWinMan.pas:231
@@ -540,7 +545,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
             : (UI.General.Manager.WinHeight - UI.TaskBar.TaskWindow.WinHeight) / 2;
 
         scanner.WinWidth = scanner.WinHeight * 200 / 216;
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap is not null)
         {
             scanner.Visible = strategicMap.CombatMap is null && UI.MapWindow.MainWindow.Visible;
@@ -553,7 +558,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
 
         playerInfo.WinWidth = scanner.WinWidth;
         playerInfo.WinHeight = scanner.WinHeight;
-        StrategicMap engineStrategicMap = UI.Engine.StrategicMap;
+        StrategicMap? engineStrategicMap = UI.Engine.StrategicMapOrNull;
         if (engineStrategicMap is not null)
         {
             playerInfo.Visible = engineStrategicMap.CombatMap is null && UI.MapWindow.MainWindow.Visible;
@@ -637,7 +642,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
 
         tacticalBattleScanner.WinHeight = (UI.General.Manager.WinHeight - UI.TaskBar.TaskWindow.WinHeight) * 170 / 432;
         tacticalBattleScanner.WinWidth = tacticalBattleScanner.WinHeight * 150 / 170;
-        StrategicMap combatMapStrategicMap = UI.Engine.StrategicMap;
+        StrategicMap? combatMapStrategicMap = UI.Engine.StrategicMapOrNull;
         if (combatMapStrategicMap is not null)
         {
             tacticalBattleScanner.Visible = combatMapStrategicMap.CombatMap is not null && UI.MapWindow.MainWindow.Visible;
@@ -666,7 +671,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         UI.MapWindow.MapAlignWidth = AlignWidth.Both;
         Rect rectangle2 = new(0, 0, tacticalBattleScanner.WinWidth, UI.TaskBar.TaskWindow.WinHeight);
         UI.MapWindow.MapRectangle = rectangle2;
-        StrategicMap resetLayoutStrategicMap = UI.Engine.StrategicMap;
+        StrategicMap? resetLayoutStrategicMap = UI.Engine.StrategicMapOrNull;
         if (resetLayoutStrategicMap is not null)
         {
             UI.MapWindow.MainWindow.Alignment.RightOffset = resetLayoutStrategicMap.CombatMap is null
@@ -692,8 +697,8 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         if (UI.Engine.Debug)
         {
             string s;
-            StrategicMap strategicMap = UI.Engine.StrategicMap;
-            if (strategicMap is not null && (strategicMap.PlayMode != PlayMode.Simultaneous || strategicMap.Players.HumanPlayers.Count == 1) && (byte)key is >= 49 and <= 57 && UI.Engine.CombatMap is null && strategicMap.Players.GetCount() > key - 48 && UI.Engine.Registry.GetDebugMode())
+            StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
+            if (strategicMap is not null && (strategicMap.PlayMode != PlayMode.Simultaneous || strategicMap.Players.HumanPlayers.Count == 1) && (byte)key is >= 49 and <= 57 && UI.Engine.CombatMapOrNull is null && strategicMap.Players.GetCount() > key - 48 && UI.Engine.Registry.GetDebugMode())
             {
                 Player? player = strategicMap.Players.GetPlayers(key - 48);
                 player.PlayerType = player.PlayerType == PlayerType.Cpu5 ? PlayerType.Human : (PlayerType)((int)player.PlayerType + 1);
@@ -713,7 +718,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
                     s += "\\Scenario\\Custom";
                     _ = RtlHost.Files.SetCurrentDirectory(s);
                     string crap = FileBoundary.ReadName("Crap.hsm");
-                    FileLogRecord crapFailure = FileBoundary.LastFailure;
+                    FileLogRecord? crapFailure = FileBoundary.LastFailure;
                     if (LoadGame(this, name: crap))
                     {
                         StartGame(this);
@@ -729,7 +734,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
                     s += "\\Scenario\\Custom";
                     _ = RtlHost.Files.SetCurrentDirectory(s);
                     string demoMap = FileBoundary.ReadName("demomap.hsm");
-                    FileLogRecord demoFailure = FileBoundary.LastFailure;
+                    FileLogRecord? demoFailure = FileBoundary.LastFailure;
                     if (LoadGame(this, name: demoMap))
                     {
                         StartGame(this);
@@ -777,7 +782,7 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         GameEngine engine = controller.UI.Engine;
         int previousOverlay = controller.Manager.PendingOverlayPriority;
         ShowLoadProgress(controller, name: name);
-        GameMap map = null;
+        GameMap? map = null;
         List<DroppedObject> dropped = [];
         try
         {
@@ -800,25 +805,26 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
             return false;
         }
 
-        _ = AudioHost.SongPlayer.Stop(false);
+        // The host makes the song player at startup.
+        _ = AudioHost.SongPlayer!.Stop(false);
         AudioHost.SongPlayer.Songs.Clear();
         _ = (AudioHost.SoundSystem?.FadeMusicVolume(0, speed: 1));
         engine.InstallReadMap(map);
         ShowDeferredUserMessages(controller);
         ReportDroppedObjects(controller, name: name, dropped: dropped);
-        if (engine.Demo && engine.StrategicMap is not null && !engine.StrategicMap.ShowAllPlayers)
+        if (engine.Demo && engine.StrategicMapOrNull is not null && !engine.StrategicMap.ShowAllPlayers)
         {
             controller.ReturnToTitle();
         }
 
         controller.Manager.OverlayPriority = 0;
-        return engine.StrategicMap is not null;
+        return engine.StrategicMapOrNull is not null;
     }
 
     // Holds the running game's windows, runs the read and puts the windows back.
     // The read shows no window. The caller shows a message or an error after this returns.
     // In a load that installs, the install runs before that message, so the close does not hide it.
-    internal static GameMap ReadWhileWindowsAreHeld(General controller, Func<GameMap> read)
+    internal static GameMap? ReadWhileWindowsAreHeld(General controller, Func<GameMap?> read)
     {
         List<(UIComponent Control, bool Visible)> held = controller.UI.Engine.StrategicMapOrNull is not null
             ? HoldWindowsForLoad(controller)
@@ -871,7 +877,8 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
         UIComponent progress = controller.UI.ProgressDialog.Window;
         for (int i = 0; i < manager.Children.Count; i++)
         {
-            UIComponent child = manager.Children[i];
+            // A child list holds no empty slot.
+            UIComponent child = manager.Children[i]!;
             if (ReferenceEquals(child, progress))
             {
                 continue;
@@ -917,9 +924,10 @@ public sealed partial class General(UIContext ui) : UIModule(ui)
 
     internal static void StartGame(General controller)
     {
-        controller.UI.SpellBook?.ForgetPages();
+        controller.UI.Find<SpellBook>()?.ForgetPages();
         controller.WindowsHidden = false;
-        AudioHost.SongPlayer.Songs.Clear();
+        // The host makes the song player at startup.
+        AudioHost.SongPlayer!.Songs.Clear();
         StrategicMap strategicMap = controller.UI.Engine.StrategicMap;
         if (strategicMap.GameSongs.Songs.Count != 0)
         {

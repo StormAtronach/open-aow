@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWGamePlayDlg.pas.
 using System.Collections.Immutable;
 using Aow.Game.Combat;
@@ -17,28 +16,29 @@ namespace Aow.Game.UI.Dialogs;
 // pending password
 public sealed partial class GamePlayDialog(UIContext ui) : UIModule(ui)
 {
-    public Window Window { get; private set; }
-    public CheckBox AutoSaveCheckBox { get; private set; }
-    public CheckBox SkipIntroCheckBox { get; private set; }
-    public Edit PasswordEdit { get; private set; }
-    public ComboBox CombatResolveModeComboBox { get; private set; }
-    public CheckBox Classic1CheckBox { get; private set; }
-    public CheckBox Classic2CheckBox { get; private set; }
-    public CheckBox Classic3CheckBox { get; private set; }
-    public CheckBox Classic4CheckBox { get; private set; }
-    public CheckBox Classic5CheckBox { get; private set; }
-    public CheckBox Classic6CheckBox { get; private set; }
-    public CheckBox Simultaneous1CheckBox { get; private set; }
-    public CheckBox Simultaneous2CheckBox { get; private set; }
-    public CheckBox Simultaneous3CheckBox { get; private set; }
-    public CheckBox Simultaneous4CheckBox { get; private set; }
-    public CheckBox Simultaneous5CheckBox { get; private set; }
-    public CheckBox Simultaneous6CheckBox { get; private set; }
-    public CheckBox Classic7CheckBox { get; private set; }
-    public CheckBox Simultaneous7CheckBox { get; private set; }
-    public ComboBox MovementSpeedComboBox { get; private set; }
-    public CheckBox Classic8CheckBox { get; private set; }
-    public CheckBox Simultaneous8CheckBox { get; private set; }
+    // InitializeComponent sets every layout member before the module runs.
+    public Window Window { get; private set; } = null!;
+    public CheckBox AutoSaveCheckBox { get; private set; } = null!;
+    public CheckBox SkipIntroCheckBox { get; private set; } = null!;
+    public Edit PasswordEdit { get; private set; } = null!;
+    public ComboBox CombatResolveModeComboBox { get; private set; } = null!;
+    public CheckBox Classic1CheckBox { get; private set; } = null!;
+    public CheckBox Classic2CheckBox { get; private set; } = null!;
+    public CheckBox Classic3CheckBox { get; private set; } = null!;
+    public CheckBox Classic4CheckBox { get; private set; } = null!;
+    public CheckBox Classic5CheckBox { get; private set; } = null!;
+    public CheckBox Classic6CheckBox { get; private set; } = null!;
+    public CheckBox Simultaneous1CheckBox { get; private set; } = null!;
+    public CheckBox Simultaneous2CheckBox { get; private set; } = null!;
+    public CheckBox Simultaneous3CheckBox { get; private set; } = null!;
+    public CheckBox Simultaneous4CheckBox { get; private set; } = null!;
+    public CheckBox Simultaneous5CheckBox { get; private set; } = null!;
+    public CheckBox Simultaneous6CheckBox { get; private set; } = null!;
+    public CheckBox Classic7CheckBox { get; private set; } = null!;
+    public CheckBox Simultaneous7CheckBox { get; private set; } = null!;
+    public ComboBox MovementSpeedComboBox { get; private set; } = null!;
+    public CheckBox Classic8CheckBox { get; private set; } = null!;
+    public CheckBox Simultaneous8CheckBox { get; private set; } = null!;
 
     private string _newPassword = "";
 
@@ -136,7 +136,7 @@ public sealed partial class GamePlayDialog(UIContext ui) : UIModule(ui)
         Simultaneous6CheckBox.Checked = events.Contains(WindowPopupEvents.PartyDamage);
         Simultaneous7CheckBox.Checked = events.Contains(WindowPopupEvents.HeroUpgrade);
         Simultaneous8CheckBox.Checked = events.Contains(WindowPopupEvents.HeroJoin);
-        StrategicMap strategicMap = UI.Engine.StrategicMap;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap?.SeatedPlayer is not null)
         {
             Player player = strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer);
@@ -147,7 +147,7 @@ public sealed partial class GamePlayDialog(UIContext ui) : UIModule(ui)
     // AoWGamePlayDlg.pas:133
     public void ChangePasswordBtnClick()
     {
-        StrategicMap strategicMap = UI.Engine.StrategicMapOrNull;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap?.SeatedPlayer is null)
         {
             return;
@@ -169,7 +169,7 @@ public sealed partial class GamePlayDialog(UIContext ui) : UIModule(ui)
     public void OKBtnClick()
     {
         UI.General.PlayButtonSound(0);
-        StrategicMap strategicMap = UI.Engine.StrategicMapOrNull;
+        StrategicMap? strategicMap = UI.Engine.StrategicMapOrNull;
         if (strategicMap?.SeatedPlayer is not null && strategicMap.Players.GetPlayers(strategicMap.SeatedPlayer).Settings != PasswordEdit.Text)
         {
             if (strategicMap.ConnectionType != PlayerConnectionType.Network)
