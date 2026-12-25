@@ -111,13 +111,28 @@ if [ "$build_status" -ne 0 ]; then
     exit "$build_status"
 fi
 
-# AOW_GAME_MIRROR names a directory on a container volume. The copy is opt-in.
+# AOW_GAME_MIRROR names a directory. The copy is opt-in.
 # The macOS launcher does not set it, so that launch keeps the mounted folder.
+# The copy is checked by file count and size, then write permission is removed.
+# The mounted game folder stays read only.
 if [ -n "${AOW_GAME_MIRROR:-}" ]; then
     if [ -z "${AOW_GAME_ROOT:-}" ]; then
         echo "A game mirror needs a game root." >&2
         exit 2
     fi
+    case "$AOW_GAME_MIRROR" in
+        /*) ;;
+        *)
+            echo "The game mirror path is absolute." >&2
+            exit 2
+            ;;
+    esac
+    case "$AOW_GAME_MIRROR" in
+        /|/tmp|/var|/game|/src|/nuget|/src/artifacts)
+            echo "The game mirror path is not a usable directory." >&2
+            exit 2
+            ;;
+    esac
     case "$AOW_GAME_MIRROR" in
         "$AOW_GAME_ROOT"|"${AOW_GAME_ROOT}"/*)
             echo "The game mirror is inside the game root." >&2
@@ -126,12 +141,68 @@ if [ -n "${AOW_GAME_MIRROR:-}" ]; then
     esac
     mkdir -p "$AOW_GAME_MIRROR" || exit 2
     mirror_start=$(date +%s)
-    cp -a "${AOW_GAME_ROOT}/." "$AOW_GAME_MIRROR/" || {
-        echo "Failed to copy the game folder." >&2
-        exit 1
-    }
+    if ! cp -a "${AOW_GAME_ROOT}/." "$AOW_GAME_MIRROR/"; then
+        echo "GAME_COPY_PRESERVE=failed"
+        find "$AOW_GAME_MIRROR" -mindepth 1 -maxdepth 1 -print > /tmp/game-mirror-children.txt || exit 1
+        while IFS= read -r child; do
+            if [ -z "$child" ]; then
+                continue
+            fi
+            if [ -L "$child" ]; then
+                echo "The game mirror contains a link: $child" >&2
+                exit 1
+            fi
+            base=$(basename "$child")
+            if [ "$child" != "$AOW_GAME_MIRROR/$base" ]; then
+                echo "The game mirror child is outside the mirror: $child" >&2
+                exit 1
+            fi
+            rm -rf "$AOW_GAME_MIRROR/$base" || exit 1
+        done < /tmp/game-mirror-children.txt
+        rm -f /tmp/game-mirror-children.txt
+        cp -R "${AOW_GAME_ROOT}/." "$AOW_GAME_MIRROR/" || {
+            echo "Failed to copy the game folder." >&2
+            exit 1
+        }
+    else
+        echo "GAME_COPY_PRESERVE=ok"
+    fi
     mirror_end=$(date +%s)
     echo "GAME_COPY_SECONDS=$((mirror_end - mirror_start))"
+    (cd "$AOW_GAME_ROOT" && find . -type f -printf '%s %p\n' | sort) > /tmp/game-source-files.txt || exit 1
+    (cd "$AOW_GAME_MIRROR" && find . -type f -printf '%s %p\n' | sort) > /tmp/game-mirror-files.txt || exit 1
+    (cd "$AOW_GAME_ROOT" && find . -type d | sort) > /tmp/game-source-dirs.txt || exit 1
+    (cd "$AOW_GAME_MIRROR" && find . -type d | sort) > /tmp/game-mirror-dirs.txt || exit 1
+    source_files=$(wc -l < /tmp/game-source-files.txt | tr -d '[:space:]')
+    mirror_files=$(wc -l < /tmp/game-mirror-files.txt | tr -d '[:space:]')
+    source_bytes=$(awk '{ total += $1 } END { printf "%d\n", total + 0 }' /tmp/game-source-files.txt)
+    mirror_bytes=$(awk '{ total += $1 } END { printf "%d\n", total + 0 }' /tmp/game-mirror-files.txt)
+    echo "GAME_SOURCE_FILES=$source_files"
+    echo "GAME_COPY_FILES=$mirror_files"
+    echo "GAME_SOURCE_BYTES=$source_bytes"
+    echo "GAME_COPY_BYTES=$mirror_bytes"
+    if [ "$source_files" -eq 0 ] || [ "$mirror_files" -eq 0 ]; then
+        echo "The game copy is empty." >&2
+        exit 1
+    fi
+    if [ "$source_files" -ne "$mirror_files" ] || [ "$source_bytes" -ne "$mirror_bytes" ]; then
+        echo "The game copy does not match the game folder." >&2
+        exit 1
+    fi
+    if ! cmp -s /tmp/game-source-files.txt /tmp/game-mirror-files.txt; then
+        echo "The game copy does not match the game folder file sizes." >&2
+        exit 1
+    fi
+    if ! cmp -s /tmp/game-source-dirs.txt /tmp/game-mirror-dirs.txt; then
+        echo "The game copy does not match the game folder directories." >&2
+        exit 1
+    fi
+    echo "GAME_COPY_MATCH=yes"
+    chmod -R a-w "$AOW_GAME_MIRROR" || {
+        echo "Failed to remove write permission from the game copy." >&2
+        exit 1
+    }
+    echo "GAME_COPY_READONLY=yes"
     AOW_GAME_ROOT=$AOW_GAME_MIRROR
     export AOW_GAME_ROOT
     echo "GAME_ROOT=$AOW_GAME_ROOT"

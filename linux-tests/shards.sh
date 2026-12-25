@@ -3,6 +3,91 @@
 # uses the complement filter. PersistCorpusUnionTests runs after those processes.
 # The other assemblies run in one more process. Each process has its own home
 # directory, data directory and temp directory.
+# A test project with no listed test fails the run and names the assembly.
+# Earlier run folders are removed at the start. One folder remains after the run.
+# A failed process prints each failure block from its log.
+
+limit_previous_runs() {
+    root=/src/artifacts/linux-tests
+    mkdir -p "$root" || return 1
+    for old in "$root"/run-*; do
+        if [ ! -d "$old" ]; then
+            continue
+        fi
+        if [ -L "$old" ]; then
+            echo "A run folder is a link: $old" >&2
+            return 1
+        fi
+        base=$(basename "$old")
+        rest=${base#run-}
+        case "$rest" in
+            *[!0-9]*|"")
+                continue
+                ;;
+        esac
+        if [ "$old" != "$root/$base" ]; then
+            echo "A run folder is outside the work root: $old" >&2
+            return 1
+        fi
+        rm -rf "$root/$base" || return 1
+        echo "REMOVED_RUN=$base"
+    done
+}
+
+print_failure_log() {
+    label=$1
+    file=$2
+    if [ ! -f "$file" ]; then
+        echo "SHARD_LOG_MISSING $label"
+        return
+    fi
+    echo "SHARD_LOG_FAILURES $label"
+    awk '
+        {
+            line = $0
+            start = (line ~ /^[ \t]*Failed /)
+            xstart = (index(line, "[FAIL]") > 0)
+            summary = (line ~ /^Test Run Failed\./ || line ~ /^Total tests:/ || line ~ /^[ \t]+Passed:/ || line ~ /^[ \t]+Failed:/ || line ~ /^[ \t]+Skipped:/ || line ~ /^ Total time:/ || line ~ /^Results File:/)
+            if (start || xstart) {
+                if (blocks >= 30) {
+                    if (!told) {
+                        print "SHARD_LOG_MORE_FAILURES"
+                        told = 1
+                    }
+                    capture = 0
+                } else {
+                    capture = 1
+                    shown = 0
+                    blocks++
+                }
+            }
+            if (capture && shown > 0 && line ~ /^[ \t]*(Passed|Skipped) /) {
+                capture = 0
+            }
+            if (capture) {
+                print line
+                shown++
+                if (shown >= 100) {
+                    print "SHARD_LOG_TRUNCATED"
+                    capture = 0
+                }
+            }
+            if (summary) {
+                print line
+            }
+        }
+        END {
+            if (blocks == 0) {
+                print "SHARD_LOG_NO_FAILURE_BLOCK"
+            }
+        }
+    ' "$file" > "$work/failure-scan-$label.txt"
+    cat "$work/failure-scan-$label.txt"
+    if grep -q '^SHARD_LOG_NO_FAILURE_BLOCK$' "$work/failure-scan-$label.txt"; then
+        echo "SHARD_LOG_TAIL $label"
+        tail -n 80 "$file"
+    fi
+}
 
 run_sharded() {
     processes=$1
@@ -11,6 +96,7 @@ run_sharded() {
         echo "Class time file is missing: $class_times" >&2
         exit 1
     fi
+    limit_previous_runs || exit 1
 
     stamp=$(date +%s)
     work=/src/artifacts/linux-tests/run-$stamp
@@ -59,14 +145,22 @@ run_sharded() {
             esac
         fi
     done
+    project_count=0
     while IFS= read -r proj; do
         if [ -z "$proj" ]; then
             continue
         fi
         base=$(basename "$proj")
         name=${base%.*}
+        project_count=$((project_count + 1))
+        printf 'PROJECT\t%s\n' "$name" >> "$manifest"
         printf 'LIST\t%s\t%s\n' "$name" "$work/list-$name.txt" >> "$manifest"
     done < /tmp/linux-tests-projects.txt
+    if [ "$project_count" -eq 0 ]; then
+        echo "No test projects were found." >&2
+        exit 1
+    fi
+    echo "TEST_PROJECT_COUNT=$project_count"
 
     awk -f /src/linux-tests/shard.awk -v mode=plan -v processes="$processes" -v outdir="$work" < "$manifest" || exit 1
 
@@ -129,16 +223,14 @@ run_sharded() {
             if [ "$status" != "0" ]; then
                 if [ "$role" = "small" ]; then
                     small_failed=1
-                elif [ -f "$work/log/$name.log" ]; then
-                    echo "SHARD_LOG_TAIL $name"
-                    tail -n 50 "$work/log/$name.log"
+                else
+                    print_failure_log "$name" "$work/log/$name.log"
                 fi
             fi
         fi
     done < "$work/plan.tsv"
-    if [ "$small_failed" -ne 0 ] && [ -f "$work/log/small.log" ]; then
-        echo "SHARD_LOG_TAIL small"
-        tail -n 80 "$work/log/small.log"
+    if [ "$small_failed" -ne 0 ]; then
+        print_failure_log "small" "$work/log/small.log"
     fi
 
     count_manifest=$work/count-manifest.txt

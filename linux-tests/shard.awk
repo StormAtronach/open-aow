@@ -3,6 +3,7 @@
 # PersistCorpusUnionTests runs after the other game shards.
 # The last game shard uses the complement filter, so a class with no named shard still runs.
 # Other test assemblies run whole.
+# A list with no test name, or a list that never starts, stops the plan and names the assembly.
 # mode=plan reads a manifest on stdin and writes the plan under outdir.
 # mode=count reads a manifest of the expected list and the trx files and checks each test once.
 
@@ -236,8 +237,12 @@ function load_times(path,    line, class_name, seconds, parts) {
     }
 }
 
-function load_list(path, assembly,    line, armed, name, class_name, key) {
+function load_list(path, assembly,    line, armed, name, class_name, key, names_read) {
     armed = 0
+    names_read = 0
+    if (assembly in listed_project_names) {
+        die("test project listed twice: " assembly)
+    }
     while ((getline line < path) > 0) {
         sub(/\r$/, "", line)
         if (armed == 0) {
@@ -246,7 +251,13 @@ function load_list(path, assembly,    line, armed, name, class_name, key) {
             }
             continue
         }
-        if (line ~ /^[ \t]/ && trim(line) != "") {
+        if (trim(line) == "") {
+            continue
+        }
+        # Four spaces or a tab, the same name lines the Windows runner keeps.
+        # A failed list still exits 0 and then prints an exception. Those lines
+        # are not names, so an empty accepted list fails below.
+        if (index(line, "    ") == 1 || index(line, "\t") == 1) {
             name = trim(line)
             class_name = class_from_name(name)
             if (class_name == "") {
@@ -267,11 +278,16 @@ function load_list(path, assembly,    line, armed, name, class_name, key) {
             } else {
                 small_assembly[assembly] = 1
             }
+            names_read++
         }
     }
     close(path)
+    listed_project_names[assembly] = names_read
     if (armed == 0) {
         die("dotnet test --list-tests wrote no test list for " assembly)
+    }
+    if (names_read == 0) {
+        die("dotnet test --list-tests listed no tests for " assembly)
     }
 }
 
@@ -478,13 +494,55 @@ function do_plan(    slot, kind, assembly, path, count, fields) {
             remember_displays(fields[2])
         } else if (kind == "COLLECTION") {
             remember_collection(fields[2])
+        } else if (kind == "PROJECT") {
+            remember_project(fields[2])
         } else if (kind == "LIST") {
+            list_file_count++
             load_list(fields[3], fields[2])
         } else if (kind != "") {
             die("unknown plan line: " manifest[slot])
         }
     }
+    check_projects()
     write_plan()
+}
+
+function remember_project(name,    slot) {
+    if (name == "") {
+        die("a test project line has no name")
+    }
+    for (slot = 1; slot <= expected_project_count; slot++) {
+        if (expected_projects[slot] == name) {
+            die("test project listed twice: " name)
+        }
+    }
+    expected_projects[++expected_project_count] = name
+}
+
+function check_projects(    slot, project_name, found) {
+    if (expected_project_count < 1) {
+        die("no test project was listed")
+    }
+    for (slot = 1; slot <= expected_project_count; slot++) {
+        project_name = expected_projects[slot]
+        if (!(project_name in listed_project_names) || listed_project_names[project_name] == 0) {
+            die("dotnet test --list-tests listed no tests for " project_name)
+        }
+    }
+    for (project_name in listed_project_names) {
+        found = 0
+        for (slot = 1; slot <= expected_project_count; slot++) {
+            if (expected_projects[slot] == project_name) {
+                found = 1
+            }
+        }
+        if (found == 0) {
+            die("test list has no project line: " project_name)
+        }
+    }
+    if (list_file_count != expected_project_count) {
+        die("the solution lists " expected_project_count " test projects and the plan read " list_file_count " lists")
+    }
 }
 
 function load_expected(path,    line, count, fields) {
@@ -605,6 +663,7 @@ function store_result(shard, name, id, outcome, duration, message,    id_key, ba
     } else {
         covered[name] = listed_name
         covered_listed[listed_name] = 1
+        assembly_results[listed_assembly[listed_name]]++
         if (listed_name in listed_class) {
             class_duration[listed_class[listed_name]] += duration_seconds(duration)
         }
@@ -617,7 +676,7 @@ function store_result(shard, name, id, outcome, duration, message,    id_key, ba
     ran_ids[id_key] = 1
 }
 
-function do_count(    slot, count, fields, kind, name, actual, expected_count, listed_name, id_key, summary, class_name) {
+function do_count(    slot, count, fields, kind, name, actual, expected_count, listed_name, id_key, summary, class_name, assembly_name) {
     for (slot = 1; slot <= manifest_count; slot++) {
         count = split(manifest[slot], fields, "\t")
         kind = fields[1]
@@ -656,6 +715,14 @@ function do_count(    slot, count, fields, kind, name, actual, expected_count, l
             }
         } else if (!(name in covered_listed)) {
             fail_row[++fail_count] = "FAIL missing: " name
+        }
+    }
+    for (name in listed_count) {
+        assembly_expected[listed_assembly[name]] += listed_count[name]
+    }
+    for (assembly_name in assembly_expected) {
+        if ((assembly_results[assembly_name] + 0) == 0) {
+            fail_row[++fail_count] = "FAIL " assembly_name ": no result"
         }
     }
     ran = 0
