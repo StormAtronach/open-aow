@@ -11,7 +11,8 @@ using Aow.Rtl.Host;
 namespace Aow.Game.Combat;
 
 // What a battle that failed leaves behind. Each step reads the state and not the failure, so it does nothing after
-// a battle that ends well.
+// a battle that ends well. The steps change the map, so they run for the battle on the map only and never for the
+// copies in the window of a battle.
 public partial class Battle
 {
     // A death that failed halfway leaves a unit that is dead and still in an army, or one without hit points that
@@ -40,7 +41,8 @@ public partial class Battle
         TeardownSequence death = new();
         if (!unit.Status.Contains(CombatObjectStatuses.Destroyed))
         {
-            if (unit.HitPoints != 0)
+            // Decay ends its unit when the battle is over.
+            if (unit.HitPoints != 0 && (Status.Contains(CombatStatuses.Executing) || !troop.GetAbilityEnabled(AbilityId.Decay)))
             {
                 return;
             }
@@ -59,7 +61,7 @@ public partial class Battle
             CombatData.DefeatedLeaders.Add((byte)unit.CombatPlayer);
         }
 
-        if (!troop.UnitStatus.Contains(UnitStatuses.Killed) || troop.Owner is not null)
+        if (!HasDied(troop))
         {
             death.Step("kill the unit", step: unit.KillUnit);
         }
@@ -79,6 +81,15 @@ public partial class Battle
 
         death.Finish();
     }
+
+    // Troop.Killed marks the unit first and takes its player last. A hero is dead when Hero.Killed came to its end, and
+    // a leader keeps its player.
+    private static bool HasDied(Troop troop)
+        => troop.UnitStatus.Contains(UnitStatuses.Killed) && troop.Owner is null && troop switch
+        {
+            Hero hero => hero.HeroStatus.Contains(HeroStatuses.Died),
+            _ => troop.Player is null,
+        };
 
     private static List<Item> ItemsOf(Hero hero)
     {
@@ -135,13 +146,29 @@ public partial class Battle
             if (CombatData.GetObjects(i) is CombatUnit { CombatOrNull: not null, TroopOrNull: { IsRetired: false, IsDisposed: false } troop } unit
                 && !unit.Status.Contains(CombatObjectStatuses.Destroyed)
                 && !IsOnMap(troop)
-                && !WaitsForSite(unit))
+                && !WaitsForSite(unit)
+                && !EndsWithBattle(troop))
             {
                 returning.Step("return a unit", step: () => ReturnUnit(unit, troop: troop));
             }
         }
 
         returning.Finish();
+    }
+
+    // Animate Dead and Recall Spirit raise a unit for one battle, and Decay ends its unit after it
+    // (CombatUnit.Finalize). A unit that fails when it is asked goes back: a living unit counts more.
+    private static bool EndsWithBattle(Troop troop)
+    {
+        try
+        {
+            return troop.GetAbilityEnabled(AbilityId.CombatResurrected) || troop.GetAbilityEnabled(AbilityId.Decay);
+        }
+        catch (Exception error)
+        {
+            HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
+            return false;
+        }
     }
 
     private CombatParty? FindParty(CombatUnit unit) => (unit.Position & 0xF) <= 7 ? CombatData.Parties.GetParty((byte)(unit.Position >>> 4)) : null;

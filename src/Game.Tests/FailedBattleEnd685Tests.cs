@@ -44,7 +44,7 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
     {
         FailurePlan calm = new(mode, From: int.MaxValue);
         AssertNone(RunSmallBattle(calm, isAttackerFailing: isAttackerFailing, hasDeadUnit: hasDeadUnit));
-        Assert.InRange(calm.QuestionCount, low: 10, high: 60);
+        Assert.InRange(calm.QuestionCount, low: 10, high: 250);
         List<string> broken = [];
         for (int from = 0; from < calm.QuestionCount; from++)
         {
@@ -86,6 +86,71 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
         AssertNone(broken);
     }
 
+    // Animate Dead and Recall Spirit raise a unit for one battle, and Decay ends its unit after the battle. Such a unit
+    // never stays on the map, whatever fails.
+    [Theory]
+    [InlineData(false, FailureMode.Once)]
+    [InlineData(false, FailureMode.ThreeTimes)]
+    [InlineData(true, FailureMode.Once)]
+    [InlineData(true, FailureMode.ThreeTimes)]
+    public void AUnitOfOneBattleDoesNotStay(bool hasDecay, FailureMode mode)
+    {
+        FailurePlan calm = new(mode, From: int.MaxValue) { IsAfterFightOnly = true };
+        AssertNone(RunBattleOfOneUnit(calm, hasDecay: hasDecay));
+        Assert.InRange(calm.QuestionCount, low: 5, high: 250);
+        List<string> broken = [];
+        for (int from = 0; from < calm.QuestionCount; from++)
+        {
+            FailurePlan plan = new(mode, From: from) { IsAfterFightOnly = true };
+            List<string> problems = RunBattleOfOneUnit(plan, hasDecay: hasDecay);
+            broken.AddRange(problems.Select(problem => $"question {from} ({plan.Failures[0]}): {problem}"));
+        }
+
+        output.WriteLine($"{calm.QuestionCount} questions, {broken.Count} problems");
+        AssertNone(broken);
+    }
+
+    // A player whose leader dies at the end of the battle is out of the game: Decay ends the leader after the battle, or
+    // the death of the leader failed in the fight and fails again.
+    [Theory]
+    [InlineData(true, FailureMode.Once)]
+    [InlineData(false, FailureMode.Once)]
+    [InlineData(false, FailureMode.Twice)]
+    public void ALeaderThatDiesAtTheEndEndsTheGameOfItsPlayer(bool hasDecay, FailureMode mode)
+    {
+        FailurePlan calm = new(mode, From: int.MaxValue) { IsAfterFightOnly = true };
+        AssertNone(RunBattleOfALeader(calm, hasDecay: hasDecay));
+        Assert.InRange(calm.QuestionCount, low: 5, high: 500);
+        List<string> broken = [];
+        for (int from = 0; from < calm.QuestionCount; from++)
+        {
+            FailurePlan plan = new(mode, From: from) { IsAfterFightOnly = true };
+            List<string> problems = RunBattleOfALeader(plan, hasDecay: hasDecay);
+            broken.AddRange(problems.Select(problem => $"question {from} ({plan.Failures[0]}): {problem}"));
+        }
+
+        output.WriteLine($"{calm.QuestionCount} questions, {broken.Count} problems");
+        AssertNone(broken);
+    }
+
+    // Nothing fails here. The original does not end the game of a player whose leader Decay ends after the battle.
+    [InstalledManifestTheory(playedSave: true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void ALeaderThatDecayEndsAfterTheBattleEndsTheGameOfItsPlayer(bool isTactical, bool emulatesOriginalBugs)
+    {
+        using OneArmyPerHex682Tests.Board board = new(isTactical);
+        using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
+        Leader leader = (Leader)BattleWindowCopies685Tests.NewVictim(board.Map, casualty: BattleWindowCopies685Tests.Casualty.Leader, player: PlayerId.Player2);
+        leader.SetHitPoints((sbyte)leader.GetHits());
+        _ = board.Map.GetEngine().GamePack.AbilityControl[AbilityId.Decay].Expand(leader);
+        board.Prepare([board.NewUnit("Human Swordsman")], defenders: [leader, .. Enumerable.Range(0, count: 5).Select(_ => board.NewUnit("Red Dragon"))]);
+        output.WriteLine(board.Attack(seed: 1));
+        Assert.True(leader.HeroStatus.Contains(HeroStatuses.Died));
+        Assert.Equal(emulatesOriginalBugs ? GameOverStatus.None : GameOverStatus.Lost, board.Map.Players.GetPlayers(PlayerId.Player2).GameOverStatus);
+    }
+
     // The message of the assertion cuts the texts.
     private void AssertNone(List<string> problems)
     {
@@ -95,11 +160,8 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
 
     private static List<string> RunSmallBattle(FailurePlan plan, bool isAttackerFailing, bool hasDeadUnit)
     {
-        using NetworkWorld world = new(PlayMode.Turn, seatedPlayer: PlayerId.Player1, currentPlayer: PlayerId.Player1);
+        using NetworkWorld world = NewSmallWorld();
         StrategicMap map = world.Map;
-        map.VictoryMode = 2;
-        map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
-        map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
         (Army attacker, Unit attackingUnit) = world.PlaceArmy(x: 2, y: 2, player: PlayerId.Player1);
         (Army defender, Unit defendingUnit) = world.PlaceArmy(x: 3, y: 2, player: PlayerId.Player2);
         Army failing = isAttackerFailing ? attacker : defender;
@@ -154,6 +216,117 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
         }
 
         return problems;
+    }
+
+    private static List<string> RunBattleOfOneUnit(FailurePlan plan, bool hasDecay)
+    {
+        using NetworkWorld world = NewSmallWorld();
+        (Army attacker, Unit attackingUnit) = world.PlaceArmy(x: 2, y: 2, player: PlayerId.Player1);
+        (_, Unit defendingUnit) = world.PlaceArmy(x: 3, y: 2, player: PlayerId.Player2);
+        FailingUnit unit = new(world.Map, plan) { Holder = EngineFixture.Engine, UnitResource = attackingUnit.UnitResource, Player = PlayerId.Player1, UnitId = 9_000, MoraleValue = 50 };
+        unit.SetHitPoints(16);
+        unit.SetMovePoints(40);
+        world.Join(attacker, troop: unit);
+        plan.Fight = _ => unit.OnlyAbility = hasDecay ? AbilityId.Decay : AbilityId.CombatResurrected;
+        MapCheck check = new(world.Map, violations: []);
+        string? thrown = AttackInSmallWorld(world);
+        plan.IsArmed = false;
+        Assert.True(plan.HasFought, userMessage: thrown);
+        Assert.Null(plan.FightError);
+        return [.. thrown is null ? Array.Empty<string>() : [$"the battle threw {thrown}"], .. check.Find([(attackingUnit, PlayerId.Player1), (defendingUnit, PlayerId.Player2)], dead: []), .. FindOnMap(world, troop: unit)];
+    }
+
+    private static List<string> RunBattleOfALeader(FailurePlan plan, bool hasDecay)
+    {
+        using NetworkWorld world = NewSmallWorld();
+        (Army attacker, _) = world.PlaceArmy(x: 2, y: 2, player: PlayerId.Player1);
+        _ = world.PlaceArmy(x: 3, y: 2, player: PlayerId.Player2);
+        FailingLeader leader = new(world.Map, plan) { Holder = EngineFixture.Engine, Player = PlayerId.Player1, UnitId = 9_000, HeroName = "Leader 685", MoraleValue = 50 };
+        leader.SetHeroResourceIndex(world.HeroResourceIndex);
+        leader.SetLevel(1);
+        leader.SetHitPoints(10);
+        leader.SetMovePoints(40);
+        world.Join(attacker, troop: leader);
+        _ = world.Map.HeroControl.RegisterHero(leader);
+        _ = world.Map.Players[PlayerId.Player1].Heroes.AddChild(leader);
+        world.Map.Players[PlayerId.Player1].SetLeader(leader);
+        Item item = new(null) { Holder = EngineFixture.Engine, ItemId = FirstItemId, Name = "Item of the leader" };
+        item.SetArrayOwner(leader.Inventory, index: 0);
+        // A game ends for a player only on a map that is active.
+        world.Map.Status |= HexSpriteMapStatuses.Activated;
+        plan.Fight = _ =>
+        {
+            if (hasDecay)
+            {
+                leader.OnlyAbility = AbilityId.Decay;
+            }
+            else
+            {
+                leader.SetHitPoints(0);
+            }
+        };
+        List<string> problems = [];
+        TokenEventFailureTests.ErrorList errors = new(minimum: LogLevel.Debug);
+        string? thrown;
+        using (ILoggerFactory factory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Debug).AddProvider(errors)))
+        using (RtlHost.IsolateLoggerFactory(factory))
+        {
+            thrown = AttackInSmallWorld(world);
+        }
+
+        plan.IsArmed = false;
+        Assert.True(plan.HasFought, userMessage: string.Join('\n', values: errors.Entries.Select(static entry => $"{entry.Message}: {entry.Error}")));
+        Assert.Null(plan.FightError);
+        if (thrown is not null)
+        {
+            problems.Add($"the battle threw {thrown}");
+        }
+
+        problems.AddRange(FindOnMap(world, troop: leader));
+        if (!leader.HeroStatus.Contains(HeroStatuses.Died))
+        {
+            problems.Add("the leader is not dead");
+        }
+
+        if (world.Map.Players[PlayerId.Player1].GameOverStatus != GameOverStatus.Lost)
+        {
+            problems.Add($"the player without a leader has the state {world.Map.Players[PlayerId.Player1].GameOverStatus}");
+        }
+
+        if (world.Map.Combat is not null)
+        {
+            problems.Add("the battle is still on the map");
+        }
+
+        if (item.Owner is not ItemHSList)
+        {
+            problems.Add($"the item of the leader is in {item.Owner?.GetType().Name ?? "nothing"}");
+        }
+
+        return problems;
+    }
+
+    private static NetworkWorld NewSmallWorld()
+    {
+        NetworkWorld world = new(PlayMode.Turn, seatedPlayer: PlayerId.Player1, currentPlayer: PlayerId.Player1);
+        world.Map.VictoryMode = 2;
+        world.Map.Players[PlayerId.Player1].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.War);
+        world.Map.Players[PlayerId.Player2].DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player1, value: DiplomaticRelation.War);
+        return world;
+    }
+
+    private static IEnumerable<string> FindOnMap(NetworkWorld world, Troop troop)
+    {
+        for (int y = 0; y < 5; y++)
+        {
+            for (int x = 0; x < 5; x++)
+            {
+                if (world.Field(x, y).HexSpriteList.OfType<ArmyHexSprite>().Any(army => army.Owner == world.Field(x, y) && army.ArmyOrNull is { } standing && standing.Units.Contains(troop)))
+                {
+                    yield return $"unit {troop.UnitId} stands on {x},{y}";
+                }
+            }
+        }
     }
 
     // The log has the first failure of the unit, and the player sees one failure at most: the first one.
@@ -293,6 +466,12 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
         /// <summary>The unit fails once.</summary>
         Once,
 
+        /// <summary>The unit fails at two questions in a row.</summary>
+        Twice,
+
+        /// <summary>The unit fails at three questions in a row. The end of a battle places a unit in three rounds.</summary>
+        ThreeTimes,
+
         /// <summary>The unit fails each time that it is asked the same question.</summary>
         SameQuestion,
 
@@ -396,6 +575,9 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
         /// <summary>Counts the questions after the fight only.</summary>
         internal bool IsEndOnly { get; init; }
 
+        /// <summary>Counts no question before the fight.</summary>
+        internal bool IsAfterFightOnly { get; init; }
+
         /// <summary>The fight runs when the battlefield is there.</summary>
         internal bool IsOnBattlefield { get; init; }
 
@@ -406,6 +588,9 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
 
         internal bool HasFought { get; private set; }
 
+        /// <summary>What went wrong in the fight itself. The game catches it, so the test asks for it.</summary>
+        internal Exception? FightError { get; private set; }
+
         internal int QuestionCount { get; private set; }
 
         internal List<string> Failures { get; } = [];
@@ -414,7 +599,16 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
         {
             HasFought = true;
             _isBusy = true;
-            Fight?.Invoke(battle);
+            try
+            {
+                Fight?.Invoke(battle);
+            }
+            catch (Exception error)
+            {
+                FightError = error;
+                throw;
+            }
+
             _isBusy = false;
         }
 
@@ -431,7 +625,7 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
                 RunFight(battle);
             }
 
-            if (IsEndOnly && (isFighting || !HasFought))
+            if ((IsEndOnly && (isFighting || !HasFought)) || (IsAfterFightOnly && !HasFought))
             {
                 return;
             }
@@ -440,6 +634,8 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
             bool isFailing = index >= From && Mode switch
             {
                 FailureMode.Once => Failures.Count == 0,
+                FailureMode.Twice => Failures.Count < 2,
+                FailureMode.ThreeTimes => Failures.Count < 3,
                 FailureMode.SameQuestion => _failingQuestion is null || _failingQuestion == question,
                 FailureMode.EveryQuestion => true,
                 _ => throw new InvalidOperationException($"No failure mode {Mode}."),
@@ -453,9 +649,40 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
         }
     }
 
+    private sealed class FailingLeader(StrategicMap map, FailurePlan plan) : Leader(null)
+    {
+        internal AbilityId? OnlyAbility { get; set; }
+
+        // The question compares the leader with the one of its player by its class, and the engine has no class for this one.
+        public override bool CanActivate() => true;
+
+        public override MoveTypes GetMoveTypes() => MoveTypes.Walking;
+
+        public override int GetHitPoints()
+        {
+            plan.Ask(map, question: nameof(GetHitPoints));
+            return base.GetHitPoints();
+        }
+
+        public override int GetAbilityLevel(AbilityId abilityId)
+        {
+            plan.Ask(map, question: nameof(GetAbilityLevel));
+            return abilityId == OnlyAbility ? 1 : 0;
+        }
+
+        public override bool GetAbilityEnabled(AbilityId abilityId)
+        {
+            plan.Ask(map, question: nameof(GetAbilityEnabled));
+            return abilityId == OnlyAbility;
+        }
+    }
+
     private sealed class FailingUnit(StrategicMap map, FailurePlan plan) : Unit(null)
     {
         internal bool IsRealUnit { get; init; }
+
+        /// <summary>The only ability of a unit of the small world.</summary>
+        internal AbilityId? OnlyAbility { get; set; }
 
         public override int Moves => IsRealUnit ? base.Moves : 40;
 
@@ -478,7 +705,13 @@ public sealed class FailedBattleEnd685Tests(ITestOutputHelper output)
         public override int GetAbilityLevel(AbilityId abilityId)
         {
             plan.Ask(map, question: nameof(GetAbilityLevel));
-            return IsRealUnit ? base.GetAbilityLevel(abilityId) : 0;
+            return IsRealUnit ? base.GetAbilityLevel(abilityId) : abilityId == OnlyAbility ? 1 : 0;
+        }
+
+        public override bool GetAbilityEnabled(AbilityId abilityId)
+        {
+            plan.Ask(map, question: nameof(GetAbilityEnabled));
+            return IsRealUnit ? base.GetAbilityEnabled(abilityId) : abilityId == OnlyAbility;
         }
 
         public override int GetRace() => IsRealUnit ? base.GetRace() : -1;

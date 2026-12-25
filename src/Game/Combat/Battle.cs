@@ -13,6 +13,7 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
+using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
@@ -307,17 +308,8 @@ public partial class Battle : EngineObject
         Assert((Status & (CombatStatuses.Executing | CombatStatuses.Activated)) == CombatStatuses.Executing, message: "Combat Finalize Failure", file: "Combat.pas", line: 6523);
         // Every step runs, and the first failure leaves the method (deviations.md section 260).
         TeardownSequence ending = new();
-        for (int i = 0, last = CombatData.DefeatedLeaders.Count - 1; i <= last; i++)
-        {
-            int defeatedPlayerIndex = CombatData.DefeatedLeaders[i];
-            ending.Step("end the game of a player", step: () =>
-            {
-                CombatPlayer combatPlayer = CombatData.Players.GetPlayers((sbyte)defeatedPlayerIndex);
-                GetEngine().StrategicMap.GameOver(PlayerId.FromOriginal(combatPlayer.Player), status: GameOverStatus.Lost);
-                Logbook.PlayerEliminated = true;
-            });
-        }
-
+        ending.Step("end the games of the players without a leader", step: () => EndLostGames(firstIndex: 0));
+        int lostGameCount = CombatData.DefeatedLeaders.Count;
         ending.Step("record the final data", step: () => Logbook.SetFinalData(CombatData));
         Status &= ~CombatStatuses.Executing;
         for (int i = CombatData.GetCount() - 1; i >= 0; i--)
@@ -326,7 +318,15 @@ public partial class Battle : EngineObject
             ending.Step("end the effects of the battle", step: () => CombatData.GetObjects(index).CombatDone());
         }
 
+        // The second time is for a unit that fails while its death ends.
         ending.Step("finish the deaths", step: FinishDeaths);
+        ending.Step("finish the deaths again", step: FinishDeaths);
+        if (!GateSwitches.EmulateOriginalBugs)
+        {
+            // A leader that dies here: Decay ends it after the battle, or its death failed before.
+            ending.Step("end the games of the players who lost their leader now", step: () => EndLostGames(firstIndex: lostGameCount));
+        }
+
         for (int modeOrdinal = (int)FinalizeMode.Original; modeOrdinal <= (int)FinalizeMode.All; modeOrdinal++)
         {
             FinalizeMode mode = (FinalizeMode)modeOrdinal;
@@ -351,6 +351,23 @@ public partial class Battle : EngineObject
             }
         });
         ending.Step("release the executed lock", step: ReleaseExecutedLock);
+        ending.Finish();
+    }
+
+    private void EndLostGames(int firstIndex)
+    {
+        TeardownSequence ending = new();
+        for (int i = firstIndex, last = CombatData.DefeatedLeaders.Count - 1; i <= last; i++)
+        {
+            int defeatedPlayerIndex = CombatData.DefeatedLeaders[i];
+            ending.Step("end the game of a player", step: () =>
+            {
+                CombatPlayer combatPlayer = CombatData.Players.GetPlayers((sbyte)defeatedPlayerIndex);
+                GetEngine().StrategicMap.GameOver(PlayerId.FromOriginal(combatPlayer.Player), status: GameOverStatus.Lost);
+                Logbook.PlayerEliminated = true;
+            });
+        }
+
         ending.Finish();
     }
 
@@ -402,7 +419,13 @@ public partial class Battle : EngineObject
         Assert(Status.Contains(CombatStatuses.Activated), message: "Combat Failure during Deactivating", file: "Combat.pas", line: 6612);
         // Every step runs, and the first failure leaves the method (deviations.md section 260).
         TeardownSequence deactivation = new();
-        deactivation.Step("finish the deaths", step: FinishDeaths);
+        // The window of a battle deactivates copies from the logbook. Its battle never executes, and a copy of a dead
+        // unit has no mark of its death and keeps its items. Only the battle on the map finishes a death.
+        if (Status.Contains(CombatStatuses.Executing))
+        {
+            deactivation.Step("finish the deaths", step: FinishDeaths);
+        }
+
         Status &= ~CombatStatuses.Activated;
         for (int i = CombatData.GetCount() - 1; i >= 0; i--)
         {
