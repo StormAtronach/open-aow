@@ -1,9 +1,19 @@
-# OpenAoW for Android (experimental)
+# OpenAoW for Android
 
-This project wraps the game in one Android activity. SDL owns the window, the sound and the input,
-as on the desktop. The APK holds no game files.
+The game on SDL3 in an Android activity. SDL owns the window, the sound and the input, as on the
+desktop. A first activity asks for the game files, and the APK holds none. The application, its
+touch gestures and its zoom come from [StormAtronach's fork](https://github.com/StormAtronach/open-aow).
 
-State: the game starts and plays on a device.
+This version ran in an emulator of a Pixel 3 with Android 12. The import of the game files, loading
+a game, the map, the menus and Back work there. What is missing or not tested:
+
+- This version has not run on a real phone or tablet. The fork's version plays on a device.
+- A tactical battle by touch, the zoom, the on-screen keyboard and the sound are not tested.
+- On a phone some windows are cut off at the bottom, because the original made them for 480 rows.
+  On a Pixel 3 the name field of the save window is one of the hidden parts.
+
+GitHub builds no APK for a change of the main branch. The workflow runs by hand, and for a push to
+a branch named `android`.
 
 | gesture | mouse |
 |---|---|
@@ -27,8 +37,8 @@ dotnet workload install android
 dotnet build src/Android -c Release
 ```
 
-The project is not in `OpenAow.slnx`, because it needs the android workload. The workflow
-`.github/workflows/android.yml` builds the APK on every push to the `android` branch.
+The project is not in `OpenAow.slnx`, because it needs the android workload. The workflow is
+`.github/workflows/android.yml`.
 
 The Android SDK, a JDK from 21 to 25 and their folders go into the build as
 `-p:AndroidSdkDirectory=...` and `-p:JavaSdkDirectory=...` where .NET does not find them. The

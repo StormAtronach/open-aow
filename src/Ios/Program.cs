@@ -11,7 +11,7 @@ using static SDL.SDL3;
 
 namespace Aow.Ios;
 
-/// <summary>iOS prototype entry. UIKit owns the main thread, so SDL starts the application and
+/// <summary>The iOS entry. UIKit owns the main thread, so SDL starts the application and
 /// calls back into <see cref="RunGame"/> once it has launched, where the game runs its own
 /// frame loop as on the desktop.</summary>
 internal static unsafe class Program

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- iOS prototype: the game on SDL3 under UIKit. Not part of OpenAow.slnx, because it needs the
+  <!-- The iOS application: the game on SDL3 under UIKit. Not part of OpenAow.slnx, because it needs the
        ios workload. Build with: dotnet build src/Ios -r iossimulator-arm64 -->
   <PropertyGroup>
     <TargetFramework>net11.0-ios</TargetFramework>

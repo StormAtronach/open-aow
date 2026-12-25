@@ -1,15 +1,28 @@
-# iOS prototype
+# OpenAoW for iPhone and iPad
 
-The game on SDL3 under UIKit. This project is not in `OpenAow.slnx`, because it needs the `ios`
-workload.
+The game on SDL3 under UIKit. The app holds no game files and asks for them at its first start.
+
+It runs on an iPhone 15 Pro and an iPad mini 6. The import, loading and saving a game, the map, the
+menus and the on-screen keyboard work by touch. What is missing or not tested:
+
+- There is no sound. The app starts muted, and the music library is not built for iOS.
+- A tactical battle by touch is not tested.
+- Saves are in the app's `Library` folder, which the Files app does not show. They move to
+  `Documents` (issue 667).
+- On an iPhone some windows are cut off at the bottom, because the original made them for 480 rows.
+
+This project is not in `OpenAow.slnx`, because it needs the `ios` workload.
 
 Build and install in the booted simulator:
 
 ```sh
 export DOTNET_ROOT=~/.dotnet PATH=~/.dotnet:$PATH
-dotnet build src/Ios -r iossimulator-arm64   # -p:ValidateXcodeVersion=false for an Xcode that the workload does not name
+dotnet build src/Ios -r iossimulator-arm64
 xcrun simctl install booted artifacts/bin/Aow.Ios/debug_iossimulator-arm64/Aow.Ios.app
 ```
+
+A build stops when the installed Xcode is newer than the one that the workload names. Add
+`-p:ValidateXcodeVersion=false` then, as Xcode 27.3 needs with the workload 27.2.
 
 Build for an iPhone and install it. Developer Mode is on in the phone's settings, and the keychain
 holds a development certificate with a provisioning profile, which Xcode makes once for any app with
