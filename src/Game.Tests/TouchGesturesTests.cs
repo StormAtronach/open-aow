@@ -1,6 +1,5 @@
 using Aow.Game.Host;
 using Aow.Platform;
-using Aow.Rtl;
 using Assert = Xunit.Assert;
 
 namespace Aow.Game.Tests;
