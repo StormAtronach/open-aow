@@ -961,7 +961,7 @@ public sealed class FileDialogPreviewErrorTests
         string previousBase = ImageLibraries.BaseImageLibraryPath;
         (LookupBlendTableCollection100 Alpha, LookupBlendTableCollection100 Intensity, LookupBlendTableCollection100 Brighten, LookupBlendTableCollection100 Shadow, LookupBlendTableCollection100 Linear) previousTables =
             (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable);
-        ImageLibraryFont font = new(null!);
+        ImageLibraryFont font = new(null);
         try
         {
             (GraphicsState.AlphaBlendTable, GraphicsState.IntensityBlendTable, GraphicsState.BrightenBlendTable, GraphicsState.ShadowBlendTable, GraphicsState.LinearAlphaBlendTable) =

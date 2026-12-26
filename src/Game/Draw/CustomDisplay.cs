@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from DisplayC.pas.
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRounding;
@@ -15,26 +14,26 @@ namespace Aow.Game.Draw;
 public partial class CustomDisplay : Component
 {
     protected internal event EventHandler? Blitting;
-    private Action<object, DisplayController, int> _updateFrame;
+    private Action<object, DisplayController?, int>? _updateFrame;
 
-    internal void SetUpdateFrameHandler(Action<object, DisplayController, int> handler) => _updateFrame = handler;
+    internal void SetUpdateFrameHandler(Action<object, DisplayController?, int> handler) => _updateFrame = handler;
 
-    private Action<DisplayController, int> _surfaceDataLost;
+    private Action<DisplayController?, int>? _surfaceDataLost;
 
-    internal void SetSurfaceDataLostHandler(Action<DisplayController, int> handler) => _surfaceDataLost = handler;
+    internal void SetSurfaceDataLostHandler(Action<DisplayController?, int> handler) => _surfaceDataLost = handler;
 
     protected internal event EventHandler? Resized;
     protected internal event EventHandler<DisplayControllerEventArgs>? DisplayControllerActivated;
     protected internal event EventHandler<DisplayControllerEventArgs>? DisplayControllerDeactivated;
     protected internal event EventHandler? Hidden;
     protected internal event EventHandler? Shown;
-    private Action<DisplayController, int, int> _resizeBackSurface;
+    private Action<DisplayController?, int, int>? _resizeBackSurface;
 
-    internal void SetResizeBackSurfaceHandler(Action<DisplayController, int, int> handler) => _resizeBackSurface = handler;
+    internal void SetResizeBackSurfaceHandler(Action<DisplayController?, int, int> handler) => _resizeBackSurface = handler;
 
-    private Action<DisplayController> _swapDisplayController;
+    private Action<DisplayController?>? _swapDisplayController;
 
-    internal void SetSwapDisplayControllerHandler(Action<DisplayController> handler) => _swapDisplayController = handler;
+    internal void SetSwapDisplayControllerHandler(Action<DisplayController?> handler) => _swapDisplayController = handler;
 
     private int _frameRate;
 
@@ -171,7 +170,8 @@ public partial class CustomDisplay : Component
         _backSurfaceHeight = height;
         if (!ComponentState.Contains(ComponentStates.Designing) && ActiveDisplayController is not null && _bufferingScheme != BufferingScheme.Single)
         {
-            if (ActiveDisplayController.GetSurface(1).Width != width || ActiveDisplayController.GetSurface(1).Height != height)
+            // An activated controller has its back surface.
+            if (ActiveDisplayController.GetSurface(1)!.Width != width || ActiveDisplayController.GetSurface(1)!.Height != height)
             {
                 _ = ActiveDisplayController.ResizeBackSurfaces(_backSurfaceWidth, _backSurfaceHeight);
                 for (int surfaceIndex = 1, last = (int)_bufferingScheme; surfaceIndex <= last; surfaceIndex++)
@@ -259,7 +259,7 @@ public partial class CustomDisplay : Component
     }
 
     // DisplayC.pas:1669
-    public DisplayControllerError SupportDisplayController(DisplayController displayController) => displayController is not null ? displayController.SupportDisplayMode(this) : DisplayControllerError.NotSupported;
+    public DisplayControllerError SupportDisplayController(DisplayController? displayController) => displayController is not null ? displayController.SupportDisplayMode(this) : DisplayControllerError.NotSupported;
 
     // DisplayC.pas:1755
     public DisplayControllerError DeactivateDisplayController()
@@ -283,11 +283,11 @@ public partial class CustomDisplay : Component
     protected internal int BackSurfaceWidth { get => _backSurfaceWidth; set => SetBackSurfaceWidth(value); }
     protected internal int BackSurfaceHeight { get => _backSurfaceHeight; set => SetBackSurfaceHeight(value); }
     protected internal int FrameRate { get => _frameRate; set => SetFrameRate(value); }
-    protected internal DisplayController PrimaryDisplayController { get; set; }
-    protected internal DisplayController SecondaryDisplayController { get; set; }
+    protected internal DisplayController? PrimaryDisplayController { get; set; }
+    protected internal DisplayController? SecondaryDisplayController { get; set; }
     protected internal UpdateFrameMode UpdateFrameMode { get => _updateFrameMode; set => SetUpdateFrameMode(value); }
 
-    private static GraphicsResult RemapSurface(Surface source, Surface? destination)
+    private static GraphicsResult RemapSurface(Surface source, Surface destination)
     {
         LockedSurface lockedSource = default;
         LockedSurface lockedDestination = default;

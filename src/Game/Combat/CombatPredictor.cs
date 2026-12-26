@@ -551,7 +551,7 @@ public sealed class CombatPredictor : IDisposable
     // CombatPredictor.pas:739
     public void InitializeAdjacentArmies(ArmyHexSprite ownArmyHexSprite, int x, int y, int mapLevel)
     {
-        GameEngine engine = Creator.GetEngine()!;
+        GameEngine engine = Creator.GetEngine();
         AddUnits(ownArmyHexSprite.Army.Units);
         MapLevel level = engine.StrategicMap.MapContainer.GetMapLevel(mapLevel);
         Army ownArmy = ownArmyHexSprite.Army;
@@ -603,7 +603,7 @@ public sealed class CombatPredictor : IDisposable
     // CombatPredictor.pas:790
     public void InitializeAdjacentOpponents(byte playerNumber, int relation, int x, int y, int mapLevel)
     {
-        GameEngine engine = Creator.GetEngine()!;
+        GameEngine engine = Creator.GetEngine();
         MapLevel level = engine.StrategicMap.MapContainer.GetMapLevel(mapLevel);
         int defendingPlayerNumber = PlayerIdExtensions.ToOriginal(level.GetField(x, y).GetPlayer()).TruncateToByte();
         int defenderRelation = level.GetField(x, y).GetIndependentRelation();

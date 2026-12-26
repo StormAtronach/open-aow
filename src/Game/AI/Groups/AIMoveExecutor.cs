@@ -34,12 +34,12 @@ public sealed class AIMoveExecutor : EngineObject
     // The constructor makes the three members below. Only a disposed executor has none, and a reader that asks for
     // that state reads the nullable twin.
     [AllowNull]
-    public List<int> ControlQueue { get => field!; private set; }
+    public List<int> ControlQueue { get; private set; }
     [AllowNull]
-    public AIMoveExecutorMoveQueue Moves { get => field!; private set; }
+    public AIMoveExecutorMoveQueue Moves { get; private set; }
     public AIMoveExecutorMoveQueue? MovesOrNull => Moves;
     [AllowNull]
-    public AIMoveExecutorUnitList Units { get => field!; private set; }
+    public AIMoveExecutorUnitList Units { get; private set; }
     public AIMoveExecutorUnitList? UnitsOrNull => Units;
     public AIMoveExecutorUnit? Transporter { get; private set; }
     public int MovePointsMax { get; private set; }

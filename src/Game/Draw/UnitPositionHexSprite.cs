@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -76,7 +75,13 @@ public sealed class UnitPositionHexSprite(CustomNode? owner) : SingleHexSprite(o
         {
             GameEngine engine = GetEngine();
             engine.GamePack.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "TCUNITS.ILB");
-            CombatMap combatMap = engine.CombatMap;
+            // The battle can be over before the position goes.
+            if (engine.CombatMapOrNull is not { } combatMap)
+            {
+                base.Deactivate();
+                return;
+            }
+
             UnitPosition positionForX = combatMap.UnitPositions.GetUnitPosition(_position, _index);
             int hexX = HexX;
             bool isHere = positionForX.Location.X == hexX;

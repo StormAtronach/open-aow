@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Combat;
 
 using Aow.Game.World.Map;
@@ -175,7 +174,7 @@ internal static class EffectPaths
         return result;
     }
 
-    internal static void CreateFire(int chance, int hexX, int hexY, GameEngine? engine)
+    internal static void CreateFire(int chance, int hexX, int hexY, GameEngine engine)
     {
         CombatMap combatMap = engine.CombatMap;
         if (combatMap.MapContainer.GetMapLevel(0).GetField(hexX, hexY).TerrainNumber != TerrainType.Border.ToOriginal())
@@ -192,7 +191,7 @@ internal static class EffectPaths
                     else
                     {
                         CombatMap engineCombatMap = engine.CombatMap;
-                        CombatImageLibraryTerrain terrain = engineCombatMap.MapContainer.GetMapLevel(0).GetField(hexX, hexY).FindOwnedChild<CombatImageLibraryTerrain>(CombatImageLibraryTerrain.ClassId);
+                        CombatImageLibraryTerrain? terrain = engineCombatMap.MapContainer.GetMapLevel(0).GetField(hexX, hexY).FindOwnedChild<CombatImageLibraryTerrain>(CombatImageLibraryTerrain.ClassId);
                         if (terrain is not null)
                         {
                             if (terrain.BurnValue > 0)
@@ -201,7 +200,7 @@ internal static class EffectPaths
                             }
                         }
 
-                        CityWall wall = engineCombatMap.MapContainer.GetMapLevel(0).GetField(hexX, hexY).FindOwnedChild<CityWall>(CityWall.ClassId);
+                        CityWall? wall = engineCombatMap.MapContainer.GetMapLevel(0).GetField(hexX, hexY).FindOwnedChild<CityWall>(CityWall.ClassId);
                         if (wall is not null)
                         {
                             if (wall.WallType == 1)
@@ -219,7 +218,7 @@ internal static class EffectPaths
                         CombatFire fire = new(null) { Holder = engine };
                         if (!engine.CombatMap.PlaceHex(fire, hexX, hexY, L: 0))
                         {
-                            fire?.Dispose();
+                            fire.Dispose();
                         }
                     }
                 }

@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from GlobalSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw.Images;
@@ -96,9 +95,13 @@ public sealed class BirdsViewHexSprite(CustomNode? owner) : FixedVisibleHexSprit
     // GlobalSpells.pas:444
     public void StopAnimation()
     {
-        StrategicMap strategicMap = GetEngine().StrategicMap;
-        _ = strategicMap.DynamicFixedVisibleHexSprite.RemoveChild(this);
-        _ = strategicMap.DynamicVisibleHexSprite.RemoveChild(this);
+        // The map can be gone before the animation stops.
+        if (FindEngine()?.StrategicMapOrNull is { } strategicMap)
+        {
+            _ = strategicMap.DynamicFixedVisibleHexSprite.RemoveChild(this);
+            _ = strategicMap.DynamicVisibleHexSprite.RemoveChild(this);
+        }
+
         Dispose();
     }
 }

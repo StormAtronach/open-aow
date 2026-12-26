@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AOWInterfaceImgLib.pas.
 using System.Globalization;
 using Aow.Rtl;

@@ -1,4 +1,3 @@
-#nullable enable
 using Aow.Formats.Tree;
 using Aow.Game;
 

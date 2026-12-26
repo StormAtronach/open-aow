@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 namespace Aow.Game.Draw;
 
 // FList, the owned points
@@ -19,7 +17,7 @@ public sealed class Point3DList : IDisposable
             _ = GetXYZ(i);
         }
 
-        _list?.Clear();
+        _list.Clear();
     }
 
     // aowFX.pas:108
@@ -57,7 +55,7 @@ public sealed class Point3DList : IDisposable
         int previousJitterY = 0;
         for (int i = 1, last = list.Count - 2; i <= last; i++)
         {
-            Point3D? point = list[i];
+            Point3D point = list[i];
             int jitterX = PresentationRandom.Draw(3);
             int jitterY = PresentationRandom.Draw(3);
             if (jitterX - previousJitterX > 1)

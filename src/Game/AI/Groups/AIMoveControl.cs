@@ -37,7 +37,7 @@ public sealed class AIMoveControl : EngineObject
     // Initialize sets it for a calculation. Between two calculations it is null, and a reader that asks for that
     // state reads the nullable twin.
     [AllowNull]
-    public AIMoveControlSettings Settings { get => field!; private set; }
+    public AIMoveControlSettings Settings { get; private set; }
     public AIMoveControlSettings? SettingsOrNull => Settings;
 
     [SuppressMessage("Style", "IDE0052:Remove unread private members", Justification = "Construction snapshots record this field, and the Delphi field is only written.")]

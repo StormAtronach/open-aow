@@ -12,7 +12,7 @@ public class CombatMoveControl(GameMap owner) : MoveControl(owner)
     // The unit of the move. ProcessMove takes it from the settings, and the sprites on the way ask it for
     // its unit. A move of any other sprite has none, and such a read fails then.
     [AllowNull]
-    public TacticalBattleUnitHexSprite UnitHexSprite { get => field!; set; }
+    public TacticalBattleUnitHexSprite UnitHexSprite { get; set; }
     public CombatMoveModes MoveFlags { get; private set; }
 
     // AoWTC.pas:2716

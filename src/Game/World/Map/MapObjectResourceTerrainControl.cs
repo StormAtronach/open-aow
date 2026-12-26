@@ -232,7 +232,7 @@ public class MapObjectResourceTerrainControl(CustomNode? owner) : EngineObject(o
     // One list for each terrain type. A disposed control has none, and Clear, which a second Dispose
     // reaches again, asks ResourcesOrNull.
     [AllowNull]
-    public List<DelphiList<MapObjectResource>> Resources { get => field!; private set; } = [];
+    public List<DelphiList<MapObjectResource>> Resources { get; private set; } = [];
     public List<DelphiList<MapObjectResource>>? ResourcesOrNull => Resources;
     public Type MapObjectClass { get; init; } = typeof(MapObject);
 

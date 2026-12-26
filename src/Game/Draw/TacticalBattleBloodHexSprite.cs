@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWTC.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -30,7 +29,7 @@ public sealed class TacticalBattleBloodHexSprite(CustomNode owner) : SingleHexSp
     // AoWTC.pas:6403
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
-        ImageSequence sequence = GetEngine().GamePack.ImageSequences.ImageSequences[4];
+        ImageSequence? sequence = GetEngine().GamePack.ImageSequences.GetImageSequence(4);
         HexGeometry.HexToPixel(Owner.HexX, Owner.HexY, out int x, out int y);
         if (sequence is not null)
         {

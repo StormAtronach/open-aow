@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GlobalTargetSpells.pas.
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -149,9 +148,10 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     // GlobalTargetSpells.pas:1394
     public override void RemoveFromMap()
     {
-        MapField? mapField = Owner;
+        // A second disposal finds no field.
+        MapField? mapField = OwnerOrNull;
         base.RemoveFromMap();
-        mapField.UpdateMapField();
+        mapField?.UpdateMapField();
     }
 
     public bool? SeesFor(PlayerId? player, int radius, MapFieldVisit visit)
@@ -208,11 +208,11 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
         base.Activate();
         WatcherState = (byte)((States)WatcherState | States.Active);
         _ = Enchantment.Activate(Enchantment.PlayerIndex);
-        MapField? mapField = Owner;
+        MapField mapField = Owner;
         GameEngine engine = GetEngine();
         engine.StrategicMap.NotifyPlayerChanged(mapField.HexX, mapField.HexY, L: mapField.HexLevel);
 
-        MapField? watcherField = Owner;
+        MapField watcherField = Owner;
         int visibilityRange = VisibilityRange();
         int visibilityRange2 = VisibilityRange();
         engine.StrategicMap.UpdatePlayerSeen(Enchantment.PlayerIndex, watcherField.HexX, watcherField.HexY, L: watcherField.HexLevel, sightRadius: visibilityRange, radius: visibilityRange2);
@@ -230,8 +230,12 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
             _ = Enchantment.Deactivate(PlayerId.FromOriginal((byte)PlayerIdExtensions.ToOriginal(Enchantment.PlayerIndex)));
         }
 
-        GetEngine().StrategicMap.NotifyPlayerChanged(Owner.HexX, Owner.HexY, L: Owner.HexLevel);
-        UpdateUnfog();
+        // The map can be gone before the watcher goes, and a second disposal finds no field.
+        if (OwnerOrNull is { } field && FindEngine()?.StrategicMapOrNull is { } strategicMap)
+        {
+            strategicMap.NotifyPlayerChanged(field.HexX, field.HexY, L: field.HexLevel);
+            UpdateUnfog();
+        }
     }
 
     // GlobalTargetSpells.pas:1403
@@ -280,7 +284,8 @@ public sealed class WatcherHexSprite : SingleHexSprite, IFieldViewer, ISeatedPla
     // GlobalTargetSpells.pas:1248
     public void StopAnimation()
     {
-        _ = GetEngine().StrategicMap.DynamicFixedVisibleHexSprite.RemoveChild(this);
+        // The map can be gone before the animation stops.
+        _ = FindEngine()?.StrategicMapOrNull?.DynamicFixedVisibleHexSprite.RemoveChild(this);
         _animationFrame = -1;
         _unexplored.Clear();
     }

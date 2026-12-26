@@ -801,8 +801,7 @@ public sealed partial class MapEvents(UIContext ui) : UIModule(ui)
             dialog.ItemBagList.Items.Clear();
             dialog.ItemBagScrollBar.Visible = true;
             int i = 0;
-            // A bag on the map has its item list.
-            for (int number = items.Items!.Count - 1; i <= number; i++)
+            for (int number = items.Items.Count - 1; i <= number; i++)
             {
                 _ = dialog.ItemBagList.Items.Add("");
             }

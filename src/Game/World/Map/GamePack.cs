@@ -382,7 +382,7 @@ public class GamePack : EngineNode, IChildList<GamePackChild>
 
     // The constructor makes it. A disposed pack has none, for which a reader asks ImageLibraryManagerOrNull.
     [AllowNull]
-    public ImageLibraryManager ImageLibraryManager { get => field!; private set; }
+    public ImageLibraryManager ImageLibraryManager { get; private set; }
     public ImageLibraryManager? ImageLibraryManagerOrNull => ImageLibraryManager;
     public SfxManager? SfxManager { get; private set; }
     public PluginControl PluginControl { get; }

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Engine.Nodes;
 
@@ -57,7 +56,7 @@ public class SingleHexSprite(CustomNode? owner) : HexSprite(owner)
     // HXSPRITE.PAS:721
     public override void Remove()
     {
-        if (Owner is not null)
+        if (OwnerOrNull is not null)
         {
             MapField mapField = Owner;
             RemoveFromMap();

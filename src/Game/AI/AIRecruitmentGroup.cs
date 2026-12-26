@@ -23,7 +23,7 @@ public sealed class AIRecruitmentGroup(CustomNode? owner) : EngineObject(owner),
     // The finder sets it with SetGroup, and Dispose clears it. A reader that
     // asks for that state reads the nullable twin.
     [AllowNull]
-    public AIGroup Group { get => field!; private set; }
+    public AIGroup Group { get; private set; }
     public AIGroup? GroupOrNull => Group;
     public int MovePoints { get; set; }
     public int TransporterId { get; set; }

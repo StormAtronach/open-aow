@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GFXE.pas.
 using Aow.Graphics;
 using Aow.Rtl;
@@ -31,7 +30,7 @@ public partial class Surface : IDisposable
                     case PixelFormat.Pal8:
                         Assert(lockedSurface.Palette is not null, message: "Palette not found, cannot retrieve color (GetColor)", file: "GFXE.pas", line: 11986);
                         byte index = lockedSurface.View().Byte(x + (y * lockedSurface.Pitch));
-                        Palette.Entry entry = lockedSurface.Palette[index];
+                        Palette.Entry entry = lockedSurface.Palette![index];
                         return Color.FromPacked(entry.Red + (entry.Green << 8) + (entry.Blue << 16));
                     case PixelFormat.Rgb24:
                         SurfaceView pixelView = lockedSurface.View(x + x + x + (y * lockedSurface.Pitch));
@@ -130,7 +129,7 @@ public partial class Surface : IDisposable
     }
 
     // GFXE.pas:12007
-    public virtual GraphicsResult Blit(Surface? destination, Rect? sourceRectangle, int x, int y)
+    public virtual GraphicsResult Blit(Surface destination, Rect? sourceRectangle, int x, int y)
     {
         GraphicsResult result;
         Rect wholeRectangle = default;
@@ -382,7 +381,7 @@ public partial class Surface : IDisposable
     }
 
     // GFXE.pas:12102
-    public virtual GraphicsResult BlitStretch(Surface? destination, Rect? sourceRectangle, Rect? destinationRectangle)
+    public virtual GraphicsResult BlitStretch(Surface destination, Rect? sourceRectangle, Rect? destinationRectangle)
     {
         Rect wholeSource = default;
         Rect wholeDestination = default;

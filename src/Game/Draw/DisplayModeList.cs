@@ -19,7 +19,7 @@ public sealed class DisplayModeList : IDisposable
     public void Dispose()
     {
         Clear();
-        _list?.Clear();
+        _list.Clear();
     }
 
     // GFXE.pas:12624

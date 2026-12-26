@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiMemory;
 using static Aow.Rtl.DelphiPaths;
@@ -28,7 +28,9 @@ public partial class CustomImageLibrary : Component
     [ThreadStatic]
     private static bool s_loadingRemaining;
 
-    internal ImageItem[]? Images { get; private set; }
+    // ReallocArray gives null for a capacity of 0, and a library without images reads none.
+    [AllowNull]
+    internal ImageItem[] Images { get; private set; }
 
     // ImageLib.pas:9699
     internal void SetCapacity(int newCapacity)
@@ -167,7 +169,7 @@ public partial class CustomImageLibrary : Component
     public override void Dispose()
     {
         Clear();
-        PaletteManager?.Dispose();
+        PaletteManager.Dispose();
         base.Dispose();
     }
 
@@ -197,7 +199,7 @@ public partial class CustomImageLibrary : Component
 
         Reloading = false;
         SetCapacity(0);
-        PaletteManager?.Clear();
+        PaletteManager.Clear();
         if (_changeLock == 0)
         {
             CallOnChangeEvent();
@@ -290,7 +292,7 @@ public partial class CustomImageLibrary : Component
             }
             finally
             {
-                memoryStream?.Dispose();
+                memoryStream.Dispose();
             }
 
             if (!Status.Contains(ImageLibraryStatuses.LoadingFromFile))
@@ -343,7 +345,7 @@ public partial class CustomImageLibrary : Component
         finally
         {
             Status &= ~ImageLibraryStatuses.Saving;
-            dataStream?.Dispose();
+            dataStream.Dispose();
         }
     }
 
@@ -362,7 +364,7 @@ public partial class CustomImageLibrary : Component
         finally
         {
             Status &= ~ImageLibraryStatuses.LoadingFromFile;
-            stream?.Dispose();
+            stream.Dispose();
             _changeLock = (byte)(_changeLock - 1);
             if (_changeLock == 0)
             {
@@ -389,7 +391,7 @@ public partial class CustomImageLibrary : Component
         finally
         {
             Status &= ~ImageLibraryStatuses.SavingToFile;
-            stream?.Dispose();
+            stream.Dispose();
         }
     }
 
@@ -527,7 +529,7 @@ public partial class CustomImageLibrary : Component
             }
             finally
             {
-                stream?.Dispose();
+                stream.Dispose();
             }
         }
         finally
@@ -629,7 +631,7 @@ public partial class CustomImageLibrary : Component
             }
             finally
             {
-                stream?.Dispose();
+                stream.Dispose();
             }
         }
         else
@@ -686,10 +688,9 @@ public partial class CustomImageLibrary : Component
     // ImageLib.pas:10218
     public LibraryImage? GetImage(int index)
     {
-        LibraryImage? result;
-        if (Images[index].Image is not null)
+        LibraryImage? result = Images[index].Image;
+        if (result is not null)
         {
-            result = Images[index].Image;
             result.SetOwner(null);
             Images[index].Image = null;
             Modified = true;
@@ -821,7 +822,7 @@ public partial class CustomImageLibrary : Component
                     LibraryImage image = node.GetImage(0);
                     Images[index].Image = image;
                     node.Delete(0);
-                    node?.Dispose();
+                    node.Dispose();
                 }
 
                 Modified = true;
@@ -858,7 +859,7 @@ public partial class CustomImageLibrary : Component
             if (subIndex >= 0 && subIndex < node.Count)
             {
                 previousImage = node.Images[subIndex];
-                previousImage?.Dispose();
+                previousImage.Dispose();
 
                 node.Images[subIndex] = image;
                 image.SetOwner(this);
@@ -920,7 +921,7 @@ public partial class CustomImageLibrary : Component
             {
                 if (subIndex == 0)
                 {
-                    node?.Dispose();
+                    node.Dispose();
                     Images[index].Image = null;
                 }
             }
@@ -944,7 +945,7 @@ public partial class CustomImageLibrary : Component
         {
             if (storedImage == image)
             {
-                storedImage?.Dispose();
+                storedImage.Dispose();
                 Images[index].Image = null;
                 Modified = true;
                 return 0;

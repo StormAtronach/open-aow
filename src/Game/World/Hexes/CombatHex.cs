@@ -252,7 +252,7 @@ public class CombatHex(CustomNode? owner) : AbstractHexagon(owner)
             if (ImageSequenceList is not null && ImageSequenceList.Count > 0 && ImageSequenceList.GetImageSequence(0) is not null)
             {
                 // The test above found the sequence. A library file that is not there links no library.
-                result = ImageSequenceList.GetImageSequence(0)!.ImageLibrary?.GetSafe(10);
+                result = ImageSequenceList.GetImageSequence(0)!.ImageLibraryOrNull?.GetSafe(10);
             }
 
             result ??= base.GetCellImage();

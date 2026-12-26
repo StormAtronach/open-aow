@@ -30,7 +30,7 @@ public sealed partial class HeroJoinDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. The three Show methods set it and the hide clears it.
     [AllowNull]
-    private JoinEventLog JoinEvent { get => field!; set; }
+    private JoinEventLog JoinEvent { get; set; }
 
     private JoinEventLog? JoinEventOrNull => JoinEvent;
 

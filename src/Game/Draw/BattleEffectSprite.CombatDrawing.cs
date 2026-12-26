@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Combat;
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;
@@ -19,8 +18,8 @@ public sealed partial class BattleEffectSprite
         {
             GameEngine gameEngine = GetEngine();
             sequence = AbilityIndex == AbilityId.SpellCasting
-                ? gameEngine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.ImageSequences[number]
-                : gameEngine.GamePack.AbilityControl[AbilityIndex].ImageSequences.ImageSequences[number];
+                ? gameEngine.GamePack.SpellControl[SpellId.FromRawOrNull(SpellIndex)].CastImages.GetImageSequence(number)
+                : gameEngine.GamePack.AbilityControl[AbilityIndex].ImageSequences.GetImageSequence(number);
         }
 
         int index;
@@ -47,7 +46,7 @@ public sealed partial class BattleEffectSprite
                 BattleEffectType.DamDeath => 45,
                 BattleEffectType.None or BattleEffectType.Arrow or BattleEffectType.Rock or BattleEffectType.Comet or BattleEffectType.Touch or BattleEffectType.Breath or BattleEffectType.CometBall or BattleEffectType.Effect or BattleEffectType.FBExplosion or BattleEffectType.ScreenNESW or BattleEffectType.ScreenNS or BattleEffectType.Ray or BattleEffectType.Chain or BattleEffectType.Swarm or BattleEffectType.ScreenSwarm or BattleEffectType.SFOverlay or BattleEffectType.DamCold or BattleEffectType.SacredWrath or BattleEffectType.SWComet or BattleEffectType.Dispel or BattleEffectType.WallSmoke or BattleEffectType.Blood or BattleEffectType.AltArrow or BattleEffectType.Tremors or BattleEffectType.Geyser or BattleEffectType.GeyserWater or BattleEffectType.HailImpact or BattleEffectType.Cloud or BattleEffectType.CloudPuff or BattleEffectType.HitGround or BattleEffectType.HitWater or BattleEffectType.HighPrayer or BattleEffectType.PrayerGlow or BattleEffectType.Resurrect or BattleEffectType.FrostBeam or BattleEffectType.Frost or BattleEffectType.MindDecay or BattleEffectType.DecayLeg or BattleEffectType.ShockWave or BattleEffectType.DecayComet or BattleEffectType.SacFlame or BattleEffectType.Winds or BattleEffectType.SacFire or BattleEffectType.BreathDam or _ => 46,
             };
-            sequence = GetEngine().GamePack.ImageSequences.ImageSequences[n];
+            sequence = GetEngine().GamePack.ImageSequences.GetImageSequence(n);
         }
 
         void ShowMovingLoop()
@@ -330,18 +329,14 @@ public sealed partial class BattleEffectSprite
             {
                 if (index != -1 && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
                 {
-                    LibraryImage? imageLibraryHeight = sequence.ImageLibrary[index];
                     Point3D? pathY = Path[0];
-                    LibraryImage? imageLibrary = sequence.ImageLibrary[index];
-                    LibraryImage? imageLibraryWidth = sequence.ImageLibrary[index];
                     Point3D? pathX = Path[0];
-                    LibraryImage? imageLibrary2 = sequence.ImageLibrary[index];
-                    int sum12 = TacticalArithmetic.Add(imageLibraryHeight.Height, right: lockedSurfaceValue.Height, procedure: "Show.ShowScreen");
+                    int sum12 = TacticalArithmetic.Add(drawnImage.Height, right: lockedSurfaceValue.Height, procedure: "Show.ShowScreen");
                     int product2 = TacticalArithmetic.Multiply(sum12, right: pathY.Y, procedure: "Show.ShowScreen");
-                    int difference15 = TacticalArithmetic.Subtract(product2 / 100, right: imageLibrary.Height, procedure: "Show.ShowScreen");
-                    int sum11 = TacticalArithmetic.Add(imageLibraryWidth.Width, right: lockedSurfaceValue.Width, procedure: "Show.ShowScreen");
+                    int difference15 = TacticalArithmetic.Subtract(product2 / 100, right: drawnImage.Height, procedure: "Show.ShowScreen");
+                    int sum11 = TacticalArithmetic.Add(drawnImage.Width, right: lockedSurfaceValue.Width, procedure: "Show.ShowScreen");
                     int product = TacticalArithmetic.Multiply(sum11, right: pathX.X, procedure: "Show.ShowScreen");
-                    int difference14 = TacticalArithmetic.Subtract(product / 100, right: imageLibrary2.Width, procedure: "Show.ShowScreen");
+                    int difference14 = TacticalArithmetic.Subtract(product / 100, right: drawnImage.Width, procedure: "Show.ShowScreen");
                     drawnImage.ShowClipped(difference14, difference15, lockedSurface: lockedSurfaceValue);
                 }
 
@@ -472,21 +467,7 @@ public sealed partial class BattleEffectSprite
 
         void FinishSequence()
         {
-            bool condition = firstSequence is null;
-            if (!condition)
-            {
-                bool test = firstSequence is not null;
-                if (test)
-                {
-                    int totalSequenceFrames = firstSequence.TotalSequenceFrames;
-                    int difference16 = TacticalArithmetic.Subtract(totalSequenceFrames, right: 1, procedure: "Show.FinishSequence");
-                    test = Frame >= difference16;
-                }
-
-                condition = test;
-            }
-
-            if (condition)
+            if (firstSequence is null || Frame >= TacticalArithmetic.Subtract(firstSequence.TotalSequenceFrames, right: 1, procedure: "Show.FinishSequence"))
             {
                 Done = true;
                 Frame = -1;
@@ -569,7 +550,8 @@ public sealed partial class BattleEffectSprite
                         break;
                     case BattleEffectType.ScreenNESW:
                         SelectSequence(FrameFixtureInputs.PhaseModulo(this, divisor: 3));
-                        index = sequence.GetUnloopedFrameIndex(0);
+                        // The spell of a screen effect has an image sequence for each of the three phases.
+                        index = sequence!.GetUnloopedFrameIndex(0);
                         ShowScreen();
                         break;
                     case BattleEffectType.Ray:
@@ -650,7 +632,8 @@ public sealed partial class BattleEffectSprite
 
                         break;
                     case BattleEffectType.SWComet:
-                        int hexY = Target.UnitHexSprite.HexY;
+                        // The comet falls on its target.
+                        int hexY = Target!.UnitHexSprite.HexY;
                         HexGeometry.HexToPixel(Target.UnitHexSprite.HexX, hexY, out i, out j);
                         Point3DList path5 = Path;
                         int sum14 = TacticalArithmetic.Add(lockedSurfaceValue.Height / 2, right: pixelYSurface, procedure: "TfxHS.Show");
@@ -662,26 +645,26 @@ public sealed partial class BattleEffectSprite
                         ShowTrail();
                         break;
                     case BattleEffectType.WallSmoke:
-                        sequence = engine.GamePack.ImageSequences.ImageSequences[5];
+                        sequence = engine.GamePack.ImageSequences.GetImageSequence(5);
                         SelectFrame();
                         ShowAtStart();
                         FinishSequence();
                         break;
                     case BattleEffectType.HitGround:
-                        sequence = engine.GamePack.ImageSequences.ImageSequences[9];
+                        sequence = engine.GamePack.ImageSequences.GetImageSequence(9);
                         SelectFrame();
                         ShowAtStart();
                         FinishSequence();
                         break;
                     case BattleEffectType.HitWater:
-                        sequence = engine.GamePack.ImageSequences.ImageSequences[10];
+                        sequence = engine.GamePack.ImageSequences.GetImageSequence(10);
                         SelectFrame();
                         ShowAtStart();
                         FinishSequence();
                         break;
                     case BattleEffectType.Blood:
                         Point3D? path = Path[0];
-                        sequence = engine.GamePack.ImageSequences.ImageSequences[path.Z];
+                        sequence = engine.GamePack.ImageSequences.GetImageSequence(path.Z);
                         SelectFrame();
                         ShowAtStart();
                         FinishSequence();

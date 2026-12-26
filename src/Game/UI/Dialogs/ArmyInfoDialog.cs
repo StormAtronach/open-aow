@@ -29,7 +29,7 @@ public sealed partial class ArmyInfoDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowArmyInfo sets it and the hide clears it.
     [AllowNull]
-    private ArmyInfoEventLog Event { get => field!; set; }
+    private ArmyInfoEventLog Event { get; set; }
 
     private ArmyInfoEventLog? EventOrNull => Event;
 

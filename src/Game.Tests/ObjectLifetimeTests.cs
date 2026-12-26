@@ -2,8 +2,8 @@ using System.Runtime.CompilerServices;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
-
 using Aow.Game.Magic.Spells;
+using Aow.Game.World.Map;
 
 namespace Aow.Game.Tests;
 
@@ -93,6 +93,43 @@ public sealed class ObjectLifetimeTests
         RtlHost.Dialogs = null;
         particle.Show(0, 0, lockedSurface: default);
         return new WeakReference(particle);
+    }
+
+    // The review of issue 335. The map and the battle leave their slots of the engine when they end. A sprite
+    // that is disposed after that, or a second time, asks for neither of them.
+    [Fact]
+    public void ASecondDisposalAfterTheEndOfTheBattleAndTheMapThrowsNothing()
+    {
+        GameEngine engine = EngineFixture.Engine;
+        StrategicMap map = new(null, holder: engine);
+        using IDisposable mapScope = EngineFixture.UseMap(map);
+        CombatMap battle = new(null, holder: engine);
+        BattleEffectSprite battleEffect = battle.AddEffect(BattleEffectType.CloudPuff);
+        WorldEffectHexSprite worldEffect = map.AddEffect(WorldEffectType.EMParticle);
+        TacticalBattleCorpseHexSprite corpse = new(null) { Holder = engine };
+        TacticalBattleItemHexSprite items = new(null) { Holder = engine };
+        BirdsViewHexSprite birdsView = new(null) { Holder = engine };
+        ConcealAreaHexSprite concealArea = new(null) { Holder = engine };
+        WatcherHexSprite watcher = new(null) { Holder = engine };
+        battle.Dispose();
+        map.Dispose();
+        EngineFixture.SetMap(null);
+        Assert.Null(engine.CombatMapOrNull);
+        Assert.Null(engine.StrategicMapOrNull);
+
+        for (int i = 0; i < 2; i++)
+        {
+            battleEffect.Dispose();
+            worldEffect.Dispose();
+            corpse.Dispose();
+            items.Dispose();
+            birdsView.StopAnimation();
+            concealArea.StopAnimation();
+            watcher.StopAnimation();
+            watcher.Dispose();
+        }
+
+        Assert.Null(items.ItemsOrNull);
     }
 
     [Fact]

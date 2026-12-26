@@ -19,7 +19,7 @@ public sealed partial class CosmagicSurgeryDialog(UIContext ui) : UIModule(ui)
 
     // The caster that the open window shows. Execute sets it and the hide clears it.
     [AllowNull]
-    private CosmagicSurgerySpellCaster Caster { get => field!; set; }
+    private CosmagicSurgerySpellCaster Caster { get; set; }
 
     private CosmagicSurgerySpellCaster? CasterOrNull => Caster;
 

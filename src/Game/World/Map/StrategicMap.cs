@@ -56,16 +56,16 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // The controls that the constructor creates and Dispose clears. A reader that runs during the
     // construction or the disposal of the map asks the OrNull form.
     [AllowNull]
-    public ItemControl ItemControl { get => field!; private set; }
+    public ItemControl ItemControl { get; private set; }
     public ItemControl? ItemControlOrNull => ItemControl;
     [AllowNull]
-    public HeroControl HeroControl { get => field!; set; }
+    public HeroControl HeroControl { get; set; }
     public HeroControl? HeroControlOrNull => HeroControl;
     [AllowNull]
-    public UnitControl UnitControl { get => field!; set; }
+    public UnitControl UnitControl { get; set; }
     public UnitControl? UnitControlOrNull => UnitControl;
     [AllowNull]
-    public StructureControl StructureControl { get => field!; private set; }
+    public StructureControl StructureControl { get; private set; }
     public StructureControl? StructureControlOrNull => StructureControl;
 
     private StrategicMapIndependentAIMode _independentAIMode;
@@ -87,7 +87,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     public AIPlayerActionManager AIPlayerActionManager { get; }
     // As ItemControl.
     [AllowNull]
-    public AIGroupManager AIGroupManager { get => field!; private set; }
+    public AIGroupManager AIGroupManager { get; private set; }
     public AIGroupManager? AIGroupManagerOrNull => AIGroupManager;
     public HexSpriteMapKeyboard Keyboard { get; }
 
@@ -143,7 +143,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     public MoveControl MoveControl { get; }
     // As ItemControl.
     [AllowNull]
-    public GlobalMagicControl GlobalMagicControl { get => field!; set; }
+    public GlobalMagicControl GlobalMagicControl { get; set; }
     public GlobalMagicControl? GlobalMagicControlOrNull => GlobalMagicControl;
     public MapCampaignSettings CampaignSettings { get; }
     public PlayerId? EditorPlayer { get; } = PlayerId.Independent;
@@ -276,13 +276,13 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
 
     // As ItemControl.
     [AllowNull]
-    public TokenManager TokenManager { get => field!; set; }
+    public TokenManager TokenManager { get; set; }
     public TokenManager? TokenManagerOrNull => TokenManager;
     public PlayerCommunicator PlayerCommunicator { get; }
     // SetupPlayerControl makes it when a game starts or continues. A reader that runs before that asks
     // PlayerControlOrNull.
     [AllowNull]
-    public PlayerControl PlayerControl { get => field!; private set; }
+    public PlayerControl PlayerControl { get; private set; }
     public PlayerControl? PlayerControlOrNull => PlayerControl;
     public bool ShowUnitShadows { get; }
     public bool TokenEventLogging { get; private set; }

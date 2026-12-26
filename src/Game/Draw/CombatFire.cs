@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from CombatFire.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -11,7 +10,7 @@ using Aow.Game.World.Movement;
 
 namespace Aow.Game.Draw;
 
-public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurnCycle
+public sealed class CombatFire(CustomNode? owner) : SingleHexSprite(owner), ITurnCycle
 {
 
     // CombatFire.pas:80
@@ -127,7 +126,7 @@ public sealed class CombatFire(CustomNode owner) : SingleHexSprite(owner), ITurn
         int surfaceY = TacticalArithmetic.Subtract(pixelY, right: pixelYSurface, procedure: "TCombatFire.Show");
         pixelYSurface = surfaceY;
         GameEngine engine = GetEngine();
-        ImageSequence sequence = engine.GamePack.ImageSequences.GetImageSequence(60);
+        ImageSequence? sequence = engine.GamePack.ImageSequences.GetImageSequence(60);
         if (sequence is not null)
         {
             do

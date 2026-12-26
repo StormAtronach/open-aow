@@ -365,7 +365,7 @@ public sealed class MapFieldCombatStrikeTests
     public void TacticalBattleCorpseHexSpriteResurrectionRespectsNullUnitAndHexZeroGuards()
     {
         MapField field = CreateField();
-        TacticalBattleCorpseHexSprite corpse = new(null!) { Holder = EngineFixture.Engine };
+        TacticalBattleCorpseHexSprite corpse = new(null) { Holder = EngineFixture.Engine };
         TacticalBattleUnit caster = new(null) { Holder = EngineFixture.Engine };
 
         // Null Unit is a safe no-op on both BeginResurrection and EndResurrection.

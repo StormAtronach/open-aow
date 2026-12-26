@@ -20,7 +20,7 @@ public sealed partial class ConstructDialog(UIContext ui) : UIModule(ui)
 
     // The request that the open window shows. Execute sets it and the hide clears it.
     [AllowNull]
-    private AbilityActivation Request { get => field!; set; }
+    private AbilityActivation Request { get; set; }
 
     private AbilityActivation? RequestOrNull => Request;
 

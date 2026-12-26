@@ -26,7 +26,7 @@ public class Unit(CustomNode? owner) : Troop(owner)
     // SetUnitResource or the load sets it before the unit is read. A reader that runs for a unit
     // without one asks UnitResourceOrNull.
     [AllowNull]
-    public UnitResource UnitResource { get => field!; set; }
+    public UnitResource UnitResource { get; set; }
     public UnitResource? UnitResourceOrNull => UnitResource;
     public int AbilityAttack { get; set; }
 

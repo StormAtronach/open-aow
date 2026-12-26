@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
@@ -202,11 +201,8 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
     }
 
     // HXSPRITE.PAS:63
-    public virtual void Changed()
-    {
-        MapField? mapField = Owner;
-        mapField?.Owner.Engine.HexSpriteMap.OnHexSpriteChanged(this);
-    }
+    // A field belongs to a map with an engine, and the engine runs that map.
+    public virtual void Changed() => OwnerOrNull?.Owner.Engine!.HexSpriteMap!.OnHexSpriteChanged(this);
 
     // HXSPRITE.PAS:563
     public virtual void Activate()
@@ -241,7 +237,8 @@ public class HexSprite(CustomNode? owner) : EngineObject(owner), IOwned<MapField
     public virtual int GetBaseHex() => Owner.HexX + (Owner.HexY << 8) + (Owner.Owner.HexLevel << 16);
 
     // HXSPRITE.PAS:57
-    public virtual bool CanSelect(int pixelX, int pixelY) => Owner is not null && Owner.Owner.Engine.HexSpriteMap.Status.Contains(HexSpriteMapStatuses.Editting);
+    // A field belongs to a map with an engine, and the engine runs that map.
+    public virtual bool CanSelect(int pixelX, int pixelY) => OwnerOrNull is not null && Owner.Owner.Engine!.HexSpriteMap!.Status.Contains(HexSpriteMapStatuses.Editting);
 
     // HXSPRITE.PAS:107
     public virtual void Select()

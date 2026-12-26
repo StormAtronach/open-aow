@@ -61,7 +61,7 @@ public partial class Battle : EngineObject
 
     // The constructor makes it, and a stored battle loads its own.
     [AllowNull]
-    public CombatLogbook Logbook { get => field!; private set; }
+    public CombatLogbook Logbook { get; private set; }
 
     public CombatSide[] Sides { get; } = new CombatSide[2];
 
@@ -633,7 +633,7 @@ public partial class Battle : EngineObject
     // Combat.pas:6245
     public void AddAdjacentArmies()
     {
-        GameEngine engine = GetEngine()!;
+        GameEngine engine = GetEngine();
         CombatData data = CombatData;
         MapLevel level = engine.StrategicMap.MapContainer.GetMapLevel(data.Location.MapLevel);
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, data.Location.X, data.Location.Y, radius: 0);
@@ -835,7 +835,7 @@ public partial class Battle : EngineObject
     // Combat.pas:6364
     public void AddEmptyArmy(byte playerNumber, int independentRelation, int x, int y, int mapLevel)
     {
-        GameEngine engine = GetEngine()!;
+        GameEngine engine = GetEngine();
         CombatData data = CombatData;
         byte position = GetPartyPosition(x, y, layer: mapLevel);
         CombatPlayer defenderForRelation = data.Players.GetPlayers(data.DefenderPlayer);

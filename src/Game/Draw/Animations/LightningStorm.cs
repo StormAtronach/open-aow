@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Storms.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -42,7 +41,7 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
     // Storms.pas:487
     public override StormDamageInfo GetTargetDamageInfo(PlayerId? player, int x, int y, int mapLevel, StormDamageInfo info)
     {
-        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Lightning, x, y, mapLevel, innerRadius: 0, outerRadius: 1, out info, engine: GetEngine()!);
+        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Lightning, x, y, mapLevel, innerRadius: 0, outerRadius: 1, out info, engine: GetEngine());
         return info;
     }
 
@@ -67,7 +66,8 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
         _stormImages = engine.GamePack.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: "EFFECTS\\LIGHTN.ILB");
         if (Visible)
         {
-            _stormImages.LoadDiscardableImageData();
+            // The game has the images of its storms.
+            _stormImages!.LoadDiscardableImageData();
         }
 
         LibraryImage stormImage = ImageDraw.Required(_stormImages, index: 0);
@@ -85,7 +85,8 @@ public class LightningStorm(CustomNode? owner) : Storm(owner)
     public override bool UpdateStorm()
     {
         NewFrame();
-        if (_stormImages.GetSafe(FrameCounter) is not null)
+        // A storm has its images from its start to its end.
+        if (_stormImages!.GetSafe(FrameCounter) is not null)
         {
             _ = AudioPlayback.PlaySample("SFX\\ATTACK\\LIGHTNG.WAV");
         }

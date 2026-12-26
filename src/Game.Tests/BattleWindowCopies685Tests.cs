@@ -125,7 +125,7 @@ public sealed class BattleWindowCopies685Tests(ITestOutputHelper output)
     private static void AssertItemsOnHex(OneArmyPerHex682Tests.Board board, Casualty casualty)
     {
         ItemHexSprite? ground = board.Field(board.Target).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
-        int[] itemIds = ground?.Items is { } items ? [.. Enumerable.Range(0, count: items.Count).Select(index => items[index].ItemId).Order()] : [];
+        int[] itemIds = ground?.ItemsOrNull is { } items ? [.. Enumerable.Range(0, count: items.Count).Select(index => items[index].ItemId).Order()] : [];
         Assert.Equal(casualty == Casualty.Unit ? [] : [FirstItemId, FirstItemId + 1], itemIds);
     }
 
@@ -188,7 +188,7 @@ public sealed class BattleWindowCopies685Tests(ITestOutputHelper output)
 
                     foreach (ItemHexSprite ground in field.HexSpriteList.OfType<ItemHexSprite>().Where(ground => ground.Owner == field))
                     {
-                        _ = text.Append(CultureInfo.InvariantCulture, handler: $"{x},{y},{level} items: {string.Join(' ', values: Enumerable.Range(0, count: ground.Items?.Count ?? 0).Select(index => ground.Items![index].ItemId))}\n");
+                        _ = text.Append(CultureInfo.InvariantCulture, handler: $"{x},{y},{level} items: {string.Join(' ', values: Enumerable.Range(0, count: ground.ItemsOrNull?.Count ?? 0).Select(index => ground.Items[index].ItemId))}\n");
                     }
                 }
             }

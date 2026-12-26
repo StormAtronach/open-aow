@@ -33,7 +33,7 @@ public sealed partial class ItemsFoundDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowItemsFound sets it and the hide clears it.
     [AllowNull]
-    private ItemExplorationSiteEventLog Event { get => field!; set; }
+    private ItemExplorationSiteEventLog Event { get; set; }
 
     private ItemExplorationSiteEventLog? EventOrNull => Event;
 

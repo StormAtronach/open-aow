@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
 using System.Runtime.InteropServices;
 
@@ -11,12 +10,12 @@ namespace Aow.Game.Draw.Images;
 // (ClassID $10): an opaque 16 bit picture. _pitch (bytes per row, a multiple of 4, or of 8 from
 // 32 pixels on), FBuffer (the rows from its first byte. The original's FData, FBuffer aligned to
 // 8 bytes, is FBuffer itself in the port)
-public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibraryImageClass
+public partial class Picture16(CustomImageLibrary? owner) : Image16(owner), ILibraryImageClass
 {
     static int ILibraryImageClass.ClassId => 16;
     static string ILibraryImageClass.Name => "Picture (16bpp)";
 
-    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary owner) => new Picture16(owner);
+    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary? owner) => new Picture16(owner);
 
     private int _pitch;
     private byte[]? _buffer;
@@ -138,13 +137,15 @@ public partial class Picture16(CustomImageLibrary owner) : Image16(owner), ILibr
             {
                 case PixelFormat.Pal8:
                     {
+                        // A surface with 8 bits for a pixel has a palette.
+                        Palette palette = lockedSurface.Palette!;
                         for (int y = 0, last = Height - 1; y <= last; y++)
                         {
                             Span<byte> sourceRow = lockedSurface.View().Bytes(((rectangle.Top + y) * lockedSurface.Pitch) + rectangle.Left, count: Width);
                             Span<ushort> destinationRow = MemoryMarshal.Cast<byte, ushort>(_buffer.AsSpan(_pitch * y, length: Width * 2));
                             for (int x = 0, lastX = Width - 1; x <= lastX; x++)
                             {
-                                Palette.Entry entry = lockedSurface.Palette[sourceRow[x]];
+                                Palette.Entry entry = palette[sourceRow[x]];
                                 destinationRow[x] = (ushort)(((entry.Red & 0b1111_1000) << 8) + ((entry.Green & 0b1111_1100) << 3) + (entry.Blue >>> 3));
                             }
                         }

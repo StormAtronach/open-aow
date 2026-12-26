@@ -362,7 +362,7 @@ public sealed class BlankTerrainIndexTests
         source.SetTerrain(TerrainType.Grass);
         MapField fireField = map.Field(2, 1);
         fireField.FieldFlags |= MapField.MoveOnFlag;
-        CombatFire fire = new(null!) { Holder = EngineFixture.Engine };
+        CombatFire fire = new(null) { Holder = EngineFixture.Engine };
         TacticalBattleUnit unit = new(null) { Holder = EngineFixture.Engine };
         TacticalBattleUnitHexSprite sprite = new(null) { Holder = EngineFixture.Engine, Unit = unit };
         CombatMoveControl control = new(map.Map);

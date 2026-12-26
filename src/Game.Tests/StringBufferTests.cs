@@ -108,8 +108,8 @@ public sealed class StringBufferTests
     [Fact]
     public void MemoWalkKeepsWrappingColorsAndNulTermination()
     {
-        ImageLibraryFont font = new(null!);
-        Memo memo = new(null!)
+        ImageLibraryFont font = new(null);
+        Memo memo = new(null)
         {
             NoFrame = true,
             Font = font,
@@ -150,9 +150,9 @@ public sealed class StringBufferTests
     [Fact]
     public void HtmlWordWrappingKeepsItsExistingRangeError()
     {
-        HtmlMemo memo = new(null!)
+        HtmlMemo memo = new(null)
         {
-            Font = new ImageLibraryFont(null!)
+            Font = new ImageLibraryFont(null)
         };
         memo.SetWinWidthWithoutInvalidate(100);
         memo.SetWinHeightWithoutInvalidate(30);

@@ -24,7 +24,7 @@ public sealed class PlayerSetupSettings : EngineObject
     // The constructor sets it. Only disposed settings have none, and a reader that asks for that state reads
     // the nullable twin.
     [AllowNull]
-    public Leader Leader { get => field!; private set; }
+    public Leader Leader { get; private set; }
     public Leader? LeaderOrNull => Leader;
 
     public PlayerId? PlayerId { get; set; } = Session.PlayerId.Independent;

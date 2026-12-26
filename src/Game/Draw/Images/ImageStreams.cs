@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Rtl;
 
 namespace Aow.Game.Draw.Images;

@@ -325,7 +325,7 @@ public sealed class FileDialogRegressionTests : IDisposable
         UseLayers();
         using DialogFixture fixture = new();
         StrategicMap map = InstallMap(fixture);
-        SaveGameEventLog save = new(null!, holder: map);
+        SaveGameEventLog save = new(null, holder: map);
         SetField(fixture.Dialog, name: "_saveEvent", value: save);
         fixture.Dialog.Mode = 1;
         fixture.Dialog.LastFileName = "kept";
@@ -333,7 +333,7 @@ public sealed class FileDialogRegressionTests : IDisposable
         fixture.Dialog.SaveFileNameEdit.Editable = true;
         fixture.Dialog.SaveFileNameEdit.Valid = true;
         fixture.Dialog.SaveFileNameEdit.Redraw = true;
-        fixture.Dialog.SaveFileNameEdit.Font = new ImageLibraryFont(null!);
+        fixture.Dialog.SaveFileNameEdit.Font = new ImageLibraryFont(null);
         fixture.Dialog.SaveFileNameEdit.SetWinWidthWithoutInvalidate(309);
         fixture.Dialog.SaveFileNameEdit.SetWinHeightWithoutInvalidate(20);
         fixture.Dialog.SaveFileNameEdit.FirstChar = 1;

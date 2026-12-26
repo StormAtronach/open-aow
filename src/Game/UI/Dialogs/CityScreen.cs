@@ -113,7 +113,7 @@ public sealed partial class CityScreen(UIContext ui) : UIModule(ui)
 
     // The city that the open screen shows. ShowCity sets it and the hide clears it.
     [AllowNull]
-    private City City { get => field!; set; }
+    private City City { get; set; }
 
     private City? CityOrNull => City;
 

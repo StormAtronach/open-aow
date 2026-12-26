@@ -35,7 +35,7 @@ public partial class MoveControl(GameMap owner) : IDisposable
     // The level that the move works on. Activate and each submove set it, and Clear drops it. SetupMove
     // checks it with MapLevelOrNull.
     [AllowNull]
-    public MapLevel MapLevel { get => field!; set; }
+    public MapLevel MapLevel { get; set; }
     public MapLevel? MapLevelOrNull => MapLevel;
 
     private int _processedCount;
@@ -67,7 +67,7 @@ public partial class MoveControl(GameMap owner) : IDisposable
 
     // Activate takes them and Deactivate gives them back. Every step of a move runs in between.
     [AllowNull]
-    public MoveControlSettings Settings { get => field!; set; }
+    public MoveControlSettings Settings { get; set; }
 
     // MoveT.PAS:266
     public virtual void Dispose()

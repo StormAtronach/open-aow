@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Storms.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
@@ -17,7 +16,8 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
 {
     public new const int ClassId = 135_745;
 
-    private PoisonCloud.Resource _cloudResource;
+    // InitializeStorm sets it before the storm is on the map.
+    private PoisonCloud.Resource _cloudResource = null!;
 
     // Storms.pas:644
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
@@ -26,7 +26,8 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
         HexGeometry.HexToPixel(HexX, hexY, out int x, out int y);
         x = x - pixelXSurface + 8;
         y -= pixelYSurface;
-        ImageSequence? sequence = _cloudResource.ImageSequenceList.ImageSequences[0];
+        // The resource of a cloud has its images.
+        ImageSequence? sequence = _cloudResource.ImageSequenceList!.GetImageSequence(0);
         while (sequence is not null)
         {
             int frame = sequence.GetUnloopedFrameIndex(FrameCounter);
@@ -44,7 +45,7 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
     // Storms.pas:725
     public override StormDamageInfo GetTargetDamageInfo(PlayerId? player, int x, int y, int mapLevel, StormDamageInfo info)
     {
-        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Pestilence, x, y, mapLevel, innerRadius: 0, outerRadius: 2, out info, engine: GetEngine()!);
+        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Pestilence, x, y, mapLevel, innerRadius: 0, outerRadius: 2, out info, engine: GetEngine());
         return info;
     }
 
@@ -65,7 +66,8 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
     {
         Rect dimensions = default;
         GameEngine engine = GetEngine();
-        _cloudResource = engine.GamePack.MapObjectResourceList.FindChild<PoisonCloud.Resource>(PoisonCloud.Resource.ClassId);
+        // The game set has the resource of the poison cloud.
+        _cloudResource = engine.GamePack.MapObjectResourceList.FindChild<PoisonCloud.Resource>(PoisonCloud.Resource.ClassId)!;
         base.InitializeStorm(player, x, y, mapLevel);
         dimensions.Left = -80;
         dimensions.Right = 96;
@@ -87,7 +89,8 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
     public override bool UpdateStorm()
     {
         NewFrame();
-        ImageSequence? sequence = _cloudResource.ImageSequenceList.ImageSequences[0];
+        // The resource of a cloud has its images.
+        ImageSequence? sequence = _cloudResource.ImageSequenceList!.GetImageSequence(0);
         int frame = -1;
         while (sequence is not null && frame == -1)
         {
@@ -109,7 +112,7 @@ public class PestilenceStorm(CustomNode? owner) : Storm(owner)
             }
             else
             {
-                cloud?.Dispose();
+                cloud.Dispose();
             }
 
             return false;

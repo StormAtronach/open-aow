@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -7,7 +6,8 @@ namespace Aow.Game.Draw;
 // UnitHexSprite
 public sealed class UnitShadowHexSprite(CustomNode? owner) : HexSprite(owner)
 {
-    public UnitHexSprite UnitHexSprite { get; init; }
+    // The unit sprite that makes the shadow sets it.
+    public UnitHexSprite UnitHexSprite { get; init; } = null!;
 
     // UnitHS.PAS:153
     public override int GetShowPriority() => (UnitHexSprite.GetShowPriority() & 0b0011_1111_1111_1111_1111_1111_1111) + 1_677_721_600;

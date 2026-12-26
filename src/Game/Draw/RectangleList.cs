@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GFXE.pas.
 using Aow.Rtl;
 

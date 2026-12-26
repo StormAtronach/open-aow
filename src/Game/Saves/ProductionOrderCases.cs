@@ -1,4 +1,3 @@
-#nullable enable
 using Aow.Game.World.Structures;
 
 namespace Aow.Game.Saves;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from DisplayC.pas.
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRounding;
@@ -13,6 +12,7 @@ public partial class DisplayController(Component? owner) : Component(owner)
 {
 
     // DisplayC.pas:554
+    // An activated controller has a surface for each index that its display uses, and the blits below run only then.
     public virtual Surface? GetSurface(int index) => null;
 
     // DisplayC.pas:562
@@ -42,9 +42,9 @@ public partial class DisplayController(Component? owner) : Component(owner)
             }
 
             clipRectangle.Left = 0;
-            clipRectangle.Right = GetSurface(1).Width;
+            clipRectangle.Right = GetSurface(1)!.Width;
             clipRectangle.Top = 0;
-            clipRectangle.Bottom = GetSurface(1).Height;
+            clipRectangle.Bottom = GetSurface(1)!.Height;
             int columnCount = default;
             int rowCount = default;
             for (int blockY = 0, lastBlockY = unmergedMatrix.Height - 1; blockY <= lastBlockY; blockY++)
@@ -81,24 +81,24 @@ public partial class DisplayController(Component? owner) : Component(owner)
                                 sourceRectangle.Bottom = sourceRectangle.Top + blockHeight;
                             }
 
-                            Rect? primarySurfaceRegion = GetPrimarySurfaceRegion();
+                            Rect primarySurfaceRegion = GetPrimarySurfaceRegion();
                             _ = destinationRectangle.Left;
                             _ = destinationRectangle.Top;
-                            GetPixelPositionOfBlock(blockX, blockY, rectangle: primarySurfaceRegion.Value, out int destinationLeft, out int destinationTop, blockWidth: out blockWidth, blockHeight: out blockHeight);
+                            GetPixelPositionOfBlock(blockX, blockY, rectangle: primarySurfaceRegion, out int destinationLeft, out int destinationTop, blockWidth: out blockWidth, blockHeight: out blockHeight);
                             destinationRectangle.Left = destinationLeft;
                             destinationRectangle.Top = destinationTop;
-                            Rect? primarySurfaceRegion2 = GetPrimarySurfaceRegion();
-                            destinationRectangle.Left += primarySurfaceRegion2.Value.Left;
-                            Rect? primarySurfaceRegion3 = GetPrimarySurfaceRegion();
-                            destinationRectangle.Top += primarySurfaceRegion3.Value.Top;
+                            Rect primarySurfaceRegion2 = GetPrimarySurfaceRegion();
+                            destinationRectangle.Left += primarySurfaceRegion2.Left;
+                            Rect primarySurfaceRegion3 = GetPrimarySurfaceRegion();
+                            destinationRectangle.Top += primarySurfaceRegion3.Top;
                             if (columnCount > 1 || rowCount > 1)
                             {
-                                Rect? primarySurfaceRegion4 = GetPrimarySurfaceRegion();
-                                GetPixelPositionOfBlock(blockX + columnCount - 1, blockY + rowCount - 1, rectangle: primarySurfaceRegion4.Value, out lastBlockPixelX, out lastBlockPixelY, blockWidth: out blockWidth, blockHeight: out blockHeight);
-                                Rect? primarySurfaceRegion5 = GetPrimarySurfaceRegion();
-                                destinationRectangle.Right = lastBlockPixelX + blockWidth + primarySurfaceRegion5.Value.Left;
-                                Rect? primarySurfaceRegion6 = GetPrimarySurfaceRegion();
-                                destinationRectangle.Bottom = lastBlockPixelY + blockHeight + primarySurfaceRegion6.Value.Top;
+                                Rect primarySurfaceRegion4 = GetPrimarySurfaceRegion();
+                                GetPixelPositionOfBlock(blockX + columnCount - 1, blockY + rowCount - 1, rectangle: primarySurfaceRegion4, out lastBlockPixelX, out lastBlockPixelY, blockWidth: out blockWidth, blockHeight: out blockHeight);
+                                Rect primarySurfaceRegion5 = GetPrimarySurfaceRegion();
+                                destinationRectangle.Right = lastBlockPixelX + blockWidth + primarySurfaceRegion5.Left;
+                                Rect primarySurfaceRegion6 = GetPrimarySurfaceRegion();
+                                destinationRectangle.Bottom = lastBlockPixelY + blockHeight + primarySurfaceRegion6.Top;
                             }
                             else
                             {
@@ -106,8 +106,8 @@ public partial class DisplayController(Component? owner) : Component(owner)
                                 destinationRectangle.Bottom = destinationRectangle.Top + blockHeight;
                             }
 
-                            Surface? surface = GetSurface(0);
-                            result = (DisplayControllerError)GetSurface(index).BlitStretch(surface, sourceRectangle: sourceRectangle, destinationRectangle: destinationRectangle);
+                            Surface surface = GetSurface(0)!;
+                            result = (DisplayControllerError)GetSurface(index)!.BlitStretch(surface, sourceRectangle: sourceRectangle, destinationRectangle: destinationRectangle);
                             for (int columnOffset = 0, lastColumnOffset = columnCount - 1; columnOffset <= lastColumnOffset; columnOffset++)
                             {
                                 for (int rowOffset = 0, lastRowOffset = rowCount - 1; rowOffset <= lastRowOffset; rowOffset++)
@@ -133,10 +133,12 @@ public partial class DisplayController(Component? owner) : Component(owner)
 
     internal DisplayControllerStatuses Status { get; private protected set; }
 
+    // Activate sets it and Deactivate clears it. The frame loop asks only an activated controller.
     private CustomDisplay? _display;
 
     internal Rect PrimarySurfaceRegion { get; private set; }
 
+    // Dispose clears it, and no surface is invalidated after that.
     private Matrix? _invalidMatrix = new(4, 4);
 
     // DisplayC.pas:1031
@@ -162,17 +164,17 @@ public partial class DisplayController(Component? owner) : Component(owner)
     // DisplayC.pas:647
     public virtual DisplayControllerError BlitSurface(int index)
     {
-        Rect? primarySurfaceRegion = GetPrimarySurfaceRegion();
-        Surface? surface = GetSurface(0);
-        return (DisplayControllerError)GetSurface(index).BlitStretch(surface, sourceRectangle: default, destinationRectangle: primarySurfaceRegion);
+        Rect primarySurfaceRegion = GetPrimarySurfaceRegion();
+        Surface surface = GetSurface(0)!;
+        return (DisplayControllerError)GetSurface(index)!.BlitStretch(surface, sourceRectangle: default, destinationRectangle: primarySurfaceRegion);
     }
 
     // DisplayC.pas:652
     public virtual DisplayControllerError FlipSurface(int index)
     {
-        Rect? primarySurfaceRegion = GetPrimarySurfaceRegion();
-        Surface? surface = GetSurface(0);
-        DisplayControllerError result = (DisplayControllerError)GetSurface(index).BlitStretch(surface, sourceRectangle: default, destinationRectangle: primarySurfaceRegion);
+        Rect primarySurfaceRegion = GetPrimarySurfaceRegion();
+        Surface surface = GetSurface(0)!;
+        DisplayControllerError result = (DisplayControllerError)GetSurface(index)!.BlitStretch(surface, sourceRectangle: default, destinationRectangle: primarySurfaceRegion);
         return result.IsSuccess() ? DisplayControllerError.NoFlip : result;
     }
 
@@ -187,7 +189,7 @@ public partial class DisplayController(Component? owner) : Component(owner)
 
     // DisplayC.pas:680
     // The original returns @FPrimarySurfaceRgn, which is never nil.
-    public virtual Rect? GetPrimarySurfaceRegion() => PrimarySurfaceRegion;
+    public virtual Rect GetPrimarySurfaceRegion() => PrimarySurfaceRegion;
 
     // DisplayC.pas:685
     public virtual DisplayControllerStatuses GetStatus() => Status;
@@ -246,7 +248,7 @@ public partial class DisplayController(Component? owner) : Component(owner)
     // DisplayC.pas:772
     public void RealizePalette()
     {
-        if (_display.Status.Contains(DisplayStatuses.FrameLoopActive))
+        if (_display!.Status.Contains(DisplayStatuses.FrameLoopActive))
         {
         }
         else
@@ -390,8 +392,9 @@ public partial class DisplayController(Component? owner) : Component(owner)
     // DisplayC.pas:964
     public virtual void GetPixelPositionOfBlock(int blockX, int blockY, Rect rectangle, out int pixelX, out int pixelY, out int blockWidth, out int blockHeight)
     {
-        int width = (rectangle.Right - rectangle.Left + _invalidMatrix.Width - 1) / _invalidMatrix.Width;
-        int height = (rectangle.Bottom - rectangle.Top + _invalidMatrix.Height - 1) / _invalidMatrix.Height;
+        Matrix matrix = _invalidMatrix!;
+        int width = (rectangle.Right - rectangle.Left + matrix.Width - 1) / matrix.Width;
+        int height = (rectangle.Bottom - rectangle.Top + matrix.Height - 1) / matrix.Height;
         pixelX = width * blockX;
         pixelY = height * blockY;
         blockWidth = width;
@@ -401,8 +404,9 @@ public partial class DisplayController(Component? owner) : Component(owner)
     // DisplayC.pas:976
     public virtual void GetBlockPositionOfPixel(int pixelX, int pixelY, Rect rectangle, out int blockX, out int blockY)
     {
-        int blockWidth = (rectangle.Right - rectangle.Left + 1 + _invalidMatrix.Width - 1) / _invalidMatrix.Width;
-        int blockHeight = (rectangle.Bottom - rectangle.Top + 1 + _invalidMatrix.Height - 1) / _invalidMatrix.Height;
+        Matrix matrix = _invalidMatrix!;
+        int blockWidth = (rectangle.Right - rectangle.Left + 1 + matrix.Width - 1) / matrix.Width;
+        int blockHeight = (rectangle.Bottom - rectangle.Top + 1 + matrix.Height - 1) / matrix.Height;
         blockX = (pixelX - rectangle.Left) / blockWidth;
         blockY = (pixelY - rectangle.Top) / blockHeight;
     }
@@ -417,9 +421,9 @@ public partial class DisplayController(Component? owner) : Component(owner)
         {
             Matrix matrix = _invalidMatrix;
             surfaceRectangle.Left = 0;
-            surfaceRectangle.Right = GetSurface(1).Width;
+            surfaceRectangle.Right = GetSurface(1)!.Width;
             surfaceRectangle.Top = 0;
-            surfaceRectangle.Bottom = GetSurface(1).Height;
+            surfaceRectangle.Bottom = GetSurface(1)!.Height;
             GetBlockPositionOfPixel(x, y, rectangle: surfaceRectangle, out int leftBlock, out int topBlock);
             GetBlockPositionOfPixel(x + width, y + height, rectangle: surfaceRectangle, out int rightBlock, out int bottomBlock);
             if (matrix.Width > leftBlock && matrix.Height > topBlock && bottomBlock >= 0 && topBlock >= 0)
@@ -463,7 +467,7 @@ public partial class DisplayController(Component? owner) : Component(owner)
     public virtual void Invalidate(int x, int y, int width, int height) => InvalidateWindowWithValue(x, y, width, height, mark: 1);
 
     // DisplayC.pas:1043
-    public int CurrentFrameRate => _display.CurrentFrameRate;
+    public int CurrentFrameRate => _display!.CurrentFrameRate;
 
     // DisplayC.pas:1049
     // { Counts frames; every 5 frames the frame rate is measured. }
@@ -472,7 +476,7 @@ public partial class DisplayController(Component? owner) : Component(owner)
         if (_frameCount >= 5)
         {
             int now = PixelFormats.ElapsedMilliseconds;
-            _display.CurrentFrameRate = Round((double)5_000 / (now - _lastFrameTime + 1));
+            _display!.CurrentFrameRate = Round((double)5_000 / (now - _lastFrameTime + 1));
             _frameCount = 0;
             _lastFrameTime = now;
         }

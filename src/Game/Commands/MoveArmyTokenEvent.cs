@@ -36,7 +36,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     // that, for a rejected move and after the army left its field, for which a reader asks
     // ArmyHexSpriteOrNull.
     [AllowNull]
-    public ArmyHexSprite ArmyHexSprite { get => field!; protected set; }
+    public ArmyHexSprite ArmyHexSprite { get; protected set; }
     public ArmyHexSprite? ArmyHexSpriteOrNull => ArmyHexSprite;
 
     private PlayerId? _player = PlayerId.Independent;
@@ -159,9 +159,9 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         // A rejected CPU move invalidates the executor so the group picks another. A driven human
         // does the same. A human who plays the turn leaves the executor alone.
         // The player creates the executor with its AI control.
-        if (!result && HeadlessHooks.HandSeatToAI(GetEngine().StrategicMap.Players.GetPlayers(_player).PlayerType) && GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor!.Status == AIMoveExecutorStatus.Busy)
+        if (!result && HeadlessHooks.HandSeatToAI(GetEngine().StrategicMap.Players.GetPlayers(_player).PlayerType) && GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor.Status == AIMoveExecutorStatus.Busy)
         {
-            GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor!.InvalidateMove(ArmyHexSpriteOrNull, Selection);
+            GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor.InvalidateMove(ArmyHexSpriteOrNull, Selection);
         }
 
         return result;
@@ -278,7 +278,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     // The army on the hex of this one that does not move.
     private ArmyHexSprite? FindRestingArmy()
     {
-        MapField field = ArmyHexSprite.Owner!;
+        MapField field = ArmyHexSprite.Owner;
         ArmyHexSprite.SetOwner(null);
         ArmyHexSprite? restingArmyHexSprite = GetNoneMovingArmyHexSprite(field);
         ArmyHexSprite.SetOwner(field);

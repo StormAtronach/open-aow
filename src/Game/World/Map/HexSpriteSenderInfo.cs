@@ -10,7 +10,7 @@ public struct HexSpriteSenderInfo
     // Every move and every placed sprite sends itself. A terrain change that no object makes has no sender,
     // and CanChangeTerrain asks SenderOrNull for that.
     [AllowNull]
-    public object Sender { readonly get => field!; init; }
+    public object Sender { readonly get; init; }
     public readonly object? SenderOrNull => Sender;
     public MapField MapField { get; init; }
     public sbyte HexNumber { get; set; }

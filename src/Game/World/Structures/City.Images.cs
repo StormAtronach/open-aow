@@ -38,7 +38,7 @@ public partial class City
         int terrainNumber = field.TerrainNumber;
         int offset = terrainNumber switch { 3 => 20, 5 or (>= 7 and <= 9) or 12 or 13 => 40, _ => 0 };
         // The image file of a city holds sequences.
-        CustomImageLibrary? imageLibrary = Resource.ImageSequenceList!.ImageSequences[0].ImageLibrary;
+        CustomImageLibrary? imageLibrary = Resource.ImageSequenceList!.ImageSequences[0].ImageLibraryOrNull;
         if (!GetRazed())
         {
             if (Race >= 0)

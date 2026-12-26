@@ -26,7 +26,7 @@ public partial class CombatEventLog(CustomNode? owner, EngineObject holder) : Ev
     // SetCombatLogbook files it when the log is created, and a stored log loads its own. Before that and
     // after Dispose it is null, and a reader that asks for that state reads the nullable twin.
     [AllowNull]
-    public CombatLogbook Logbook { get => field!; private set; }
+    public CombatLogbook Logbook { get; private set; }
     public CombatLogbook? LogbookOrNull => Logbook;
 
     // Combat2.pas:405

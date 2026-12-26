@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using System.Globalization;
 using Aow.Graphics;
 using Aow.Rtl;

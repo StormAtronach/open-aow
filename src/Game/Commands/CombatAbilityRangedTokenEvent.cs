@@ -1666,7 +1666,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 break;
             case BattleEffectType.ScreenSwarm:
                 hexSprite = GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(TargetX, TargetY).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
-                target = hexSprite?.Unit;
+                target = hexSprite?.UnitOrNull;
 
                 deltaX = TargetX;
                 deltaY = TargetY;

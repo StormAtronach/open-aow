@@ -31,7 +31,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
     // The constructor makes it. Only a disposed control has none, and a reader that asks for that state reads the
     // nullable twin.
     [AllowNull]
-    public AIPlayerActionList Actions { get => field!; private set; }
+    public AIPlayerActionList Actions { get; private set; }
     public AIPlayerActionList? ActionsOrNull => Actions;
 
     private AIPlayerAction? _action;
@@ -41,7 +41,7 @@ public sealed partial class AIPlayerControl : EngineObject, IMapRelease
     // The constructor makes it. Only a disposed control has none, and a reader that asks for that state reads the
     // nullable twin.
     [AllowNull]
-    public AIMoveExecutor MoveExecutor { get => field!; private set; }
+    public AIMoveExecutor MoveExecutor { get; private set; }
     public AIMoveExecutor? MoveExecutorOrNull => MoveExecutor;
     public AIPlayerProcessPhase Phase { get; private set; }
 

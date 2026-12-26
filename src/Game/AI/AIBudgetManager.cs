@@ -46,7 +46,7 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
     // The notice that attaches the engine finds or makes it for every player that is not human. A human player has
     // none, and a reader that asks for that state reads the nullable twin.
     [AllowNull]
-    public AIBudget DefaultBudget { get => field!; private set; }
+    public AIBudget DefaultBudget { get; private set; }
     public AIBudget? DefaultBudgetOrNull => DefaultBudget;
 
     // AI.pas:1722

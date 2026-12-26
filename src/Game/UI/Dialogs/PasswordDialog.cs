@@ -19,7 +19,7 @@ public sealed partial class PasswordDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowPasswordEvent sets it and the hide clears it.
     [AllowNull]
-    private PasswordEventLog PasswordEvent { get => field!; set; }
+    private PasswordEventLog PasswordEvent { get; set; }
 
     private PasswordEventLog? PasswordEventOrNull => PasswordEvent;
 

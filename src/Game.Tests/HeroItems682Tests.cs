@@ -78,7 +78,7 @@ public sealed class HeroItems682Tests(ITestOutputHelper output)
     private static void AssertOnHex(OneArmyPerHex682Tests.Board board, Item[] items)
     {
         ItemHexSprite? ground = board.Field(board.Target).FindOwnedChild<ItemHexSprite>(ItemHexSprite.ClassId);
-        List<Item> onHex = [.. Enumerable.Range(0, count: ground?.Items?.GetCount() ?? 0).Select(index => ground!.Items!.GetItem(index)!)];
+        List<Item> onHex = [.. Enumerable.Range(0, count: ground?.ItemsOrNull?.GetCount() ?? 0).Select(index => ground!.Items.GetItem(index)!)];
         Assert.Equal(items, onHex.OrderBy(static item => item.ItemId));
     }
 }

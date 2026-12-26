@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Graphics;
 using Aow.Rtl;
 
@@ -51,7 +49,7 @@ public sealed partial class Dib16Surface
     }
 
     public override GraphicsResult Unlock() => GraphicsResult.Ok;
-    public override GraphicsResult Blit(Surface? destination, Rect? sourceRectangle, int x, int y) => base.Blit(destination, sourceRectangle, x, y);
+    public override GraphicsResult Blit(Surface destination, Rect? sourceRectangle, int x, int y) => base.Blit(destination, sourceRectangle, x, y);
     public override GraphicsResult Clear(Color color) => base.Clear(color);
     public override int BlitDeviceContext(int deviceContext, Rect? sourceRectangle, Rect? destinationRectangle) => throw new NotSupportedException("Native device context");
 

@@ -1,4 +1,5 @@
 
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.World.Map;
 
@@ -6,10 +7,13 @@ namespace Aow.Game.Units;
 
 public sealed partial class HeroItems
 {
-    // The hero constructor sets it in the initializer. Only the base constructor runs before that.
-    internal Hero Hero { get; init; } = null!;
+    // The hero constructor sets it in the initializer. Null while the base constructor runs, for which a
+    // reader asks HeroOrNull.
+    [AllowNull]
+    internal Hero Hero { get; init; }
 
-    // Hero is null while the base constructor runs.
-    public override GameEngine GetEngine() => Hero is not null ? Hero.GetEngine() : base.GetEngine();
+    private Hero? HeroOrNull => Hero;
+
+    public override GameEngine GetEngine() => HeroOrNull is not null ? Hero.GetEngine() : base.GetEngine();
     public MapCoordinate GetLocation() => Hero.GetLocation();
 }

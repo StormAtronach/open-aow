@@ -55,7 +55,7 @@ public sealed class ContentSurveyTests(ITestOutputHelper output)
                 continue;
             }
 
-            ImageLibraryFont font = new(null!);
+            ImageLibraryFont font = new(null);
             try
             {
                 font.LoadFromFile(path);
@@ -93,8 +93,8 @@ public sealed class ContentSurveyTests(ITestOutputHelper output)
     {
         string age10 = Path.Combine(root, "Int", "Fonts", "Age10.ILB");
         string age8 = Path.Combine(root, "Int", "Fonts", "Age8.ILB");
-        ImageLibraryFont body = new(null!);
-        ImageLibraryFont small = new(null!);
+        ImageLibraryFont body = new(null);
+        ImageLibraryFont small = new(null);
         try
         {
             body.LoadFromFile(age10);

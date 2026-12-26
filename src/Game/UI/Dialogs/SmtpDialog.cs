@@ -28,7 +28,7 @@ public sealed partial class SmtpDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowSmtpEvent sets it and the hide clears it.
     [AllowNull]
-    private SmtpEventLog Event { get => field!; set; }
+    private SmtpEventLog Event { get; set; }
 
     private SmtpEventLog? EventOrNull => Event;
 

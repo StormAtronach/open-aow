@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using System.Globalization;
 using Aow.Graphics;
 using Aow.Rtl;
@@ -36,7 +34,7 @@ public sealed class LibraryImageClass
 
     public static IReadOnlyList<LibraryImageClass> All => s_catalog.All;
 
-    public GraphicsResult GrabImages(in LockedSurface lockedSurface, GrabInfo grabInfo, CustomImageLibrary imageLibrary, Action<object, int, string>? onProgress)
+    public GraphicsResult GrabImages(in LockedSurface lockedSurface, GrabInfo grabInfo, CustomImageLibrary imageLibrary, Action<object?, int, string>? onProgress)
     {
         void Progress(int percent, string message) => onProgress?.Invoke(null, percent, message);
 
@@ -69,14 +67,15 @@ public sealed class LibraryImageClass
 
                 LibraryImage image = imageClass.CreateInstance(null);
                 grabInfo.FileIndex = rectangleIndex;
-                Rectangle? rectangle = rectangles.Rectangles[rectangleIndex];
+                // The list of the found rectangles has no empty slot.
+                Rectangle rectangle = rectangles.Rectangles[rectangleIndex]!;
                 if (image.GrabImage(lockedSurface, rectangle: rectangle.Bounds, grabInfo))
                 {
                     imageLibrary.Add(image);
                 }
                 else
                 {
-                    image?.Dispose();
+                    image.Dispose();
                 }
             }
 
@@ -116,7 +115,7 @@ public sealed class LibraryImageClass
         }
         if (rectangleList.Count == 0)
         {
-            rectangleList?.Dispose();
+            rectangleList.Dispose();
             return null;
         }
         return rectangleList;

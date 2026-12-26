@@ -31,7 +31,7 @@ public sealed record ProposeAlliance(int Gold = 0, int Mana = 0) : OfferProposal
     public override void Sent(DiplomaticAction action) => Deliver(action);
 
     public override bool LapsesUnanswered(DiplomaticAction action)
-        => Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.Alliance;
+        => Relation(action.Source, second: action.Target, engine: action.GetEngine()) != DiplomaticRelation.Alliance;
 
     public override void Accepted(DiplomaticAction action)
     {
@@ -41,7 +41,7 @@ public sealed record ProposeAlliance(int Gold = 0, int Mana = 0) : OfferProposal
     }
 
     public override DiplomaticActionReaction RejectReaction(DiplomaticAction action)
-        => Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.Alliance ? DiplomaticActionReaction.Reject : DiplomaticActionReaction.Ignore;
+        => Relation(action.Source, second: action.Target, engine: action.GetEngine()) != DiplomaticRelation.Alliance ? DiplomaticActionReaction.Reject : DiplomaticActionReaction.Ignore;
 
     public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, List<byte> idealPeace, List<byte> idealWar)
     {
@@ -66,17 +66,17 @@ public sealed record ProposeAlliance(int Gold = 0, int Mana = 0) : OfferProposal
 
     public override int RelationModifier(DiplomaticAction action, PlayerId? player, int raceIndex)
     {
-        if (Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.Alliance)
+        if (Relation(action.Source, second: action.Target, engine: action.GetEngine()) != DiplomaticRelation.Alliance)
         {
-            int modifier = Relation(action.Source, second: action.Target, engine: action.GetEngine()!) == DiplomaticRelation.War ? 30 : 20;
+            int modifier = Relation(action.Source, second: action.Target, engine: action.GetEngine()) == DiplomaticRelation.War ? 30 : 20;
             if (player == action.Source)
             {
-                return RaceModifier(action.Target, raceIndex: raceIndex, modifier: modifier, engine: action.GetEngine()!);
+                return RaceModifier(action.Target, raceIndex: raceIndex, modifier: modifier, engine: action.GetEngine());
             }
 
             if (player == action.Target)
             {
-                return RaceModifier(action.Source, raceIndex: raceIndex, modifier: modifier, engine: action.GetEngine()!);
+                return RaceModifier(action.Source, raceIndex: raceIndex, modifier: modifier, engine: action.GetEngine());
             }
         }
 

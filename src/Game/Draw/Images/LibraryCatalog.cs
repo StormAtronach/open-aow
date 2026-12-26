@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 namespace Aow.Game.Draw.Images;
 
 internal static class LibraryCatalog

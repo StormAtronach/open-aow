@@ -57,27 +57,27 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     // Create makes it before the rest of the engine. A bare engine has none until its owner sets one, for
     // which a reader asks RegistryOrNull.
     [AllowNull]
-    public GameSettings Registry { get => field!; set; }
+    public GameSettings Registry { get; set; }
     public GameSettings? RegistryOrNull => Registry;
 
     // Army.PAS:5973. The world map while the engine runs one. The rules run only then, so the
     // readers read on. A reader that runs without a map (a menu, a load, a disposal) asks
     // StrategicMapOrNull.
     [AllowNull]
-    public StrategicMap StrategicMap { get => field!; internal set; }
+    public StrategicMap StrategicMap { get; internal set; }
     public StrategicMap? StrategicMapOrNull => StrategicMap;
 
     // Army.PAS:5955. The rules pack, previously named GameSet and HexSpriteSet. Create makes it. A bare
     // engine has none, for which a reader asks GamePackOrNull.
     [AllowNull]
-    public GamePack GamePack { get => field!; internal set; }
+    public GamePack GamePack { get; internal set; }
     public GamePack? GamePackOrNull => GamePack;
 
     // AoWTC.pas:2189 and 2222, aowTCMapEvents.pas:64. The battle map from its construction to its disposal.
     // The tactical battle commands run only while the map is there, so the readers read on. A reader that
     // runs without a battle asks CombatMapOrNull.
     [AllowNull]
-    public CombatMap CombatMap { get => field!; internal set; }
+    public CombatMap CombatMap { get; internal set; }
     public CombatMap? CombatMapOrNull => CombatMap;
 
     // Play and the title keep the pixels of an image after its draw and after the last link to its
@@ -87,7 +87,7 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
 
     // The main form sets it before anything draws. A host that draws nothing has none.
     [AllowNull]
-    public ImageLibraryFont CombatFont { get => field!; set; }
+    public ImageLibraryFont CombatFont { get; set; }
     public bool Debug { get; set; }
     public int AnimationDetail { get; private set; }
     public bool Demo { get; private set; }
@@ -99,10 +99,10 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     // Create makes both before the rest of the engine. A bare engine has none, for which a reader asks the
     // OrNull form.
     [AllowNull]
-    public EmailGameControl EmailGames { get => field!; private set; }
+    public EmailGameControl EmailGames { get; private set; }
     public EmailGameControl? EmailGamesOrNull => EmailGames;
     [AllowNull]
-    public IvBinaryDictionary Dictionary { get => field!; set; }
+    public IvBinaryDictionary Dictionary { get; set; }
     public IvBinaryDictionary? DictionaryOrNull => Dictionary;
     public int Language { get; private set; }
 

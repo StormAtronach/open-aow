@@ -35,7 +35,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     // The unit that the last step of the move strikes or uses its ability on. The start step sets it. A
     // reader that runs without one asks PreviousUnitOrNull.
     [AllowNull]
-    public TacticalBattleUnit PreviousUnit { get => field!; protected set; }
+    public TacticalBattleUnit PreviousUnit { get; protected set; }
     public TacticalBattleUnit? PreviousUnitOrNull => PreviousUnit;
 
     private TacticalBattleUnit? _freeStrikeUnit;
@@ -45,7 +45,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
     // The strike in hand. The step that starts a strike creates it, and the steps up to its end read it.
     // A reader that runs between two strikes asks StrikeOrNull.
     [AllowNull]
-    public StrikeCombatAction Strike { get => field!; protected set; }
+    public StrikeCombatAction Strike { get; protected set; }
     public StrikeCombatAction? StrikeOrNull => Strike;
 
     // CombatTE.pas:214

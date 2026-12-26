@@ -77,7 +77,7 @@ public class ItemExplorationSite : ExplorationSite
     public override void SetupCombat(Battle combat, ArmyHexSprite army)
     {
         base.SetupCombat(combat, army);
-        combat.Items = _items!;
+        combat.Items = _items;
     }
 
     // ItemExpS.pas:152

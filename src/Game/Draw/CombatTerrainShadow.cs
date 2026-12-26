@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatTerrain.pas.
 using Aow.Engine.Nodes;
 
@@ -8,7 +7,8 @@ namespace Aow.Game.Draw;
 
 public sealed class CombatTerrainShadow(CustomNode? owner) : HexSprite(owner)
 {
-    public CombatTerrain Terrain { get; init; }
+    // The terrain that makes the shadow sets it.
+    public CombatTerrain Terrain { get; init; } = null!;
 
     // CombatTerrain.pas:72
     public override int GetShowPriority() => (Terrain.GetShowPriority() & 0b0011_1111_1111_1111_1111_1111_1111) - 134_217_728;

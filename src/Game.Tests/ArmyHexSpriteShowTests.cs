@@ -32,7 +32,7 @@ public sealed class ArmyHexSpriteShowTests
             StrategicMap? previous = engine.StrategicMap;
             StrategicMap destroying = new(null, holder: engine) { Status = HexSpriteMapStatuses.Destroying };
             EngineFixture.SetMap(destroying);
-            UnitGraphicsResource? resource = sprite.UnitGraphicsResource;
+            UnitGraphicsResource? resource = sprite.UnitGraphicsResourceOrNull;
             sprite.SetOwner(null);
             sprite.Dispose();
             resource?.Dispose();

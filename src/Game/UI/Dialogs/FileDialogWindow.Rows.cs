@@ -1,5 +1,3 @@
-#nullable enable
-
 using Aow.Game.UI.Controls;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiDateTime;

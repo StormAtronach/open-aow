@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Animation.pas.
 using Aow.Engine;
 using Aow.Engine.Nodes;
@@ -33,12 +32,13 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
 
     public Rect Dimensions { get; internal set; }
 
-    private readonly ShowAnimationEvent _show = show;
+    private readonly ShowAnimationEvent? _show = show;
 
-    private readonly Action<Animation, int> _newFrame = newFrame;
+    private readonly Action<Animation, int>? _newFrame = newFrame;
 
     public int Tag { get; set; }
-    public GameMap? AnimationMap { get; set; }
+    // The map that shows the animation. The maker sets it, or PlaceHex does, before the animation is activated.
+    public GameMap AnimationMap { get; set; } = null!;
 
     // Animation.pas:153
     public override ControlStyles GetControlStyle()
@@ -267,7 +267,7 @@ public class Animation(CustomNode? owner, ShowAnimationEvent? show = null, Actio
     // Animation.pas:138
     public void DestroyEvent(object? sender, EventArgs e)
     {
-        if (Owner is null)
+        if (OwnerOrNull is null)
         {
             Dispose();
         }

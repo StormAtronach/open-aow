@@ -7,7 +7,7 @@ public sealed partial class Dib16Surface : Surface
 {
     private int _width;
     private int _height;
-    private byte[] _bits;
+    private byte[]? _bits;
     private int _pitch;
     private PixelFormat _pixelFormatId;
 

@@ -17,7 +17,7 @@ public sealed class TokenPackageDistributor(TokenManager? manager)
     // The map sets it when it initializes the token manager. Before that it is null, and a reader that asks
     // for that state reads the nullable twin.
     [AllowNull]
-    internal PlayerCommunicator Pc { get => field!; private set; }
+    internal PlayerCommunicator Pc { get; private set; }
     internal PlayerCommunicator? PcOrNull => Pc;
 
     // NetworkE.pas:1136

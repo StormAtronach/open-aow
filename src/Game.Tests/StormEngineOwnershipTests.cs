@@ -28,7 +28,7 @@ public sealed class StormEngineOwnershipTests
         fixtureMap.MapContainer = fixtureContainer;
         using IDisposable scope = EngineFixture.UseMap(fixtureMap);
 
-        Storm storm = new(null!) { Holder = engine };
+        Storm storm = new(null) { Holder = engine };
         bool found = storm.GetBestTarget(PlayerId.Independent, x: 0, y: 0, mapLevel: 0, range: 1, target: out MapCoordinate target, info: out _);
 
         Assert.False(found);

@@ -25,7 +25,7 @@ public class BaseWindow(Component? owner) : WindowControl(owner)
     // The manager that shows the window. A window has none until its form gives it one.
     [Published]
     [AllowNull]
-    public virtual WindowManager WindowManager { get => field!; set; }
+    public virtual WindowManager WindowManager { get; set; }
 
     public WindowManager? WindowManagerOrNull => WindowManager;
 

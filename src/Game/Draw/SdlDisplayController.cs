@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Game.Host;
 using Aow.Rtl;
 using static Aow.Game.Draw.DisplayControllerStatuses;
@@ -28,8 +27,9 @@ public sealed class SdlDisplayController(IDisplayHost host, Component? owner = n
         {
             for (int i = 1; i <= (int)display.BufferingScheme; i++)
             {
-                _surfaces[i] = new Dib16Surface(display.BackSurfaceWidth, display.BackSurfaceHeight, pixelFormatId: PixelFormat.Rgb555);
-                _ = _surfaces[i].Clear(display.Color);
+                Dib16Surface surface = new(display.BackSurfaceWidth, display.BackSurfaceHeight, pixelFormatId: PixelFormat.Rgb555);
+                _surfaces[i] = surface;
+                _ = surface.Clear(display.Color);
             }
             return DisplayControllerError.Ok;
         }
@@ -84,7 +84,7 @@ public sealed class SdlDisplayController(IDisplayHost host, Component? owner = n
 
     public override DisplayControllerError ResizeBackSurfaces(int width, int height)
     {
-        foreach (Surface surface in _surfaces.Skip(1))
+        foreach (Surface? surface in _surfaces.Skip(1))
         {
             _ = (surface?.Resize(width, height));
         }

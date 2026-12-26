@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from City.pas.
 using Aow.Engine.Nodes;
 
@@ -13,7 +12,8 @@ namespace Aow.Game.Draw;
 // City, ModeStartFrame, Mode, ShellAnimation, ShellEndFrame
 public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(owner)
 {
-    public City City { get; init; }
+    // The city that makes the overlay sets it.
+    public City City { get; init; } = null!;
     public OverlayMode Mode { get; private set; }
 
     private ShellAnimationPhase _shellAnimation;
@@ -34,14 +34,15 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
             int index;
             ImageSequence? sequence;
             GameEngine engine = GetEngine();
+            // The resource of every city has its images.
             if (City.Enchantments.Contains(CityEnchantmentIds.Warmonger))
             {
                 intensity = Math.Abs(((engine.StrategicMap.Frame >>> 1) % 20) - 10) + 50;
-                sequence = City.Resource.ImageSequenceList.ImageSequences[17];
+                sequence = City.Resource.ImageSequenceList!.GetImageSequence(17);
                 while (sequence is not null)
                 {
                     index = sequence.GetFrameIndex(0, offset: 0);
-                    if (sequence == City.Resource.ImageSequenceList.ImageSequences[17])
+                    if (sequence == City.Resource.ImageSequenceList!.GetImageSequence(17))
                     {
                         ImageDraw.Required(sequence.ImageLibrary, index: index).ShowBlended(pixelXSurface + sequence.OffsetX, pixelYSurface + sequence.OffsetY, lockedSurface, table: GraphicsState.IntensityBlendTable.LookupTables[intensity]);
                     }
@@ -57,10 +58,10 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
             if (City.Enchantments.Contains(CityEnchantmentIds.GoldRush))
             {
                 intensity = Math.Abs(((engine.StrategicMap.Frame >>> 1) % 20) - 10) + 70;
-                sequence = City.Resource.ImageSequenceList.ImageSequences[18];
+                sequence = City.Resource.ImageSequenceList!.GetImageSequence(18);
                 while (sequence is not null)
                 {
-                    if (sequence == City.Resource.ImageSequenceList.ImageSequences[18])
+                    if (sequence == City.Resource.ImageSequenceList!.GetImageSequence(18))
                     {
                         index = sequence.GetFrameIndex(0, offset: 0);
                         if (ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
@@ -83,7 +84,7 @@ public sealed class CityOverlayHexSprite(CustomNode? owner) : SingleHexSprite(ow
 
             if (City.Enchantments.Contains(CityEnchantmentIds.AntiMagicShell))
             {
-                sequence = City.Resource.ImageSequenceList.ImageSequences[19];
+                sequence = City.Resource.ImageSequenceList!.GetImageSequence(19);
                 if (sequence is not null)
                 {
                     intensity = 50;

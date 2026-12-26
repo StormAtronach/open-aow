@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Storms.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -38,7 +37,7 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
     // Storms.pas:358
     public override StormDamageInfo GetTargetDamageInfo(PlayerId? player, int x, int y, int mapLevel, StormDamageInfo info)
     {
-        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType(), x, y, mapLevel, innerRadius: 0, outerRadius: 4, out info, engine: GetEngine()!);
+        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType(), x, y, mapLevel, innerRadius: 0, outerRadius: 4, out info, engine: GetEngine());
         return info;
     }
 
@@ -63,7 +62,8 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
         _stormImages = engine.GamePack.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: stormFileName);
         if (Visible)
         {
-            _stormImages.LoadDiscardableImageData();
+            // The game has the images of its storms.
+            _stormImages!.LoadDiscardableImageData();
         }
 
         LibraryImage stormImage = ImageDraw.Required(_stormImages, index: 0);
@@ -125,7 +125,8 @@ public class BlastStorm(CustomNode? owner) : Storm(owner)
                 }
             }
         }
-        if (_stormImages.Count == FrameCounter)
+        // A storm has its images from its start to its end.
+        if (_stormImages!.Count == FrameCounter)
         {
             AbilityRules.TriggerStormDamage(mapLevel: HexLevel, y: HexY, x: HexX, storm: StormType(), innerRadius: 0, outerRadius: 4, player: engine.StrategicMap.CurrentPlayer, engine: engine);
             return false;

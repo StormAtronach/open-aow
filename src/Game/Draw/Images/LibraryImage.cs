@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
 using System.Globalization;
 using Aow.Graphics;
@@ -17,7 +16,7 @@ public class LibraryImage : Persistent, ILibraryImageClass
     static byte ILibraryImageClass.ClassVersion => 3;
     static string ILibraryImageClass.Name => "Abstract Library Image";
 
-    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary owner) => new(owner);
+    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary? owner) => new(owner);
 
     public LibraryImageClass ImageClass => field ??= LibraryImageClass.Of(GetType());
 
@@ -222,14 +221,15 @@ public class LibraryImage : Persistent, ILibraryImageClass
             return;
         }
 
-        Stream stream = new FastLoadFileStream(_owner.LoadedFileName);
+        // Only an image of a library that reloads from its file runs here with no data.
+        Stream stream = new FastLoadFileStream(_owner!.LoadedFileName);
         try
         {
             ReadDiscardableFrom(stream);
         }
         finally
         {
-            stream?.Dispose();
+            stream.Dispose();
         }
     }
 
@@ -240,7 +240,8 @@ public class LibraryImage : Persistent, ILibraryImageClass
             return;
         }
 
-        _ = stream.Seek(_dataPosition + _owner.DataOffset, origin: SeekOrigin.Begin);
+        // The library reads its own images.
+        _ = stream.Seek(_dataPosition + _owner!.DataOffset, origin: SeekOrigin.Begin);
         ReadDiscardableImageData(stream);
         DataLoaded = true;
     }
@@ -285,7 +286,8 @@ public class LibraryImage : Persistent, ILibraryImageClass
             {
                 if (_dataPosition != -1)
                 {
-                    dataStream.Position = _owner.DataOffset + _dataPosition;
+                    // Only an image that a library wrote has a data position.
+                    dataStream.Position = _owner!.DataOffset + _dataPosition;
                     ReadDiscardableImageData(dataStream);
                 }
                 else
@@ -358,17 +360,18 @@ public class LibraryImage : Persistent, ILibraryImageClass
     public virtual LibraryImage Copy()
     {
         MemoryStream stream = new();
-        LibraryImage? result;
+        LibraryImage result;
         try
         {
             WriteImageToStream(this, stream);
             stream.Position = 0;
-            result = ImageStreams.ReadImageFromStream(stream, _owner);
+            // The stream holds the image that the line above wrote.
+            result = ImageStreams.ReadImageFromStream(stream, _owner)!;
             result.SetOwner(null);
         }
         finally
         {
-            stream?.Dispose();
+            stream.Dispose();
         }
 
         return result;
@@ -429,7 +432,8 @@ public class LibraryImage : Persistent, ILibraryImageClass
                 if (_dataPosition != -1)
                 {
                     int savedPosition = (int)stream.Position;
-                    stream.Position = _owner.DataOffset + _dataPosition;
+                    // Only an image that a library wrote has a data position.
+                    stream.Position = _owner!.DataOffset + _dataPosition;
                     ReadDiscardableImageData(stream);
                     stream.Position = savedPosition;
                 }

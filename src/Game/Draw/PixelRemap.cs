@@ -99,7 +99,7 @@ internal static class PixelRemap
         }
     }
 
-    internal static int RemapPixelInfo(int pixelInfo, PixelFormat sourcePixelFormatId, Palette sourcePalette, PixelFormat destinationPixelFormatId, Palette destinationPalette)
+    internal static int RemapPixelInfo(int pixelInfo, PixelFormat sourcePixelFormatId, Palette? sourcePalette, PixelFormat destinationPixelFormatId, Palette? destinationPalette)
     {
         byte red;
         byte green;

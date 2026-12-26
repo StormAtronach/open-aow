@@ -33,7 +33,7 @@ public sealed partial class ArenaDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowArena sets it and the hide clears it.
     [AllowNull]
-    private EnterArenaEventLog Event { get => field!; set; }
+    private EnterArenaEventLog Event { get; set; }
 
     private EnterArenaEventLog? EventOrNull => Event;
 

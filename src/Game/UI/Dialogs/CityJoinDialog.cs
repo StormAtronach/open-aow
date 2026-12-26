@@ -26,7 +26,7 @@ public sealed partial class CityJoinDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowCityNegotiation sets it and the hide clears it.
     [AllowNull]
-    private NegotiateRequestEventLog Event { get => field!; set; }
+    private NegotiateRequestEventLog Event { get; set; }
 
     private NegotiateRequestEventLog? EventOrNull => Event;
 

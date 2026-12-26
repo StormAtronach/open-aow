@@ -26,7 +26,7 @@ public sealed partial class SendEmailGameDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowSendDialog sets it and the hide clears it.
     [AllowNull]
-    private SendEmailGameEventLog SendEvent { get => field!; set; }
+    private SendEmailGameEventLog SendEvent { get; set; }
 
     private SendEmailGameEventLog? SendEventOrNull => SendEvent;
 

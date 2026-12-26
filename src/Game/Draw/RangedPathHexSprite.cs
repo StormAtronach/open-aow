@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -300,9 +299,10 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                 int lastObstacleIndex = TacticalArithmetic.Subtract(Selection.Obstacles.Count, right: 1, procedure: "TRangedPathHS.Show");
                 for (int i = 0, last = lastObstacleIndex; i <= last; i++)
                 {
-                    RangedObstacle? obstacleForY = Selection.Obstacles[i];
+                    // The list holds one entry for each obstacle on the path.
+                    RangedObstacle obstacleForY = Selection.Obstacles[i]!;
                     Point3D? pointForY = Selection.RangedPath[obstacleForY.PathIndex];
-                    RangedObstacle? obstacleForX = Selection.Obstacles[i];
+                    RangedObstacle obstacleForX = Selection.Obstacles[i]!;
                     HexGeometry.PixelToHex(Selection.RangedPath[obstacleForX.PathIndex].X, vertical: pointForY.Y, out hexX, out hexY);
                     HexGeometry.HexToPixel(hexX, hexY, out pixelX, out pixelY);
                     int loweredY = TacticalArithmetic.Add(pixelY, right: 5, procedure: "TRangedPathHS.Show");
@@ -311,7 +311,7 @@ public sealed class RangedPathHexSprite(CustomNode? owner) : FixedVisibleHexSpri
                     int imageX = TacticalArithmetic.Subtract(shiftedX, right: pixelXSurface, procedure: "TRangedPathHS.Show");
                     ImageDraw.Required(_miscellaneousImages, index: 1).Show(imageX, imageY, lockedSurface);
                     GetEngine().CombatFont.Color = Color.Black;
-                    RangedObstacle? obstacleForText = Selection.Obstacles[i];
+                    RangedObstacle obstacleForText = Selection.Obstacles[i]!;
                     int chanceMapY = TacticalArithmetic.Add(pixelY, right: 12, procedure: "TRangedPathHS.Show");
                     int chanceY = TacticalArithmetic.Subtract(chanceMapY, right: pixelYSurface, procedure: "TRangedPathHS.Show");
                     int chanceMapX = TacticalArithmetic.Add(pixelX, right: 16, procedure: "TRangedPathHS.Show");

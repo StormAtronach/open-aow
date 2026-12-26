@@ -90,7 +90,7 @@ public sealed partial class LeaderSetupWindow(UIContext ui) : UIModule(ui)
     public ComboBox RaceComboBox { get; private set; } = null!;
 
     // The setup that the open window edits. Execute sets it, and Finish and Cancel clear it.
-    [AllowNull] public LeaderSetupControl Setup { get => field!; set; }
+    [AllowNull] public LeaderSetupControl Setup { get; set; }
     public LeaderSetupControl? SetupOrNull => Setup;
 
     private int _phase;

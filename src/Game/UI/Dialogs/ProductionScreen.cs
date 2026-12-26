@@ -88,7 +88,7 @@ public sealed partial class ProductionScreen(UIContext ui) : UIModule(ui)
 
     // The place that the open screen shows. ShowPlace sets it and the hide clears it.
     [AllowNull]
-    private ProductionPlace Place { get => field!; set; }
+    private ProductionPlace Place { get; set; }
 
     private ProductionPlace? PlaceOrNull => Place;
 

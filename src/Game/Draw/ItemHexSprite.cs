@@ -1,6 +1,6 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 
+using System.Diagnostics.CodeAnalysis;
 using Aow.Formats.Tree;
 using Aow.Game.Draw.Images;
 using Aow.Game.Magic.Abilities;
@@ -17,7 +17,11 @@ public partial class ItemHexSprite : SingleHexSprite, ITurnCycle
 
     public new const int ClassId = 131_697;
 
-    public ItemHSList? Items { get; private set; }
+    // Created with the sprite. Null after Dispose, for which a reader asks ItemsOrNull.
+    [AllowNull]
+    public ItemHSList Items { get; private set; }
+
+    public ItemHSList? ItemsOrNull => Items;
 
     private ItemHexSpriteGenerateMode _generateMode;
 
@@ -26,7 +30,7 @@ public partial class ItemHexSprite : SingleHexSprite, ITurnCycle
     {
         TeardownSequence teardown = new();
         teardown.Step("item sprite", step: base.Dispose);
-        teardown.Step("items", step: () => Items?.Dispose());
+        teardown.Step("items", step: () => ItemsOrNull?.Dispose());
         Items = null;
         teardown.Finish();
     }

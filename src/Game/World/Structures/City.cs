@@ -451,7 +451,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
             int unitsToIndependentRelation = UnitList.UnitsToIndependentRelation(units, defaultRelation: 5);
             // The manager registers a class for the refuge behavior, so it makes a group.
             AIGroup? group = GetEngine().StrategicMap.AIGroupManager.CreateGroup(PlayerId.Independent, relation: unitsToIndependentRelation, behavior: GroupBehavior.Refuge);
-            RefCountedInitialization.HandOffAndRelease(group, handOff: () => _ = group!.AddUnits(units.Units));
+            RefCountedInitialization.HandOffAndRelease(group, handOff: () => _ = group.AddUnits(units.Units));
         }
         else
         {

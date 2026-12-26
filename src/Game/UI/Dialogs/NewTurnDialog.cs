@@ -31,7 +31,7 @@ public sealed partial class NewTurnDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowNewTurn sets it and the hide clears it.
     [AllowNull]
-    private NewTurnEventLog NewTurn { get => field!; set; }
+    private NewTurnEventLog NewTurn { get; set; }
 
     private NewTurnEventLog? NewTurnOrNull => NewTurn;
 

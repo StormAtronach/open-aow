@@ -29,7 +29,7 @@ public sealed partial class PartyJoinDialog(UIContext ui) : UIModule(ui)
 
     // The offer that the open window shows. The Show methods set it and the hide clears it.
     [AllowNull]
-    private JoinEventLog JoinEvent { get => field!; set; }
+    private JoinEventLog JoinEvent { get; set; }
 
     private JoinEventLog? JoinEventOrNull => JoinEvent;
 
