@@ -29,8 +29,8 @@ internal static unsafe class Program
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int RunGame(int argumentCount, byte** argumentValues)
     {
-        // SDL keeps the application alive after this returns, with an empty screen. The game keeps its
-        // state in statics, so a second start needs a new process anyway.
+        // SDL keeps the application alive after this returns, with an empty screen. The process
+        // services of the game start once, so a second start needs a new process anyway.
         Environment.Exit(Run());
         return 0;
     }

@@ -60,17 +60,17 @@ public sealed class SessionReview524Tests
         multi.Events.Add(second);
         _ = first.Release();
         _ = second.Release();
-        TokenExecutor executor = new(null);
+        TokenExecutor executor = new TokenManager(EngineFixture.Engine).TokenExecutor;
         List<bool> reports = [];
         void Validated(object? sender, TokenEventValidatedEventArgs args) => reports.Add(args.IsValid);
-        TokenExecutor.TokenEventValidated += Validated;
+        EngineFixture.Engine.Hooks.TokenEventValidated += Validated;
         try
         {
             Assert.Equal(ExecuteResult.Done, multi.Execute(executor));
         }
         finally
         {
-            TokenExecutor.TokenEventValidated -= Validated;
+            EngineFixture.Engine.Hooks.TokenEventValidated -= Validated;
         }
 
         Assert.Equal(emulate, actual: Assert.Single(reports));

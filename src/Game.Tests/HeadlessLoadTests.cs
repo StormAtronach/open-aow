@@ -18,20 +18,14 @@ public sealed class HeadlessLoadTests
     [Fact]
     public void AHumanSeatIsHandedToTheAIOnlyWhenTheHostAsks()
     {
-        Assert.False(HeadlessHooks.HandSeatToAI(PlayerType.Human));
-        Assert.True(HeadlessHooks.HandSeatToAI(PlayerType.Cpu1));
-        Assert.True(HeadlessHooks.HandSeatToAI(PlayerType.Independent));
-        Assert.True(HeadlessHooks.HandSeatToAI(PlayerType.Free));
-        HeadlessHooks.DriveHumanSeats = true;
-        try
-        {
-            Assert.True(HeadlessHooks.HandSeatToAI(PlayerType.Human));
-            Assert.True(HeadlessHooks.HandSeatToAI(PlayerType.Cpu3));
-        }
-        finally
-        {
-            HeadlessHooks.DriveHumanSeats = false;
-        }
+        EngineHooks hooks = new();
+        Assert.False(hooks.HandSeatToAI(PlayerType.Human));
+        Assert.True(hooks.HandSeatToAI(PlayerType.Cpu1));
+        Assert.True(hooks.HandSeatToAI(PlayerType.Independent));
+        Assert.True(hooks.HandSeatToAI(PlayerType.Free));
+        hooks.DriveHumanSeats = true;
+        Assert.True(hooks.HandSeatToAI(PlayerType.Human));
+        Assert.True(hooks.HandSeatToAI(PlayerType.Cpu3));
     }
 
     [Fact]

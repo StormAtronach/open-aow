@@ -1,15 +1,9 @@
 using System.Collections.Immutable;
-using Aow.Game.Magic.Spells;
-using Aow.Game.Session;
 
 namespace Aow.Game.Magic.Abilities;
 
 public static class GameTables
 {
-    internal static string[] MagicSphereTexts { get; } = ["", "", "", "", "", "", "", "", ""];
-
-    internal static string[] SpellTypeTexts { get; } = ["", "", ""];
-
     internal static string UnknownText { get; } = "Unknown";
 
     private static readonly string s_aggressorText = "Aggressor";
@@ -130,19 +124,13 @@ public static class GameTables
 
     private static readonly string s_waryText = "Wary";
 
-    internal static string[] AbilityTypeTexts { get; } = [s_enhancementText, s_handicapText, s_movementText, CombatText, EnchantmentText];
+    internal static ImmutableArray<string> AbilityTypeTexts { get; } = [s_enhancementText, s_handicapText, s_movementText, CombatText, EnchantmentText];
 
-    internal static string[] PlayerTypeTexts { get; } = [HumanText, s_cpuWarriorText, s_cpuKnightText, s_cpuLordText, s_independentText, s_freeText, s_cpuKingText, s_cpuEmperorText];
+    internal static ImmutableArray<string> PlayerTypeTexts { get; } = [HumanText, s_cpuWarriorText, s_cpuKnightText, s_cpuLordText, s_independentText, s_freeText, s_cpuKingText, s_cpuEmperorText];
 
-    internal static string[] PlayerBehaviorTexts { get; } = ["", "", "", "", "", ""];
+    internal static ImmutableArray<string> RaceNamesPluralTexts { get; } = [s_humanPluralText, s_azracPluralText, s_lizardPluralText, s_frostlingPluralText, s_elfPluralText, s_halflingPluralText, s_dwarfPluralText, s_highmanPluralText, s_darkElfPluralText, s_orcPluralText, s_goblinPluralText, GameText.UndeadPluralText, GameText.IndependentsText];
 
-    internal static string[] DiplomaticRelationTexts { get; } = ["", "", "", ""];
-
-    internal static string[] StatusTexts { get; } = ["", "", "", "", ""];
-
-    internal static string[] RaceNamesPluralTexts { get; } = [s_humanPluralText, s_azracPluralText, s_lizardPluralText, s_frostlingPluralText, s_elfPluralText, s_halflingPluralText, s_dwarfPluralText, s_highmanPluralText, s_darkElfPluralText, s_orcPluralText, s_goblinPluralText, GameText.UndeadPluralText, GameText.IndependentsText];
-
-    internal static string[] RaceNames { get; } = [HumanText, s_azracText, s_lizardText, s_frostlingText, s_elfText, s_halflingText, s_dwarfText, s_highmanText, s_darkElfText, s_orcText, s_goblinText, GameText.UndeadText, s_independentText];
+    internal static ImmutableArray<string> RaceNames { get; } = [HumanText, s_azracText, s_lizardText, s_frostlingText, s_elfText, s_halflingText, s_dwarfText, s_highmanText, s_darkElfText, s_orcText, s_goblinText, GameText.UndeadText, s_independentText];
 
     internal static string WaterText { get; } = "Water";
 
@@ -154,39 +142,21 @@ public static class GameTables
 
     internal static string PeaceText { get; } = "Peace";
 
-    internal static void InitializeMorePathsRelations()
-    {
-        DiplomaticRelationTexts[(int)DiplomaticRelation.Alliance] = s_allianceText;
-        DiplomaticRelationTexts[(int)DiplomaticRelation.Peace] = PeaceText;
-        DiplomaticRelationTexts[(int)DiplomaticRelation.War] = WarText;
-        DiplomaticRelationTexts[(int)DiplomaticRelation.Unknown] = UnknownText;
-    }
+    // The five tables below are in the order of their enums. They stand after the texts they hold,
+    // because a static initializer runs in the order of the file.
 
-    static GameTables()
-    {
-        MagicSphereTexts[(int)MagicSphere.Cosmos] = s_cosmosText;
-        MagicSphereTexts[(int)MagicSphere.Life] = s_lifeText;
-        MagicSphereTexts[(int)MagicSphere.Death] = DeathText;
-        MagicSphereTexts[(int)MagicSphere.Earth] = EarthText;
-        MagicSphereTexts[(int)MagicSphere.Air] = s_airText;
-        MagicSphereTexts[(int)MagicSphere.Fire] = FireText;
-        MagicSphereTexts[(int)MagicSphere.Water] = WaterText;
-        MagicSphereTexts[(int)MagicSphere.Secret] = s_secretText;
-        MagicSphereTexts[(int)MagicSphere.None] = GameText.NoneText;
-        StatusTexts[(int)Status.Hostile] = s_hostileText;
-        StatusTexts[(int)Status.Wary] = s_waryText;
-        StatusTexts[(int)Status.Neutral] = GameText.NeutralText;
-        StatusTexts[(int)Status.Polite] = s_politeText;
-        StatusTexts[(int)Status.Friendly] = s_friendlyText;
-        PlayerBehaviorTexts[(int)PlayerBehavior.Normal] = NormalText;
-        PlayerBehaviorTexts[(int)PlayerBehavior.Aggressor] = s_aggressorText;
-        PlayerBehaviorTexts[(int)PlayerBehavior.Defender] = s_defenderText;
-        PlayerBehaviorTexts[(int)PlayerBehavior.Expander] = s_expanderText;
-        PlayerBehaviorTexts[(int)PlayerBehavior.Scorcher] = s_scorcherText;
-        PlayerBehaviorTexts[(int)PlayerBehavior.Random] = s_randomText;
-        SpellTypeTexts[(int)SpellType.Combat] = CombatText;
-        SpellTypeTexts[(int)SpellType.Unit] = s_unitText;
-        SpellTypeTexts[(int)SpellType.Global] = GlobalText;
-        InitializeMorePathsRelations();
-    }
+    // MagicSphere: Cosmos, Life, Death, Earth, Air, Fire, Water, Secret, None.
+    internal static ImmutableArray<string> MagicSphereTexts { get; } = [s_cosmosText, s_lifeText, DeathText, EarthText, s_airText, FireText, WaterText, s_secretText, GameText.NoneText];
+
+    // SpellType: Combat, Unit, Global.
+    internal static ImmutableArray<string> SpellTypeTexts { get; } = [CombatText, s_unitText, GlobalText];
+
+    // PlayerBehavior: Normal, Aggressor, Defender, Expander, Scorcher, Random.
+    internal static ImmutableArray<string> PlayerBehaviorTexts { get; } = [NormalText, s_aggressorText, s_defenderText, s_expanderText, s_scorcherText, s_randomText];
+
+    // DiplomaticRelation: Peace, War, Alliance, Unknown.
+    internal static ImmutableArray<string> DiplomaticRelationTexts { get; } = [PeaceText, WarText, s_allianceText, UnknownText];
+
+    // Status: Hostile, Wary, Neutral, Polite, Friendly.
+    internal static ImmutableArray<string> StatusTexts { get; } = [s_hostileText, s_waryText, GameText.NeutralText, s_politeText, s_friendlyText];
 }

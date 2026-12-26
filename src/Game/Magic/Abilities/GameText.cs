@@ -481,6 +481,6 @@ internal static class GameText
 
     internal static ImmutableArray<string> PlayModeTexts { get; } = [NoneText, ClassicText, SimultaneousText];
 
-    internal static string[] AlignmentTexts { get; } = ["Pure Good", GoodText, "Pure Neutral", NeutralText, EvilText, "Pure Evil", NoneText];
+    internal static ImmutableArray<string> AlignmentTexts { get; } = ["Pure Good", GoodText, "Pure Neutral", NeutralText, EvilText, "Pure Evil", NoneText];
 
 }

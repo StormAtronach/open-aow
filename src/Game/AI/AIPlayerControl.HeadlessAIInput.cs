@@ -38,7 +38,7 @@ public sealed partial class AIPlayerControl
 
     private void ReportAIActionProcessed(bool ranGroupAction, bool ranStructureAction)
     {
-        if (HeadlessHooks.AIActionProcessed is not { } actionProcessed || (!ranGroupAction && !ranStructureAction))
+        if (GetEngine().Hooks.AIActionProcessed is not { } actionProcessed || (!ranGroupAction && !ranStructureAction))
         {
             return;
         }
@@ -53,9 +53,9 @@ public sealed partial class AIPlayerControl
         }
     }
 
-    private static void ReportAIActionSeedDraws(int actionKind, int draws)
+    private void ReportAIActionSeedDraws(int actionKind, int draws)
     {
-        if (actionKind is not (1 or 2) || draws <= 0 || HeadlessHooks.AIActionSeedDrawn is not { } seedDrawn)
+        if (actionKind is not (1 or 2) || draws <= 0 || GetEngine().Hooks.AIActionSeedDrawn is not { } seedDrawn)
         {
             return;
         }
@@ -81,8 +81,9 @@ public sealed partial class AIPlayerControl
         }
 
         int actionKind = ActionKindOf(action);
-        HeadlessHooks.ActiveAIActionKind = actionKind;
-        HeadlessHooks.ActiveAIActionSeedBefore = strategicMap.DefendersSeed;
+        EngineHooks hooks = GetEngine().Hooks;
+        hooks.ActiveAIActionKind = actionKind;
+        hooks.ActiveAIActionSeedBefore = strategicMap.DefendersSeed;
         try
         {
             return action.Process();
@@ -90,9 +91,9 @@ public sealed partial class AIPlayerControl
         finally
         {
             int draws = actionKind is 1 or 2
-                ? CountDefendersSeedSteps(HeadlessHooks.ActiveAIActionSeedBefore, afterSeed: strategicMap.DefendersSeed)
+                ? CountDefendersSeedSteps(hooks.ActiveAIActionSeedBefore, afterSeed: strategicMap.DefendersSeed)
                 : 0;
-            HeadlessHooks.ActiveAIActionKind = 0;
+            hooks.ActiveAIActionKind = 0;
             if (draws > 0)
             {
                 ReportAIActionSeedDraws(actionKind, draws: draws);
@@ -107,16 +108,17 @@ public sealed partial class AIPlayerControl
             return MoveExecutor.Process();
         }
 
-        HeadlessHooks.ActiveAIActionKind = 1;
-        HeadlessHooks.ActiveAIActionSeedBefore = strategicMap.DefendersSeed;
+        EngineHooks hooks = GetEngine().Hooks;
+        hooks.ActiveAIActionKind = 1;
+        hooks.ActiveAIActionSeedBefore = strategicMap.DefendersSeed;
         try
         {
             return MoveExecutor.Process();
         }
         finally
         {
-            int draws = CountDefendersSeedSteps(HeadlessHooks.ActiveAIActionSeedBefore, afterSeed: strategicMap.DefendersSeed);
-            HeadlessHooks.ActiveAIActionKind = 0;
+            int draws = CountDefendersSeedSteps(hooks.ActiveAIActionSeedBefore, afterSeed: strategicMap.DefendersSeed);
+            hooks.ActiveAIActionKind = 0;
             if (draws > 0)
             {
                 ReportAIActionSeedDraws(1, draws: draws);
@@ -132,8 +134,9 @@ public sealed partial class AIPlayerControl
         }
 
         int actionKind = ActionKindOf(Actions.GetActions(index));
-        HeadlessHooks.ActiveAIActionKind = actionKind;
-        HeadlessHooks.ActiveAIActionSeedBefore = strategicMap.DefendersSeed;
+        EngineHooks hooks = GetEngine().Hooks;
+        hooks.ActiveAIActionKind = actionKind;
+        hooks.ActiveAIActionSeedBefore = strategicMap.DefendersSeed;
         try
         {
             return ActivateAction(index);
@@ -141,9 +144,9 @@ public sealed partial class AIPlayerControl
         finally
         {
             int draws = actionKind is 1 or 2
-                ? CountDefendersSeedSteps(HeadlessHooks.ActiveAIActionSeedBefore, afterSeed: strategicMap.DefendersSeed)
+                ? CountDefendersSeedSteps(hooks.ActiveAIActionSeedBefore, afterSeed: strategicMap.DefendersSeed)
                 : 0;
-            HeadlessHooks.ActiveAIActionKind = 0;
+            hooks.ActiveAIActionKind = 0;
             if (draws > 0)
             {
                 ReportAIActionSeedDraws(actionKind, draws: draws);
@@ -154,13 +157,14 @@ public sealed partial class AIPlayerControl
     // AI.pas:488. The input callback runs at the native debugger boundary.
     public bool Process(AIExecutor executor, bool tokenControlDone)
     {
-        HeadlessHooks.BeforeAIPlayerProcess?.Invoke();
+        EngineHooks hooks = GetEngine().Hooks;
+        hooks.BeforeAIPlayerProcess?.Invoke();
         // A directed input that ends the game does it inside the callback, before this test.
         // The turn stops there. The native driver stops inside that call and does not run the
         // rest of Process, and the saves are already written. The stop serves that hook. With
         // the hook clear, a terminated map still takes the busy and ready test and the phase
         // switch.
-        if (HeadlessHooks.BeforeAIPlayerProcess is not null
+        if (hooks.BeforeAIPlayerProcess is not null
             && GetEngine().StrategicMap.GameStatus == StrategicMapGameStatus.Terminated)
         {
             return false;
@@ -173,7 +177,7 @@ public sealed partial class AIPlayerControl
 
         bool done;
         bool needsEndTurnFallback = false;
-        bool trackActions = HeadlessHooks.AIActionProcessed is not null || HeadlessHooks.AIActionSeedDrawn is not null;
+        bool trackActions = hooks.AIActionProcessed is not null || hooks.AIActionSeedDrawn is not null;
         bool ranGroupAction = false;
         bool ranStructureAction = false;
         StrategicMap strategicMap = GetEngine().StrategicMap;
@@ -382,19 +386,24 @@ public sealed partial class AIPlayerControl
             // Recorded after the report is attempted. A dialog that faults still reports the instance once.
             if (isFirst)
             {
-                s_reportedThrows.Add(new WeakReference<AIPlayerAction>(action));
+                (_reportedThrows ??= []).Add(new WeakReference<AIPlayerAction>(action));
             }
         }
     }
 
     // A list found by reference. A table hashes the action, and that hash is an identity hash (issue 417).
-    private static bool IsReported(AIPlayerAction action)
+    private bool IsReported(AIPlayerAction action)
     {
-        for (int i = s_reportedThrows.Count - 1; i >= 0; i--)
+        if (_reportedThrows is not { } reportedThrows)
         {
-            if (!s_reportedThrows[i].TryGetTarget(out AIPlayerAction? reported))
+            return false;
+        }
+
+        for (int i = reportedThrows.Count - 1; i >= 0; i--)
+        {
+            if (!reportedThrows[i].TryGetTarget(out AIPlayerAction? reported))
             {
-                s_reportedThrows.RemoveAt(i);
+                reportedThrows.RemoveAt(i);
             }
             else if (ReferenceEquals(reported, action))
             {
@@ -423,5 +432,6 @@ public sealed partial class AIPlayerControl
         }
     }
 
-    private static readonly List<WeakReference<AIPlayerAction>> s_reportedThrows = [];
+    // The actions of this control whose fault the player has seen. Null until the first fault.
+    private List<WeakReference<AIPlayerAction>>? _reportedThrows;
 }

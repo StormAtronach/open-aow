@@ -9,7 +9,7 @@ namespace Aow.Game.Tests;
 // alternate, so a value that the process holds only once gives one of the engines a wrong answer.
 [Collection("Engine")]
 [EngineState]
-public sealed class TwoEnginesTests
+public sealed partial class TwoEnginesTests
 {
     private const int ReferenceCount = 2;
 

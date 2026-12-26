@@ -1,7 +1,6 @@
 using System.Globalization;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -18,8 +17,7 @@ internal static partial class SpellSweep
     // Each try is a fresh battle. A miss of the eligible unit tries the next seed. A wrong panic stops.
     public static void RunTerror(StrategicMap map)
     {
-        s_casterHome = MapCoordinate.None;
-        HeadlessHooks.SuppressAI = true;
+        Engine(map).Hooks.SuppressAI = true;
         if (!TryPrepare(map, player: out Player? player, hero: out Hero? hero, reason: out string? prepareReason))
         {
             Line($"terror throw seat=setup tries=0 reason={OneLine(prepareReason ?? "the fixture has no caster")}");

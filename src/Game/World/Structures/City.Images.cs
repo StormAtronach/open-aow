@@ -1,5 +1,4 @@
 using Aow.Game.Draw.Images;
-using Aow.Game.Host;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 
@@ -17,7 +16,7 @@ public partial class City
         if (Player is not null)
         {
             _ = map.Players.GetPlayers(Player).ProductionControls.Add(Production);
-            if (HeadlessHooks.LoadProbe is { } activateProbe)
+            if (FindEngine()?.Hooks.LoadProbe is { } activateProbe)
             {
                 activateProbe($"city-activate day={map.Day} city={HexX},{HexY},{HexLevel} player={PlayerIdExtensions.ToOriginal(Player)}");
             }

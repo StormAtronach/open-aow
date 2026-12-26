@@ -4,7 +4,6 @@ using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
-using Aow.Game.Host;
 using Aow.Game.Net;
 using Aow.Game.Recording;
 using Aow.Game.Session;
@@ -171,9 +170,9 @@ public sealed class TokenRecorderTests
         recorded.Map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Local);
         recorded.Map.CurrentPlayer = PlayerId.Player1;
         _ = recorded.Map.AIExecutor.ActivatePlayer(PlayerId.Player1);
-        Action? previous = HeadlessHooks.BeforeAIPlayerProcess;
+        Action? previous = EngineFixture.Engine.Hooks.BeforeAIPlayerProcess;
         int calls = 0;
-        HeadlessHooks.BeforeAIPlayerProcess = () =>
+        EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = () =>
         {
             calls += 1;
             if (calls == 1)
@@ -191,7 +190,7 @@ public sealed class TokenRecorderTests
         }
         finally
         {
-            HeadlessHooks.BeforeAIPlayerProcess = previous;
+            EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = previous;
             recorded.Map.AIExecutor.DeactivatePlayer(PlayerId.Player1);
         }
 

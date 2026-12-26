@@ -4,7 +4,6 @@ using Aow.Game.Combat;
 using Aow.Game.Combat.Actions;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Net;
@@ -294,7 +293,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
                 }
 
                 Clear(map);
-                EngineFixture.Engine.Random.Seed = machine.Seed;
+                map.GetEngine().Random.Seed = machine.Seed;
                 AddLeftover(map, machine: machine);
                 turns.Add(Fires());
                 for (int i = 0; i < TurnLimit; i++)
@@ -304,7 +303,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
                     map.NewFrame();
                     if (machine.IsNoisy)
                     {
-                        EngineFixture.Engine.Random.Seed = i * 7_919;
+                        map.GetEngine().Random.Seed = i * 7_919;
                     }
                 }
 
@@ -400,7 +399,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
                 List<MindDecayCombatAction> actions = [];
                 for (int i = 0; i < 200; i++)
                 {
-                    EngineFixture.Engine.Random.Seed = i * 7_919;
+                    map.GetEngine().Random.Seed = i * 7_919;
                     actions.Add((MindDecayCombatAction)map.GetEngine().GamePack.SpellControl[SpellId.MindDecay].CreateCombatAction(caster, target: target, chargeMana: false)!);
                 }
 
@@ -629,7 +628,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
         StrategicMap strategicMap = map.GetEngine().StrategicMap;
         Clear(map);
         PresentationRandom.Seed = machine.Seed;
-        EngineFixture.Engine.Random.Seed = machine.Seed;
+        map.GetEngine().Random.Seed = machine.Seed;
         strategicMap.DefendersSeed = start;
         AddLeftover(map, machine: machine);
         int frames = 0;
@@ -673,7 +672,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
             frames++;
             if (machine.IsNoisy)
             {
-                EngineFixture.Engine.Random.Seed = frames * 7_919;
+                map.GetEngine().Random.Seed = frames * 7_919;
             }
         }
     }
@@ -871,58 +870,50 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
     {
         bool isDone = false;
         ExceptionDispatchInfo? failure = null;
-        bool wasSuppressed = HeadlessHooks.SuppressAI;
-        try
+        using SiegeBattleTests.Siege siege = new()
         {
-            using SiegeBattleTests.Siege siege = new()
+            BeforeFrame = map =>
             {
-                BeforeFrame = map =>
+                if (!isDone)
                 {
-                    if (!isDone)
+                    isDone = true;
+                    map.GetEngine().Hooks.SuppressAI = true;
+                    try
                     {
-                        isDone = true;
-                        HeadlessHooks.SuppressAI = true;
-                        try
-                        {
-                            body(map);
-                        }
-                        catch (Exception error)
-                        {
-                            // The battle ends first, or the end of the session hides the failure.
-                            failure = ExceptionDispatchInfo.Capture(error);
-                        }
+                        body(map);
                     }
-
-                    map.EndCombat();
-                },
-            };
-            // The clock sets the generator of a new session, and the generator picks the map of the battle.
-            siege.Map.DefendersSeed = 683;
-            EngineFixture.Engine.Random.Seed = 683;
-            Unit New(string name) => siege.NewUnit(unit => unit.GetName() == name, preference: static (_, _) => 0);
-            List<Troop> attackingTroops = [.. attackers.Select(name => name == SpellHero ? (Troop)siege.SpellOnlyHero(mana: 100_000) : New(name))];
-            Unit defender = New(defenders[0]);
-            _ = siege.Attack(attackingTroops, defender, melee: null, shooter: null, afterPlacing: () =>
-            {
-                foreach (string name in defenders.Skip(1))
-                {
-                    Unit unit = New(name);
-                    Assert.True(((Army)defender.Owner!).AddUnit(unit));
-                    unit.SetMovePoints(unit.Moves);
+                    catch (Exception error)
+                    {
+                        // The battle ends first, or the end of the session hides the failure.
+                        failure = ExceptionDispatchInfo.Capture(error);
+                    }
                 }
 
-                if (ally is not null)
-                {
-                    PlaceAlly(siege.Map, troop: New(ally));
-                }
-            });
-            Assert.True(isDone);
-            failure?.Throw();
-        }
-        finally
+                map.EndCombat();
+            },
+        };
+        // The clock sets the generator of a new session, and the generator picks the map of the battle.
+        siege.Map.DefendersSeed = 683;
+        siege.Map.GetEngine().Random.Seed = 683;
+        Unit New(string name) => siege.NewUnit(unit => unit.GetName() == name, preference: static (_, _) => 0);
+        List<Troop> attackingTroops = [.. attackers.Select(name => name == SpellHero ? (Troop)siege.SpellOnlyHero(mana: 100_000) : New(name))];
+        Unit defender = New(defenders[0]);
+        _ = siege.Attack(attackingTroops, defender, melee: null, shooter: null, afterPlacing: () =>
         {
-            HeadlessHooks.SuppressAI = wasSuppressed;
-        }
+            foreach (string name in defenders.Skip(1))
+            {
+                Unit unit = New(name);
+                Assert.True(((Army)defender.Owner!).AddUnit(unit));
+                unit.SetMovePoints(unit.Moves);
+            }
+
+            if (ally is not null)
+            {
+                PlaceAlly(siege.Map, troop: New(ally));
+            }
+        });
+        Assert.True(isDone);
+        failure?.Throw();
     }
 
     // An army of a third player beside the attacked city, on the side of the defender.

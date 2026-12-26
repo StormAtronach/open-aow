@@ -12,7 +12,6 @@ using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Saves;
@@ -2560,8 +2559,8 @@ public sealed class FileDialogPreviewErrorTests
 
             // Activation builds a turn control whose loaded-map start runs the tactical queue.
             // The fact only needs the map installed, so the hook leaves a control that starts quiet.
-            _previousLoadedHook = HeadlessHooks.BeforeStartLoadedMap;
-            HeadlessHooks.BeforeStartLoadedMap = KeepTheLoadedMapQuiet;
+            _previousLoadedHook = EngineFixture.Engine.Hooks.BeforeStartLoadedMap;
+            EngineFixture.Engine.Hooks.BeforeStartLoadedMap = KeepTheLoadedMapQuiet;
             _hookInstalled = true;
         }
 
@@ -2681,7 +2680,7 @@ public sealed class FileDialogPreviewErrorTests
                 LegacyApplication.MessageHandler = _previousMessages;
                 if (_hookInstalled)
                 {
-                    HeadlessHooks.BeforeStartLoadedMap = _previousLoadedHook;
+                    EngineFixture.Engine.Hooks.BeforeStartLoadedMap = _previousLoadedHook;
                 }
 
                 if (Directory.Exists(_directory))

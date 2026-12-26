@@ -3,7 +3,6 @@ using System.Text;
 using Aow.Formats;
 using Aow.Game.Audio;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Net;
 using Aow.Game.Saves;
 using Aow.Game.Session;
@@ -238,7 +237,7 @@ public sealed partial class EventWindowBattle670Tests
         }
 
         ui.FileDialogWindow.LoadSelectedGame(file);
-        HeadlessHooks.SuppressAI = true;
+        ui.Engine.Hooks.SuppressAI = true;
         Run(form, count: 5);
         ui.NewTurnDialog.Window.Visible = false;
         Run(form, count: 5);

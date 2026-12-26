@@ -4,7 +4,6 @@ using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Saves;
@@ -413,13 +412,12 @@ public sealed class OneArmyPerHex682Tests(ITestOutputHelper output)
     {
         private ArmyHexSprite? _attacker;
         private readonly SiegeBattleTests.Siege _siege = new();
-        private readonly bool _wasSuppressingAI = HeadlessHooks.SuppressAI;
 
         public Board(bool isTactical, TerrainType? ground = null)
         {
-            HeadlessHooks.Tactical = isTactical;
-            HeadlessHooks.SuppressAI = !isTactical;
             Map = _siege.Map;
+            Map.GetEngine().Hooks.Tactical = isTactical;
+            Map.GetEngine().Hooks.SuppressAI = !isTactical;
             (From, Target) = FindOpenPair(Map, ground: ground ?? TerrainType.Grass);
             foreach (PlayerId player in new[] { PlayerId.Player1, PlayerId.Player2 })
             {
@@ -446,11 +444,7 @@ public sealed class OneArmyPerHex682Tests(ITestOutputHelper output)
         // The hex on the other side of the target.
         public MapCoordinate Behind => Target with { Y = (sbyte)(Target.Y - 1) };
 
-        public void Dispose()
-        {
-            HeadlessHooks.SuppressAI = _wasSuppressingAI;
-            _siege.Dispose();
-        }
+        public void Dispose() => _siege.Dispose();
 
         public MapField Field(MapCoordinate location) => Map.MapContainer.GetField(location.X, location.Y, location.MapLevel);
 

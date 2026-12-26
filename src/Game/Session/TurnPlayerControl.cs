@@ -5,7 +5,6 @@ using Aow.Engine.Nodes;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
@@ -142,7 +141,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
         {
             // A driven human keeps the new-turn sound and the day-one book. The executor call is
             // the one a CPU seat gets above.
-            if (HeadlessHooks.DriveHumanSeats)
+            if (GetEngine().Hooks.DriveHumanSeats)
             {
                 _ = GetEngine().StrategicMap.AIExecutor.ActivatePlayer(player);
             }
@@ -319,7 +318,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
         if (player == engineStrategicMap.CurrentPlayer)
         {
-            if (HeadlessHooks.HandSeatToAI(engineStrategicMap.Players.GetPlayers(player).PlayerType))
+            if (GetEngine().Hooks.HandSeatToAI(engineStrategicMap.Players.GetPlayers(player).PlayerType))
             {
                 engineStrategicMap.AIExecutor.DeactivatePlayer(player);
             }
@@ -449,7 +448,7 @@ public partial class TurnPlayerControl(CustomNode? owner) : PlayerControl(owner)
         }
 
         StrategicMap handSeatToAIStrategicMap = GetEngine().StrategicMap;
-        if (HeadlessHooks.HandSeatToAI(handSeatToAIStrategicMap.Players.GetPlayers(handSeatToAIStrategicMap.CurrentPlayer).PlayerType))
+        if (GetEngine().Hooks.HandSeatToAI(handSeatToAIStrategicMap.Players.GetPlayers(handSeatToAIStrategicMap.CurrentPlayer).PlayerType))
         {
             _ = handSeatToAIStrategicMap.AIExecutor.ActivatePlayer(handSeatToAIStrategicMap.CurrentPlayer);
         }

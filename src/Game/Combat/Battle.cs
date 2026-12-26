@@ -5,7 +5,6 @@ using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Combat.Actions;
 using Aow.Game.Draw;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -697,7 +696,7 @@ public partial class Battle : EngineObject
 
     private void ProbeCombatArmy(Army army, CombatSideIndex side)
     {
-        if (HeadlessHooks.LoadProbe is not { } probe)
+        if (FindEngine()?.Hooks.LoadProbe is not { } probe)
         {
             return;
         }

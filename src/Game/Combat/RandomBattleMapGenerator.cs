@@ -103,9 +103,7 @@ public sealed class RandomBattleMapGenerator : IDisposable
         bool isTerrainRandom = combat is null || !(isSiteCombat || combat.ExplorationSite == 2);
 
         _randomTerrain = isTerrainRandom;
-        CombatPlacement.CombatXLocation = x;
-        CombatPlacement.CombatYLocation = y;
-        CombatPlacement.CombatLLocation = mapLevel;
+        Creator.GetEngine().BattleLocation = new MapCoordinate(x, y, MapLevel: mapLevel);
         int rowSeed = TacticalArithmetic.Multiply(y, right: 128, procedure: "TRndTacHsm.RandomMap");
         int mapSeed = TacticalArithmetic.Add(rowSeed, right: x, procedure: "TRndTacHsm.RandomMap");
         int levelSeed = TacticalArithmetic.Multiply(mapLevel, right: 16_384, procedure: "TRndTacHsm.RandomMap");

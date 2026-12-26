@@ -16,6 +16,7 @@ using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Events;
+using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Net;
@@ -47,12 +48,26 @@ public partial class GameEngine : OwningNode
 
     public EngineUsers User { get; private set; }
 
-    // Create sets this before the instance exists. InitializeBeforeInherited reads it from the
-    // base constructor, which runs before the body below.
-    private static bool s_fullConstruction;
+    /// <summary>What a host, a fixture or a test hooks into this engine.</summary>
+    public EngineHooks Hooks { get; } = new();
 
-    // The map and game dispose work runs only after Create's constructor finishes.
-    private readonly bool _fullInstance;
+    // AoWTC.pas CombatXLocation, CombatYLocation and CombatLLocation. The field of the strategic map for which
+    // the generator of this engine built its latest battle map. The walls, houses and structures of a battle
+    // map read it when they activate.
+    internal MapCoordinate BattleLocation { get; set; }
+
+    // The state Create gives the construction context of a full engine.
+    private enum EngineBuild
+    {
+        Full,
+    }
+
+    // True for an engine that Create builds. The base constructor sets it before
+    // InitializeBeforeInherited and the body below read it. Dispose reads it too, so a construction that
+    // fails runs the map and game dispose work as well.
+    private bool _isFullEngine;
+
+    private protected sealed override void ReadConstructionState(object? state) => _isFullEngine = state is EngineBuild.Full;
 
     // Engine.pas:8814
     public override GameEngine GetEngine() => this;
@@ -72,7 +87,7 @@ public partial class GameEngine : OwningNode
         ControlNode = new ControlStyleNode(this);
         ControlNode.SetControlStyle(EngineServices.Shared);
         RegisterEngineClasses([EngineClass.Of<ControlStyleObject>(), EngineClass.Of<ControlStyleNode>(), EngineClass.Of<EngineNode>(), EngineClass.Of<ResourceEditSettings>()]);
-        if (!s_fullConstruction)
+        if (!_isFullEngine)
         {
             return;
         }
@@ -110,14 +125,13 @@ public partial class GameEngine : OwningNode
         RegisterSpells(this);
         Editors.RegisterClass(EditorClass.Of<MapObjectEditor>());
         EmailGames.Load();
-        _fullInstance = true;
     }
 
     // Engine.pas:8745, then the HSEngine and AoWEngine dispose bodies when Create built the instance.
-    // Create's failure path disposes the instance before it clears the flag, so that path runs the same body.
+    // The failure path of Create disposes the instance, so that path runs the same body.
     public override void Dispose()
     {
-        if (_fullInstance || s_fullConstruction)
+        if (_isFullEngine)
         {
             CloseCampaign();
             CloseHsm(null);
@@ -135,7 +149,7 @@ public partial class GameEngine : OwningNode
         DebugMessageWritten = null;
         base.Dispose();
         EngineClasses?.Clear();
-        if (_fullInstance || s_fullConstruction)
+        if (_isFullEngine)
         {
             HexSpriteMapLoaded = null;
             HexSpriteMapClosing = null;

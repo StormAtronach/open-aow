@@ -1,5 +1,6 @@
 // Translated from AoWE.pas.
 
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -226,7 +227,7 @@ public partial class DiplomaticActionEventLog(CustomNode? owner, EngineObject ho
 
     public override int MiddleIcon => Action.Proposal.MiddleIcon(Action);
 
-    private static readonly Color[] RaceColors = [new(48, 52, 224), new(255, 164, 102), new(44, 203, 175), new(135, 218, 254), new(65, 239, 96), new(253, 253, 21), new(228, 193, 165), new(253, 255, 247), new(188, 112, 179), new(233, 80, 80), new(187, 102, 66), new(152, 120, 121), new(168, 168, 168)];
+    private static readonly ImmutableArray<Color> RaceColors = [new(48, 52, 224), new(255, 164, 102), new(44, 203, 175), new(135, 218, 254), new(65, 239, 96), new(253, 253, 21), new(228, 193, 165), new(253, 255, 247), new(188, 112, 179), new(233, 80, 80), new(187, 102, 66), new(152, 120, 121), new(168, 168, 168)];
 
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The Delphi P5DiplomaticExecute signature keeps data.")]
     internal static bool DiplomaticExecute(DiplomaticActionEventLog log, bool immediate, ExecuteTrigger trigger, object data, ExecuteDoneEvent done)

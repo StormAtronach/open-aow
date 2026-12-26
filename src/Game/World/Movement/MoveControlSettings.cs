@@ -2,7 +2,6 @@
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
-using Aow.Game.Host;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -167,7 +166,7 @@ public partial class MoveControlSettings : EngineObject, IRefCounted
         _ = MovePointTable;
         MovePointTable movePointTable = armyHexSprite.Army.CreateMovePointTable(selection);
         MovePointTable = movePointTable;
-        if (HeadlessHooks.HandSeatToAI(GetEngine().StrategicMap.Players.GetPlayers(Player).PlayerType))
+        if (GetEngine().Hooks.HandSeatToAI(GetEngine().StrategicMap.Players.GetPlayers(Player).PlayerType))
         {
             Mode |= MoveModes.AI;
         }

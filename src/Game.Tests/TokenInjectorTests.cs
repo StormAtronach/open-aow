@@ -361,10 +361,10 @@ public sealed class TokenInjectorTests
             }
         }
 
-        TokenExecutor.TokenEventAdded += OnAdded;
-        TokenExecutor.TokenEventExecuting += OnExecuting;
-        TokenExecutor.TokenEventExecuted += OnExecuted;
-        TokenExecutor.TokenEventValidated += OnValidated;
+        EngineFixture.Engine.Hooks.TokenEventAdded += OnAdded;
+        EngineFixture.Engine.Hooks.TokenEventExecuting += OnExecuting;
+        EngineFixture.Engine.Hooks.TokenEventExecuted += OnExecuted;
+        EngineFixture.Engine.Hooks.TokenEventValidated += OnValidated;
         try
         {
             TokenEvent systemEvent = new SyncTokenEvent(null) { Holder = EngineFixture.Engine, SyncValue = 10 };
@@ -376,10 +376,10 @@ public sealed class TokenInjectorTests
         }
         finally
         {
-            TokenExecutor.TokenEventAdded -= OnAdded;
-            TokenExecutor.TokenEventExecuting -= OnExecuting;
-            TokenExecutor.TokenEventExecuted -= OnExecuted;
-            TokenExecutor.TokenEventValidated -= OnValidated;
+            EngineFixture.Engine.Hooks.TokenEventAdded -= OnAdded;
+            EngineFixture.Engine.Hooks.TokenEventExecuting -= OnExecuting;
+            EngineFixture.Engine.Hooks.TokenEventExecuted -= OnExecuted;
+            EngineFixture.Engine.Hooks.TokenEventValidated -= OnValidated;
         }
 
         Assert.Equal(0, executor.SystemEvents.Count);
@@ -909,8 +909,8 @@ public sealed class TokenInjectorTests
 
             List<RandomTraceEvent> replayedRandom = [];
             List<string> replayedTrace;
-            bool previousSuppress = HeadlessHooks.SuppressAI;
-            HeadlessHooks.SuppressAI = true;
+            bool previousSuppress = EngineFixture.Engine.Hooks.SuppressAI;
+            EngineFixture.Engine.Hooks.SuppressAI = true;
             try
             {
                 using ReplayMap replay = new();
@@ -944,7 +944,7 @@ public sealed class TokenInjectorTests
             }
             finally
             {
-                HeadlessHooks.SuppressAI = previousSuppress;
+                EngineFixture.Engine.Hooks.SuppressAI = previousSuppress;
             }
 
             Assert.NotEmpty(recordedRandom);
@@ -1013,7 +1013,7 @@ public sealed class TokenInjectorTests
                 }
             }
 
-            TokenExecutor.TokenEventAdded += ClearFirstAdd;
+            EngineFixture.Engine.Hooks.TokenEventAdded += ClearFirstAdd;
             try
             {
                 using TokenInjector injector = new(replay.Map, stream: stream, stallFrames: 10);
@@ -1027,7 +1027,7 @@ public sealed class TokenInjectorTests
             }
             finally
             {
-                TokenExecutor.TokenEventAdded -= ClearFirstAdd;
+                EngineFixture.Engine.Hooks.TokenEventAdded -= ClearFirstAdd;
             }
 
             recorder.Dispose();
@@ -1362,19 +1362,19 @@ public sealed class TokenInjectorTests
     [Fact]
     public void MoveSfxOpportunityHookReceivesSeatedPlayerAndViewRect()
     {
-        MoveSfxOpportunityHandler? previousOpportunity = HeadlessHooks.MoveSfxOpportunity;
+        MoveSfxOpportunityHandler? previousOpportunity = EngineFixture.Engine.Hooks.MoveSfxOpportunity;
         try
         {
             List<int[]> seen = [];
-            HeadlessHooks.MoveSfxOpportunity = (seatedPlayer, viewHexX, viewHexY, viewWidthHex, viewHeightHex, viewMapLevel) =>
+            EngineFixture.Engine.Hooks.MoveSfxOpportunity = (seatedPlayer, viewHexX, viewHexY, viewWidthHex, viewHeightHex, viewMapLevel) =>
                 seen.Add([seatedPlayer, viewHexX, viewHexY, viewWidthHex, viewHeightHex, viewMapLevel]);
-            HeadlessHooks.MoveSfxOpportunity(1, viewHexX: 4, viewHexY: 5, viewWidthHex: 20, viewHeightHex: 15, viewMapLevel: 0);
+            EngineFixture.Engine.Hooks.MoveSfxOpportunity(1, viewHexX: 4, viewHexY: 5, viewWidthHex: 20, viewHeightHex: 15, viewMapLevel: 0);
             _ = Assert.Single(seen);
             Assert.Equal([1, 4, 5, 20, 15, 0], seen[0]);
         }
         finally
         {
-            HeadlessHooks.MoveSfxOpportunity = previousOpportunity;
+            EngineFixture.Engine.Hooks.MoveSfxOpportunity = previousOpportunity;
         }
     }
 
@@ -1583,8 +1583,8 @@ public sealed class TokenInjectorTests
         map.Map.UnitControl.RegisterUnit(troop);
         int offensiveInHook = -1;
         int defensiveInHook = -1;
-        Func<StrategicMap, bool>? previous = HeadlessHooks.TryResumeLoadedMap;
-        HeadlessHooks.TryResumeLoadedMap = _ =>
+        Func<StrategicMap, bool>? previous = EngineFixture.Engine.Hooks.TryResumeLoadedMap;
+        EngineFixture.Engine.Hooks.TryResumeLoadedMap = _ =>
         {
             offensiveInHook = troop.OffensiveStrengths[0];
             defensiveInHook = troop.DefensiveStrength;
@@ -1596,7 +1596,7 @@ public sealed class TokenInjectorTests
         }
         finally
         {
-            HeadlessHooks.TryResumeLoadedMap = previous;
+            EngineFixture.Engine.Hooks.TryResumeLoadedMap = previous;
         }
 
         Assert.Equal(0, offensiveInHook);
@@ -1815,8 +1815,8 @@ public sealed class TokenInjectorTests
         replay.Map.CurrentPlayer = PlayerId.Player1;
         EngineFixture.Engine.Random.Seed = 123_456_789;
         replay.Map.DefendersSeed = 123_456_789;
-        bool previousSuppress = HeadlessHooks.SuppressAI;
-        HeadlessHooks.SuppressAI = true;
+        bool previousSuppress = EngineFixture.Engine.Hooks.SuppressAI;
+        EngineFixture.Engine.Hooks.SuppressAI = true;
         try
         {
             using StringWriter events = new() { NewLine = "\n" };
@@ -1856,7 +1856,7 @@ public sealed class TokenInjectorTests
         }
         finally
         {
-            HeadlessHooks.SuppressAI = previousSuppress;
+            EngineFixture.Engine.Hooks.SuppressAI = previousSuppress;
         }
     }
 

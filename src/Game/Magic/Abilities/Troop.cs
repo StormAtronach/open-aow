@@ -1961,7 +1961,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             return false;
         }
 
-        int cost = MovementTables.MovePointTables[moveTypesToInt32][terrainType][overlayType - MovementTables.FirstOverlay];
+        int cost = MovementTables.MovePointTables.ItemRef(moveTypesToInt32)[terrainType][overlayType - MovementTables.FirstOverlay];
         return cost != -1 && cost <= Moves;
     }
 

@@ -6,8 +6,6 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class CombatMapEvents : ILayoutModule
 {
-    public void InitializeComponent() => InitializeComponent(LayoutSession.Default);
-
     public void InitializeComponent(LayoutSession session)
     {
         session.Begin(this);

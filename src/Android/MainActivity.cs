@@ -27,7 +27,7 @@ public sealed class MainActivity : SDLActivity
         int scale = Math.Max(1, (int)MathF.Round(Resources?.DisplayMetrics?.Density ?? 1));
         GameStart.Run(GameFolders.Root(this), scale);
 
-        // The game keeps its state in statics, so a second start needs a new process.
+        // The process services of the game start once, so a second start needs a new process.
         Java.Lang.JavaSystem.Exit(0);
     }
 }

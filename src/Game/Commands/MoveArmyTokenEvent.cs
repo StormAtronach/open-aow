@@ -6,7 +6,6 @@ using Aow.Formats.Tree;
 using Aow.Game.AI.Groups;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Session;
@@ -132,7 +131,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                     // A human move is checked on explored terrain only. A CPU move is not. A driven
                     // human is checked the way a CPU seat is.
                     StrategicMap strategicMap = GetEngine().StrategicMap;
-                    if (!HeadlessHooks.HandSeatToAI(strategicMap.Players.GetPlayers(ArmyHexSprite.Army.Player).PlayerType) && strategicMap.ExplorationEnabled)
+                    if (!GetEngine().Hooks.HandSeatToAI(strategicMap.Players.GetPlayers(ArmyHexSprite.Army.Player).PlayerType) && strategicMap.ExplorationEnabled)
                     {
                         settings.Mode |= MoveModes.ExploredTerrainOnly;
                     }
@@ -159,7 +158,7 @@ public class MoveArmyTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
         // A rejected CPU move invalidates the executor so the group picks another. A driven human
         // does the same. A human who plays the turn leaves the executor alone.
         // The player creates the executor with its AI control.
-        if (!result && HeadlessHooks.HandSeatToAI(GetEngine().StrategicMap.Players.GetPlayers(_player).PlayerType) && GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor.Status == AIMoveExecutorStatus.Busy)
+        if (!result && GetEngine().Hooks.HandSeatToAI(GetEngine().StrategicMap.Players.GetPlayers(_player).PlayerType) && GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor.Status == AIMoveExecutorStatus.Busy)
         {
             GetEngine().StrategicMap.Players.GetPlayers(_player).AIControl.MoveExecutor.InvalidateMove(ArmyHexSpriteOrNull, Selection);
         }

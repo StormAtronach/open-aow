@@ -1,6 +1,5 @@
 using Aow.Engine.Nodes;
 using Aow.Game.Combat;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
@@ -195,9 +194,9 @@ public sealed class CombatEstimateCacheTests
         using PredictorScope scope = new();
         _ = scope.AddUnit(side: 0);
         _ = scope.AddUnit(side: 1);
-        Action<int, int>? previous = HeadlessHooks.ProcessCost;
+        Action<int, int>? previous = EngineFixture.Engine.Hooks.ProcessCost;
         List<int> charges = [];
-        HeadlessHooks.ProcessCost = (cost, _) => charges.Add(cost);
+        EngineFixture.Engine.Hooks.ProcessCost = (cost, _) => charges.Add(cost);
         try
         {
             _ = scope.Predictor.Execute();
@@ -205,7 +204,7 @@ public sealed class CombatEstimateCacheTests
         }
         finally
         {
-            HeadlessHooks.ProcessCost = previous;
+            EngineFixture.Engine.Hooks.ProcessCost = previous;
         }
 
         Assert.Equal(emulatesOriginalBugs ? [116, 116] : [116, 0], charges);

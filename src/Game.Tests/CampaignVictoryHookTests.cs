@@ -2,7 +2,6 @@ using System.Reflection;
 using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.AI;
-using Aow.Game.Host;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
@@ -27,7 +26,7 @@ public sealed class CampaignVictoryHookTests
     {
         Player player = new(null) { Holder = EngineFixture.Engine };
         List<(Player Player, GameOverStatus Status)> calls = [];
-        HeadlessHooks.BeforeSetGameOverStatus = (target, status) => calls.Add((target, status));
+        EngineFixture.Engine.Hooks.BeforeSetGameOverStatus = (target, status) => calls.Add((target, status));
         try
         {
             // The status stays None, so the game changes nothing after the hook.
@@ -35,7 +34,7 @@ public sealed class CampaignVictoryHookTests
         }
         finally
         {
-            HeadlessHooks.BeforeSetGameOverStatus = null;
+            EngineFixture.Engine.Hooks.BeforeSetGameOverStatus = null;
         }
 
         (Player called, GameOverStatus requested) = Assert.Single(calls);
@@ -76,7 +75,7 @@ public sealed class CampaignVictoryHookTests
         StrategicMap map = new(null, holder: EngineFixture.Engine);
         using IDisposable restore = EngineFixture.UseMap(map);
         AIPlayerControl? control = null;
-        HeadlessHooks.BeforeAIPlayerProcess = null;
+        EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = null;
         try
         {
             map.TriggerGameTerminatedEvent();
@@ -96,7 +95,7 @@ public sealed class CampaignVictoryHookTests
             Assert.Equal(AIPlayerProcessPhase.Main, control.Phase);
 
             int seen = 0;
-            HeadlessHooks.BeforeAIPlayerProcess = () => seen++;
+            EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = () => seen++;
             bool stopped = control.Process(map.AIExecutor, tokenControlDone: false);
             Assert.False(stopped);
             Assert.Equal(1, seen);
@@ -104,7 +103,7 @@ public sealed class CampaignVictoryHookTests
         }
         finally
         {
-            HeadlessHooks.BeforeAIPlayerProcess = null;
+            EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = null;
             control?.Dispose();
             map.Dispose();
             restore.Dispose();

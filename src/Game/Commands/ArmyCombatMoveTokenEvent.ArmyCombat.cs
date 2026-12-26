@@ -2,7 +2,6 @@ using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -21,7 +20,7 @@ public partial class ArmyCombatMoveTokenEvent
         if (TestModeSelectsTactical())
         {
             _combatType = CombatType.Tactical;
-            HeadlessHooks.TacticalSelections++;
+            GetEngine().Hooks.TacticalSelections++;
         }
         MapField field = GetMapField(Path[0].Location);
         int defenderPlayerNumber = PlayerIdExtensions.ToOriginal(field.GetPlayer());
@@ -307,5 +306,5 @@ public partial class ArmyCombatMoveTokenEvent
     // A test mode asks for a tactical battle only when that probe finds one.
     // An empty walled city stays a fast capture.
     // The human clause stays in SetupCombat. Test modes exist to run a CPU battle the game resolves fast.
-    private bool TestModeSelectsTactical() => (HeadlessHooks.Tactical || FrameFixtureInputs.Tactical) && (HeadlessHooks.TacticalBattles == 0 || HeadlessHooks.TacticalSelections < HeadlessHooks.TacticalBattles) && ProbeCombatParties().DefendersAvailable;
+    private bool TestModeSelectsTactical() => FindEngine()?.Hooks is { Tactical: true } hooks && (hooks.TacticalBattles == 0 || hooks.TacticalSelections < hooks.TacticalBattles) && ProbeCombatParties().DefendersAvailable;
 }

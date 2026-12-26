@@ -107,7 +107,6 @@ internal sealed class FrameFixture
         List<string> invariantViolations = [];
         List<string> debugFailures = [];
         void RecordViolation(object? sender, InvariantViolationEventArgs e) => invariantViolations.Add(e.Violation.ToString());
-        InvariantChecks.Violated += RecordViolation;
         RecordingTraceListener.Install(record: text =>
         {
             // A violation in a Debug build also reaches Debug.Fail, and the record already names it.
@@ -145,13 +144,17 @@ internal sealed class FrameFixture
             // Native startup resource sequences load with seed zero, where a new engine starts, before the fixed Randomize seed.
             created.Random.FixedSeed = seed;
             diagnostics?.Attach(created);
+            // The capture inputs go into the engine before the first frame reads them.
+            EngineHooks hooks = created.Hooks;
+            hooks.Invariants.Violated += RecordViolation;
+            hooks.AddressAnimationPhase = int.Parse(fixture.Get("address_animation_phase"), provider: CultureInfo.InvariantCulture);
+            hooks.WaterVariantPhase = fixture._values.TryGetValue("water_variant_phase", out string? waterPhase) ? int.Parse(waterPhase, provider: CultureInfo.InvariantCulture) : null;
+            hooks.Tactical = tactical;
+            // The native capture uses positive FPS below 15 at its six strategic moves.
+            // Reproduce that movement tier without making animation depend on host speed.
+            hooks.MeasuredFrameRate = fixture._defaults.TryGetValue("measured_frame_rate", out string? measuredRate) ? int.Parse(measuredRate, provider: CultureInfo.InvariantCulture) : tactical ? 9 : null;
         }
-        FrameFixtureInputs.AddressAnimationPhase = int.Parse(fixture.Get("address_animation_phase"), provider: CultureInfo.InvariantCulture);
-        FrameFixtureInputs.WaterVariantPhase = fixture._values.TryGetValue("water_variant_phase", out string? waterPhase) ? int.Parse(waterPhase, provider: CultureInfo.InvariantCulture) : null;
-        FrameFixtureInputs.Tactical = tactical;
-        // The native capture uses positive FPS below 15 at its six strategic moves.
-        // Reproduce that movement tier without making animation depend on host speed.
-        FrameFixtureInputs.MeasuredFrameRate = fixture._defaults.TryGetValue("measured_frame_rate", out string? measuredRate) ? int.Parse(measuredRate, provider: CultureInfo.InvariantCulture) : tactical ? 9 : null;
+
         string argument = "";
         string? input = null;
         if (scene != "title")
@@ -217,7 +220,7 @@ internal sealed class FrameFixture
 
             // The native capture seats this combat slot after tactical setup (fixture key seated_combat).
             sbyte seatedCombatPlayer = fixture._values.TryGetValue("seated_combat", out string? seatedText) ? sbyte.Parse(seatedText, provider: CultureInfo.InvariantCulture) : (sbyte)0;
-            FrameFixtureInputs.TacticalInitialized = () =>
+            form.UI.Engine.Hooks.TacticalInitialized = () =>
             {
                 if (CurrentMap()?.CombatMap is not CombatMap combat)
                 {
@@ -564,9 +567,9 @@ internal sealed class FrameFixture
                 local_time = now,
                 file_local_time = fixture._fileLocalTime,
                 file_stamp_utc = fileStampUtc,
-                address_animation_phase = FrameFixtureInputs.AddressAnimationPhase,
-                water_variant_phase = FrameFixtureInputs.WaterVariantPhase,
-                measured_frame_rate = FrameFixtureInputs.MeasuredFrameRate,
+                address_animation_phase = form.UI.Engine.Hooks.AddressAnimationPhase,
+                water_variant_phase = form.UI.Engine.Hooks.WaterVariantPhase,
+                measured_frame_rate = form.UI.Engine.Hooks.MeasuredFrameRate,
                 tactical_ready = tacticalReady,
                 no_window = true,
                 silent = true,
@@ -583,14 +586,7 @@ internal sealed class FrameFixture
         }
         finally
         {
-            FrameFixtureInputs.AddressAnimationPhase = null;
-            FrameFixtureInputs.WaterVariantPhase = null;
-            FrameFixtureInputs.PinnedAddress = null;
-            FrameFixtureInputs.Tactical = false;
-            FrameFixtureInputs.MeasuredFrameRate = null;
-            FrameFixtureInputs.TacticalInitialized = null;
             AppDomain.CurrentDomain.FirstChanceException -= Record;
-            InvariantChecks.Violated -= RecordViolation;
         }
         return 0;
     }

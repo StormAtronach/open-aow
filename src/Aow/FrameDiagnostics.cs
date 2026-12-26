@@ -17,17 +17,15 @@ internal sealed class FrameDiagnostics : IDisposable
 {
     private readonly string _output;
     private readonly StreamWriter _writer;
-    private readonly Action<int, int>? _previousCost;
     private readonly Func<StrategicMap?> _currentMap;
     private DelphiRandomGenerator? _generator;
+    private EngineHooks? _hooks;
 
     private FrameDiagnostics(string output, Func<StrategicMap?> currentMap)
     {
         _currentMap = currentMap;
         _output = output;
         _writer = new(Path.Combine(output, "diagnostic-trace.jsonl")) { NewLine = "\n", AutoFlush = true };
-        _previousCost = HeadlessHooks.ProcessCost;
-        HeadlessHooks.ProcessCost = Cost;
     }
 
     public static FrameDiagnostics? Start(string output, Func<StrategicMap?> currentMap)
@@ -38,6 +36,8 @@ internal sealed class FrameDiagnostics : IDisposable
     {
         _generator = engine.Random;
         _generator.Trace = Random;
+        _hooks = engine.Hooks;
+        _hooks.ProcessCost = Cost;
     }
 
     private void Random(RandomTraceEvent entry)
@@ -182,7 +182,7 @@ internal sealed class FrameDiagnostics : IDisposable
     public void Dispose()
     {
         _generator?.Trace = null;
-        HeadlessHooks.ProcessCost = _previousCost;
+        _hooks?.ProcessCost = null;
         _writer.Dispose();
     }
 }

@@ -9,8 +9,6 @@ namespace Aow.Game.UI.Dialogs;
 
 public sealed partial class HeroInfoDialog : ILayoutModule
 {
-    public void InitializeComponent() => InitializeComponent(LayoutSession.Default);
-
     public void InitializeComponent(LayoutSession session)
     {
         session.Begin(this);

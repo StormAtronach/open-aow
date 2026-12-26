@@ -1,6 +1,5 @@
 using System.Reflection;
 using Aow.Engine.Nodes;
-using Aow.Game.Host;
 using Aow.Game.Invariants;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
@@ -101,16 +100,8 @@ public sealed class OriginalRules638Tests
         bool isTurnStarted = false;
         map.TurnStarted += (_, _) => isTurnStarted = true;
         List<bool> areStarted = [];
-        Action<Player, GameOverStatus>? previousHook = HeadlessHooks.BeforeSetGameOverStatus;
-        try
-        {
-            HeadlessHooks.BeforeSetGameOverStatus = (_, _) => areStarted.Add(isTurnStarted && winnerTroops.All(static troop => troop.GetMovePoints() == troop.Moves));
-            map.PlayerControl.NewTurn(PlayerId.Player1);
-        }
-        finally
-        {
-            HeadlessHooks.BeforeSetGameOverStatus = previousHook;
-        }
+        session.Engine.Hooks.BeforeSetGameOverStatus = (_, _) => areStarted.Add(isTurnStarted && winnerTroops.All(static troop => troop.GetMovePoints() == troop.Moves));
+        map.PlayerControl.NewTurn(PlayerId.Player1);
 
         Assert.NotEmpty(areStarted);
         Assert.DoesNotContain(false, collection: areStarted);

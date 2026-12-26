@@ -141,10 +141,10 @@ public sealed class TokenInjector : IDisposable
         TotalScheduledHostActions = scheduledActions;
         StartHostActionIndex = schedule.StartHostActionIndex;
         _ = SyncFramesAtPlace();
-        TokenExecutor.TokenEventAdded += OnAdded;
-        TokenExecutor.TokenEventExecuted += OnExecuted;
-        TokenExecutor.ProcessStarting += OnProcessStarting;
-        TokenExecutor.ProcessCompleted += OnProcessCompleted;
+        _engine.Hooks.TokenEventAdded += OnAdded;
+        _engine.Hooks.TokenEventExecuted += OnExecuted;
+        _engine.Hooks.ProcessStarting += OnProcessStarting;
+        _engine.Hooks.ProcessCompleted += OnProcessCompleted;
     }
 
     /// <summary>
@@ -912,10 +912,10 @@ public sealed class TokenInjector : IDisposable
         }
 
         _isDisposed = true;
-        TokenExecutor.TokenEventAdded -= OnAdded;
-        TokenExecutor.TokenEventExecuted -= OnExecuted;
-        TokenExecutor.ProcessStarting -= OnProcessStarting;
-        TokenExecutor.ProcessCompleted -= OnProcessCompleted;
+        _engine.Hooks.TokenEventAdded -= OnAdded;
+        _engine.Hooks.TokenEventExecuted -= OnExecuted;
+        _engine.Hooks.ProcessStarting -= OnProcessStarting;
+        _engine.Hooks.ProcessCompleted -= OnProcessCompleted;
         _isolated.Dispose();
     }
 

@@ -71,7 +71,7 @@ public sealed class InvariantFlowTests
         Assert.Empty(InvariantChecks.Check(InvariantWorld.Of(map)));
 
         int gemsBefore = buyer.Gems;
-        long checksBefore = InvariantChecks.CheckCount;
+        long checksBefore = session.Engine.Hooks.Invariants.CheckCount;
         HeroJoinEventLog? joinLog = offer.CreateHeroJoinEventLog();
         Assert.NotNull(joinLog);
         string errorText = "";
@@ -84,7 +84,7 @@ public sealed class InvariantFlowTests
         Assert.Equal(buyerId, hero.Player);
         Assert.Contains(hero, collection: HeroesOf(buyer));
         Assert.True(buyer.Gems <= gemsBefore);
-        Assert.True(InvariantChecks.CheckCount > checksBefore);
+        Assert.True(session.Engine.Hooks.Invariants.CheckCount > checksBefore);
         Assert.Empty(session.Reported);
         Assert.Empty(InvariantChecks.Check(InvariantWorld.Of(map)));
 
@@ -106,7 +106,7 @@ public sealed class InvariantFlowTests
 
         (Army multiArmy, Troop unitToDisband) = FindMultiUnitArmyWithNonLeader(player);
         int countBefore = multiArmy.Count;
-        long checksBeforeUnit = InvariantChecks.CheckCount;
+        long checksBeforeUnit = session.Engine.Hooks.Invariants.CheckCount;
 
         EnqueueDisband(session.Engine, map: map, player: playerId, unitId: unitToDisband.UnitId);
         session.DrainPlayer(playerId);
@@ -114,21 +114,21 @@ public sealed class InvariantFlowTests
         Assert.Equal(PlayerId.Independent, unitToDisband.Player);
         Assert.False(ReferenceEquals(unitToDisband.Owner, multiArmy));
         Assert.Equal(countBefore - 1, multiArmy.Count);
-        Assert.True(InvariantChecks.CheckCount > checksBeforeUnit);
+        Assert.True(session.Engine.Hooks.Invariants.CheckCount > checksBeforeUnit);
         Assert.Empty(session.Reported);
         Assert.Empty(InvariantChecks.Check(InvariantWorld.Of(map)));
 
         // Disband the sole unit of a single-unit army not on a player structure so the army
         // itself transfers to Independent (DisbandUnitTokenEvent.cs:66).
         (Army singleArmy, Troop lastUnit) = PrepareSingleUnitArmyOffStructure(session, player: player, playerId: playerId);
-        long checksBeforeArmy = InvariantChecks.CheckCount;
+        long checksBeforeArmy = session.Engine.Hooks.Invariants.CheckCount;
 
         EnqueueDisband(session.Engine, map: map, player: playerId, unitId: lastUnit.UnitId);
         session.DrainPlayer(playerId);
 
         Assert.Equal(PlayerId.Independent, lastUnit.Player);
         Assert.DoesNotContain(singleArmy, collection: ArmiesOf(player));
-        Assert.True(InvariantChecks.CheckCount > checksBeforeArmy);
+        Assert.True(session.Engine.Hooks.Invariants.CheckCount > checksBeforeArmy);
         Assert.Empty(session.Reported);
         Assert.Empty(InvariantChecks.Check(InvariantWorld.Of(map)));
 
@@ -155,7 +155,7 @@ public sealed class InvariantFlowTests
         int selectionMask = 1 << unitIndex;
         splitTroop.SetMovePoints(splitTroop.Moves);
 
-        long checksBeforeSplit = InvariantChecks.CheckCount;
+        long checksBeforeSplit = session.Engine.Hooks.Invariants.CheckCount;
         Assert.True(ArmyHexSprite.MoveArmyMapCoordinate(originSprite, selection: selectionMask, x: neighbor.X, y: neighbor.Y, mapLevel: neighbor.MapLevel, force: false));
         session.DrainPlayer(playerId);
 
@@ -166,12 +166,12 @@ public sealed class InvariantFlowTests
         Assert.Equal(originalCount - 1, remainingSprite.Army.Count);
         Assert.Equal(1, splitSprite.Army.Count);
         Assert.Same(splitTroop, splitSprite.Army.Units[0]);
-        Assert.True(InvariantChecks.CheckCount > checksBeforeSplit);
+        Assert.True(session.Engine.Hooks.Invariants.CheckCount > checksBeforeSplit);
         Assert.Empty(session.Reported);
         Assert.Empty(InvariantChecks.Check(InvariantWorld.Of(map)));
 
         splitTroop.SetMovePoints(splitTroop.Moves);
-        long checksBeforeMerge = InvariantChecks.CheckCount;
+        long checksBeforeMerge = session.Engine.Hooks.Invariants.CheckCount;
         Assert.True(ArmyHexSprite.MoveArmyMapCoordinate(splitSprite, selection: 0xFF, x: origin.X, y: origin.Y, mapLevel: origin.MapLevel, force: false));
         session.DrainPlayer(playerId);
 
@@ -179,7 +179,7 @@ public sealed class InvariantFlowTests
         ArmyHexSprite? mergedSprite = map.MapContainer.GetField(origin.X, origin.Y, origin.MapLevel).GetArmyHexSprite();
         Assert.NotNull(mergedSprite?.Army);
         Assert.Equal(originalCount, mergedSprite.Army.Count);
-        Assert.True(InvariantChecks.CheckCount > checksBeforeMerge);
+        Assert.True(session.Engine.Hooks.Invariants.CheckCount > checksBeforeMerge);
         Assert.Empty(session.Reported);
         Assert.Empty(InvariantChecks.Check(InvariantWorld.Of(map)));
 
@@ -209,7 +209,7 @@ public sealed class InvariantFlowTests
         Assert.Equal(Army.PartyStatus.Unruly, soloArmy.GetPartyStatus(255));
 
         map.DefendersSeed = 1;
-        long checksBefore = InvariantChecks.CheckCount;
+        long checksBefore = session.Engine.Hooks.Invariants.CheckCount;
         for (int round = 0; round < 6 && soloUnit.Player == playerId; round++)
         {
             for (int step = 0; step < map.Players.Count && soloUnit.Player == playerId; step++)
@@ -221,7 +221,7 @@ public sealed class InvariantFlowTests
         }
 
         Assert.Equal(PlayerId.Independent, soloUnit.Player);
-        Assert.True(InvariantChecks.CheckCount > checksBefore);
+        Assert.True(session.Engine.Hooks.Invariants.CheckCount > checksBefore);
         Assert.Empty(session.Reported);
         Assert.Empty(InvariantChecks.Check(InvariantWorld.Of(map)));
 
@@ -257,7 +257,7 @@ public sealed class InvariantFlowTests
 
         Assert.True(playing.Count >= 2);
         PlayerId first = playing[0];
-        long checksBefore = InvariantChecks.CheckCount;
+        long checksBefore = session.Engine.Hooks.Invariants.CheckCount;
 
         // End turn then cancel end turn for the first player before every playing player finishes the day.
         EnqueueEndTurn(session.Engine, map: map, player: first, day: startDay, mode: EndTurnTokenEventMode.EndTurn);
@@ -277,7 +277,7 @@ public sealed class InvariantFlowTests
         }
 
         Assert.Equal(startDay + 1, map.Day);
-        Assert.True(InvariantChecks.CheckCount > checksBefore);
+        Assert.True(session.Engine.Hooks.Invariants.CheckCount > checksBefore);
         Assert.Empty(session.Reported);
         Assert.Empty(InvariantChecks.Check(InvariantWorld.Of(map)));
 
@@ -549,7 +549,7 @@ public sealed class InvariantFlowTests
 
                     e.Info.Done?.Invoke(e.Info.Log);
                 };
-                InvariantChecks.Violated += OnViolation;
+                Engine.Hooks.Invariants.Violated += OnViolation;
                 Map.Activate();
             }
             catch
@@ -589,7 +589,7 @@ public sealed class InvariantFlowTests
             // leaves no host state behind.
             RestoreSteps.Run(
                 static _ => { },
-                ("violations", () => InvariantChecks.Violated -= OnViolation),
+                ("violations", () => Engine.Hooks.Invariants.Violated -= OnViolation),
                 ("viewer", () => Viewer?.Dispose()),
                 ("engine", () => Engine?.Dispose()),
                 ("guard", _guard.Verify),

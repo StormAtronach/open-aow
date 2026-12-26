@@ -8,7 +8,6 @@ using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.Units;
@@ -782,7 +781,6 @@ public sealed class MapSlotTeardownTests : IDisposable
         private readonly IDisposable _restore;
         private readonly SoundSystem? _sound;
         private readonly bool _tactical;
-        private readonly bool _fixtureTactical;
         private readonly bool _synchronized;
         private bool _disposed;
 
@@ -792,13 +790,11 @@ public sealed class MapSlotTeardownTests : IDisposable
             Map = new StrategicMap(owner: null, holder: Engine);
             _restore = EngineFixture.UseMap(Map);
             _sound = AudioHost.SoundSystem;
-            _tactical = HeadlessHooks.Tactical;
-            _fixtureTactical = FrameFixtureInputs.Tactical;
+            _tactical = EngineFixture.Engine.Hooks.Tactical;
             try
             {
                 AudioHost.SoundSystem = null;
-                HeadlessHooks.Tactical = false;
-                FrameFixtureInputs.Tactical = false;
+                EngineFixture.Engine.Hooks.Tactical = false;
                 Map.Status |= HexSpriteMapStatuses.Activated;
                 Map.Day = 1;
                 Map.SetupPlayerControl(PlayMode.Turn, connection: PlayerConnectionType.Local);
@@ -929,8 +925,7 @@ public sealed class MapSlotTeardownTests : IDisposable
             finally
             {
                 AudioHost.SoundSystem = _sound;
-                HeadlessHooks.Tactical = _tactical;
-                FrameFixtureInputs.Tactical = _fixtureTactical;
+                EngineFixture.Engine.Hooks.Tactical = _tactical;
                 _restore.Dispose();
             }
         }

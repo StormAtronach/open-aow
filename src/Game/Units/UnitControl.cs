@@ -4,8 +4,6 @@ using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
-using Aow.Game.Host;
-
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
@@ -89,7 +87,7 @@ public sealed class UnitControl(CustomNode? owner) : EngineObject(owner)
             int offensiveBefore = troop.MaxOffensiveStrength;
             int defensiveBefore = troop.DefensiveStrength;
             troop.Changed();
-            if (HeadlessHooks.LoadProbe is { } probe)
+            if (FindEngine()?.Hooks.LoadProbe is { } probe)
             {
                 probe($"unit-changed id={troop.UnitId} before={offensiveBefore},{defensiveBefore} after={troop.MaxOffensiveStrength},{troop.DefensiveStrength} stats={troop.GetDefense()},{troop.GetResistance()},{troop.GetHitPoints()},{troop.GetDamage()} activated={troop.UnitStatus.Contains(UnitStatuses.Activated)}");
             }

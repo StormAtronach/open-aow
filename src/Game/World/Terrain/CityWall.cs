@@ -176,7 +176,8 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
             bool isRazed = false;
             _playSound = true;
             StrategicMap strategicMap = GetEngine().StrategicMap;
-            MapField field = strategicMap.MapContainer.GetMapLevel(CombatPlacement.CombatLLocation).GetField(CombatPlacement.CombatXLocation, CombatPlacement.CombatYLocation);
+            MapCoordinate battleLocation = GetEngine().BattleLocation;
+            MapField field = strategicMap.MapContainer.GetMapLevel(battleLocation.MapLevel).GetField(battleLocation.X, battleLocation.Y);
             City? city = field.FindNoneTransparentHexSprite<City>();
             if (city is not null)
             {

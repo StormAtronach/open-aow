@@ -5,7 +5,6 @@ using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Session;
@@ -115,7 +114,6 @@ public sealed class ForcedTacticalCityTests
         private readonly int _tacticalBattles;
         private readonly int _tacticalSelections;
         private readonly int _tacticalExecutions;
-        private readonly bool _fixtureTactical;
         private readonly bool _addedTacticalClass;
 
         internal StrategicMap Map { get; }
@@ -126,26 +124,24 @@ public sealed class ForcedTacticalCityTests
 
         internal ArmyHexSprite Attacker { get; }
 
-        private Board(bool defender, bool tactical, bool fixtureTactical, int selections, Func<Troop>? attacker, bool mortalDefender)
+        private Board(bool defender, int selections, Func<Troop>? attacker, bool mortalDefender)
         {
             Map = new StrategicMap(null, holder: EngineFixture.Engine);
             _restore = EngineFixture.UseMap(Map);
             _sound = AudioHost.SoundSystem;
-            _tactical = HeadlessHooks.Tactical;
-            _tacticalBattles = HeadlessHooks.TacticalBattles;
-            _tacticalSelections = HeadlessHooks.TacticalSelections;
-            _tacticalExecutions = HeadlessHooks.TacticalExecutions;
-            _fixtureTactical = FrameFixtureInputs.Tactical;
+            _tactical = EngineFixture.Engine.Hooks.Tactical;
+            _tacticalBattles = EngineFixture.Engine.Hooks.TacticalBattles;
+            _tacticalSelections = EngineFixture.Engine.Hooks.TacticalSelections;
+            _tacticalExecutions = EngineFixture.Engine.Hooks.TacticalExecutions;
             EngineClass tacticalClass = EngineClass.Of<TacticalBattle>();
             _addedTacticalClass = !EngineFixture.Engine.ClassTable.ContainsKey(tacticalClass.ClassId);
             try
             {
                 AudioHost.SoundSystem = null;
-                HeadlessHooks.Tactical = tactical;
-                HeadlessHooks.TacticalBattles = 1;
-                HeadlessHooks.TacticalSelections = selections;
-                HeadlessHooks.TacticalExecutions = 0;
-                FrameFixtureInputs.Tactical = fixtureTactical;
+                EngineFixture.Engine.Hooks.Tactical = true;
+                EngineFixture.Engine.Hooks.TacticalBattles = 1;
+                EngineFixture.Engine.Hooks.TacticalSelections = selections;
+                EngineFixture.Engine.Hooks.TacticalExecutions = 0;
                 if (_addedTacticalClass)
                 {
                     EngineFixture.Engine.RegisterEngineClasses([tacticalClass]);
@@ -217,7 +213,7 @@ public sealed class ForcedTacticalCityTests
             }
         }
 
-        internal static Board Open(bool defender, bool tactical, bool fixtureTactical, int selections = 0, Func<Troop>? attacker = null, bool mortalDefender = false) => new(defender, tactical, fixtureTactical, selections, attacker, mortalDefender);
+        internal static Board Open(bool defender, int selections = 0, Func<Troop>? attacker = null, bool mortalDefender = false) => new(defender, selections, attacker, mortalDefender);
 
         internal ArmyCombatMoveTokenEvent Attack()
         {
@@ -247,11 +243,10 @@ public sealed class ForcedTacticalCityTests
             }
             finally
             {
-                HeadlessHooks.Tactical = _tactical;
-                HeadlessHooks.TacticalBattles = _tacticalBattles;
-                HeadlessHooks.TacticalSelections = _tacticalSelections;
-                HeadlessHooks.TacticalExecutions = _tacticalExecutions;
-                FrameFixtureInputs.Tactical = _fixtureTactical;
+                EngineFixture.Engine.Hooks.Tactical = _tactical;
+                EngineFixture.Engine.Hooks.TacticalBattles = _tacticalBattles;
+                EngineFixture.Engine.Hooks.TacticalSelections = _tacticalSelections;
+                EngineFixture.Engine.Hooks.TacticalExecutions = _tacticalExecutions;
                 AudioHost.SoundSystem = _sound;
                 if (_addedTacticalClass)
                 {
@@ -282,8 +277,8 @@ public sealed class ForcedTacticalCityTests
     private static (Exception Error, StartedBattle Battle) ExecuteToTheFailure(Board board, ArmyCombatMoveTokenEvent move)
     {
         StartedBattle? started = null;
-        Action? previous = FrameFixtureInputs.TacticalInitialized;
-        FrameFixtureInputs.TacticalInitialized = () =>
+        Action? previous = EngineFixture.Engine.Hooks.TacticalInitialized;
+        EngineFixture.Engine.Hooks.TacticalInitialized = () =>
         {
             Battle combat = board.Map.Combat ?? throw new InvalidOperationException("The battle is missing.");
             started = new StartedBattle(combat.CombatResult, Wall: (WallType)combat.CombatData.WallType, PartyWall: (WallType)combat.CombatData.Parties.GetParty(0)!.Wall);
@@ -297,16 +292,14 @@ public sealed class ForcedTacticalCityTests
         }
         finally
         {
-            FrameFixtureInputs.TacticalInitialized = previous;
+            EngineFixture.Engine.Hooks.TacticalInitialized = previous;
         }
     }
 
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void AnEmptyWalledCityIsCapturedWithoutATacticalBattle(bool tactical, bool fixtureTactical)
+    [Fact]
+    public void AnEmptyWalledCityIsCapturedWithoutATacticalBattle()
     {
-        using Board board = Board.Open(defender: false, tactical: tactical, fixtureTactical: fixtureTactical);
+        using Board board = Board.Open(defender: false);
         Assert.Equal(PlayerId.Player2, board.CityField.GetPlayer());
         ArmyCombatMoveTokenEvent move = board.Attack();
 
@@ -314,17 +307,15 @@ public sealed class ForcedTacticalCityTests
 
         Assert.Equal(PlayerId.Player1, board.City.Player);
         Assert.Equal(PlayerId.Player1, board.CityField.GetPlayer());
-        Assert.Equal(0, HeadlessHooks.TacticalSelections);
-        Assert.Equal(0, HeadlessHooks.TacticalExecutions);
+        Assert.Equal(0, EngineFixture.Engine.Hooks.TacticalSelections);
+        Assert.Equal(0, EngineFixture.Engine.Hooks.TacticalExecutions);
         Assert.Equal(CombatType.Fast, (CombatType)MemberNames.Field(typeof(ArmyCombatMoveTokenEvent), name: "_combatType")!.GetValue(move)!);
     }
 
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void AWalledCityWithADefenderStillRunsTheForcedTacticalBattle(bool tactical, bool fixtureTactical)
+    [Fact]
+    public void AWalledCityWithADefenderStillRunsTheForcedTacticalBattle()
     {
-        using Board board = Board.Open(defender: true, tactical: tactical, fixtureTactical: fixtureTactical);
+        using Board board = Board.Open(defender: true);
         Assert.Equal(PlayerId.Player2, board.CityField.GetPlayer());
         ArmyCombatMoveTokenEvent move = board.Attack();
 
@@ -335,8 +326,8 @@ public sealed class ForcedTacticalCityTests
 
         Assert.DoesNotContain("RandomBattleMapGenerator", error.ToString(), comparisonType: StringComparison.Ordinal);
         Assert.Contains("SelectedArmy", error.ToString(), comparisonType: StringComparison.Ordinal);
-        Assert.Equal(1, HeadlessHooks.TacticalSelections);
-        Assert.Equal(1, HeadlessHooks.TacticalExecutions);
+        Assert.Equal(1, EngineFixture.Engine.Hooks.TacticalSelections);
+        Assert.Equal(1, EngineFixture.Engine.Hooks.TacticalExecutions);
         Assert.Equal(PlayerId.Player2, board.City.Player);
         Assert.NotEqual(CombatResult.CannotBreachWall, battle.Result);
         TokenManager tokens = board.Map.TokenManager ?? throw new InvalidOperationException("The token manager is missing.");
@@ -348,8 +339,6 @@ public sealed class ForcedTacticalCityTests
     {
         using Board board = Board.Open(
             defender: true,
-            tactical: true,
-            fixtureTactical: false,
             selections: 1,
             attacker: static () => FixedTroop.With(AbilityId.Archery),
             mortalDefender: true);
@@ -360,8 +349,8 @@ public sealed class ForcedTacticalCityTests
         move.ExecuteCombat();
 
         Assert.Equal(CombatResult.Victory, BattleResult(board.Map));
-        Assert.Equal(1, HeadlessHooks.TacticalSelections);
-        Assert.Equal(0, HeadlessHooks.TacticalExecutions);
+        Assert.Equal(1, EngineFixture.Engine.Hooks.TacticalSelections);
+        Assert.Equal(0, EngineFixture.Engine.Hooks.TacticalExecutions);
         Assert.Equal(CombatType.Fast, (CombatType)MemberNames.Field(typeof(ArmyCombatMoveTokenEvent), name: "_combatType")!.GetValue(move)!);
     }
 
@@ -391,7 +380,7 @@ public sealed class ForcedTacticalCityTests
     // CannotBreachWall. Teardown stops in the strategic selection.
     private static void AssertTheSiegeBattleStarts(Func<Troop> attacker)
     {
-        using Board board = Board.Open(defender: true, tactical: true, fixtureTactical: false, attacker: attacker);
+        using Board board = Board.Open(defender: true, attacker: attacker);
         ArmyCombatMoveTokenEvent move = board.Attack();
 
         (Exception error, StartedBattle battle) = ExecuteToTheFailure(board, move: move);
@@ -399,7 +388,7 @@ public sealed class ForcedTacticalCityTests
         Assert.DoesNotContain("RandomBattleMapGenerator", error.ToString(), comparisonType: StringComparison.Ordinal);
         Assert.Contains("SelectedArmy", error.ToString(), comparisonType: StringComparison.Ordinal);
         Assert.NotEqual(CombatResult.CannotBreachWall, battle.Result);
-        Assert.Equal(1, HeadlessHooks.TacticalExecutions);
+        Assert.Equal(1, EngineFixture.Engine.Hooks.TacticalExecutions);
         TokenManager tokens = board.Map.TokenManager ?? throw new InvalidOperationException("The token manager is missing.");
         Assert.False(tokens.TokenExecutor.HoldTokenControl);
         Assert.Equal(PlayerId.Player2, board.City.Player);
@@ -412,7 +401,7 @@ public sealed class ForcedTacticalCityTests
     [Fact]
     public void UnderEmulationARangedOnlyAttackOnAWalledCityCannotBreachTheWall()
     {
-        using Board board = Board.Open(defender: true, tactical: true, fixtureTactical: false, attacker: static () => FixedTroop.With(AbilityId.Archery));
+        using Board board = Board.Open(defender: true, attacker: static () => FixedTroop.With(AbilityId.Archery));
         using EmulatedOriginalBugs emulation = new(isOn: true);
         ArmyCombatMoveTokenEvent move = board.Attack();
 

@@ -4,7 +4,6 @@ using System.Text;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Session;
 using Aow.Game.UI.Controls;
@@ -96,7 +95,7 @@ public sealed partial class EventWindowBattle670Tests(ITestOutputHelper output)
             using MainForm form = MainForm.Create(display, argument: InstalledSave.Stage(user.FullName), mute: true, audioOutput: false);
             LegacyApplication.MessageHandler = text => report.AppendLine($"message: {text}");
             Run(form, count: 10);
-            HeadlessHooks.SuppressAI = true;
+            form.UI.Engine.Hooks.SuppressAI = true;
             form.UI.NewTurnDialog.Window.Visible = false;
             Run(form, count: 5);
             play(form, report);

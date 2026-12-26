@@ -404,9 +404,7 @@ public sealed class BattleAIOverflowShapeTests
         using IDisposable mapScope = EngineFixture.UseMap(map);
         using RandomBattleMapGenerator generator = new(EngineFixture.Engine);
         int seed = EngineFixture.Engine.Random.Seed;
-        int combatX = CombatPlacement.CombatXLocation;
-        int combatY = CombatPlacement.CombatYLocation;
-        int combatL = CombatPlacement.CombatLLocation;
+        MapCoordinate battleLocation = EngineFixture.Engine.BattleLocation;
         Exception? caught = null;
         try
         {
@@ -426,9 +424,7 @@ public sealed class BattleAIOverflowShapeTests
         finally
         {
             EngineFixture.Engine.Random.Seed = seed;
-            CombatPlacement.CombatXLocation = combatX;
-            CombatPlacement.CombatYLocation = combatY;
-            CombatPlacement.CombatLLocation = combatL;
+            EngineFixture.Engine.BattleLocation = battleLocation;
         }
     }
 

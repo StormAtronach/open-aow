@@ -3,7 +3,6 @@ using Aow.Engine.Nodes;
 using Aow.Game.Audio;
 using Aow.Game.Combat;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.World.Map;
@@ -78,7 +77,7 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
 
         base.NewTurn(player);
         StrategicMap handSeatToAIStrategicMap = GetEngine().StrategicMap;
-        if (HeadlessHooks.HandSeatToAI(handSeatToAIStrategicMap.Players.GetPlayers(player).PlayerType))
+        if (GetEngine().Hooks.HandSeatToAI(handSeatToAIStrategicMap.Players.GetPlayers(player).PlayerType))
         {
             if (handSeatToAIStrategicMap.Players.GetPlayers(player).Status == PlayerStatus.Playing)
             {
@@ -240,7 +239,7 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
                     StrategicMap getPlayersStrategicMap = GetEngine().StrategicMap;
                     if (getPlayersStrategicMap.Players.GetPlayers(playerNumber).Status == PlayerStatus.Playing)
                     {
-                        if (HeadlessHooks.HandSeatToAI(getPlayersStrategicMap.Players.GetPlayers(playerNumber).PlayerType))
+                        if (GetEngine().Hooks.HandSeatToAI(getPlayersStrategicMap.Players.GetPlayers(playerNumber).PlayerType))
                         {
                             getPlayersStrategicMap.AIExecutor.DeactivatePlayer(PlayerId.FromOriginal((sbyte)playerNumber));
                         }
@@ -318,7 +317,7 @@ public sealed class SimultaneousPlayerControl(CustomNode? owner) : PlayerControl
         {
             StrategicMap engineStrategicMap = GetEngine().StrategicMap;
             Player? player = engineStrategicMap.Players.GetPlayers(playerNumber);
-            if (player.Status == PlayerStatus.Playing && HeadlessHooks.HandSeatToAI(player.PlayerType))
+            if (player.Status == PlayerStatus.Playing && GetEngine().Hooks.HandSeatToAI(player.PlayerType))
             {
                 _ = engineStrategicMap.AIExecutor.ActivatePlayer(PlayerId.FromOriginal((sbyte)playerNumber));
             }

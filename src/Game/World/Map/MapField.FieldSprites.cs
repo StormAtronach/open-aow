@@ -164,17 +164,20 @@ public partial class MapField
 
     public void Loaded()
     {
+        // A sprite can leave the field while the loop runs, so the loop reads a copy of the list.
         int count = StoredCount;
+        HexSprite[] snapshot = new HexSprite[count];
         for (int i = 0; i < count; i++)
         {
-            s_loadedList[i] = _hexSpriteList[i];
+            snapshot[i] = _hexSpriteList[i];
         }
 
         for (int i = count - 1; i >= 0; i--)
         {
-            if (s_loadedList[i].Owner == this && !s_loadedList[i].MainLoaded())
+            HexSprite sprite = snapshot[i];
+            if (sprite.Owner == this && !sprite.MainLoaded())
             {
-                s_loadedList[i].Dispose();
+                sprite.Dispose();
             }
         }
     }

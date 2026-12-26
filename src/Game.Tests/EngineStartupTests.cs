@@ -304,7 +304,7 @@ public sealed class EngineStartupTests
                 JsonObject overlay = [];
                 for (int o = -1; o < 15; o++)
                 {
-                    overlay[$"Overlay[{o}]"] = (int)MovementTables.MovePointTables[mask][t][o + 1];
+                    overlay[$"Overlay[{o}]"] = (int)MovementTables.MovePointTables.ItemRef(mask)[t][o + 1];
                 }
 
                 terrain[$"Terrain[{t}]"] = overlay;

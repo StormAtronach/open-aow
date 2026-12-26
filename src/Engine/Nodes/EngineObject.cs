@@ -50,12 +50,21 @@ public class EngineObject : IDisposable, IPersistable, IOwned, IAddressed
     // owner reaches the hook before the base body assigns it to this instance.
     private protected virtual void InitializeBeforeInherited(CustomNode? owner) { }
 
+    // The state the factory put into the construction context. It runs before InitializeBeforeInherited, and
+    // only for an object that a context builds.
+    private protected virtual void ReadConstructionState(object? state) { }
+
     public EngineObject(CustomNode? owner) : this(null, owner) { }
 
     private protected EngineObject(ConstructionContext? context, CustomNode? owner)
     {
         ConstructionHolder = context?.State as EngineObject;
-        context?.Capture(this);
+        if (context is not null)
+        {
+            context.Capture(this);
+            ReadConstructionState(context.State);
+        }
+
         InitializeBeforeInherited(owner);
         SetOwner(owner);
     }
