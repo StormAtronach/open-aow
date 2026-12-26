@@ -774,6 +774,12 @@ internal sealed partial class ChildrenCodec
             DocumentNodePath itemPath = ItemPath(frame, position: i, slot: entry.Id, count: order.Count);
             int childStart = db + entry.Offset;
             int childEnd = db + next;
+            SlotForm slotForm = frame.OwnerClass?.Slots ?? SlotForm.Position;
+            if (slotForm.Refusal(entry.Id, ownerClass: frame.OwnerClass) is { } refusal)
+            {
+                throw context.Fail(Codes.Range, message: refusal, offset: childStart, path: itemPath, value: entry.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: slotForm.Constraint);
+            }
+
             context.Need(childStart, count: 4, end: childEnd, path: itemPath, what: "class id");
             int classId = context.Int32(childStart);
             if (classId == 0)

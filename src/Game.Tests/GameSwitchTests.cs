@@ -295,6 +295,26 @@ public sealed class GameSwitchTests
         Assert.Equal(path, result.Report.Error!.Path);
     }
 
+    // A map has one to three levels. The reader refuses a fourth name before the rule sees it.
+    [Theory]
+    [InlineData(0, "A map has at least one level.")]
+    [InlineData(1, null)]
+    [InlineData(3, null)]
+    [InlineData(4, "A map has at most three levels.")]
+    public void AMapHasOneToThreeLevels(int count, string? message)
+    {
+        JsonObject levels = new();
+        for (int i = 0; i < count; i++)
+        {
+            _ = levels.Add($"Level{i}", new JsonObject());
+        }
+
+        JsonObject map = new JsonObject().Add("Width", new JsonInteger(1)).Add("Height", new JsonInteger(1)).Add("Levels", levels);
+        ValidationContext context = new(document: new JsonObject().Add("root", map), GameProfile.WorldMap.Profile, kind: "save", file: null);
+        FormatDiagnostic? finding = new MapDimensionsRule().Check(scope: new ContentScope(context, root: map, rootPath: DocumentNodePath.Root), value: map, path: DocumentNodePath.Root).SingleOrDefault();
+        Assert.Equal((message, message is null ? null : "1 to 3"), (finding?.Message, finding?.Constraint));
+    }
+
     // own-formats.md 2.7, allowed class change: the new class's inherited and own fields are
     // validated, and an old field the new class lacks is refused by name, never read again
     // under its numeric id.

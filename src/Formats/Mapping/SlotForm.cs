@@ -1,5 +1,6 @@
 using System.Globalization;
 using Aow.Formats.Json;
+using Aow.Formats.Schema;
 using Aow.Formats.Tree;
 
 namespace Aow.Formats.Mapping;
@@ -38,6 +39,15 @@ internal abstract class SlotForm
 
     /// <summary>The path of an item in the document.</summary>
     internal virtual DocumentNodePath ItemPath(DocumentNodePath list, int position, int slot, int count) => list.Item(position);
+
+    /// <summary>
+    /// Why the document has no place for a slot, or null. An original file with such a slot is refused
+    /// when it is read. A game that starts from it cannot be saved.
+    /// </summary>
+    internal virtual string? Refusal(int slot, SchemaClass? ownerClass) => null;
+
+    /// <summary>What the slots of the list are limited to, or null.</summary>
+    internal virtual string? Constraint => null;
 
     /// <summary>The document member that names the slot of an item, and the slot when the document does not give it.</summary>
     internal abstract (JsonMember? Key, int? Original) Mark(ObjectNode? item, int slot, int position, DocumentSite site);
@@ -165,11 +175,19 @@ internal sealed class NumberedSlots(string name, int first, int? count) : SlotFo
 /// </summary>
 internal sealed class NamedSlots(string[] names, bool isDense) : SlotForm
 {
+    /// <summary>The places of the list.</summary>
+    internal override string Constraint => $"one of {string.Join(", ", value: names)}";
+
+    internal override string? Refusal(int slot, SchemaClass? ownerClass)
+        => slot < names.Length ? null
+            : ownerClass?.InheritsFrom("MapContainer") == true ? MapLevels.TooMany
+            : $"Slot {slot.ToString(CultureInfo.InvariantCulture)} has no name.";
+
     internal override DocumentNodePath ItemPath(DocumentNodePath list, int position, int slot, int count)
         => slot >= 0 && slot < names.Length ? list.Member(names[slot]) : list.Item(position);
 
     internal override (JsonMember? Key, int? Original) Mark(ObjectNode? item, int slot, int position, DocumentSite site)
-        => slot >= names.Length ? throw site.Fail(Codes.Range, message: $"Slot {slot.ToString(CultureInfo.InvariantCulture)} has no name.", constraint: Names())
+        => Refusal(slot, ownerClass: site.OwnerClass) is { } refusal ? throw site.Fail(Codes.Range, message: refusal, constraint: Constraint)
             : isDense && slot != position ? throw Gap(slot, position, site, at: null)
             : (null, null);
 
@@ -196,7 +214,7 @@ internal sealed class NamedSlots(string[] names, bool isDense) : SlotForm
             DocumentSite at = site.ForName(member.Name);
             int slot = Array.IndexOf(names, value: member.Name);
             items.Add(slot < 0
-                ? throw at.Fail(Codes.UnknownMember, message: $"{name} has no place \"{member.Name}\".", at: member.Value, value: member.Name, constraint: Names())
+                ? throw at.Fail(Codes.UnknownMember, message: $"{name} has no place \"{member.Name}\".", at: member.Value, value: member.Name, constraint: Constraint)
                 : (slot, member.Value as JsonObject ?? throw at.Mismatch($"An item of {name} is an object.", at: member.Value), at));
         }
 
@@ -214,8 +232,6 @@ internal sealed class NamedSlots(string[] names, bool isDense) : SlotForm
 
     private ConversionException Gap(int slot, int position, DocumentSite site, JsonValue? at)
         => site.Fail(Codes.Slot, message: $"The list has {names[slot]} without {names[Math.Min(position, names.Length - 1)]}.", at, value: names[slot]);
-
-    private string Names() => $"one of {string.Join(", ", value: names)}";
 }
 
 /// <summary>

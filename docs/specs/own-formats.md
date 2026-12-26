@@ -437,10 +437,12 @@ person looks for has a form of its own:
   `Rows` has one line for each row of the map with one code for each cell and `.` for a cell without
   an object of this layer. The rows go from y = 0 and the cells from x = 0. Any number of spaces
   stands between two codes. The writer makes a code from the first letter of the class and the last
-  two digits of the number in base 36, and takes one more digit where two kinds share it. The reader
-  takes any code of letters and digits, so a person can add a kind with a name such as `swamp`. A
-  kind that no cell has is accepted, and the next save leaves it out. A number that the scenario set
-  does not have is a kind as any other.
+  two digits of the number in base 36, and takes one more digit where two kinds share it. Two classes
+  that share the letter and the number take the letters and digits of their whole names, and where
+  those are the same too, a name with other signs adds the place and the number of each such sign.
+  The reader takes any code of letters and digits, so a person can add a kind with a name such as
+  `swamp`. A kind that no cell has is accepted, and the next save leaves it out. A number that the
+  scenario set does not have is a kind as any other.
 - `Explored` has a picture for each player who explored a cell, `#` for an explored cell. The name
   counts from 1, so `Player[1]` is the player with the bit 0.
 - `Viewed` is the picture of the cells where an object that sees stands or stood, such as an army or a
@@ -465,8 +467,10 @@ person looks for has a form of its own:
   the marks of terrain follow from the images and the document does not compute them.
 
 The schema says which class is on which layer (`layer`), which layers a level has (`layers`) and
-which marks a class sets (`moveMarks`). A class has the layer and the marks of its base. So a class
-that a mod adds goes to a layer without a change of the reader.
+which marks a class sets (`moveMarks`). A class has the layer and the marks of its base. The reader
+and the writer know no class of a layer by name, so a new class needs an entry in the schema and no
+other change here. The schema is the one that is built into the game. No mod input for it exists
+today, so a mod cannot add a class to a layer yet.
 
 The computed members are these. A member that stands at another place than the one of the table is
 an ordinary member, such as the `Player` of a hero in a list of heroes.
@@ -721,7 +725,9 @@ document that holds port-only state is valid. The original export still refuses 
 rules that `ClassRegistry` registers in its third block: `StrategicMap.CurrentPlayer` and
 `StrategicMap.TurnOrder` name players of the `player-slot` domain (`root.Players`), a
 `StrategicMap` needs its `MapContainer` child, and a `MapContainer` has a width and a height of 1 to 255 and
-holds 1 to 3 `MapLevel` (Delphi `TMapLevel`) children, one for each name. The size and the index of a level and the count of
+holds 1 to 3 `MapLevel` (Delphi `TMapLevel`) children, one for each name. An original file or a map of a
+network host with a fourth level is refused with `E_RANGE` when it is read ("A map has at most three
+levels."), because no save can hold it. The size and the index of a level and the count of
 the levels are computed (2.3). The codec of the levels proves the cell count
 before these content rules run. A combat-party `Position` equals the stored slot. In a tree that comes from an
 image the load checks the same for an ability data id, `PlayerIndex` and `RaceIndex`. A hero inventory has at most 9 slots, worn items 6, players 13,

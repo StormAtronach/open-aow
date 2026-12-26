@@ -1,5 +1,6 @@
 using System.Text;
 using Aow.Formats.Json;
+using Aow.Formats.Mapping;
 using Aow.Formats.Schema;
 using Aow.Formats.Tree;
 
@@ -361,6 +362,86 @@ public sealed class LevelDocumentTests
         Assert.Equal("LavaHex:5 Cloud:2", Cell(level, x: 1, y: 0));
         Assert.Equal("02", Marks(level));
         Assert.Equal(Text, JsonWriter.ToMinimalText(Write(level, className: "SkyLevel", schema)));
+    }
+
+    /// <summary>
+    /// A save has three names for the levels of a map. An original with a fourth level is refused
+    /// when it is opened, and so is the map in memory that a network host sent.
+    /// </summary>
+    [Fact]
+    public void AnOriginalWithAFourthLevelIsRefusedWhenItIsOpened()
+    {
+        ObjectNode root = Read(Parse("""{"Map":{"Width":1,"Height":1,"Levels":{"Surface":{},"Underground":{},"Depths":{}}}}"""), className: "StrategicMap");
+        ObjectNode map = ((ChildListNode)root.Find("Children")!).Children[0];
+        IReadOnlyList<ObjectNode> levels = ((ChildListNode)map.Find("Children")!).Children;
+        byte[] three = GameBoundary.WriteImage(root, className: "StrategicMap", use: GameProfile.WorldMap);
+        Assert.Null(GameBoundary.PrepareLoad(three, fileName: "three.hsm", use: GameProfile.WorldMap, validators: []).Report.Error);
+        Assert.NotNull(GameBoundary.ReadImageTree(three, use: GameProfile.WorldMap));
+
+        ObjectNode fourth = With(levels[2], slot: 3, name: "HexLevel", value: new IntegerNode(width: 1, signed: false, value: 3));
+        ObjectNode larger = With(With(map, map.Slot, name: "LevelCount", value: new IntegerNode(width: 1, signed: false, value: 4)), map.Slot, name: "Children", value: new ChildListNode([.. levels, fourth]));
+        ObjectNode withFour = With(root, slot: null, name: "Children", value: new ChildListNode([larger]));
+        byte[] four = GameBoundary.WriteImage(withFour, className: "StrategicMap", use: GameProfile.WorldMap);
+        FormatDiagnostic opened = GameBoundary.PrepareLoad(four, fileName: "four.hsm", use: GameProfile.WorldMap, validators: []).Report.Error!;
+        FormatDiagnostic sent = Assert.Throws<ConversionException>(() => GameBoundary.ReadImageTree(four, use: GameProfile.WorldMap)).Diagnostic;
+        Assert.Equal((Codes.Range, "A map has at most three levels.", "root.Map.Levels[3]", "3"), (opened.Code, opened.Message, opened.Path, opened.Value));
+        Assert.Equal((opened.Code, opened.Message, opened.Path, opened.Value), (sent.Code, sent.Message, sent.Path, sent.Value));
+
+        // A tree in memory with a fourth level has the same refusal at a save.
+        FormatDiagnostic saved = Assert.Throws<ConversionException>(() => Write(withFour, className: "StrategicMap")).Diagnostic;
+        Assert.Equal((opened.Code, opened.Message), (saved.Code, saved.Message));
+
+        static ObjectNode With(ObjectNode source, int? slot, string name, TreeValue value)
+        {
+            ObjectNode copy = new(source.ClassName, slot);
+            foreach ((string member, TreeValue old) in source.Members)
+            {
+                copy.Add(member, member == name ? value : old);
+            }
+
+            return copy;
+        }
+    }
+
+    /// <summary>The limit of the message and of the content rule is the number of the names in the schema.</summary>
+    [Fact]
+    public void TheLevelsOfAMapHaveAsManyNamesAsTheLimitSays()
+    {
+        SchemaClass map = FormatSchema.Current.Get("MapContainer");
+        Assert.Equal((null, MapLevels.TooMany), (map.Slots.Refusal(MapLevels.MaximumCount - 1, ownerClass: map), map.Slots.Refusal(MapLevels.MaximumCount, ownerClass: map)));
+    }
+
+    /// <summary>
+    /// Kinds of classes whose names differ only in signs that a code does not have. Each gets a code
+    /// of its own, whatever kinds stand beside it, and the reader takes the codes.
+    /// </summary>
+    [Fact]
+    public void ClassesThatDifferInASignHaveDifferentCodes()
+    {
+        (string Name, string Code)[] kinds =
+        [
+            ("Foo.Bar", "FooBar0000005X0003002EX"),
+            ("FooBar", "FooBar0000005"),
+            ("Foo_Bar", "FooBar0000005X0003005FX"),
+            ("Fo.oBar", "FooBar0000005X0002002EX"),
+            ("_.", "0000005X0000005F0001002EX"),
+            ("._", "0000005X0000002E0001005FX"),
+            ("_Ground", "G05"),
+        ];
+        JsonObject root = Parse(Encoding.UTF8.GetString(SchemaText()));
+        JsonArray classes = (JsonArray)root["classes"]!;
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            _ = classes.Add(Parse($$"""{"name":"{{kinds[i].Name}}","parent":"AbstractHexagon","id":{{900_001 + i}},"engines":["game"],"properties":[]}"""));
+        }
+
+        FormatSchema schema = FormatSchema.Load(JsonWriter.ToUtf8(root), file: "mod.json");
+        string things = string.Join(",", values: kinds.Select(static (kind, i) => $$"""{"$class":"{{kind.Name}}","At":[{{i}},0],"ResourceId":5}"""));
+        ObjectNode level = Read(Parse($$"""{"Width":{{kinds.Length}},"Height":1,"Things":[{{things}}]}"""), className: "MapLevel", schema);
+        JsonObject written = Write(level, className: "MapLevel", schema);
+        JsonObject legend = (JsonObject)((JsonObject)written["Ground"]!)["Legend"]!;
+        Assert.Equal(kinds.Order(), legend.Members.Select(static kind => (Name: ((JsonString)((JsonObject)kind.Value)["$class"]!).Value, Code: kind.Name)).Order());
+        Assert.Equal(JsonWriter.ToMinimalText(written), JsonWriter.ToMinimalText(Write(Read(written, className: "MapLevel", schema), className: "MapLevel", schema)));
     }
 
     private static byte[] SchemaText()
