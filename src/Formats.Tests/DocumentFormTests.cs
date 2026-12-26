@@ -59,6 +59,7 @@ public sealed class DocumentFormTests
     [InlineData("CombatUnit", "Troop", """{"Troop":nullNOTE}""")]
     [InlineData("ArmyView", "MoraleValues", """{"MoraleValues":[]NOTE}""")]
     [InlineData("ArmyId", "UnitIds", """{"UnitIds":[]NOTE}""")]
+    [InlineData("GlobalMagicControl", "NextEnchantmentId", """{"NextEnchantmentId":1NOTE}""")]
     public void AMemberThatTheDocumentStatesIsNotAbsent(string className, string member, string json)
     {
         string note = $$"""

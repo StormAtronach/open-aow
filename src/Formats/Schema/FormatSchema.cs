@@ -624,6 +624,7 @@ public sealed class SchemaProperty
         Default = source["default"];
         IsWritten = source["written"] is JsonBoolean { Value: true };
         IsUnstored = source["unstored"] is JsonBoolean { Value: true };
+        IsStored = source["stored"] is JsonBoolean { Value: true };
         IsOptional = source["optional"] is JsonBoolean { Value: true };
         IsClassFact = source["classFact"] is JsonBoolean { Value: true };
         Slots = SlotForm.Parse(source["slots"], path: $"{owner.Name}.{Name}");
@@ -688,7 +689,7 @@ public sealed class SchemaProperty
 
     /// <summary>
     /// The document value of a member that is left out, when it is not the zero of the type. It is
-    /// also the value that the original does not store. Every such member has both the same.
+    /// also the value that the original does not store, unless <see cref="IsStored"/> says otherwise.
     /// </summary>
     internal JsonValue? Default { get; }
 
@@ -698,11 +699,14 @@ public sealed class SchemaProperty
     /// <summary>Whether the original leaves out this member at its default, although it stores the default of other members of the kind.</summary>
     internal bool IsUnstored { get; }
 
+    /// <summary>Whether the original stores this member at its default, because it leaves out the zero and the default is another value.</summary>
+    internal bool IsStored { get; }
+
     /// <summary>Whether neither the document nor the original says anything about the member when it is at its default.</summary>
     internal bool IsSilentAtDefault => Place is null && !IsWritten && !IsClassFact && (IsUnstored || Codec.LeavesDefaultOut);
 
     /// <summary>Whether the original stores the member at its default. The other case is residue.</summary>
-    internal bool StoresDefault(DocumentSite site) => !IsUnstored && Codec.StoresDefault(site);
+    internal bool StoresDefault(DocumentSite site) => IsStored || (!IsUnstored && Codec.StoresDefault(site));
 
     /// <summary>
     /// Whether the game does something else when the original does not store the member, so an empty

@@ -3125,6 +3125,20 @@ These places keep the original form, because the next use sets the value again o
 | oracle, scenarios, frames | unaffected |
 | persistence | unaffected |
 
+## 276. The number of a unit or an enchantment is given once (issue 674)
+
+**Original.** `TUnitControl.GetFreeID` (`Unit.PAS` 39) returns the counter and does not step past it. It steps only while a unit with that id is in the table. When the last numbered unit dies, the next new unit gets the id of the dead one. An event, a group of the computer player or a window that still names the dead unit then names the new one.
+
+The counter of the enchantments of the world (`TGlobalMagicControl`, `Spells.PAS` 2677) starts at 1 in a new control, and a load without a stored counter sets it to 0. 38 stock maps store none. The first enchantment of the world or of a city on such a map gets the id 0. `ValidateEnchantmentID` (`Spells.PAS` 2706) takes 0 for "no id" and numbers that enchantment again at each load.
+
+**Port.** The counter of the units steps past each id that it gives, and past the id of each unit that is registered with one, as a load does. So the id of a dead unit is not given again. A load without a counter of enchantments starts at 1. An own document stores the counters with this meaning (`own-formats.md` 2.2, version 15). An event of an original save can name a dead unit with an id at or above the stored counter, and a load does not look for one. An export for the original keeps the numbers, and the original accepts them.
+
+| layer | handling |
+|---|---|
+| product tests | `IdCounter674Tests` covers a unit that takes the place of a dead one, a stored counter below the id of a loaded unit, and a map without a counter of enchantments, each with the switch on and off. |
+| oracle, scenarios, frames | the old rule stays behind `GateSwitches.EmulateOriginalBugs`, so every run against the original keeps its ids |
+| persistence | an original without the counter keeps that fact in `$original.$absent`. Its export is unchanged |
+
 ## 200. Damaged files get a bounded refusal (issue 671)
 
 **Original.** A stored collection count drives allocation and decoding without a total import budget. A long property table repeats a linear search for earlier ids. A child that starts at the end of its data and an enumeration value outside its declared members read unrelated memory. The original then drops the child, continues, or uses the value that happened to occupy that memory.
@@ -3135,7 +3149,7 @@ A table with at least 32 entries checks duplicate ids through a hash set. Smalle
 
 A mapped case field checks lowercase hexadecimal text before decoding it. A negative map dimension is refused before grid allocation. Every identity-bearing slot is below the collection limit in both input formats, before an index-keeping game list can grow to that slot. A bit-list count in an own document has the same collection limit as an original image.
 
-Map dimensions are 1 to 255. The container's level count equals its stored levels, every level has the container's width and height, and `HexLevel` equals the level's child index. These checks join the existing document preflight, so a bad map leaves the running game intact. The readers `Byte`, `RawByte`, `SByte`, `RawSByte`, `UInt16`, `Int16`, and `UInt32`, and their list-item counterparts, refuse a value outside their model type with the member, value, and object. `UnsignedByte` preserves every raw byte value. Typed signed-byte ids retain all 256 stored values and their existing id validation. The four ability members widened by the own-format design declare natural-width transfer explicitly. `Int16AsUInt16` keeps its wide resource-index exception. These checks run at load. Save-time refusal stays in the original backend, whose packet callers handle `E_UNREPRESENTABLE`.
+Map dimensions are 1 to 255. The container's level count equals its stored levels, every level has the container's width and height, and `HexLevel` equals the level's child index. An own document does not store these repeated values since version 14, so the rule is one for original files (`own-formats.md` 2.3). These checks join the existing document preflight, so a bad map leaves the running game intact. The readers `Byte`, `RawByte`, `SByte`, `RawSByte`, `UInt16`, `Int16`, and `UInt32`, and their list-item counterparts, refuse a value outside their model type with the member, value, and object. `UnsignedByte` preserves every raw byte value. Typed signed-byte ids retain all 256 stored values and their existing id validation. The four ability members widened by the own-format design declare natural-width transfer explicitly. `Int16AsUInt16` keeps its wide resource-index exception. These checks run at load. Save-time refusal stays in the original backend, whose packet callers handle `E_UNREPRESENTABLE`.
 
 An ability data id equals its stored slot. `PlayerIndex`, `RaceIndex`, and combat-party `Position` also equal their slots. The catalog ability and spell lists take their slots from their registered objects, and resource indexes derive from child position, so those lists have no second stored id to compare. A hero inventory has 9 slots, worn items have 6, a player collection has 13 including the independent player, and a race list has 128. An oversized slot refuses the whole file with the member path and slot before child placement and list growth. Image-sequence layers charge the shared value budget once each. A 556-original and 412-owner census found a largest slot of 438, a largest bit list of 32 items, a largest map of 127 by 127, and at most 3 levels. No good file approaches the collection limit or exceeds the original byte range.
 

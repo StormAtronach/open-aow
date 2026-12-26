@@ -59,7 +59,7 @@ public sealed class NarrowModelLoadTests
         byte[] bytes = Encoding.UTF8.GetBytes("""{"$format":"OpenAoW","$version":11}""");
         ConversionException error = Assert.Throws<ConversionException>(() => GameFiles.Read(bytes, fileName: "old.oasg"));
         Assert.Contains("version 11", error.Message, comparisonType: StringComparison.Ordinal);
-        Assert.Contains("version 14", error.Message, comparisonType: StringComparison.Ordinal);
+        Assert.Contains($"version {OwnFormat.CurrentVersion}", error.Message, comparisonType: StringComparison.Ordinal);
     }
 
     [Fact]

@@ -172,7 +172,7 @@ exponent keeps its text in the document. Only the codec of a single accepts such
 ```json
 {
   "$format": "OpenAoW",
-  "$version": 14,
+  "$version": 15,
   "$kind": "save",
   "$container": {
     "profile": "world-hsm",
@@ -228,7 +228,8 @@ says what it holds. `StoredNameBindingTests` pins the rule. No property keeps an
 Since version 13 the schema also states the facts that the document leaves out (2.3): the `default`
 of a member whose default is not zero, `written` for a member that the document always shows,
 `optional` for a member whose absence is not its default, `unstored` for a member that the original
-leaves out at its default although it stores the default of other members of the kind, `classFact`
+leaves out at its default although it stores the default of other members of the kind, `stored`
+for one that it stores at its default because it leaves out the zero, `classFact`
 for a member that is a fact of the class, `slots` and `list` for the children of a class, `place`
 for a number that packs a map position, and `fill` and `count` for a list. Since version 14
 `computed` names the rule that gives a member which the document leaves out because the rest of
@@ -240,8 +241,8 @@ domain in the schema. The unit validators of 2.7 name the one domain the game ch
 case tables (2.3). `legacyShapes` holds the one named legacy rule, `LEGACY_VALLEY01_SPRITE`
 (section 9).
 
-`src/Formats/versions.json` pins the current version (14) with the schema's SHA-256
-`29d0c4be655de5293423c0fb1bfb47161b8cbed16df81cef528144aa079c6894`, the codec contracts of that
+`src/Formats/versions.json` pins the current version (15) with the schema's SHA-256
+`9bd9492ca99d9b3b8769355a137ca6ccbe5c6d7f24f1d25f3a4b19c1c1a75546`, the codec contracts of that
 version (`property-table-2`, `cfs-1`, `hsm-header-2`, `hss-header-2`, `stored-object-1`, `written-object-1`, `cp1252-frozen-1`, `enum-1`, `set-1`, `int-array-1`, `record-2`, `bit-array-3`, `raw-1`, `list-element-2`, `grouped-list-2`, `bit-list-3`, `single-1`, `terrain-list-1`, `terrain-grid-1`, `ilb-2`, `image-sequences-2`, `fixed-slot-2`, `coordinate-2`) and the mapping
 contracts `DiplomaticProposal-2` and `ProductionOrder-2`. `unitMappings` names the persisted
 classes whose game load needs a unit mapping (`Altar`, `City`, `DiplomaticAction`, `Fire`, `GamePack`, `Hero`, `HolyGround`, `MapContainer`,
@@ -290,6 +291,14 @@ stores a second time leaves the document, and one rule computes it (2.3, compute
 number of items in a ruin is `Loot` with five names. The persistence tree and the original image
 are the same as in version 13.
 
+Version 15 (issue 674) gives two counters a stricter meaning (`deviations.md` section 276).
+`UnitControl.NextUnitId` is the next id that no unit had, so it is also above the ids of dead units
+that an event or a group names. A file that says less, from the original or an edit, is corrected at
+the load by its living units.
+`GlobalMagicControl.NextEnchantmentId` starts at 1 and is always written. An enchantment of the
+world or of a city has an id above 0. One that has none, from an original file or an edit, gets the
+next id at the load.
+
 Class names are the C# names, member names the names of the C# members they bind, and record
 fields and enum members their C# names. A type row of `names.csv` can pin a stored class name
 that stays while the C# name changes. The ownership-tree classes pin `ECustomNode`, `ENode`,
@@ -310,10 +319,10 @@ These rules hold since version 13. The table below them names the value of each 
 
 - **Default.** A member at its default is left out. The default is zero, `false`, the empty
   text, the first name of an enum, an empty list, `null` or the empty object, or the `default`
-  of the schema (such as -1 for `Hero.LibraryId`). Four members are always written, because
+  of the schema (such as -1 for `Hero.LibraryId`). Five members are always written, because
   their default is a number of the rules of the game and not "nothing": `Leader.SpherePicksMax`,
-  `StrategicMap.SphereCount`, `PlayerMagicControl.ResearchPercentage` and
-  `AIGroupManager.NextId`. A member that only the port stores is written whenever it is stored,
+  `StrategicMap.SphereCount`, `PlayerMagicControl.ResearchPercentage`, `AIGroupManager.NextId`
+  and `GlobalMagicControl.NextEnchantmentId`. A member that only the port stores is written whenever it is stored,
   since its absence has a meaning of its own (6.2). The schema marks two members of the original
   with the same rule as `optional`: a scenario set without the `SystemLibrary` of its hero or item
   libraries takes them from `Heroes.PFS` and `ITEMS.PFS`.
@@ -587,7 +596,7 @@ identifiers of the current version. A test checks them. Golden binary/document p
 too, since unchanged mapping names do not prove unchanged code. Mapping implementation changes
 receive format-change review.
 
-Version 14 is the current version (2.2). Version 12 stores natural-width integers and logical signed values in own documents. A member marked `mapping: twos-complement` uses the original unsigned byte or word only as storage. Its JSON value is the signed model value, and original import and export apply that mapping once. Plain unsigned members do not use it. Original-image writers refuse values outside their declared Delphi fields (`deviations.md` section 132). Version 11 adds the persisted order lists of `Player`, `PlayerMagicControl`, `UnitControl`, `AIGroup`, and `Army.IndependentRelation`. Version 10 adds `AIGroup.Status`, `AIGroup.UnitOrder`, `HeroControl.HeroOrder`, and `Player.StructureOrder`. Version 9 renames the four Cosmetic Surgery schema classes to the game's Cosmagic Surgery names (issue 363). Issue 230 deleted the migration chain of versions 1 to 5 (`1-symbolic-enum-set-array`, `2-record-bit-primitive`, `3-lists`, `4-resources` and the member name step), the pinned schemas `schema-v1.json` to `schema-v4.json`, the schema's `oldNames`, the enum member aliases of `names.csv`, the golden historical hero lists, and the per-version history of `versions.json`. `VersionTests` check that the current version reads and that a newer and an older one fail. The production order and diplomatic proposal mappings landed inside 9.7-3, before any game wrote a document, so they were part of version 1.
+Version 15 is the current version (2.2). Version 12 stores natural-width integers and logical signed values in own documents. A member marked `mapping: twos-complement` uses the original unsigned byte or word only as storage. Its JSON value is the signed model value, and original import and export apply that mapping once. Plain unsigned members do not use it. Original-image writers refuse values outside their declared Delphi fields (`deviations.md` section 132). Version 11 adds the persisted order lists of `Player`, `PlayerMagicControl`, `UnitControl`, `AIGroup`, and `Army.IndependentRelation`. Version 10 adds `AIGroup.Status`, `AIGroup.UnitOrder`, `HeroControl.HeroOrder`, and `Player.StructureOrder`. Version 9 renames the four Cosmetic Surgery schema classes to the game's Cosmagic Surgery names (issue 363). Issue 230 deleted the migration chain of versions 1 to 5 (`1-symbolic-enum-set-array`, `2-record-bit-primitive`, `3-lists`, `4-resources` and the member name step), the pinned schemas `schema-v1.json` to `schema-v4.json`, the schema's `oldNames`, the enum member aliases of `names.csv`, the golden historical hero lists, and the per-version history of `versions.json`. `VersionTests` check that the current version reads and that a newer and an older one fail. The production order and diplomatic proposal mappings landed inside 9.7-3, before any game wrote a document, so they were part of version 1.
 
 9.7-1 uses `Aow.Rtl.Cp1252` from 9.5-P1b, including `IsMapped`, never `AnsiString`.
 It does not wait for 9.5-1. The table is frozen from 9.7-1 onward. Fixtures cover
