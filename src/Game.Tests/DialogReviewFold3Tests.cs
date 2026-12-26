@@ -377,14 +377,14 @@ public sealed class DialogReviewFold3Tests
     {
         using RunningGame game = RunningGame.Open();
         JsonObject document = GameFiles.Import(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(InstalledSave.Save)!, "After the Fall 1.asg")), GameProfile.WorldMap.Profile, kind: "save", fileName: "After the Fall 1.asg").Document;
-        Assert.True(NarrowFirstArmyLocation(document["root"]!));
+        Assert.True(NarrowFirstArmyDestination(document["root"]!));
         string mapFile = Path.Combine(game.SaveDirectory, "narrow.oasg");
         File.WriteAllBytes(mapFile, bytes: GameFiles.Write(document));
         FileLogRecord? previousFailure = FileBoundary.LastFailure;
 
         bool loaded = General.LoadGame(game.General, name: mapFile);
         Assert.False(loaded, userMessage: $"failure={FileBoundary.LastFailure}");
-        Assert.Contains("Location", FileBoundary.LastFailure?.ToString(), comparisonType: StringComparison.Ordinal);
+        Assert.Contains("Destination", FileBoundary.LastFailure?.ToString(), comparisonType: StringComparison.Ordinal);
         Assert.Contains("X", FileBoundary.LastFailure?.ToString(), comparisonType: StringComparison.Ordinal);
         Assert.Contains("300", FileBoundary.LastFailure?.ToString(), comparisonType: StringComparison.Ordinal);
         game.FileDialog.PresentLoadFailure(mapFile, previousFailure: previousFailure!);
@@ -393,7 +393,7 @@ public sealed class DialogReviewFold3Tests
         Assert.True(game.Magic.Visible);
         Assert.True(game.Relation.Visible);
         Assert.True(game.Message.Window.Visible);
-        Assert.Contains("Location", game.Message.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
+        Assert.Contains("Destination", game.Message.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
         Assert.Contains("X", game.Message.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
         Assert.Contains("300", game.Message.MessageMemo.Items.Text, comparisonType: StringComparison.Ordinal);
         Assert.Equal(0, game.Closing);
@@ -665,20 +665,21 @@ public sealed class DialogReviewFold3Tests
         }
     }
 
-    private static bool NarrowFirstArmyLocation(JsonValue value, bool inArmy = false)
+    private static bool NarrowFirstArmyDestination(JsonValue value, bool inArmy = false)
     {
         if (value is JsonObject objectValue)
         {
             bool armyMember = inArmy || objectValue["$class"] is JsonString { Value: "Army" };
-            if (armyMember && objectValue["Location"] is JsonArray location)
+            if (armyMember)
             {
-                location.Items[0] = new JsonInteger(300);
+                _ = objectValue.Remove("Destination");
+                _ = objectValue.Add("Destination", new JsonArray().Add(new JsonInteger(300)).Add(new JsonInteger(0)));
                 return true;
             }
 
             foreach (JsonMember member in objectValue.Members)
             {
-                if (NarrowFirstArmyLocation(member.Value, inArmy: armyMember || member.Name == "Army"))
+                if (NarrowFirstArmyDestination(member.Value, inArmy: member.Name == "Army"))
                 {
                     return true;
                 }
@@ -688,7 +689,7 @@ public sealed class DialogReviewFold3Tests
         {
             foreach (JsonValue item in array.Items)
             {
-                if (NarrowFirstArmyLocation(item, inArmy))
+                if (NarrowFirstArmyDestination(item, inArmy))
                 {
                     return true;
                 }
@@ -710,27 +711,21 @@ public sealed class DialogReviewFold3Tests
 
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("MapLevel"))
-            .Add("Width", new JsonInteger(1))
-            .Add("Height", new JsonInteger(1))
             .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", sprites))));
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
-            .Add("LevelCount", new JsonInteger(1))
             .Add("Levels", new JsonArray().Add(level));
-        JsonObject player1 = new JsonObject()
-            .Add("$class", new JsonString("Player"))
-            .Add("PlayerIndex", new JsonInteger(1));
+        JsonObject player1 = new JsonObject().Add("$class", new JsonString("Player"));
         JsonArray players = new JsonArray()
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(0)))
+            .Add(new JsonObject().Add("$class", new JsonString("Player")))
             .Add(player1);
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("StrategicMap"))
             .Add("Day", new JsonInteger(4))
             .Add("CurrentPlayer", new JsonInteger(1))
             .Add("Players", players)
-            .Add("StructureControl", new JsonObject().Add("CityCount", new JsonInteger(2)))
             .Add("Map", container);
         return new JsonObject()
             .Add("$format", new JsonString(OwnFormat.FormatName))

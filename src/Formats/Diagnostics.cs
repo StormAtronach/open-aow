@@ -96,6 +96,7 @@ public static class Codes
     public const string UnknownProperty = "E_UNKNOWN_PROPERTY";
     public const string Slot = "E_SLOT";
     public const string Dimensions = "E_DIMENSIONS";
+    public const string Computed = "E_COMPUTED";
     public const string Layout = "E_LAYOUT";
     public const string Corrupt = "E_CORRUPT";
     public const string Truncated = "E_TRUNCATED";

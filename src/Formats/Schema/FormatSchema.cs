@@ -245,6 +245,7 @@ public sealed class SchemaClass
     private readonly Dictionary<string, SchemaProperty> _byName = [with(StringComparer.Ordinal)];
     private readonly List<SchemaProperty> _dynamic = [];
     private readonly Dictionary<string, SchemaProperty> _byDocumentName = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, int> _ordinals = [with(StringComparer.Ordinal)];
     private readonly string? _parentName;
     private bool _completed;
 
@@ -504,6 +505,12 @@ public sealed class SchemaClass
             }
         }
 
+        for (int i = 0; i < _effective.Count; i++)
+        {
+            _ordinals.Add(_effective[i].Name, i);
+        }
+
+        Computed = [.. _effective.Where(static property => property.Computed is not null)];
         IsPlainList = _effective.Exists(static property => property.IsChildrenPhase) && _effective.TrueForAll(static property => property.IsChildrenPhase || property.IsClassFact);
         HoldsCells = _effective.Exists(static property => property.Codec is MapFieldsCodec);
         _dynamic.Sort((left, right) => right.DynamicMinimum!.Value.CompareTo(left.DynamicMinimum!.Value));
@@ -590,6 +597,12 @@ public sealed class SchemaClass
 
     public int Ordinal(SchemaProperty property) => _effective.IndexOf(property);
 
+    /// <summary>The members whose value the rest of the document can give, in canonical order.</summary>
+    internal IReadOnlyList<SchemaProperty> Computed { get; private set; } = [];
+
+    /// <summary>The place of a member in the canonical order.</summary>
+    internal int OrdinalOf(string name) => _ordinals.TryGetValue(name, out int ordinal) ? ordinal : int.MaxValue;
+
     public override string ToString() => Name;
 }
 
@@ -611,9 +624,12 @@ public sealed class SchemaProperty
         Default = source["default"];
         IsWritten = source["written"] is JsonBoolean { Value: true };
         IsUnstored = source["unstored"] is JsonBoolean { Value: true };
+        IsStored = source["stored"] is JsonBoolean { Value: true };
         IsOptional = source["optional"] is JsonBoolean { Value: true };
         IsClassFact = source["classFact"] is JsonBoolean { Value: true };
         Slots = SlotForm.Parse(source["slots"], path: $"{owner.Name}.{Name}");
+        Computed = ComputedRule.Parse(source["computed"], path: $"{owner.Name}.{Name}");
+        Names = source["names"] is JsonArray names ? new NumberNames([.. names.Items.Cast<JsonString>().Select(static name => name.Value)]) : null;
         Place = source["place"] is JsonBoolean { Value: true } && Codec is IntegerCodec packed
             ? new PackedPlace(packed, absent: source["none"] is JsonInteger none ? none.Value : PackedPlace.None)
             : Codec is CoordinateCodec coordinates ? new CoordinatePlace(coordinates, cornerIsDefault: Default is not null) : null;
@@ -673,7 +689,7 @@ public sealed class SchemaProperty
 
     /// <summary>
     /// The document value of a member that is left out, when it is not the zero of the type. It is
-    /// also the value that the original does not store. Every such member has both the same.
+    /// also the value that the original does not store, unless <see cref="IsStored"/> says otherwise.
     /// </summary>
     internal JsonValue? Default { get; }
 
@@ -683,11 +699,14 @@ public sealed class SchemaProperty
     /// <summary>Whether the original leaves out this member at its default, although it stores the default of other members of the kind.</summary>
     internal bool IsUnstored { get; }
 
+    /// <summary>Whether the original stores this member at its default, because it leaves out the zero and the default is another value.</summary>
+    internal bool IsStored { get; }
+
     /// <summary>Whether neither the document nor the original says anything about the member when it is at its default.</summary>
     internal bool IsSilentAtDefault => Place is null && !IsWritten && !IsClassFact && (IsUnstored || Codec.LeavesDefaultOut);
 
     /// <summary>Whether the original stores the member at its default. The other case is residue.</summary>
-    internal bool StoresDefault(DocumentSite site) => !IsUnstored && Codec.StoresDefault(site);
+    internal bool StoresDefault(DocumentSite site) => IsStored || (!IsUnstored && Codec.StoresDefault(site));
 
     /// <summary>
     /// Whether the game does something else when the original does not store the member, so an empty
@@ -700,6 +719,12 @@ public sealed class SchemaProperty
 
     /// <summary>What the slot of an item of a dynamic member means.</summary>
     internal SlotForm Slots { get; }
+
+    /// <summary>The rule that gives the value of the member, or null when the document states it.</summary>
+    internal ComputedRule? Computed { get; }
+
+    /// <summary>The names of the numbers of the member, or null when the document holds the number.</summary>
+    internal NumberNames? Names { get; }
 
     /// <summary>The rule of a member that holds a place of the map, or null.</summary>
     internal PlaceRule? Place { get; }

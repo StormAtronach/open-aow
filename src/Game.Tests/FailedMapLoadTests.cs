@@ -202,10 +202,10 @@ public sealed class FailedMapLoadTests : IDisposable
 
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("CombatMapLevel"))
-            .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2)).Add("Fields", rows);
+            .Add("Fields", rows);
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
-            .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2)).Add("LevelCount", new JsonInteger(1))
+            .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2))
             .Add("Levels", new JsonArray().Add(level));
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("CombatMap")).Add("ViewPixelX", new JsonInteger(12)).Add("ViewPixelY", new JsonInteger(8))
@@ -220,23 +220,19 @@ public sealed class FailedMapLoadTests : IDisposable
     {
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("MapLevel"))
-            .Add("Width", new JsonInteger(1))
-            .Add("Height", new JsonInteger(1))
             .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
-            .Add("LevelCount", new JsonInteger(1))
             .Add("Levels", new JsonArray().Add(level));
         JsonArray players = new JsonArray()
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(0)))
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(1)));
+            .Add(new JsonObject().Add("$class", new JsonString("Player")))
+            .Add(new JsonObject().Add("$class", new JsonString("Player")));
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("StrategicMap"))
             .Add("Day", new JsonInteger(4))
             .Add("Players", players)
-            .Add("StructureControl", new JsonObject().Add("CityCount", new JsonInteger(2)))
             .Add("Map", container);
         return new JsonObject()
             .Add("$format", new JsonString(OwnFormat.FormatName))

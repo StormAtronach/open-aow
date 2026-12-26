@@ -90,7 +90,7 @@ internal sealed partial class MapFieldsCodec
             JsonArray row = new();
             for (int x = 0; x < width; x++)
             {
-                _ = row.Add(DocumentBackend.WriteObject(grid.Fields[(y * width) + x], classValue: fieldClass, site: site.At(site.Path.Item(y).Item(x), element: false), created: false));
+                _ = row.Add(DocumentBackend.WriteObject(grid.Fields[(y * width) + x], classValue: fieldClass, site: site.AtCell(x, y), created: false));
             }
 
             _ = rows.Add(row);
@@ -100,8 +100,7 @@ internal sealed partial class MapFieldsCodec
 
     internal override TreeValue? ReadTree(JsonValue value, DocumentSite site)
     {
-        int width = site.Owner is { } owner ? Dimension(owner, name: "Width") : 0;
-        int height = site.Owner is { } level ? Dimension(level, name: "Height") : 0;
+        int width = Dimension(site, name: "Width"), height = Dimension(site, name: "Height");
         if (value is not JsonArray rows)
         {
             throw site.Mismatch("Fields is an array of rows.", at: value);
@@ -139,7 +138,7 @@ internal sealed partial class MapFieldsCodec
 
             for (int x = 0; x < width; x++)
             {
-                DocumentSite fieldSite = site.At(site.Path.Item(y).Item(x), element: false);
+                DocumentSite fieldSite = site.AtCell(x, y);
                 if (row.Items[x] is not JsonObject field)
                 {
                     throw fieldSite.Mismatch("A field is an object.", at: row.Items[x]);
@@ -239,7 +238,7 @@ internal sealed partial class CampaignMapCodec
     internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
     {
         (NestedDocumentNode map, SchemaClass classValue) = Map(value, site.Schema, (code, message) => site.Fail(code, message));
-        EncodeContext nested = new(site.Schema, Nested.Engine, profile: Nested.Name, site.Context.File, site.Context.Limits);
+        EncodeContext nested = new(site.Schema, Nested.Engine, profile: Nested.Name, site.Context.File, site.Context.Limits) { RepairsCopies = site.Context.RepairsCopies };
         return new JsonObject()
             .Add("$container", Nested.Container(map.CompressionLevel))
             .Add("root", Nested.WriteRoot(map.Root, classValue, context: nested, path: site.Path.Member("root")));

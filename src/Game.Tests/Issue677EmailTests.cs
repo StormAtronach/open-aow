@@ -223,26 +223,11 @@ public sealed class Issue677EmailTests
     {
         JsonObject root = (JsonObject)(document["root"] ?? throw new InvalidOperationException("The document has no root."));
         JsonArray players = (JsonArray)(root["Players"] ?? throw new InvalidOperationException("The document has no players."));
-        foreach (JsonValue child in players.Items)
-        {
-            // The document leaves out the number of the first player.
-            if (child is not JsonObject player || ((player["PlayerIndex"] as JsonInteger)?.Value ?? 0) != playerIndex)
-            {
-                continue;
-            }
-
-            JsonObject settings = (JsonObject)(player["PbemSettings"] ?? throw new InvalidOperationException("The player has no e-mail settings."));
-            JsonArray status = (JsonArray)(settings["Status"] ?? throw new InvalidOperationException("The e-mail status is missing."));
-            List<string> names = [];
-            foreach (JsonValue item in status.Items)
-            {
-                names.Add(((JsonString)item).Value);
-            }
-
-            return names;
-        }
-
-        throw new InvalidOperationException($"Player {playerIndex} is missing.");
+        // The number of a player is its position.
+        JsonObject player = (JsonObject)players.Items[playerIndex];
+        JsonObject settings = (JsonObject)(player["PbemSettings"] ?? throw new InvalidOperationException("The player has no e-mail settings."));
+        JsonArray status = (JsonArray)(settings["Status"] ?? throw new InvalidOperationException("The e-mail status is missing."));
+        return [.. status.Items.Select(static item => ((JsonString)item).Value)];
     }
 
     private static void AssertPlaying(PbemPlayerStatuses status)
@@ -463,24 +448,20 @@ public sealed class Issue677EmailTests
         {
             JsonObject level = new JsonObject()
                 .Add("$class", new JsonString("MapLevel"))
-                .Add("Width", new JsonInteger(1))
-                .Add("Height", new JsonInteger(1))
                 .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
             JsonObject container = new JsonObject()
                 .Add("$class", new JsonString("MapContainer"))
                 .Add("Width", new JsonInteger(1))
                 .Add("Height", new JsonInteger(1))
-                .Add("LevelCount", new JsonInteger(1))
                 .Add("Levels", new JsonArray().Add(level));
             JsonArray players = new JsonArray()
-                .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(0)))
-                .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(1)))
-                .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(2)));
+                .Add(new JsonObject().Add("$class", new JsonString("Player")))
+                .Add(new JsonObject().Add("$class", new JsonString("Player")))
+                .Add(new JsonObject().Add("$class", new JsonString("Player")));
             JsonObject root = new JsonObject()
                 .Add("$class", new JsonString("StrategicMap"))
                 .Add("Day", new JsonInteger(4))
                 .Add("Players", players)
-                .Add("StructureControl", new JsonObject().Add("CityCount", new JsonInteger(0)))
                 .Add("Map", container);
             return new JsonObject()
                 .Add("$format", new JsonString(OwnFormat.FormatName))

@@ -141,7 +141,7 @@ public sealed class FileDialogPreviewErrorTests
         Assert.Equal(shownBefore, run.Shown.Count);
         Assert.Equal("1", run.Dialog.SavedPlayersLabel.Text);
         Assert.False(string.IsNullOrEmpty(run.Dialog.SavedSizeLabel.Text));
-        Assert.Equal("2", run.Dialog.SavedTownsLabel.Text);
+        Assert.Equal("0", run.Dialog.SavedTownsLabel.Text);
         Assert.Equal("4", run.Dialog.SavedTurnsLabel.Text);
         Assert.DoesNotContain("E_", run.Dialog.SavedPlayersLabel.Text, comparisonType: StringComparison.Ordinal);
 
@@ -2321,23 +2321,19 @@ public sealed class FileDialogPreviewErrorTests
     {
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("MapLevel"))
-            .Add("Width", new JsonInteger(1))
-            .Add("Height", new JsonInteger(1))
             .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
-            .Add("LevelCount", new JsonInteger(1))
             .Add("Levels", new JsonArray().Add(level));
         JsonArray players = new JsonArray()
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(0)))
-            .Add(new JsonObject().Add("$class", new JsonString("Player")).Add("PlayerIndex", new JsonInteger(1)));
+            .Add(new JsonObject().Add("$class", new JsonString("Player")))
+            .Add(new JsonObject().Add("$class", new JsonString("Player")));
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("StrategicMap"))
             .Add("Day", new JsonInteger(4))
             .Add("Players", players)
-            .Add("StructureControl", new JsonObject().Add("CityCount", new JsonInteger(2)))
             .Add("Map", container);
         return new JsonObject()
             .Add("$format", new JsonString(OwnFormat.FormatName))

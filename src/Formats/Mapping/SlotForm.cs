@@ -58,7 +58,7 @@ internal abstract class SlotForm
         for (int i = 0; i < items.Count; i++)
         {
             (int? stated, JsonObject item, DocumentSite at) = items[i];
-            result.Add((Residue.SlotOf(item, site: at) ?? stated ?? i, item, at));
+            result.Add((Residue.SlotOf(item, site: at) ?? stated ?? i, item, at.AtItem(at.Path, position: i)));
         }
 
         HashSet<int> used = [];
@@ -72,7 +72,8 @@ internal abstract class SlotForm
         used.Clear();
         for (int i = 0; i < items.Count; i++)
         {
-            (int? stated, JsonObject item, DocumentSite at) = items[i];
+            int? stated = items[i].Stated;
+            (_, JsonObject item, DocumentSite at) = result[i];
             result[i] = used.Add(stated ?? i)
                 ? (stated ?? i, item, at)
                 : throw at.Fail(Codes.Slot, message: $"{site.Property?.Name ?? "The list"} holds slot {(stated ?? i).ToString(CultureInfo.InvariantCulture)} twice.", at: item);

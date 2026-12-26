@@ -4,7 +4,7 @@ The persistence layer is the tree in `src/Formats/Tree`, namespace `Aow.Formats.
 
 Own loads and saves of the in-scope profiles use the document backend (section 12). Import, export and the packet adapter use the original backend (sections 12, 15 and 16). The game set files, the system hero and item libraries and the e-mail game index stay original files (section 13). Port-only state lives in the own document (section 17). The public surface of the tree is the interface in section 18.
 
-The own document is version 13. A document of any other version is refused. There is no migration from an older own document.
+The own document is version 15. A document of any other version is refused. There is no migration from an older own document.
 
 Steps 1 to 4 of the exit (`own-formats.md` 6.3) are done. Step 5 is done for port-only state, one extended array, validation through the document backend, and the inventory of section 18. The migration chain is dropped. Own formats are not stable yet, so there is no chain to keep. There is no pinned schema and no `versions.json` history for a migration.
 
@@ -396,7 +396,7 @@ The parser accepts `list`, `record`, `bit-array`, `raw-bool`, `raw` on an intege
 
 ## 6. Direct document backend
 
-The backend reads and writes the version of `versions.json` only. An older or a newer `$version` is refused with `Codes.Version`. The notes below name the version that introduced each shape. Version 9 keeps those shapes and renames the four Cosmetic Surgery schema classes to the game's Cosmagic Surgery names (issue 363). The hashes named with each version are the schema hashes of that step. `versions.json` holds the current version and the hash of its schema. It holds no migration history. From version 13 the document leaves out a member at its default and names lists, slots and places for a person who edits the file. The tree is the same as before that version. `src/Formats/Mapping` holds the rules between the two, and `own-formats.md` 2.3 to 2.6 state the form.
+The backend reads and writes the version of `versions.json` only. An older or a newer `$version` is refused with `Codes.Version`. The notes below name the version that introduced each shape. Version 9 keeps those shapes and renames the four Cosmetic Surgery schema classes to the game's Cosmagic Surgery names (issue 363). The hashes named with each version are the schema hashes of that step. `versions.json` holds the current version and the hash of its schema. It holds no migration history. From version 13 the document leaves out a member at its default and names lists, slots and places for a person who edits the file. From version 14 it leaves out the values that repeat the rest of the document, and `ComputedRule` gives them. The tree is the same as before these versions. `src/Formats/Mapping` holds the rules between the two, and `own-formats.md` 2.3 to 2.6 state the form.
 
 ```csharp
 public static class DocumentBackend

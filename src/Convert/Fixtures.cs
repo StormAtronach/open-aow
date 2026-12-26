@@ -127,6 +127,28 @@ public static partial class Fixtures
     /// canonical text comes from the import.</summary>
     private static byte[] MapText() => s_mapText ??= GameFiles.Write(Import(Game(Map), profile: "world-hsm", kind: "map"));
 
+    /// <summary>The first list of a document whose items name their ability.</summary>
+    private static JsonArray AbilityList(JsonObject document) => Objects(document).Select(static item => item["AbilityData"]).OfType<JsonArray>().First();
+
+    /// <summary>The first ability list of a document, which holds one item, with a copy of it for the next ability but one.</summary>
+    private static JsonArray TwoAbilities(JsonObject document)
+    {
+        JsonArray list = AbilityList(document);
+        JsonObject second = Object(JsonReader.Parse(JsonWriter.ToMinimalText(list.Items[0])));
+        Set(second, "Ability", new JsonInteger(AbilityNumber(second) + 2));
+        list.Items.Add(second);
+        return list;
+    }
+
+    private static long AbilityNumber(JsonValue item) => ((JsonInteger)Object(item)["Ability"]!).Value;
+
+    private static IEnumerable<JsonObject> Objects(JsonValue value) => value switch
+    {
+        JsonObject item => item.Members.SelectMany(static member => Objects(member.Value)).Prepend(item),
+        JsonArray list => list.Items.SelectMany(Objects),
+        _ => [],
+    };
+
     private static JsonObject Import(byte[] file, string profile, string kind) => GameFiles.Import(file, profile: FindProfile(profile), kind).Document;
 
     private static JsonObject Parse(byte[] own) => GameFiles.Read(own).Document;

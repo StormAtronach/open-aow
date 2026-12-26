@@ -500,7 +500,7 @@ public static class GameBoundary
             FormatSchema schema = FormatSchema.Current;
             FileProfile profile = use.Profile;
             SchemaClass classValue = profile.RootHasClass ? schema.Get(className) : schema.Get(profile.RootFamily);
-            EncodeContext context = new(schema, profile.Engine, profile: profile.Name, file: null, limits: FormatLimits.Default);
+            EncodeContext context = new(schema, profile.Engine, profile: profile.Name, file: null, limits: FormatLimits.Default) { RepairsCopies = true };
             JsonObject rootDocument = profile.WriteRoot(root, classValue, context);
             JsonObject document = GameFiles.NewDocument(use.WriteKind, container: profile.SaveContainer(headerName), root: rootDocument);
             _ = Validate(document, fileName: fileName, validators: validators, report: report);

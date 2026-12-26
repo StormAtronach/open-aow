@@ -306,6 +306,19 @@ public sealed class ObjectNode(string? className, int? slot) : TreeValue
 
     internal void Add(string name, TreeValue value) => _members.Add((name, value));
 
+    /// <summary>Adds a member at its place in the order that <paramref name="ordinal"/> gives. The members are in that order.</summary>
+    internal void Insert(string name, TreeValue value, Func<string, int> ordinal)
+    {
+        int index = _members.Count;
+        int own = ordinal(name);
+        while (index > 0 && ordinal(_members[index - 1].Name) > own)
+        {
+            index--;
+        }
+
+        _members.Insert(index, item: (name, value));
+    }
+
     internal bool Remove(string name)
     {
         for (int index = 0; index < _members.Count; index++)

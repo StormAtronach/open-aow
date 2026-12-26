@@ -235,20 +235,20 @@ public static partial class Fixtures
         yield return new("identity", Name: "deleting a child slot keeps the other slots", () =>
         {
             JsonObject d = MapDocument();
-            JsonArray children = Arr(Root(d)["Players"]);
-            int count = children.Items.Count;
-            children.Items.RemoveAt(1);
+            JsonArray children = TwoAbilities(d);
+            long expected = AbilityNumber(children.Items[1]);
+            children.Items.RemoveAt(0);
             return OwnRoundTrip(d, (n, _) =>
             {
-                List<long> slots = [.. Arr(Root(n)["Players"]).Items.Select(c => ((JsonInteger?)Object(c)["PlayerIndex"])?.Value ?? 0)];
-                return count >= 3 && !slots.Contains(1) && slots.Contains(count - 1) ? null : $"slots were renumbered: {string.Join(",", values: slots)}";
+                long[] slots = [.. AbilityList(n).Items.Select(AbilityNumber)];
+                return slots is [long slot] && slot == expected ? null : $"slots were renumbered: {string.Join(",", values: slots)}";
             });
         });
         yield return new("identity", Name: "duplicate child slot", () =>
         {
             JsonObject d = MapDocument();
-            JsonArray children = Arr(Root(d)["Players"]);
-            Set(Object(children.Items[1]), "PlayerIndex", new JsonInteger(0));
+            JsonArray children = TwoAbilities(d);
+            Set(Object(children.Items[1]), "Ability", new JsonInteger(AbilityNumber(children.Items[0])));
             return Expect(Codes.Slot, action: () => GameFiles.Export(Parse(GameFiles.Write(d))), inspect: Located);
         });
         yield return new("identity", Name: "incompatible class family", () =>

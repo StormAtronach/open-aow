@@ -1081,7 +1081,7 @@ internal static class ClassRegistry
         // registered last, so the compiler's names of the registrations above stay the same.
         _ = EngineClass.Register(OwningNode.ClassId, static owner => new TokenEventReferenceList(owner));
         FormatMapping.Register("StrategicMap", new Reference("CurrentPlayer", domain: PlayerSlots.Instance), new ReferenceList("TurnOrder", domain: PlayerSlots.Instance), new RequiredChild("MapContainer"));
-        FormatMapping.Register("MapContainer", new CountedChildren("MapLevel", countMember: "LevelCount"), new MapDimensionsRule());
+        FormatMapping.Register("MapContainer", new MapDimensionsRule());
         FormatMapping.Register("ProductionItem", new ProductionOrderCases());
         FormatMapping.Register("DiplomaticAction", new DiplomaticProposalCases());
         FormatMapping.Register("UnitResource", new BoundedLevelRule("Level", field: "Level", fallback: "UnitResource"));
