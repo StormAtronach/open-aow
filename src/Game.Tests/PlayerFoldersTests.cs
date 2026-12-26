@@ -49,6 +49,61 @@ public sealed class PlayerFoldersTests : IDisposable
         Assert.Equal("AutoSave.oasg", File.ReadAllText(Path.Combine(Player, "SAVE", "AutoSave (3).oasg")));
     }
 
+    // Unix refuses to list the bad folder. Windows, and a Unix process that may read everything, has a file
+    // in the place of the folder's target instead.
+    [Fact]
+    public void OneBadFolderStopsNoOther()
+    {
+        bool refuses = !OperatingSystem.IsWindows() && !Environment.IsPrivilegedProcess;
+        Put(Settings, "At the root.asg");
+        Put(Settings, "EmailIn", "turn.asg");
+        Put(Settings, "EmailIn", "Bad", "inner.asg");
+        Put(Settings, "Bad", "outer.asg");
+        Put(Settings, "Save", "game.oasg");
+        string[] bad = [Path.Combine(Settings, "Bad"), Path.Combine(Settings, "EmailIn", "Bad")];
+        if (refuses)
+        {
+            SetMode(UnixFileMode.None);
+        }
+        else
+        {
+            Put(Player, "Bad");
+            Put(Player, "EmailIn", "Bad");
+        }
+
+        try
+        {
+            Prepare();
+        }
+        finally
+        {
+            if (refuses)
+            {
+                SetMode(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+        }
+
+        Assert.Equal(["Bad/outer.asg", "EmailIn/Bad/inner.asg"], Files(Settings));
+        Assert.Equal(["At the root.asg", "EmailIn/turn.asg", "Save/game.oasg"], Files(Player).Where(file => Path.GetFileName(file) != "Bad"));
+        if (refuses)
+        {
+            Prepare();
+            Assert.Empty(Directory.GetFileSystemEntries(Settings));
+            Assert.Contains("EmailIn/Bad/inner.asg", collection: Files(Player));
+        }
+
+        void SetMode(UnixFileMode mode)
+        {
+            foreach (string folder in bad)
+            {
+                if (!OperatingSystem.IsWindows())
+                {
+                    File.SetUnixFileMode(folder, mode: mode);
+                }
+            }
+        }
+    }
+
     [Fact]
     public void ANewInstallHasAnEmptySaveFolder()
     {

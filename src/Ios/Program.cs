@@ -44,6 +44,8 @@ internal static unsafe class Program
         string playerDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents");
         _ = Directory.CreateDirectory(settingsDirectory);
         _ = SDL_SetHint(SDL_HINT_ORIENTATIONS, value: "LandscapeLeft LandscapeRight");
+        // The silent switch mutes the game, and the player's own music goes on. SDL's default ignores the switch.
+        _ = SDL_SetHint(SDL_HINT_AUDIO_CATEGORY, value: "ambient");
 
         using ILoggerFactory loggerFactory = HostLogging.Create(settingsDirectory, honorEnvironmentOverrides: false);
         GlobalExceptionHandlers.Install(loggerFactory);
@@ -61,7 +63,7 @@ internal static unsafe class Program
             int scale = Math.Max(1, (int)Math.Round(UITraitCollection.CurrentTraitCollection.DisplayScale));
             using SdlHost host = new(gameRoot, userDirectory: playerDirectory, settingsDirectory: settingsDirectory, scale: scale, fullscreen: false, loggerFactory: loggerFactory, displayModeForced: true, minimumImage: (734, 372));
             RtlHost.InstallHost(host);
-            using MainForm form = MainForm.Create(host.Display, argument: "", mute: true, audioOutput: true);
+            using MainForm form = MainForm.Create(host.Display, argument: "", mute: false, audioOutput: true);
             form.Run();
             return 0;
         }
