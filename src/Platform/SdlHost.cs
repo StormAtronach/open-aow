@@ -7,13 +7,13 @@ namespace Aow.Platform;
 
 public sealed class SdlHost : IRtlHost, IDisposable
 {
-    public SdlHost(string gameRoot, string? userDirectory = null, int scale = 1, bool? fullscreen = null, bool hidden = false, IDialogService? dialogs = null, bool? vsync = null, ILoggerFactory? loggerFactory = null, bool displayModeForced = false, bool reportInputExceptions = false, (int Width, int Height)? minimumImage = null)
+    public SdlHost(string gameRoot, string? userDirectory = null, int scale = 1, bool? fullscreen = null, bool hidden = false, IDialogService? dialogs = null, bool? vsync = null, ILoggerFactory? loggerFactory = null, bool displayModeForced = false, bool reportInputExceptions = false, (int Width, int Height)? minimumImage = null, string? settingsDirectory = null)
     {
         LoggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
         GameRoot = Path.GetFullPath(gameRoot);
         LayeredFileSystem files = new(GameRoot, userDirectory: userDirectory ?? DefaultUserDirectory());
         Files = files;
-        Settings = new JsonSettingsStore(files.UserDirectory);
+        Settings = new JsonSettingsStore(settingsDirectory ?? files.UserDirectory);
         // Full screen is set while the window is hidden. MainForm shows the window, then presents the first frame.
         (int minimumWidth, int minimumHeight) = minimumImage ?? (640, 480);
         Display = new SdlDisplayHost("OpenAoW", width: minimumWidth, height: minimumHeight, scale: scale, hidden: true)

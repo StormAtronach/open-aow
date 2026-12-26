@@ -233,7 +233,7 @@ folder to `EmailIn` and lists the game. A folder outside the user directory, or 
 message that names the user directory. A file the game cannot open for writing or cannot delete
 stays in the folder and is not listed.
 
-Check E-mail and the attachment folder on iOS wait for iOS host support.
+On an iPhone or iPad the user directory is the folder of the app in the Files app.
 
 ## Linux
 

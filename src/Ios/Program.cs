@@ -39,14 +39,19 @@ internal static unsafe class Program
     {
         string library = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library");
         string gameRoot = Path.Combine(library, "Application Support", "GameData");
-        string userDirectory = Path.Combine(library, "Application Support", "OpenAoW");
-        _ = Directory.CreateDirectory(userDirectory);
+        string settingsDirectory = Path.Combine(library, "Application Support", "OpenAoW");
+        // The Files app shows this folder, so the player can copy saves and e-mail games in and out.
+        string playerDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents");
+        _ = Directory.CreateDirectory(settingsDirectory);
         _ = SDL_SetHint(SDL_HINT_ORIENTATIONS, value: "LandscapeLeft LandscapeRight");
+        // The silent switch mutes the game, and the player's own music goes on. SDL's default ignores the switch.
+        _ = SDL_SetHint(SDL_HINT_AUDIO_CATEGORY, value: "ambient");
 
-        using ILoggerFactory loggerFactory = HostLogging.Create(userDirectory, honorEnvironmentOverrides: false);
+        using ILoggerFactory loggerFactory = HostLogging.Create(settingsDirectory, honorEnvironmentOverrides: false);
         GlobalExceptionHandlers.Install(loggerFactory);
         RtlHost.LoggerFactory = loggerFactory;
         ILogger logger = loggerFactory.CreateLogger("OpenAoW");
+        PlayerFolders.Prepare(playerDirectory, settingsDirectory, logger);
         try
         {
             if (!GameDataImporter.FindGame(gameRoot))
@@ -56,9 +61,9 @@ internal static unsafe class Program
 
             // One game pixel for one point: 3 on an iPhone 15 Pro, 2 on an iPad.
             int scale = Math.Max(1, (int)Math.Round(UITraitCollection.CurrentTraitCollection.DisplayScale));
-            using SdlHost host = new(gameRoot, userDirectory: userDirectory, scale: scale, fullscreen: false, loggerFactory: loggerFactory, displayModeForced: true, minimumImage: (734, 372));
+            using SdlHost host = new(gameRoot, userDirectory: playerDirectory, settingsDirectory: settingsDirectory, scale: scale, fullscreen: false, loggerFactory: loggerFactory, displayModeForced: true, minimumImage: (734, 372));
             RtlHost.InstallHost(host);
-            using MainForm form = MainForm.Create(host.Display, argument: "", mute: true, audioOutput: true);
+            using MainForm form = MainForm.Create(host.Display, argument: "", mute: false, audioOutput: true);
             form.Run();
             return 0;
         }

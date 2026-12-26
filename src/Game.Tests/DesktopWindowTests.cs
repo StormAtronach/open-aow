@@ -268,6 +268,38 @@ public sealed class DesktopWindowTests(ITestOutputHelper output)
         Assert.True(window.Sink.Moves[^1].X >= screen.Width - 1 && window.Sink.Moves[^1].Y >= screen.Height - 1);
     }
 
+    // A finger hides the game's cursor, and any use of the mouse shows it again, without a movement too.
+    [SdlWindowFact]
+    public unsafe void AClickOrATurnOfTheWheelAfterATouchShowsTheCursor()
+    {
+        if (SdlWindowTestHost.Dispatch(typeof(DesktopWindowTests), methodName: nameof(AClickOrATurnOfTheWheelAfterATouchShowsTheCursor), output: _output))
+        {
+            return;
+        }
+
+        using Window window = new(scale: 1);
+        window.Pump();
+        SDL_WindowID id = SDL_GetWindowID(SdlWindow());
+        SDL_Event press = new() { button = new SDL_MouseButtonEvent { type = SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN, windowID = id, button = 1, down = true, x = 50, y = 50 } };
+        SDL_Event release = new() { button = new SDL_MouseButtonEvent { type = SDL_EventType.SDL_EVENT_MOUSE_BUTTON_UP, windowID = id, button = 1, x = 50, y = 50 } };
+        SDL_Event wheel = new() { wheel = new SDL_MouseWheelEvent { type = SDL_EventType.SDL_EVENT_MOUSE_WHEEL, windowID = id, y = 1, mouse_x = 50, mouse_y = 50 } };
+        SDL_Event motion = new() { motion = new SDL_MouseMotionEvent { type = SDL_EventType.SDL_EVENT_MOUSE_MOTION, windowID = id, x = 50, y = 50 } };
+        foreach (SDL_Event used in (SDL_Event[])[press, release, wheel, motion])
+        {
+            Push(new SDL_Event { tfinger = new SDL_TouchFingerEvent { type = SDL_EventType.SDL_EVENT_FINGER_DOWN, windowID = id, fingerID = (SDL_FingerID)7, x = 0.5f, y = 0.5f } });
+            Push(new SDL_Event { tfinger = new SDL_TouchFingerEvent { type = SDL_EventType.SDL_EVENT_FINGER_UP, windowID = id, fingerID = (SDL_FingerID)7, x = 0.5f, y = 0.5f } });
+            window.Pump();
+            // The next pump ends the tap.
+            window.Pump();
+            Assert.False(window.Host.CursorShown);
+            Push(used);
+            window.Pump();
+            Assert.True(window.Host.CursorShown, userMessage: used.Type.ToString());
+        }
+
+        static void Push(SDL_Event sdlEvent) => Assert.True(SDL_PushEvent(&sdlEvent), userMessage: SDL_GetError());
+    }
+
     // The owner's decision on issue 454 (graphics.md 7.4): a start scale whose 640 by 480 minimum
     // does not fit the desktop's usable area takes the largest scale that fits, once at start.
     [SdlWindowFact]

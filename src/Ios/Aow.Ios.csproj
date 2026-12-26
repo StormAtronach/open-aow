@@ -20,7 +20,13 @@
     <AowIconToolProperties>$(AowPhoneProperties)</AowIconToolProperties>
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
     <CompileImageAssetsDependsOn>$(CompileImageAssetsDependsOn);AddAppIcon</CompileImageAssetsDependsOn>
+    <!-- The folder that build-openmpt.sh fills. Without it the game runs with no music. -->
+    <OpenMptFramework>$(MSBuildThisFileDirectory)../../artifacts/openmpt/openmpt.xcframework</OpenMptFramework>
   </PropertyGroup>
+  <ItemGroup Condition="Exists('$(OpenMptFramework)')">
+    <NativeReference Include="$(OpenMptFramework)" Kind="Framework" />
+    <BundleResource Include="$(MSBuildThisFileDirectory)../../artifacts/openmpt/LICENSE" LogicalName="licenses/libopenmpt.txt" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Platform\Aow.Platform.csproj" AdditionalProperties="$(AowPhoneProperties)" />
     <ProjectReference Include="..\Game\Aow.Game.csproj" AdditionalProperties="$(AowPhoneProperties)" />
@@ -28,6 +34,10 @@
   </ItemGroup>
   <!-- The picture comes from assets/icon through the icon tool, as the desktop's icons do. -->
   <Import Project="..\IconTool\AowIcons.targets" />
+  <!-- A warning and not an error, because the game also runs with no music. -->
+  <Target Name="WarnAboutMissingMusic" BeforeTargets="CoreCompile" Condition="!Exists('$(OpenMptFramework)')">
+    <Warning Code="AOWMUSIC" Text="The application has no music. Run src/Ios/build-openmpt.sh first." />
+  </Target>
   <Target Name="AddAppIcon" DependsOnTargets="GenerateAowIcons">
     <ItemGroup>
       <ImageAsset Include="$(AowIconDir)/ios.png" LogicalName="Assets.xcassets/AppIcon.appiconset/ios.png" Link="Assets.xcassets/AppIcon.appiconset/ios.png" />
