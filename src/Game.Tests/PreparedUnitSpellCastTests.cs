@@ -6,7 +6,6 @@ using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Events;
-using Aow.Game.Invariants;
 using Aow.Game.Layout;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
@@ -237,12 +236,12 @@ public sealed class PreparedUnitSpellCastTests
             string? hostMessage = null;
             string? shown = null;
             Map.ShowingMessage += (_, args) => shown = args.Info.Text;
-            bool previousChecks = InvariantChecks.IsEnabled;
+            bool previousChecks = EngineFixture.Engine.Hooks.Invariants.IsEnabled;
             IDisposable? listeners = null;
             try
             {
                 LegacyApplication.MessageHandler = message => hostMessage = message;
-                InvariantChecks.IsEnabled = false;
+                EngineFixture.Engine.Hooks.Invariants.IsEnabled = false;
                 listeners = TraceListenerRestore.Install(failures.Add);
                 ExecuteResult result = spellEvent.Execute(executor);
                 string? problem = failures.Count == 0 ? hostMessage ?? shown : string.Join(separator: "\n", values: failures);
@@ -252,7 +251,7 @@ public sealed class PreparedUnitSpellCastTests
             }
             finally
             {
-                InvariantChecks.IsEnabled = previousChecks;
+                EngineFixture.Engine.Hooks.Invariants.IsEnabled = previousChecks;
                 LegacyApplication.MessageHandler = previousMessage;
                 listeners?.Dispose();
             }

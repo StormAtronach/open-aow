@@ -58,7 +58,6 @@ public sealed partial class TextTableTests
         ["Aow.Game.Saves.FormatMapping.s_mappings"] = "Register adds persisted class names while the game starts. The dictionary is working storage.",
         ["Aow.Game.Saves.FormatMapping.All"] = "This property returns s_mappings. The names are the classes registered at startup.",
         ["Aow.Game.Saves.FormatMapping.Validators"] = "This property returns the validators registered at startup. Their names identify rules, not game text.",
-        ["Aow.Game.Invariants.InvariantChecks.s_reported"] = "The checker adds a violation key when a rule reports it. The list holds run time keys, not fixed text.",
         ["Aow.Game.Draw.Images.ImageDraw.s_seen"] = "ImageDraw adds a file name and an index when a draw asks for an image that is not there.",
         ["Aow.Game.Audio.AudioPlayback.s_unreadableSamples"] = "AudioPlayback adds a file name when a sample does not play. The set holds run time names, not fixed text.",
     }.ToFrozenDictionary(StringComparer.Ordinal);
@@ -93,9 +92,7 @@ public sealed partial class TextTableTests
         Add(shapes, reason: notice, type: "Aow.Engine.Nodes.IEditorPlacement", "PlaceOptionsNotice");
         Add(shapes, reason: notice, type: "Aow.Engine.Nodes.IEngineAttachment", "AttachToEngineNotice", "RegisterWithControlsNotice");
         Add(shapes, reason: catalog, type: "Aow.Game.AI.AIPlayerActionClass", "s_catalog");
-        Add(shapes, reason: live, type: "Aow.Game.AI.AIPlayerControl", "s_reportedThrows");
         Add(shapes, reason: catalog, type: "Aow.Game.AI.Groups.AIGroupClass", "s_catalog");
-        Add(shapes, reason: live, type: "Aow.Game.AI.Groups.GroupDefenseSelector", "s_defenseSortUnits");
         Add(shapes, reason: live, type: "Aow.Game.Audio.AudioHost", "SoundSystem");
         Add(shapes, reason: live, type: "Aow.Game.Audio.AudioHost", "SongPlayer", "SoundSystems", "SampleDataList", "SampleList");
         Add(shapes, reason: ViewOver("Aow.Game.Audio.AudioHost.SongPlayer", returned: "that property"), type: "Aow.Game.Audio.AudioHost", "SongPlayerOrNull");
@@ -115,7 +112,6 @@ public sealed partial class TextTableTests
         Add(shapes, reason: viewKey, type: "Aow.Game.Events.EventView", "None", "Acknowledge", "Combat", "ArmyEvent", "CityRebellion", "DiplomaticAction", "CityNegotiation", "PartyJoin", "HeroNegotiation", "GameOver", "ReceivedMessage", "NewTurn", "CombatType", "InformationBook", "SpellResearched", "OutOfMana", "StartResearch", "HeroUpgrade", "HeroJoin", "ArmyInfo", "HeroInfo", "PrisonerHero", "PrisonersJoin", "WizardsTower", "Arena", "Message", "Tutorial", "FlagMessage", "Help", "SaveGame", "SendEmailGame", "Smtp", "Password", "ItemsFound", "CityProduction", "ProductionPlace");
         Add(shapes, reason: live, type: "Aow.Game.Host.GameHost", "MainForm");
         Add(shapes, reason: ViewOver("Aow.Game.Host.GameHost.MainForm", returned: "that property"), type: "Aow.Game.Host.GameHost", "MainFormOrNull");
-        Add(shapes, reason: live, type: "Aow.Game.Layout.LayoutSession", "Default");
         Add(shapes, reason: live, type: "Aow.Game.Magic.Abilities.Item", "s_disposingItem");
         Add(shapes, reason: live, type: "Aow.Game.Magic.Abilities.Troop", "s_disposingTroop");
         Add(shapes, reason: notice, type: "Aow.Game.Magic.IMasteryWatcher", "ValidateLifeMasteryNotice", "ValidateDeathMasteryNotice", "NotifyMasterySpellCastNotice");
@@ -133,8 +129,6 @@ public sealed partial class TextTableTests
         Add(shapes, reason: notice, type: "Aow.Game.World.Map.IEditorDropTarget", "EditDropNotice");
         Add(shapes, reason: notice, type: "Aow.Game.World.Map.IMapRelease", "ReleaseMapNotice");
         Add(shapes, reason: notice, type: "Aow.Game.World.Map.IMapValidation", "ValidateMapNotice");
-        Add(shapes, reason: live, type: "Aow.Game.World.Map.MapField", "s_loadedList");
-        Add(shapes, reason: live, type: "Aow.Game.World.Structures.City", "s_sortingCity");
         Add(shapes, reason: catalog, type: "Aow.Game.World.Structures.ProductionOrder", "s_kinds");
         Add(shapes, reason: viewKey, type: "Aow.Game.World.Structures.StructureView", "None", "CityScreen", "ProductionScreen", "Generic", "Building", "Razed", "OtherPlayer", "City", "WarCity", "Production", "ProductionIncome", "Mine", "PowerNode", "Farm", "WatchTower", "Altar", "Sign", "Cave", "Teleport", "ExplorationSite", "WizardsTower", "Arena");
         return shapes.ToFrozenDictionary(StringComparer.Ordinal);

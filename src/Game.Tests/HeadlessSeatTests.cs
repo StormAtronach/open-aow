@@ -79,7 +79,7 @@ public sealed class HeadlessSeatTests
         seats.Map.CurrentPlayer = PlayerId.Player1;
         seats.PlayingHumans();
         List<string> calls = [];
-        HeadlessHooks.BeforeStartLoadedMap = map =>
+        EngineFixture.Engine.Hooks.BeforeStartLoadedMap = map =>
         {
             Assert.Same(seats.Map, map);
             calls.Add("hook");
@@ -91,7 +91,7 @@ public sealed class HeadlessSeatTests
         }
         finally
         {
-            HeadlessHooks.BeforeStartLoadedMap = null;
+            EngineFixture.Engine.Hooks.BeforeStartLoadedMap = null;
         }
 
         Assert.Equal(["hook"], calls);
@@ -105,7 +105,7 @@ public sealed class HeadlessSeatTests
         if (error is not null)
         {
             Assert.Contains($"{nameof(TurnPlayerControl)}.{nameof(TurnPlayerControl.StartLoadedMap)}", error.StackTrace);
-            Assert.DoesNotContain(nameof(HeadlessHooks), error.StackTrace);
+            Assert.DoesNotContain(nameof(EngineHooks), error.StackTrace);
         }
     }
 
@@ -335,7 +335,7 @@ public sealed class HeadlessSeatTests
     [Fact]
     public void ADrivenHumanReadsTheCpuAttackTableAndARealHumanReadsDiplomacy()
     {
-        Assert.False(HeadlessHooks.DriveHumanSeats);
+        Assert.False(EngineFixture.Engine.Hooks.DriveHumanSeats);
         using SeatMap seats = new();
         Player human = seats.Player(1);
         human.DiplomaticRelations.SetDiplomaticRelation(PlayerId.Player2, value: DiplomaticRelation.Peace);
@@ -345,7 +345,7 @@ public sealed class HeadlessSeatTests
         Assert.False(human.ValidAttackRelation(PlayerId.Player2, independentRelation: 0));
         Assert.Equal(PlayerType.Human, human.PlayerType);
 
-        HeadlessHooks.DriveHumanSeats = true;
+        EngineFixture.Engine.Hooks.DriveHumanSeats = true;
         try
         {
             Assert.True(human.ValidAttackRelation(PlayerId.Player2, independentRelation: 0));
@@ -353,14 +353,14 @@ public sealed class HeadlessSeatTests
         }
         finally
         {
-            HeadlessHooks.DriveHumanSeats = false;
+            EngineFixture.Engine.Hooks.DriveHumanSeats = false;
         }
     }
 
     [Fact]
     public void ADrivenHumanPathsInAiModeAndARealHumanDoesNot()
     {
-        Assert.False(HeadlessHooks.DriveHumanSeats);
+        Assert.False(EngineFixture.Engine.Hooks.DriveHumanSeats);
         using SeatMap seats = new();
         seats.InstallGrid(1, 1);
         ArmyHexSprite sprite = new(seats.Field(0, 0));
@@ -371,7 +371,7 @@ public sealed class HeadlessSeatTests
             Assert.False(AiPath(sprite));
             Assert.Equal(PlayerType.Human, seats.Player(1).PlayerType);
 
-            HeadlessHooks.DriveHumanSeats = true;
+            EngineFixture.Engine.Hooks.DriveHumanSeats = true;
             try
             {
                 Assert.True(AiPath(sprite));
@@ -379,7 +379,7 @@ public sealed class HeadlessSeatTests
             }
             finally
             {
-                HeadlessHooks.DriveHumanSeats = false;
+                EngineFixture.Engine.Hooks.DriveHumanSeats = false;
             }
         }
         finally
@@ -391,7 +391,7 @@ public sealed class HeadlessSeatTests
     [Fact]
     public void ADrivenHumanSkipsExploredTerrainAndInvalidatesARejectedMove()
     {
-        Assert.False(HeadlessHooks.DriveHumanSeats);
+        Assert.False(EngineFixture.Engine.Hooks.DriveHumanSeats);
         using SeatMap seats = new();
         seats.InstallGrid(2, 1);
         ArmyHexSprite sprite = new(seats.Field(0, 0));
@@ -418,7 +418,7 @@ public sealed class HeadlessSeatTests
             Assert.Equal(AIMoveExecutorStatus.Busy, executor.Status);
             Assert.Equal(PlayerType.Human, seats.Player(1).PlayerType);
 
-            HeadlessHooks.DriveHumanSeats = true;
+            EngineFixture.Engine.Hooks.DriveHumanSeats = true;
             try
             {
                 Assert.False(token.Validate());
@@ -429,7 +429,7 @@ public sealed class HeadlessSeatTests
             }
             finally
             {
-                HeadlessHooks.DriveHumanSeats = false;
+                EngineFixture.Engine.Hooks.DriveHumanSeats = false;
             }
         }
         finally
@@ -448,7 +448,7 @@ public sealed class HeadlessSeatTests
     [Fact]
     public void ADrivenHumanKeepsAFogAttackAndARealHumanWalks()
     {
-        Assert.False(HeadlessHooks.DriveHumanSeats);
+        Assert.False(EngineFixture.Engine.Hooks.DriveHumanSeats);
         using SeatMap seats = new();
         seats.InstallGrid(2, 1);
         seats.Tokens().Initialize(seats.Map.PlayerCommunicator);
@@ -466,7 +466,7 @@ public sealed class HeadlessSeatTests
             _ = Assert.IsType<ArmyDefaultMoveTokenEvent>(LastToken(seats, player: PlayerId.Player1));
             Assert.Equal(PlayerType.Human, seats.Player(1).PlayerType);
 
-            HeadlessHooks.DriveHumanSeats = true;
+            EngineFixture.Engine.Hooks.DriveHumanSeats = true;
             try
             {
                 Assert.True(ArmyHexSprite.MoveArmy(mover, selection: 0, path: path, mode: ArmyMoveModes.None, force: true));
@@ -475,7 +475,7 @@ public sealed class HeadlessSeatTests
             }
             finally
             {
-                HeadlessHooks.DriveHumanSeats = false;
+                EngineFixture.Engine.Hooks.DriveHumanSeats = false;
             }
         }
         finally
@@ -488,7 +488,7 @@ public sealed class HeadlessSeatTests
     [Fact]
     public void ADrivenHumanTurnActivatesTheSeatAndTheEndDeactivatesIt()
     {
-        Assert.False(HeadlessHooks.DriveHumanSeats);
+        Assert.False(EngineFixture.Engine.Hooks.DriveHumanSeats);
         using SeatMap seats = new();
         using QuietTurn turn = new();
         seats.InstallEmptyContainer();
@@ -512,7 +512,7 @@ public sealed class HeadlessSeatTests
         Assert.True(seats.Map.AIExecutor.Drives(PlayerId.Player2));
         Assert.Equal(PlayerType.Human, seats.Player(1).PlayerType);
 
-        HeadlessHooks.DriveHumanSeats = true;
+        EngineFixture.Engine.Hooks.DriveHumanSeats = true;
         try
         {
             control.NewTurn(PlayerId.Player1);
@@ -524,14 +524,14 @@ public sealed class HeadlessSeatTests
         }
         finally
         {
-            HeadlessHooks.DriveHumanSeats = false;
+            EngineFixture.Engine.Hooks.DriveHumanSeats = false;
         }
     }
 
     [Fact]
     public void ADrivenHumanDayActivatesTheSeatAndTheDayEndDeactivatesIt()
     {
-        Assert.False(HeadlessHooks.DriveHumanSeats);
+        Assert.False(EngineFixture.Engine.Hooks.DriveHumanSeats);
         using SeatMap seats = new();
         using QuietTurn turn = new();
         seats.InstallEmptyContainer();
@@ -550,7 +550,7 @@ public sealed class HeadlessSeatTests
         Assert.False(seats.Map.AIExecutor.Drives(PlayerId.Player1));
         Assert.Equal(PlayerType.Human, seats.Player(1).PlayerType);
 
-        HeadlessHooks.DriveHumanSeats = true;
+        EngineFixture.Engine.Hooks.DriveHumanSeats = true;
         try
         {
             control.NewTurn(PlayerId.Player1);
@@ -563,7 +563,7 @@ public sealed class HeadlessSeatTests
         }
         finally
         {
-            HeadlessHooks.DriveHumanSeats = false;
+            EngineFixture.Engine.Hooks.DriveHumanSeats = false;
         }
     }
 

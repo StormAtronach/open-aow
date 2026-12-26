@@ -1,4 +1,3 @@
-using Aow.Game.Host;
 using Aow.Headless;
 
 namespace Aow.Game.Tests;
@@ -19,29 +18,6 @@ public sealed class HeadlessReview533Tests
         finally
         {
             Directory.Delete(output, recursive: true);
-        }
-    }
-
-    [Fact]
-    public void FinalCleanupClearsEveryTurnHook()
-    {
-        try
-        {
-            HeadlessHooks.AfterNewDay = static _ => { };
-            HeadlessHooks.Tactical = true;
-            HeadlessHooks.TacticalBattles = 3;
-
-            Program.ResetHooks();
-
-            Assert.Null(HeadlessHooks.AfterNewDay);
-            Assert.False(HeadlessHooks.Tactical);
-            Assert.Equal(0, HeadlessHooks.TacticalBattles);
-        }
-        finally
-        {
-            HeadlessHooks.AfterNewDay = null;
-            HeadlessHooks.Tactical = false;
-            HeadlessHooks.TacticalBattles = 0;
         }
     }
 

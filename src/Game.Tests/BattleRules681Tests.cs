@@ -2,7 +2,6 @@ using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World;
@@ -188,7 +187,7 @@ public sealed class BattleRules681Tests(ITestOutputHelper output)
     {
         using EmulatedOriginalBugs emulation = new(emulatesOriginalBugs);
         using SiegeBattleTests.Siege siege = new();
-        HeadlessHooks.Tactical = false;
+        siege.Map.GetEngine().Hooks.Tactical = false;
         StrategicMap map = siege.Map;
         (City city, MapCoordinate from) = siege.FindQuietCity();
         foreach (PlayerId player in new[] { PlayerId.Player1, PlayerId.Player2 })

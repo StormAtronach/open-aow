@@ -1,6 +1,5 @@
 
 using Aow.Game.AI;
-using Aow.Game.Host;
 
 using Aow.Game.World.Map;
 using Aow.Rtl;
@@ -128,7 +127,7 @@ public partial class MoveControl
                 count++;
             }
         }
-        HeadlessHooks.MoveLine?.Invoke(origin.MapCoordinate, direction, initialOverCode, count);
+        Map.FindEngine()?.Hooks.MoveLine?.Invoke(origin.MapCoordinate, direction, initialOverCode, count);
         return count;
     }
 

@@ -391,7 +391,7 @@ public sealed partial class MapWindow(UIContext ui) : UIModule(ui)
             return;
         }
 
-        strategicMap.UpdateFPS(FrameFixtureInputs.MeasuredFrameRate ?? GameHost.MainForm.Display.CurrentFrameRate);
+        strategicMap.UpdateFPS(UI.Engine.Hooks.MeasuredFrameRate ?? GameHost.MainForm.Display.CurrentFrameRate);
         MainWindow.IsDrawn &= MainWindow.DoubleBuffered;
     }
 }

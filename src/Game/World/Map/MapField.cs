@@ -447,8 +447,6 @@ public partial class MapField : CustomNode, IOwned<MapLevel>, IOwnedSink<MapLeve
 
     private static ReadOnlySpan<byte> OppositeHexDirectionTable => [4, 5, 6, 1, 2, 3];
 
-    private static readonly HexSprite[] s_loadedList = new HexSprite[256];
-
     // TAoWMapField.FFieldFlags (intf_P1_03.inc:353). Bits 0 to 11 mark the field explored by
     // players 1 to 12, bits 12 to 15 and 24 to 27 tell which map field messages a sprite on the
     // field answers (UpdateMapField sets them), and byte 2 is the fog count. Only the low word is

@@ -14,9 +14,10 @@ namespace Aow.Game.Invariants;
 /// <see cref="Violated"/> for the host and fails Debug builds and tests through Debug.Fail. The
 /// checker reads the game without mutating state, drawing random numbers or taking the first
 /// identity hash of any object on the game thread (issue 417), and the oracle neutrality check
-/// pins byte-equal saves and random traces with the checker on and off.
+/// pins byte-equal saves and random traces with the checker on and off. Each engine has its own
+/// checker in its <see cref="Host.EngineHooks"/>. The rules are the same for all of them.
 /// </summary>
-public static class InvariantChecks
+public sealed class InvariantChecks
 {
     /// <summary>The rule name reported when a rule, subscriber or trace listener throws during a check.</summary>
     public const string CheckerFaultRule = "checker-fault";
@@ -25,21 +26,21 @@ public static class InvariantChecks
     // no object receives an identity hash. Keys are strings built from stable ids so a persistent
     // break logs and raises Violated once per map across moves and days, and dead map entries are
     // pruned on report.
-    private static readonly List<(WeakReference<StrategicMap> Map, HashSet<string> Keys)> s_reported = [];
+    private readonly List<(WeakReference<StrategicMap> Map, HashSet<string> Keys)> _reported = [];
 
     // Nesting depth of TokenExecutor.ExecuteTokenEvent on the game thread. Kept here rather than
     // on TokenExecutor so TokenExecutor preserves the original's snapshotted field layout.
-    private static int s_executionDepth;
+    private int _executionDepth;
 
     // Optional test-only rule run before the built-in rules in AfterTokenEvent to test the
     // exception barrier and up-front shared-list build.
-    private static InvariantRule? s_extraRuleForTest;
+    private InvariantRule? _extraRuleForTest;
 
     /// <summary>
     /// Whether the checks run. On by default in every build. A host turns them off only to measure
     /// their cost or check neutrality.
     /// </summary>
-    public static bool IsEnabled { get; set; } = true;
+    public bool IsEnabled { get; set; } = true;
 
     // Cheap-path exemption: the eight cheap rules (UnitTableRule, UnitHolderRule, PlayerArmiesRule,
     // PlayerSlotsRule, PlayerStructuresRule, StructureIdsRule, PlayerHeroesRule and
@@ -70,14 +71,14 @@ public static class InvariantChecks
         new MovePointsRule(),
     ];
 
-    /// <summary>The number of checks run since the process started.</summary>
-    public static long CheckCount { get; private set; }
+    /// <summary>The number of checks this checker ran.</summary>
+    public long CheckCount { get; private set; }
 
-    /// <summary>The time the checks took since the process started.</summary>
-    public static TimeSpan CheckTime { get; private set; }
+    /// <summary>The time those checks took.</summary>
+    public TimeSpan CheckTime { get; private set; }
 
     /// <summary>Raised once for each distinct violation key a check finds on a map.</summary>
-    public static event EventHandler<InvariantViolationEventArgs>? Violated;
+    public event EventHandler<InvariantViolationEventArgs>? Violated;
 
     /// <summary>
     /// The violations of the rules in the world. Only the cheap rules run when
@@ -111,22 +112,22 @@ public static class InvariantChecks
         return violations;
     }
 
-    internal static void BeginTokenEvent() => s_executionDepth += 1;
+    internal void BeginTokenEvent() => _executionDepth += 1;
 
-    internal static void EndTokenEvent(StrategicMap? map, TokenEvent tokenEvent, ExecuteResult result, bool shouldCheck)
+    internal void EndTokenEvent(StrategicMap? map, TokenEvent tokenEvent, ExecuteResult result, bool shouldCheck)
     {
-        int depth = s_executionDepth > 0 ? --s_executionDepth : 0;
+        int depth = _executionDepth > 0 ? --_executionDepth : 0;
         if (depth == 0 && shouldCheck && result != ExecuteResult.Retry)
         {
             AfterTokenEvent(map, tokenEvent: tokenEvent);
         }
     }
 
-    internal static IDisposable WithExtraRuleForTest(InvariantRule rule)
+    internal IDisposable WithExtraRuleForTest(InvariantRule rule)
     {
-        InvariantRule? previous = s_extraRuleForTest;
-        s_extraRuleForTest = rule;
-        return new ExtraRuleScope(previous);
+        InvariantRule? previous = _extraRuleForTest;
+        _extraRuleForTest = rule;
+        return new ExtraRuleScope(this, previous: previous);
     }
 
     /// <summary>
@@ -137,7 +138,7 @@ public static class InvariantChecks
     /// hiding the other rules. An outer try catches world-build and reporting faults so the
     /// executor always completes event removal.
     /// </summary>
-    internal static void AfterTokenEvent(StrategicMap? map, TokenEvent? tokenEvent)
+    internal void AfterTokenEvent(StrategicMap? map, TokenEvent? tokenEvent)
     {
         if (!IsEnabled)
         {
@@ -179,7 +180,7 @@ public static class InvariantChecks
                 }
             }
 
-            if (s_extraRuleForTest is InvariantRule extra)
+            if (_extraRuleForTest is InvariantRule extra)
             {
                 RunRule(extra);
             }
@@ -208,7 +209,7 @@ public static class InvariantChecks
         }
     }
 
-    private static void Report(StrategicMap map, IReadOnlyList<InvariantViolation> violations, TokenEvent? tokenEvent)
+    private void Report(StrategicMap map, IReadOnlyList<InvariantViolation> violations, TokenEvent? tokenEvent)
     {
         if (violations.Count == 0)
         {
@@ -221,7 +222,7 @@ public static class InvariantChecks
         }
     }
 
-    private static void ReportOne(StrategicMap map, InvariantViolation violation, TokenEvent? tokenEvent, bool swallowFailures)
+    private void ReportOne(StrategicMap map, InvariantViolation violation, TokenEvent? tokenEvent, bool swallowFailures)
     {
         HashSet<string> reported = ReportedFor(map);
         if (!reported.Add(violation.Key))
@@ -266,7 +267,7 @@ public static class InvariantChecks
         }
     }
 
-    private static void ReportFault(StrategicMap? map, InvariantViolation fault)
+    private void ReportFault(StrategicMap? map, InvariantViolation fault)
     {
         if (map is not null)
         {
@@ -327,32 +328,32 @@ public static class InvariantChecks
         }
     }
 
-    private static HashSet<string> ReportedFor(StrategicMap map)
+    private HashSet<string> ReportedFor(StrategicMap map)
     {
         HashSet<string>? found = null;
-        for (int i = s_reported.Count - 1; i >= 0; i--)
+        for (int i = _reported.Count - 1; i >= 0; i--)
         {
-            if (!s_reported[i].Map.TryGetTarget(out StrategicMap? target))
+            if (!_reported[i].Map.TryGetTarget(out StrategicMap? target))
             {
-                s_reported.RemoveAt(i);
+                _reported.RemoveAt(i);
             }
             else if (ReferenceEquals(target, map))
             {
-                found = s_reported[i].Keys;
+                found = _reported[i].Keys;
             }
         }
 
         if (found is null)
         {
             found = [];
-            s_reported.Add((new WeakReference<StrategicMap>(map), found));
+            _reported.Add((new WeakReference<StrategicMap>(map), found));
         }
 
         return found;
     }
 
-    private sealed class ExtraRuleScope(InvariantRule? previous) : IDisposable
+    private sealed class ExtraRuleScope(InvariantChecks checks, InvariantRule? previous) : IDisposable
     {
-        public void Dispose() => s_extraRuleForTest = previous;
+        public void Dispose() => checks._extraRuleForTest = previous;
     }
 }

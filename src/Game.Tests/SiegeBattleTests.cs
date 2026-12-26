@@ -4,7 +4,6 @@ using Aow.Game.Combat.Actions;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
@@ -59,23 +58,15 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
     internal sealed class Siege : IDisposable
     {
         private readonly InvariantFlowTests.InstalledSession _session = new();
-        private readonly bool _wasTactical = HeadlessHooks.Tactical;
-        private readonly int _tacticalBattles = HeadlessHooks.TacticalBattles;
-        private readonly int _tacticalSelections = HeadlessHooks.TacticalSelections;
-        private readonly int _tacticalExecutions = HeadlessHooks.TacticalExecutions;
-        private readonly bool _wasDrivingHumanSeats = HeadlessHooks.DriveHumanSeats;
 
-        // Dispose restores every hook to its value from before construction and disposes the
-        // session, so a throw here runs it before it rethrows.
+        // The session has its own engine, so its hooks end with it. A throw here disposes the session
+        // before it rethrows.
         public Siege()
         {
             try
             {
-                HeadlessHooks.Tactical = true;
-                HeadlessHooks.TacticalBattles = 0;
-                HeadlessHooks.TacticalSelections = 0;
-                HeadlessHooks.TacticalExecutions = 0;
-                HeadlessHooks.DriveHumanSeats = true;
+                _session.Engine.Hooks.Tactical = true;
+                _session.Engine.Hooks.DriveHumanSeats = true;
                 // As the headless host's TacticalInput does: the viewer shows the battle, and the turn banner
                 // ends at once, so the battle AI takes each turn (TTBWindow.TCTurnButtonAnimDone).
                 Map.CombatMapCreated += (_, _) =>
@@ -101,15 +92,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         // The terrain the attacked city stands on, or null for the city's own.
         public TerrainType? CityTerrain { get; set; }
 
-        public void Dispose()
-        {
-            HeadlessHooks.Tactical = _wasTactical;
-            HeadlessHooks.TacticalBattles = _tacticalBattles;
-            HeadlessHooks.TacticalSelections = _tacticalSelections;
-            HeadlessHooks.TacticalExecutions = _tacticalExecutions;
-            HeadlessHooks.DriveHumanSeats = _wasDrivingHumanSeats;
-            _session.Dispose();
-        }
+        public void Dispose() => _session.Dispose();
 
         public Unit NewUnit(Func<Unit, bool> isWanted, Comparison<Unit> preference)
         {
@@ -137,7 +120,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
         // An auto-resolved attack: the game's fast battle, with no forced tactical battle.
         public (bool IsCityTaken, int DefenderHitPointsLost, CombatResult Result, int Rounds, string ChoiceTrace, bool EmulatesOriginalBugs) AutoResolve(IReadOnlyList<Troop> attackers, Unit defender)
         {
-            HeadlessHooks.Tactical = false;
+            _session.Engine.Hooks.Tactical = false;
             SiegeOutcome outcome = Attack(attackers, defender: defender, melee: null, shooter: null, isTactical: false, afterPlacing: null);
             return (outcome.IsCityTaken, outcome.DefenderHitPointsLost, outcome.Result, outcome.Rounds, outcome.ChoiceTrace, outcome.EmulatesOriginalBugs);
         }
@@ -447,7 +430,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
                 Assert.True(tokenEvent.Setup(attackingSprite, selection: 1, path: path, mode: ArmyMoveModes.None));
                 MemberNames.Field(typeof(ArmyCombatMoveTokenEvent), name: "_combatType")!.SetValue(tokenEvent, value: CombatType.Fast);
                 Map.SynchronizeBegin();
-                int executionsBefore = HeadlessHooks.TacticalExecutions;
+                int executionsBefore = _session.Engine.Hooks.TacticalExecutions;
                 // Turn setup sets the hold. Clear it before the move. A refused tactical
                 // file does not set the hold, so the fact checks that it stays clear.
                 Map.TokenManager.TokenExecutor.HoldTokenControl = false;
@@ -461,7 +444,7 @@ public sealed class SiegeBattleTests(ITestOutputHelper output)
                     CityPlayer: city.Player ?? PlayerId.Independent,
                     Defender: defendingPlayer,
                     Failure: failure,
-                    Executions: HeadlessHooks.TacticalExecutions - executionsBefore,
+                    Executions: _session.Engine.Hooks.TacticalExecutions - executionsBefore,
                     CombatMapIsOpen: Map.CombatMap is not null,
                     Stem: stem,
                     PlayMode: Map.PlayMode);

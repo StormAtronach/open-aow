@@ -310,6 +310,11 @@ its engine, before the engine loads anything. Pictures and sounds have their own
 (`deviations.md`). Under the emulation switch they draw from the generator of the newest engine of
 their thread.
 
+A host builds one engine for its whole run and starts every game on it. A host that built an engine
+for each game would start each game at seed 0. A new game gets its seed from `Randomize`, at the
+choice of the map (`SetupControl`) and, in a local game, on the first day (`PlayerControl`). A
+loaded game gets its seed from the save.
+
 ### 2.2 Rounding and arithmetic
 
 `Round(double)` rounds half to even and returns `int` (`_ROUND` uses `FISTP` under the default

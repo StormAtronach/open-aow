@@ -4,7 +4,6 @@ using System.Globalization;
 using Aow.Engine;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
-using Aow.Game.Host;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Structures;
@@ -121,7 +120,7 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
     {
         ProductionManaUpkeep = 0;
         ProductionGoldUpkeep = 0;
-        List<string>? productionStates = HeadlessHooks.LoadProbe is null ? null : [];
+        List<string>? productionStates = FindEngine()?.Hooks.LoadProbe is null ? null : [];
         for (int i = Player.ProductionControls.Count - 1; i >= 0; i--)
         {
             ProductionControl control = Player.ProductionControls[i];
@@ -134,7 +133,7 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
             productionStates?.Add($"{control.Location.X},{control.Location.Y},{control.Location.MapLevel}:{(int)control.Status}:{control.Queue.Count}:{control.Settings.Unit?.UnitId ?? 0}:{control.Settings.GoldUpkeep}");
         }
 
-        if (HeadlessHooks.LoadProbe is { } productionProbe)
+        if (FindEngine()?.Hooks.LoadProbe is { } productionProbe)
         {
             int seat = PlayerIdExtensions.ToOriginal(Player.PlayerIndex);
             productionProbe($"production-upkeep day={GetEngine().StrategicMap.Day} seat={seat} gold={ProductionGoldUpkeep} controls={string.Join(",", values: productionStates!)}");
@@ -331,7 +330,7 @@ public sealed class AIBudgetManager : EngineObject, IEngineAttachment
         int budgetManaUpkeep = GetBudgetManaUpkeep();
         int totalManaUpkeep = manaUpkeep + ProductionManaUpkeep + budgetManaUpkeep;
         GoldUpkeep = Round((double)Player.Income * _goldIncomeFactor) - goldUpkeep;
-        if (HeadlessHooks.LoadProbe is { } budgetProbe)
+        if (FindEngine()?.Hooks.LoadProbe is { } budgetProbe)
         {
             int seat = PlayerIdExtensions.ToOriginal(Player.PlayerIndex);
             budgetProbe($"budget day={GetEngine().StrategicMap.Day} seat={seat} type={Player.PlayerType} income={Player.Income} upkeep={upkeep} production={ProductionGoldUpkeep} budget={budgetGoldUpkeep} goldUpkeep={GoldUpkeep}");

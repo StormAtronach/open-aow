@@ -252,7 +252,7 @@ the add, the 0-based add clock (`addIndex`), the round and day at first executio
 the stored class and the event's own-format document node, written through the document backend
 with the token counter back at -1, the value of an added event. `addFrames` counts completed
 `TokenExecutor.Process` frames at the current `(day, tokenCounter, addIndex, round)` place
-(synced on `TokenExecutor.ProcessStarting` and advanced on `TokenExecutor.ProcessCompleted`),
+(synced on `GameEngine.Hooks.ProcessStarting` and advanced on `ProcessCompleted`),
 replacing the former PBEM readiness check on replay without changing normal-run behavior or adding
 fields to `TokenExecutor`. Recordings written before the `addDay`, `addCounter` and `addFrames`
 fields were added fail to parse and do not replay. A marker line in the same order names each host
@@ -292,13 +292,13 @@ fails names its first event that differs from the trace of a passing baseline ru
 `--replay-step <n>` for a merged PBEM file and optional `--resume-segment <segment-start.json>`
 for segment replay), the headless host attaches a `TokenInjector`
 (`src/Game/Recording`) that schedules `outsideStream` host actions and input events on the single
-add clock (`addsAtStart`/`addIndex`), counts adds through `TokenExecutor.TokenEventAdded`, re-runs
+add clock (`addsAtStart`/`addIndex`), counts adds through `GameEngine.Hooks.TokenEventAdded`, re-runs
 outside-stream host actions while skipping their covered adds, materializes and injects every
 consecutive due input (executed or unexecuted) across queues and seats in one `Step` on its
 isolated thread at its exact recorded `addIndex`, `addCounter`, `addDay` and `addFrames` (stalling
 if the add clock, token counter, day or frame offset passes the recorded place), and writes the
 replay's `events.jsonl`, `trace.jsonl` and saves. In
-`injected` mode (the default), `HeadlessHooks.SuppressAI` stops `AIExecutor.Process`, simultaneous
+`injected` mode (the default), `GameEngine.Hooks.SuppressAI` stops `AIExecutor.Process`, simultaneous
 AI token locking and `BattleAI` while letting `AIPlayerControl.Activate` run so
 `DefenseStrengthMultiplier` stays exact, and every recorded input is injected for human-only
 segments. In `live-ai` mode, AI stays on for CPU seats, AI-origin inputs stay in the schedule for

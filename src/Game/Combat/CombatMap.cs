@@ -6,7 +6,6 @@ using Aow.Engine.Nodes;
 using Aow.Game.Audio;
 using Aow.Game.Commands;
 using Aow.Game.Draw;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
 using Aow.Game.Session;
@@ -313,7 +312,7 @@ public class CombatMap : GameMap
             PlayerType CurrentSeatType() => GetEngine().StrategicMap.Players.GetPlayers(CurrentPlayer).PlayerType;
             bool HostIsPresent() => GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControl.GetPlayers(Combat.HostPlayer).ConnectionMode != ConnectionMode.Remote;
             bool CurrentSeatIsPresent() => GetEngine().StrategicMap.PlayerCommunicator.PlayerCommunicationControl.GetPlayers(PlayerIdExtensions.ToOriginal(CurrentPlayer)).ConnectionMode != ConnectionMode.Remote;
-            if (!HeadlessHooks.SuppressAI && EndTurnPending && ((HeadlessHooks.HandSeatToAI(CurrentSeatType()) && HostIsPresent()) || (Players.GetPlayers(CurrentCombatPlayer).Auto && CurrentSeatIsPresent())))
+            if (EndTurnPending && !GetEngine().Hooks.SuppressAI && ((GetEngine().Hooks.HandSeatToAI(CurrentSeatType()) && HostIsPresent()) || (Players.GetPlayers(CurrentCombatPlayer).Auto && CurrentSeatIsPresent())))
             {
                 switch (AI.Status)
                 {

@@ -2,6 +2,7 @@
 using Aow.Engine;
 
 using Aow.Game.Commands;
+using Aow.Game.Host;
 using Aow.Game.Invariants;
 using Aow.Game.Session;
 using Aow.Rtl;
@@ -50,37 +51,14 @@ public sealed class TokenExecutor : IDisposable
     // deleted, so no subscriber stops the game through them. The invariant checker
     // (InvariantChecks.BeginTokenEvent and EndTokenEvent) is the one barrier.
 
-    /// <summary>
-    /// A token event entered a token control, the system events or the executing batch of the
-    /// sending executor. An event added while <see cref="Executing"/> is true comes from the
-    /// execution of another event.
-    /// </summary>
-    public static event EventHandler<TokenEventAddedEventArgs>? TokenEventAdded;
-
-    /// <summary>Raised before each execution of a token event, before <see cref="Executing"/> is set.</summary>
-    public static event EventHandler<TokenEventExecutingEventArgs>? TokenEventExecuting;
-
-    /// <summary>Raised after each execution of a token event, after <see cref="Executing"/> is cleared.</summary>
-    public static event EventHandler<TokenEventExecutedEventArgs>? TokenEventExecuted;
-
-    /// <summary>
-    /// An executing event validated itself and acts on the result: a move and a multiple move at
-    /// their first execution (MoveT.PAS:2027 and 3309), a structure event at its first execution
-    /// (Structur.PAS:3077) and a negotiation at its one execution (Diplomacy.pas:247).
-    /// </summary>
-    public static event EventHandler<TokenEventValidatedEventArgs>? TokenEventValidated;
-
-    /// <summary>Raised once before each <see cref="Process"/> call begins.</summary>
-    public static event EventHandler? ProcessStarting;
-
-    /// <summary>Raised once after each <see cref="Process"/> call completes.</summary>
-    public static event EventHandler? ProcessCompleted;
+    // The token stream of the engine. An executor without an engine has no subscribers and no checks.
+    private EngineHooks? Hooks => TokenManager?.Owner?.Hooks;
 
     internal void ReportValidated(TokenEvent tokenEvent, bool isValid)
     {
         try
         {
-            TokenEventValidated?.Invoke(this, new TokenEventValidatedEventArgs { TokenEvent = tokenEvent, IsValid = isValid });
+            Hooks?.RaiseTokenEventValidated(this, tokenEvent: tokenEvent, isValid: isValid);
         }
         catch (Exception error)
         {
@@ -92,7 +70,7 @@ public sealed class TokenExecutor : IDisposable
     {
         try
         {
-            TokenEventAdded?.Invoke(this, new TokenEventAddedEventArgs { TokenEvent = tokenEvent, Queue = queue, Player = player });
+            Hooks?.RaiseTokenEventAdded(this, tokenEvent: tokenEvent, queue: queue, player: player);
         }
         catch (Exception error)
         {
@@ -105,14 +83,15 @@ public sealed class TokenExecutor : IDisposable
     {
         try
         {
-            TokenEventExecuting?.Invoke(this, new TokenEventExecutingEventArgs { TokenEvent = tokenEvent });
+            Hooks?.RaiseTokenEventExecuting(this, tokenEvent: tokenEvent);
         }
         catch (Exception error)
         {
             HostLog.FallbackAtCallSite(RtlHost.Logger, error: error);
         }
 
-        InvariantChecks.BeginTokenEvent();
+        InvariantChecks? invariants = Hooks?.Invariants;
+        invariants?.BeginTokenEvent();
         ExecuteResult result = ExecuteResult.Done;
         bool isCompleted = false;
         try
@@ -149,7 +128,7 @@ public sealed class TokenExecutor : IDisposable
 
             try
             {
-                TokenEventExecuted?.Invoke(this, new TokenEventExecutedEventArgs { TokenEvent = tokenEvent, Result = result });
+                Hooks?.RaiseTokenEventExecuted(this, tokenEvent: tokenEvent, result: result);
             }
             catch (Exception error)
             {
@@ -162,7 +141,7 @@ public sealed class TokenExecutor : IDisposable
         {
             // An event that finished is checked against the invariants (issue 404). An event that
             // runs on in the next frame, or one that another event executes, leaves its work half done.
-            InvariantChecks.EndTokenEvent(TokenManager?.Owner?.StrategicMapOrNull, tokenEvent: tokenEvent, result: result, shouldCheck: isCompleted && result != ExecuteResult.Retry);
+            invariants?.EndTokenEvent(TokenManager?.Owner?.StrategicMapOrNull, tokenEvent: tokenEvent, result: result, shouldCheck: isCompleted && result != ExecuteResult.Retry);
         }
 
         return result;
@@ -381,7 +360,7 @@ public sealed class TokenExecutor : IDisposable
     {
         try
         {
-            ProcessStarting?.Invoke(this, e: EventArgs.Empty);
+            Hooks?.RaiseProcessStarting(this);
         }
         catch (Exception error)
         {
@@ -450,7 +429,7 @@ public sealed class TokenExecutor : IDisposable
 
         try
         {
-            ProcessCompleted?.Invoke(this, e: EventArgs.Empty);
+            Hooks?.RaiseProcessCompleted(this);
         }
         catch (Exception error)
         {

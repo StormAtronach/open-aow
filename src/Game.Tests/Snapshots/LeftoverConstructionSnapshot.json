@@ -12818,6 +12818,7 @@
                       "AIPlayerControl._action": null,
                       "AIPlayerControl._actionIndex": 0,
                       "AIPlayerControl._processCyclesMax": 10,
+                      "AIPlayerControl._reportedThrows": null,
                       "EngineObject.ConstructionHolder": null,
                       "EngineObject._owner": null
                     },
@@ -13316,6 +13317,7 @@
                       "AIPlayerControl._action": null,
                       "AIPlayerControl._actionIndex": 0,
                       "AIPlayerControl._processCyclesMax": 10,
+                      "AIPlayerControl._reportedThrows": null,
                       "EngineObject.ConstructionHolder": null,
                       "EngineObject._owner": null
                     },
@@ -13814,6 +13816,7 @@
                       "AIPlayerControl._action": null,
                       "AIPlayerControl._actionIndex": 0,
                       "AIPlayerControl._processCyclesMax": 10,
+                      "AIPlayerControl._reportedThrows": null,
                       "EngineObject.ConstructionHolder": null,
                       "EngineObject._owner": null
                     },
@@ -16040,6 +16043,7 @@
                       "AIPlayerControl._action": null,
                       "AIPlayerControl._actionIndex": 0,
                       "AIPlayerControl._processCyclesMax": 10,
+                      "AIPlayerControl._reportedThrows": null,
                       "EngineObject.ConstructionHolder": null,
                       "EngineObject._owner": null
                     },
@@ -16538,6 +16542,7 @@
                       "AIPlayerControl._action": null,
                       "AIPlayerControl._actionIndex": 0,
                       "AIPlayerControl._processCyclesMax": 10,
+                      "AIPlayerControl._reportedThrows": null,
                       "EngineObject.ConstructionHolder": null,
                       "EngineObject._owner": null
                     },
@@ -17036,6 +17041,7 @@
                       "AIPlayerControl._action": null,
                       "AIPlayerControl._actionIndex": 0,
                       "AIPlayerControl._processCyclesMax": 10,
+                      "AIPlayerControl._reportedThrows": null,
                       "EngineObject.ConstructionHolder": null,
                       "EngineObject._owner": null
                     },

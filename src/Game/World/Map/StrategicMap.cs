@@ -13,7 +13,6 @@ using Aow.Game.Commands;
 using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
@@ -1011,7 +1010,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         {
             PlayerControl.NewFrame();
             PlayerCommunicator.Process();
-            if (!HeadlessHooks.SuppressAI && CombatMap is null && GameStatus != StrategicMapGameStatus.Terminated)
+            if (!GetEngine().Hooks.SuppressAI && CombatMap is null && GameStatus != StrategicMapGameStatus.Terminated)
             {
                 AIExecutor.Process();
             }
@@ -1145,7 +1144,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:2615
     public void StartLoadedMap()
     {
-        HeadlessHooks.BeforeStartLoadedMap?.Invoke(this);
+        GetEngine().Hooks.BeforeStartLoadedMap?.Invoke(this);
         if (!GateSwitches.EmulateOriginalBugs)
         {
             UnitControlOrNull?.RefreshStrengthCaches();
@@ -1155,7 +1154,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             }
         }
 
-        if (HeadlessHooks.TryResumeLoadedMap?.Invoke(this) != true)
+        if (GetEngine().Hooks.TryResumeLoadedMap?.Invoke(this) != true)
         {
             PlayerControl.StartLoadedMap();
         }
@@ -2331,7 +2330,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             return generator.Next(range);
         }
 
-        if (HeadlessHooks.LoadProbe is { } randomProbe)
+        if (FindEngine()?.Hooks.LoadProbe is { } randomProbe)
         {
             System.Reflection.MethodBase? caller = new System.Diagnostics.StackFrame(1).GetMethod();
             randomProbe($"random day={Day} range={range} result={result} seed={DefendersSeed} caller={caller?.DeclaringType?.FullName}.{caller?.Name}");

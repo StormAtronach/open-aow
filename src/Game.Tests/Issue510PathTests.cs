@@ -2,7 +2,6 @@ using System.Text;
 using Aow.Game.AI;
 using Aow.Game.Audio;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
@@ -180,8 +179,8 @@ public sealed class Issue510PathTests
         Assert.True(scope.Map.AIExecutor.ActivatePlayer(PlayerId.Player1));
         Assert.True(scope.Map.AIExecutor.ActivatePlayer(PlayerId.Player2));
         scope.MarkRemote();
-        Action? previous = HeadlessHooks.BeforeAIPlayerProcess;
-        HeadlessHooks.BeforeAIPlayerProcess = () =>
+        Action? previous = EngineFixture.Engine.Hooks.BeforeAIPlayerProcess;
+        EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = () =>
         {
             if (scope.Map.AIExecutor.Player == PlayerId.Player2)
             {
@@ -194,7 +193,7 @@ public sealed class Issue510PathTests
         }
         finally
         {
-            HeadlessHooks.BeforeAIPlayerProcess = previous;
+            EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = previous;
         }
 
         Assert.True(PlayerIdExtensions.ToOriginal(scope.Map.AIExecutor.Player) == expectedPlayer, userMessage: "Removing a player during the cycle used to make the next step read player 0.");
@@ -215,8 +214,8 @@ public sealed class Issue510PathTests
         Assert.True(scope.Map.AIExecutor.ActivatePlayer(PlayerId.Player1));
         scope.MarkRemote();
         bool added = false;
-        Action? previous = HeadlessHooks.BeforeAIPlayerProcess;
-        HeadlessHooks.BeforeAIPlayerProcess = () =>
+        Action? previous = EngineFixture.Engine.Hooks.BeforeAIPlayerProcess;
+        EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = () =>
         {
             if (added)
             {
@@ -233,7 +232,7 @@ public sealed class Issue510PathTests
         }
         finally
         {
-            HeadlessHooks.BeforeAIPlayerProcess = previous;
+            EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = previous;
         }
 
         Assert.Equal(PlayerId.Player2, scope.Map.AIExecutor.Player);
@@ -253,15 +252,15 @@ public sealed class Issue510PathTests
         using DriveScope scope = new();
         Assert.True(scope.Map.AIExecutor.ActivatePlayer(PlayerId.Player1));
         scope.MarkRemote();
-        Action? previous = HeadlessHooks.BeforeAIPlayerProcess;
-        HeadlessHooks.BeforeAIPlayerProcess = () => scope.Map.AIExecutor.DeactivatePlayer(PlayerId.Player1);
+        Action? previous = EngineFixture.Engine.Hooks.BeforeAIPlayerProcess;
+        EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = () => scope.Map.AIExecutor.DeactivatePlayer(PlayerId.Player1);
         try
         {
             scope.Cycle();
         }
         finally
         {
-            HeadlessHooks.BeforeAIPlayerProcess = previous;
+            EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = previous;
         }
 
         Assert.False(scope.Map.AIExecutor.Status.Contains(AIExecutorStatuses.Enabled));
@@ -290,8 +289,8 @@ public sealed class Issue510PathTests
         Assert.True(scope.Map.AIExecutor.ActivatePlayer(PlayerId.Player2));
         Assert.True(scope.Map.AIExecutor.ActivatePlayer(PlayerId.Player3));
         scope.MarkRemote();
-        Action? previous = HeadlessHooks.BeforeAIPlayerProcess;
-        HeadlessHooks.BeforeAIPlayerProcess = () =>
+        Action? previous = EngineFixture.Engine.Hooks.BeforeAIPlayerProcess;
+        EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = () =>
         {
             if (scope.Map.AIExecutor.Player == PlayerId.Player2)
             {
@@ -304,7 +303,7 @@ public sealed class Issue510PathTests
         }
         finally
         {
-            HeadlessHooks.BeforeAIPlayerProcess = previous;
+            EngineFixture.Engine.Hooks.BeforeAIPlayerProcess = previous;
         }
 
         Assert.Equal(PlayerId.Player1, scope.Map.AIExecutor.Player);

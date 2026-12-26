@@ -1,4 +1,5 @@
 // Translated from City.pas.
+using System.Collections.Immutable;
 using System.Globalization;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
@@ -11,7 +12,6 @@ using Aow.Game.Draw.Animations;
 using Aow.Game.Draw.Images;
 
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
@@ -817,7 +817,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
                 removedProduction = GetEngine().StrategicMap.Players.GetPlayers(Player).ProductionControls.Remove(Production);
             }
 
-            if (HeadlessHooks.LoadProbe is { } playerProbe)
+            if (FindEngine()?.Hooks.LoadProbe is { } playerProbe)
             {
                 playerProbe($"city-player day={GetEngine().StrategicMap.Day} city={HexX},{HexY},{HexLevel} from={PlayerIdExtensions.ToOriginal(Player)} to={PlayerIdExtensions.ToOriginal(player)} removed={removedProduction}");
             }
@@ -834,7 +834,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
             if (Player is not null)
             {
                 int addedProduction = GetEngine().StrategicMap.Players.GetPlayers(Player).ProductionControls.Add(Production);
-                if (HeadlessHooks.LoadProbe is { } addProbe)
+                if (FindEngine()?.Hooks.LoadProbe is { } addProbe)
                 {
                     addProbe($"city-add day={GetEngine().StrategicMap.Day} city={HexX},{HexY},{HexLevel} player={PlayerIdExtensions.ToOriginal(Player)} slot={addedProduction}");
                 }
@@ -2139,7 +2139,6 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
                 }
             }
 
-            s_sortingCity = this;
             Production.UnitProductions.SortChildren<UnitProduction>(CompareCityProductions);
         }
     }
@@ -2350,7 +2349,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
 
         // { Original uses the race index as the default relation. }
         int result = UnitList.UnitsToIndependentRelation(units, defaultRelation: Race);
-        if (HeadlessHooks.LoadProbe is { } combatProbe)
+        if (FindEngine()?.Hooks.LoadProbe is { } combatProbe)
         {
             List<string> defenders = [];
             for (int index = 0; index < units.Count; index++)
@@ -2481,7 +2480,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     private static readonly string s_cropFieldsFormat = "%s Crop Fields";
     private static readonly string s_overthrownFormat = "%s overthrown";
 
-    internal static RaceTerrainInfo[] RaceTerrain { get; } =
+    internal static ImmutableArray<RaceTerrainInfo> RaceTerrain { get; } =
     [
         new() {
             Bonus = TerrainTypes.None,
@@ -2538,9 +2537,6 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     private static ReadOnlySpan<byte> WoodWallPrices => [20, 40, 60, 80];
     private static ReadOnlySpan<byte> StoneWallPrices => [20, 40, 60, 80];
 
-    // The sort that reads it sets it first.
-    private static City s_sortingCity = null!;
-
     private static bool RaceInCity(int race, PlayerId? player, StrategicMap strategicMap)
     {
         bool flag = false;
@@ -2561,7 +2557,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
 
     private static int UnitLevelToCityLevel(int level) => level;
 
-    private static int CompareCityProductions(UnitProduction item1, UnitProduction item2)
+    private int CompareCityProductions(UnitProduction item1, UnitProduction item2)
     {
         UnitProduction unitProduction = item1;
         int number;
@@ -2569,7 +2565,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         if (gamePack.UnitResources.GetUnitResourceOrNull(unitProduction.UnitIndex) is not null)
         {
             number = gamePack.UnitResources.GetUnitResource(unitProduction.UnitIndex).Level * 2;
-            if (s_sortingCity.Race != -1 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes.Count > 3 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes.Items[3] == unitProduction.UnitIndex)
+            if (Race != -1 && gamePack.RaceResources.GetRaceResource(Race).SpecialUnitIndexes.Count > 3 && gamePack.RaceResources.GetRaceResource(Race).SpecialUnitIndexes.Items[3] == unitProduction.UnitIndex)
             {
                 number++;
             }
@@ -2583,7 +2579,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         if (gamePack.UnitResources.GetUnitResourceOrNull(unitProduction2.UnitIndex) is not null)
         {
             number2 = gamePack.UnitResources.GetUnitResource(unitProduction2.UnitIndex).Level * 2;
-            if (s_sortingCity.Race != -1 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes.Count > 3 && gamePack.RaceResources.GetRaceResource(s_sortingCity.Race).SpecialUnitIndexes.Items[3] == unitProduction2.UnitIndex)
+            if (Race != -1 && gamePack.RaceResources.GetRaceResource(Race).SpecialUnitIndexes.Count > 3 && gamePack.RaceResources.GetRaceResource(Race).SpecialUnitIndexes.Items[3] == unitProduction2.UnitIndex)
             {
                 number2++;
             }

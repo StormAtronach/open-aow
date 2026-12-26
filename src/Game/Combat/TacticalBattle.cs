@@ -1,7 +1,6 @@
 // Translated from AoWTC.pas.
 using Aow.Engine.Nodes;
 
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 
 using Aow.Game.Net;
@@ -133,10 +132,10 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
 
     public override CombatResult Execute()
     {
-        if (HeadlessHooks.Tactical || FrameFixtureInputs.Tactical)
+        if (FindEngine()?.Hooks is { Tactical: true } hooks)
         {
             HostPlayer = 0;
-            HeadlessHooks.TacticalExecutions++;
+            hooks.TacticalExecutions++;
         }
         CombatResult result;
         // The original refuses a walled city here with CannotBreachWall unless an attacking object can
@@ -235,7 +234,7 @@ public sealed partial class TacticalBattle(CustomNode? owner) : Battle(owner)
             }
         }
 
-        FrameFixtureInputs.TacticalInitialized?.Invoke();
+        FindEngine()?.Hooks.TacticalInitialized?.Invoke();
         return result;
     }
 }

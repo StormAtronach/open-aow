@@ -1,12 +1,23 @@
+using Aow.Engine.Nodes;
 using Aow.Game.Host;
 
 namespace Aow.Game.Tests;
 
+[Collection("Engine")]
+[EngineState]
 public sealed class AddressPhaseTests
 {
-    private sealed class Addressed(int address) : IAddressed
+    // The holder leads each read to the hooks of the engine under test.
+    private sealed class Addressed : EngineObject, IAddressed
     {
-        public int Address { get; } = address;
+        internal Addressed(int address)
+            : base(null)
+        {
+            Holder = EngineFixture.Engine;
+            Address = address;
+        }
+
+        public int Address { get; }
     }
 
     [Fact]
@@ -19,9 +30,9 @@ public sealed class AddressPhaseTests
         Addressed instance = new(standIn);
         try
         {
-            FrameFixtureInputs.PinnedAddress = address;
-            FrameFixtureInputs.AddressAnimationPhase = 0;
-            FrameFixtureInputs.WaterVariantPhase = 0;
+            EngineFixture.Engine.Hooks.PinnedAddress = address;
+            EngineFixture.Engine.Hooks.AddressAnimationPhase = 0;
+            EngineFixture.Engine.Hooks.WaterVariantPhase = 0;
             Assert.Equal(address, FrameFixtureInputs.Address(instance));
             Assert.Equal(0, FrameFixtureInputs.Address(null));
             // Looped frames take the capture phase and ignore the address.
@@ -32,8 +43,8 @@ public sealed class AddressPhaseTests
             // Combat edges stay on the address when the water phase is pinned.
             Assert.Equal(2, FrameFixtureInputs.CombatTextureVariant(instance));
 
-            FrameFixtureInputs.AddressAnimationPhase = null;
-            FrameFixtureInputs.WaterVariantPhase = null;
+            EngineFixture.Engine.Hooks.AddressAnimationPhase = null;
+            EngineFixture.Engine.Hooks.WaterVariantPhase = null;
             Assert.Equal((standIn >>> 2) & 65535, FrameFixtureInputs.AnimationOffset(instance));
             Assert.Equal(84, FrameFixtureInputs.WaterBasePhase(instance));
             Assert.Equal(0, FrameFixtureInputs.WaterBasePhase(null));
@@ -47,9 +58,9 @@ public sealed class AddressPhaseTests
         }
         finally
         {
-            FrameFixtureInputs.PinnedAddress = null;
-            FrameFixtureInputs.AddressAnimationPhase = null;
-            FrameFixtureInputs.WaterVariantPhase = null;
+            EngineFixture.Engine.Hooks.PinnedAddress = null;
+            EngineFixture.Engine.Hooks.AddressAnimationPhase = null;
+            EngineFixture.Engine.Hooks.WaterVariantPhase = null;
         }
     }
 }

@@ -17,6 +17,9 @@ internal sealed class SpellSweepPlayerInput : IPlayerInput
 {
     public string? LastRefusal { get; internal set; }
 
+    // The last live hex of the caster. A death clears the location, and the next battle places the caster on this hex.
+    public MapCoordinate CasterHome { get; internal set; } = MapCoordinate.None;
+
     public void ChooseSpellTargets(SpellCaster caster)
     {
         try

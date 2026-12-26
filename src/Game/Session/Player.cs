@@ -11,7 +11,6 @@ using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw.Images;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Net;
@@ -872,7 +871,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     // Player.PAS:425
     public void SetGameOverStatus(GameOverStatus status)
     {
-        HeadlessHooks.BeforeSetGameOverStatus?.Invoke(this, status);
+        FindEngine()?.Hooks.BeforeSetGameOverStatus?.Invoke(this, status);
         if (status != GameOverStatus && GameOverStatus == GameOverStatus.None)
         {
             GameOverStatus = status;
@@ -1171,7 +1170,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     internal void RefreshCropIncome()
     {
         int previousIncome = Income;
-        if (HeadlessHooks.LoadProbe is { } incomeStartProbe)
+        if (FindEngine()?.Hooks.LoadProbe is { } incomeStartProbe)
         {
             incomeStartProbe($"income-refresh begin seat={PlayerIdExtensions.ToOriginal(PlayerIndex)} type={PlayerType}");
         }
@@ -1180,14 +1179,14 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         {
             if (Structures[i] is PlayerCropStructure crop)
             {
-                HeadlessHooks.LoadProbe?.Invoke($"crop-update start seat={PlayerIdExtensions.ToOriginal(PlayerIndex)} location={crop.HexX},{crop.HexY},{crop.HexLevel} kind={crop.GetType().Name}");
+                FindEngine()?.Hooks.LoadProbe?.Invoke($"crop-update start seat={PlayerIdExtensions.ToOriginal(PlayerIndex)} location={crop.HexX},{crop.HexY},{crop.HexLevel} kind={crop.GetType().Name}");
                 crop.UpdateIncome();
             }
         }
 
-        HeadlessHooks.LoadProbe?.Invoke($"income-sum start seat={PlayerIdExtensions.ToOriginal(PlayerIndex)}");
+        FindEngine()?.Hooks.LoadProbe?.Invoke($"income-sum start seat={PlayerIdExtensions.ToOriginal(PlayerIndex)}");
         UpdateIncome();
-        if (HeadlessHooks.LoadProbe is { } incomeProbe)
+        if (FindEngine()?.Hooks.LoadProbe is { } incomeProbe)
         {
             incomeProbe($"income-refresh day={GetEngine().StrategicMap.Day} seat={PlayerIdExtensions.ToOriginal(PlayerIndex)} type={PlayerType} before={previousIncome} after={Income}");
         }
@@ -1460,7 +1459,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
                 MapCoordinate location = locations[index];
                 MapCoordinate locationForY = locations[index];
                 _ = hero.Place(locations[index].X, locationForY.Y, L: location.MapLevel, player: PlayerId.Independent, mode: UnitPlaceModes.ScanArea | UnitPlaceModes.CreateNewArmy);
-                if (HeadlessHooks.HeroEmerged is { } heroEmerged)
+                if (GetEngine().Hooks.HeroEmerged is { } heroEmerged)
                 {
                     try
                     {
@@ -2011,7 +2010,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         }
     }
 
-    private bool UsesCpuAttackTable() => PlayerType == PlayerType.Human && HeadlessHooks.DriveHumanSeats;
+    private bool UsesCpuAttackTable() => PlayerType == PlayerType.Human && GetEngine().Hooks.DriveHumanSeats;
 
     // Player.PAS:1398
     public bool ChangePlayerSettings(string settings, string error)

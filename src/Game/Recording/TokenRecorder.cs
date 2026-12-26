@@ -4,6 +4,7 @@ using Aow.Formats.Tree;
 using Aow.Game.AI;
 using Aow.Game.Combat;
 using Aow.Game.Commands;
+using Aow.Game.Host;
 using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
@@ -54,6 +55,7 @@ public sealed class TokenRecorder : IDisposable
 {
     private readonly StrategicMap _map;
     private readonly TokenExecutor _executor;
+    private readonly EngineHooks _hooks;
     private readonly TextWriter _events;
     private readonly TextWriter _trace;
     private readonly Func<TokenEvent, Func<JsonObject>> _capture;
@@ -106,6 +108,7 @@ public sealed class TokenRecorder : IDisposable
         _events = events;
         _trace = trace;
         GameEngine engine = map.GetEngine() ?? throw new InvalidOperationException("The map has no engine.");
+        _hooks = engine.Hooks;
         _capture = capture ?? (tokenEvent =>
         {
             ObjectNode tree = TokenEventDocument.Capture(tokenEvent, engine: engine);
@@ -116,12 +119,12 @@ public sealed class TokenRecorder : IDisposable
         _sampleHash = sampleHash;
         _isolated = new IsolatedThread("Token recorder");
         _ = SyncFramesAtPlace();
-        TokenExecutor.TokenEventAdded += OnAdded;
-        TokenExecutor.TokenEventExecuting += OnExecuting;
-        TokenExecutor.TokenEventExecuted += OnExecuted;
-        TokenExecutor.TokenEventValidated += OnValidated;
-        TokenExecutor.ProcessStarting += OnProcessStarting;
-        TokenExecutor.ProcessCompleted += OnProcessCompleted;
+        _hooks.TokenEventAdded += OnAdded;
+        _hooks.TokenEventExecuting += OnExecuting;
+        _hooks.TokenEventExecuted += OnExecuted;
+        _hooks.TokenEventValidated += OnValidated;
+        _hooks.ProcessStarting += OnProcessStarting;
+        _hooks.ProcessCompleted += OnProcessCompleted;
         _isSubscribed = true;
     }
 
@@ -296,12 +299,12 @@ public sealed class TokenRecorder : IDisposable
         }
 
         _isSubscribed = false;
-        TokenExecutor.TokenEventAdded -= OnAdded;
-        TokenExecutor.TokenEventExecuting -= OnExecuting;
-        TokenExecutor.TokenEventExecuted -= OnExecuted;
-        TokenExecutor.TokenEventValidated -= OnValidated;
-        TokenExecutor.ProcessStarting -= OnProcessStarting;
-        TokenExecutor.ProcessCompleted -= OnProcessCompleted;
+        _hooks.TokenEventAdded -= OnAdded;
+        _hooks.TokenEventExecuting -= OnExecuting;
+        _hooks.TokenEventExecuted -= OnExecuted;
+        _hooks.TokenEventValidated -= OnValidated;
+        _hooks.ProcessStarting -= OnProcessStarting;
+        _hooks.ProcessCompleted -= OnProcessCompleted;
     }
 
     private void OnProcessStarting(object? sender, EventArgs e)

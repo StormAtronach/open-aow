@@ -8,7 +8,6 @@ using Aow.Game.Combat;
 using Aow.Game.Commands;
 using Aow.Game.Draw.Animations;
 using Aow.Game.Events;
-using Aow.Game.Host;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
@@ -854,7 +853,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
 
                 // A human attack into fog becomes a plain move. A CPU attack stays an attack. A driven
                 // human keeps the attack, the same action a CPU seat issues.
-                bool isHiddenAttack = action == MoveAction.Attack && !HeadlessHooks.HandSeatToAI(armySprite.GetEngine().StrategicMap.Players.GetPlayers(armySprite.Army.Player).PlayerType);
+                bool isHiddenAttack = action == MoveAction.Attack && !armySprite.GetEngine().Hooks.HandSeatToAI(armySprite.GetEngine().StrategicMap.Players.GetPlayers(armySprite.Army.Player).PlayerType);
                 if (isHiddenAttack)
                 {
                     PathStep stepForLevel = path[0];

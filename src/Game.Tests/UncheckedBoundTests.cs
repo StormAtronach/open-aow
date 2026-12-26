@@ -76,7 +76,7 @@ public sealed class UncheckedBoundTests
         {
             for (int overlay = 0; overlay < MovePointTable.OverlayCount; overlay++)
             {
-                Assert.Equal(-1, MovementTables.MovePointTables[mask][15][overlay]);
+                Assert.Equal(-1, MovementTables.MovePointTables.ItemRef(mask)[15][overlay]);
             }
         }
     }

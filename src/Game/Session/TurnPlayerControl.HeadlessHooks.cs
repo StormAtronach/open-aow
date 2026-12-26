@@ -28,7 +28,7 @@ public partial class TurnPlayerControl
             }
         }
 
-        HeadlessHooks.AfterNewDay?.Invoke(this);
+        GetEngine().Hooks.AfterNewDay?.Invoke(this);
     }
 
     private static bool HasPlayingSeat(StrategicMap strategicMap)
@@ -48,7 +48,7 @@ public partial class TurnPlayerControl
 
     /// <summary>
     /// Completes the post-<see cref="NewDay"/> turn transition when resuming an oracle day save
-    /// written inside <see cref="HeadlessHooks.AfterNewDay"/> (issue 343, step 3). Returns
+    /// written inside <see cref="EngineHooks.AfterNewDay"/> (issue 343, step 3). Returns
     /// <c>Resumed = false</c> with a descriptive <c>StallReason</c> when <c>TurnOrder</c> is
     /// empty or holds no playing seat, leaving map seating untouched.
     /// </summary>

@@ -395,7 +395,7 @@ internal sealed class DirectedInputs(StrategicMap map, bool items, SpellId? spel
             return;
         }
 
-        TokenExecutor.TokenEventExecuted += OnTokenExecuted;
+        map.GetEngine().Hooks.TokenEventExecuted += OnTokenExecuted;
         _dispelManaSampleArmed = true;
     }
 

@@ -350,9 +350,5 @@ internal sealed class EmulatedOriginalBugs : IDisposable
     // Restores the switch. Until then only tests of the "Engine" collection run, one at a time.
     public void Dispose() => Set(_previous);
 
-    private static void Set(bool isOn)
-    {
-        s_switch.SetValue(null, value: isOn);
-        GameEngine.InitializeMovePoints();
-    }
+    private static void Set(bool isOn) => s_switch.SetValue(null, value: isOn);
 }

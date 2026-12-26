@@ -54,19 +54,19 @@ public sealed class InvariantRuleTests
         _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
         List<InvariantViolation> reported = [];
         void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
-        long checks = InvariantChecks.CheckCount;
-        InvariantChecks.Violated += Record;
+        long checks = EngineFixture.Engine.Hooks.Invariants.CheckCount;
+        EngineFixture.Engine.Hooks.Invariants.Violated += Record;
         try
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 });
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null) { Holder = EngineFixture.Engine, Player = PlayerId.Player1 });
         }
         finally
         {
-            InvariantChecks.Violated -= Record;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= Record;
         }
 
         Assert.Empty(reported);
-        Assert.Equal(checks + 1, InvariantChecks.CheckCount);
+        Assert.Equal(checks + 1, EngineFixture.Engine.Hooks.Invariants.CheckCount);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class InvariantRuleTests
         HostRequest standard = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out"]);
         HostRequest disabled = HostRequest.Parse(["--game-root", "game", "--load", "save.oasg", "--turns", "1", "--out", "out", "--no-invariant-checks"]);
 
-        Assert.True(InvariantChecks.IsEnabled);
+        Assert.True(EngineFixture.Engine.Hooks.Invariants.IsEnabled);
         Assert.True(standard.ChecksInvariants);
         Assert.False(disabled.ChecksInvariants);
     }
@@ -85,15 +85,15 @@ public sealed class InvariantRuleTests
     {
         using World world = new();
         _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
-        long checks = InvariantChecks.CheckCount;
+        long checks = EngineFixture.Engine.Hooks.Invariants.CheckCount;
 
         TokenExecutor detached = new(null);
         _ = detached.ExecuteTokenEvent(new TokenEvent(null) { Holder = EngineFixture.Engine });
-        Assert.Equal(checks, InvariantChecks.CheckCount);
+        Assert.Equal(checks, EngineFixture.Engine.Hooks.Invariants.CheckCount);
 
         using TokenManager manager = new(EngineFixture.Engine);
         _ = manager.TokenExecutor.ExecuteTokenEvent(new TokenEvent(null) { Holder = EngineFixture.Engine });
-        Assert.Equal(checks + 1, InvariantChecks.CheckCount);
+        Assert.Equal(checks + 1, EngineFixture.Engine.Hooks.Invariants.CheckCount);
     }
 
     [Fact]
@@ -613,15 +613,15 @@ public sealed class InvariantRuleTests
         void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
 
         using IDisposable listenerScope = WithRecordingListener(debugFailures);
-        using IDisposable extraRule = InvariantChecks.WithExtraRuleForTest(new ThrowingRule());
-        InvariantChecks.Violated += Record;
+        using IDisposable extraRule = EngineFixture.Engine.Hooks.Invariants.WithExtraRuleForTest(new ThrowingRule());
+        EngineFixture.Engine.Hooks.Invariants.Violated += Record;
         try
         {
             _ = executor.ProcessSystemTokenEvents();
         }
         finally
         {
-            InvariantChecks.Violated -= Record;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= Record;
         }
 
         Assert.Equal(0, executor.SystemEvents.Count);
@@ -646,18 +646,18 @@ public sealed class InvariantRuleTests
         void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
 
         using IDisposable listenerScope = WithRecordingListener(debugFailures);
-        InvariantChecks.Violated += Record;
+        EngineFixture.Engine.Hooks.Invariants.Violated += Record;
         try
         {
             TokenEvent tokenEvent = new(null) { Holder = EngineFixture.Engine };
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: tokenEvent);
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: tokenEvent);
             army.Location = new MapCoordinate(X: 1, Y: 1, MapLevel: 0);
             world.Map.Day = 4;
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: tokenEvent);
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: tokenEvent);
         }
         finally
         {
-            InvariantChecks.Violated -= Record;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= Record;
         }
 
         InvariantViolation single = Assert.Single(reported);
@@ -682,11 +682,11 @@ public sealed class InvariantRuleTests
         using World world = new();
         _ = world.PlaceArmy(x: 0, y: 0, player: PlayerId.Player1);
         using TokenManager manager = new(EngineFixture.Engine);
-        long checks = InvariantChecks.CheckCount;
+        long checks = EngineFixture.Engine.Hooks.Invariants.CheckCount;
 
         _ = manager.TokenExecutor.ExecuteTokenEvent(new NestedParentTokenEvent());
 
-        Assert.Equal(checks + 1, InvariantChecks.CheckCount);
+        Assert.Equal(checks + 1, EngineFixture.Engine.Hooks.Invariants.CheckCount);
     }
 
     [Fact]
@@ -734,20 +734,20 @@ public sealed class InvariantRuleTests
         void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
 
         using IDisposable listenerScope = WithRecordingListener(debugFailures);
-        using IDisposable extraRule = InvariantChecks.WithExtraRuleForTest(new ThrowingRule());
-        InvariantChecks.Violated += Record;
+        using IDisposable extraRule = EngineFixture.Engine.Hooks.Invariants.WithExtraRuleForTest(new ThrowingRule());
+        EngineFixture.Engine.Hooks.Invariants.Violated += Record;
         try
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
             Assert.Contains(reported, violation => violation.Rule == InvariantChecks.CheckerFaultRule);
             Assert.Contains(reported, violation => violation.Rule == "ai-group-membership");
 
             second.GroupId = 9;
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
         }
         finally
         {
-            InvariantChecks.Violated -= Record;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= Record;
         }
 
         Assert.Equal(2, reported.Count(violation => violation.Rule == "ai-group-membership"));
@@ -768,14 +768,14 @@ public sealed class InvariantRuleTests
         void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
 
         using IDisposable listenerScope = WithRecordingListener(debugFailures);
-        InvariantChecks.Violated += Record;
+        EngineFixture.Engine.Hooks.Invariants.Violated += Record;
         try
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
         }
         finally
         {
-            InvariantChecks.Violated -= Record;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= Record;
         }
 
         Assert.Contains(reported, violation => violation.Rule == "ai-group-membership");
@@ -796,14 +796,14 @@ public sealed class InvariantRuleTests
         static void ThrowOnViolation(object? sender, InvariantViolationEventArgs e) => throw new InvalidOperationException("simulated subscriber failure");
 
         using IDisposable listenerScope = WithRecordingListener(debugFailures);
-        InvariantChecks.Violated += ThrowOnViolation;
+        EngineFixture.Engine.Hooks.Invariants.Violated += ThrowOnViolation;
         try
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null) { Holder = EngineFixture.Engine });
         }
         finally
         {
-            InvariantChecks.Violated -= ThrowOnViolation;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= ThrowOnViolation;
         }
 
         Assert.Contains(debugFailures, failure => failure.Contains("ai-group-membership", comparisonType: StringComparison.Ordinal));
@@ -826,19 +826,19 @@ public sealed class InvariantRuleTests
         List<string> debugFailures = [];
         void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
 
-        long checksBefore = InvariantChecks.CheckCount;
+        long checksBefore = EngineFixture.Engine.Hooks.Invariants.CheckCount;
         using IDisposable listenerScope = WithRecordingListener(debugFailures);
-        InvariantChecks.Violated += Record;
+        EngineFixture.Engine.Hooks.Invariants.Violated += Record;
         try
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null) { Holder = EngineFixture.Engine });
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null) { Holder = EngineFixture.Engine });
         }
         finally
         {
-            InvariantChecks.Violated -= Record;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= Record;
         }
 
-        Assert.Equal(checksBefore, InvariantChecks.CheckCount);
+        Assert.Equal(checksBefore, EngineFixture.Engine.Hooks.Invariants.CheckCount);
         Assert.Empty(reported);
         Assert.Empty(debugFailures);
     }
@@ -857,16 +857,16 @@ public sealed class InvariantRuleTests
         void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
 
         using IDisposable listenerScope = WithRecordingListener(debugFailures);
-        InvariantChecks.Violated += Record;
+        EngineFixture.Engine.Hooks.Invariants.Violated += Record;
         try
         {
             spriteListField.SetValue(brokenField, value: null);
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
         }
         finally
         {
             spriteListField.SetValue(brokenField, value: saved);
-            InvariantChecks.Violated -= Record;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= Record;
         }
 
         InvariantViolation fault = Assert.Single(reported);
@@ -889,16 +889,16 @@ public sealed class InvariantRuleTests
         void Record(object? sender, InvariantViolationEventArgs e) => reported.Add(e.Violation);
 
         using IDisposable listenerScope = WithRecordingListener(debugFailures);
-        InvariantChecks.Violated += Record;
+        EngineFixture.Engine.Hooks.Invariants.Violated += Record;
         try
         {
             structuresField.SetValue(control, value: null);
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
         }
         finally
         {
             structuresField.SetValue(control, value: saved);
-            InvariantChecks.Violated -= Record;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= Record;
         }
 
         InvariantViolation fault = Assert.Single(reported);
@@ -1007,9 +1007,9 @@ public sealed class InvariantRuleTests
             hasCheapPrebuiltSprites = armySpritesField.GetValue(invariants) is not null;
             hasCheapPrebuiltSites = siteArmiesField.GetValue(invariants) is not null;
         });
-        using (InvariantChecks.WithExtraRuleForTest(cheapObserver))
+        using (EngineFixture.Engine.Hooks.Invariants.WithExtraRuleForTest(cheapObserver))
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: new TokenEvent(null!) { Holder = EngineFixture.Engine });
         }
 
         Assert.False(hasCheapPrebuiltSprites);
@@ -1036,9 +1036,9 @@ public sealed class InvariantRuleTests
             unownedBeforeRules = invariants.UnownedArmySprites;
             sitesBeforeRules = invariants.SiteArmies;
         });
-        using (InvariantChecks.WithExtraRuleForTest(fullObserver))
+        using (EngineFixture.Engine.Hooks.Invariants.WithExtraRuleForTest(fullObserver))
         {
-            InvariantChecks.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
+            EngineFixture.Engine.Hooks.Invariants.AfterTokenEvent(world.Map, tokenEvent: new EndTurnTokenEvent(null!) { Holder = EngineFixture.Engine });
         }
 
         Assert.True(hasFullPrebuiltSprites);

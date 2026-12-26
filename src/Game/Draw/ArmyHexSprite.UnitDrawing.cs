@@ -219,7 +219,7 @@ public partial class ArmyHexSprite
             if (sequence is not null)
             {
                 GameEngine engine = GetEngine();
-                if (HeadlessHooks.MoveSfxOpportunity is { } moveSfxOpportunity)
+                if (engine.Hooks.MoveSfxOpportunity is { } moveSfxOpportunity)
                 {
                     try
                     {
@@ -245,7 +245,7 @@ public partial class ArmyHexSprite
                     SfxSequence? sfxSequence = UnitGraphicsResource.SfxLibraries[1].Find(sfxId);
                     int childCount = sfxSequence?.Count ?? 0;
                     _ = sfxSequence?.Play();
-                    if (HeadlessHooks.MoveSfxPlayed is { } moveSfxPlayed)
+                    if (engine.Hooks.MoveSfxPlayed is { } moveSfxPlayed)
                     {
                         try
                         {

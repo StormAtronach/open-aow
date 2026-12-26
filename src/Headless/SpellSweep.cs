@@ -76,7 +76,6 @@ internal static partial class SpellSweep
 
     public static void Run(StrategicMap map, int fromIndex)
     {
-        s_casterHome = MapCoordinate.None;
         // The host's gameplay flag is already true here. This watch still has to span the whole run,
         // because the per-cast watch starts later and ends before the battle closes.
         // Both watches share the gate, so the handoff and a handler cannot pass each other.
@@ -123,7 +122,7 @@ internal static partial class SpellSweep
                 Stopwatch watch = Stopwatch.StartNew();
                 CastWatch castWatch = new(watchGate);
                 AppDomain.CurrentDomain.FirstChanceException += castWatch.OnFirstChance;
-                TokenExecutor.TokenEventExecuted += castWatch.OnExecuted;
+                Engine(map).Hooks.TokenEventExecuted += castWatch.OnExecuted;
                 try
                 {
                     if (entry.Tactical)
@@ -146,7 +145,7 @@ internal static partial class SpellSweep
                     // Unsubscribe first. A handler already inside the gate then adds before the snapshot,
                     // and a handler that arrives afterwards sees the watch closed.
                     AppDomain.CurrentDomain.FirstChanceException -= castWatch.OnFirstChance;
-                    TokenExecutor.TokenEventExecuted -= castWatch.OnExecuted;
+                    Engine(map).Hooks.TokenEventExecuted -= castWatch.OnExecuted;
                     List<Exception> pending;
                     lock (watchGate)
                     {
@@ -306,7 +305,7 @@ internal static partial class SpellSweep
     private static void CastBattle(StrategicMap map, Player player, Hero hero, CastEntry entry, SpellSweepPlayerInput input, int mana, Stopwatch watch, CastWatch castWatch)
     {
         input.LastRefusal = null;
-        MapCoordinate home = CasterHome(hero);
+        MapCoordinate home = CasterHome(input, hero);
         int rollCap = CanMiss(entry.Spell) ? CombatRollCap : 1;
         for (int attempt = 1; attempt <= rollCap; attempt++)
         {
@@ -440,18 +439,15 @@ internal static partial class SpellSweep
         return false;
     }
 
-    // The last live hex of the caster. A death clears the location, and the next battle places the caster on this hex.
-    private static MapCoordinate s_casterHome = MapCoordinate.None;
-
-    private static MapCoordinate CasterHome(Hero hero)
+    private static MapCoordinate CasterHome(SpellSweepPlayerInput input, Hero hero)
     {
         MapCoordinate location = hero.GetLocation();
         if (location.MapLevel >= 0)
         {
-            s_casterHome = location;
+            input.CasterHome = location;
         }
 
-        return s_casterHome;
+        return input.CasterHome;
     }
 
     // The caster keeps a second army outside the battle. Losing the stack in the fight then leaves one army, and the seat stays in the game.
@@ -858,7 +854,7 @@ internal static partial class SpellSweep
             }
         }
 
-        InvariantChecks.Violated += OnViolated;
+        Engine(map).Hooks.Invariants.Violated += OnViolated;
         try
         {
             foreach (InvariantViolation violation in InvariantChecks.Check(InvariantWorld.Of(map)))
@@ -872,7 +868,7 @@ internal static partial class SpellSweep
         }
         finally
         {
-            InvariantChecks.Violated -= OnViolated;
+            Engine(map).Hooks.Invariants.Violated -= OnViolated;
         }
 
         return string.Join(" | ", values: found);

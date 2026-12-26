@@ -92,8 +92,8 @@ public sealed class NetworkTroopHoldTests
         world.Map.ExecutingEventLog += RecordLog;
         List<InvariantViolation> violations = [];
         void RecordViolation(object? sender, InvariantViolationEventArgs e) => violations.Add(e.Violation);
-        long checksBefore = InvariantChecks.CheckCount;
-        InvariantChecks.Violated += RecordViolation;
+        long checksBefore = EngineFixture.Engine.Hooks.Invariants.CheckCount;
+        EngineFixture.Engine.Hooks.Invariants.Violated += RecordViolation;
         try
         {
             TerminatePlayerTokenEvent terminate = new(null)
@@ -115,7 +115,7 @@ public sealed class NetworkTroopHoldTests
         }
         finally
         {
-            InvariantChecks.Violated -= RecordViolation;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= RecordViolation;
             world.Map.ExecutingEventLog -= RecordLog;
         }
 
@@ -177,7 +177,7 @@ public sealed class NetworkTroopHoldTests
 
         // No troop is removed, transferred, disposed or held by a dead holder.
         AssertTroopsIntact(world.Map, snapshots: before);
-        Assert.True(InvariantChecks.CheckCount > checksBefore);
+        Assert.True(EngineFixture.Engine.Hooks.Invariants.CheckCount > checksBefore);
         Assert.Empty(violations);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
@@ -222,7 +222,7 @@ public sealed class NetworkTroopHoldTests
 
         List<InvariantViolation> violations = [];
         void RecordViolation(object? sender, InvariantViolationEventArgs e) => violations.Add(e.Violation);
-        InvariantChecks.Violated += RecordViolation;
+        EngineFixture.Engine.Hooks.Invariants.Violated += RecordViolation;
         try
         {
             TerminatePlayerTokenEvent terminate = new(null)
@@ -277,7 +277,7 @@ public sealed class NetworkTroopHoldTests
         }
         finally
         {
-            InvariantChecks.Violated -= RecordViolation;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= RecordViolation;
         }
 
         // At least one handed-over troop ends the turn adopted into an AI group (not a vacuous pass).
@@ -356,7 +356,7 @@ public sealed class NetworkTroopHoldTests
         world.Map.ExecutingEventLog += CaptureLog;
         List<InvariantViolation> violations = [];
         void RecordViolation(object? sender, InvariantViolationEventArgs e) => violations.Add(e.Violation);
-        InvariantChecks.Violated += RecordViolation;
+        EngineFixture.Engine.Hooks.Invariants.Violated += RecordViolation;
         try
         {
             ArmyHexSprite attackerSprite = world.Field(2, 2).GetArmyHexSprite()!;
@@ -390,7 +390,7 @@ public sealed class NetworkTroopHoldTests
         }
         finally
         {
-            InvariantChecks.Violated -= RecordViolation;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= RecordViolation;
             world.Map.ExecutingEventLog -= CaptureLog;
         }
 
@@ -455,8 +455,8 @@ public sealed class NetworkTroopHoldTests
         world.Map.ExecutingEventLog += CaptureLog;
         List<InvariantViolation> violations = [];
         void RecordViolation(object? sender, InvariantViolationEventArgs e) => violations.Add(e.Violation);
-        long checksBefore = InvariantChecks.CheckCount;
-        InvariantChecks.Violated += RecordViolation;
+        long checksBefore = EngineFixture.Engine.Hooks.Invariants.CheckCount;
+        EngineFixture.Engine.Hooks.Invariants.Violated += RecordViolation;
         try
         {
             ArmyHexSprite attackerSprite = world.Field(2, 2).GetArmyHexSprite()!;
@@ -490,7 +490,7 @@ public sealed class NetworkTroopHoldTests
         }
         finally
         {
-            InvariantChecks.Violated -= RecordViolation;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= RecordViolation;
             world.Map.ExecutingEventLog -= CaptureLog;
         }
 
@@ -507,7 +507,7 @@ public sealed class NetworkTroopHoldTests
         Assert.False(defenderArmy.IsDisposed);
         Assert.Same(attackerArmy, world.Field(2, 2).GetArmyHexSprite()?.Army);
         AssertTroopsIntact(world.Map, snapshots: before);
-        Assert.True(InvariantChecks.CheckCount > checksBefore);
+        Assert.True(EngineFixture.Engine.Hooks.Invariants.CheckCount > checksBefore);
         Assert.Empty(violations);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
@@ -532,8 +532,8 @@ public sealed class NetworkTroopHoldTests
 
         List<InvariantViolation> violations = [];
         void RecordViolation(object? sender, InvariantViolationEventArgs e) => violations.Add(e.Violation);
-        long checksBefore = InvariantChecks.CheckCount;
-        InvariantChecks.Violated += RecordViolation;
+        long checksBefore = EngineFixture.Engine.Hooks.Invariants.CheckCount;
+        EngineFixture.Engine.Hooks.Invariants.Violated += RecordViolation;
         try
         {
             ArmyHexSprite attackerSprite = world.Field(2, 2).GetArmyHexSprite()!;
@@ -554,7 +554,7 @@ public sealed class NetworkTroopHoldTests
         }
         finally
         {
-            InvariantChecks.Violated -= RecordViolation;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= RecordViolation;
         }
 
         Assert.Equal(0, world.Map.TokenManager.GetTokenControl(PlayerId.Player2).GetCount());
@@ -562,7 +562,7 @@ public sealed class NetworkTroopHoldTests
         Assert.False(defenderArmy.IsDisposed);
         Assert.Same(attackerArmy, world.Field(2, 2).GetArmyHexSprite()?.Army);
         AssertTroopsIntact(world.Map, snapshots: before);
-        Assert.True(InvariantChecks.CheckCount > checksBefore);
+        Assert.True(EngineFixture.Engine.Hooks.Invariants.CheckCount > checksBefore);
         Assert.Empty(violations);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
@@ -626,8 +626,8 @@ public sealed class NetworkTroopHoldTests
         // delivery and player termination meet in one test, then clear the remaining two events.
         List<InvariantViolation> violations = [];
         void RecordViolation(object? sender, InvariantViolationEventArgs e) => violations.Add(e.Violation);
-        long checksBefore = InvariantChecks.CheckCount;
-        InvariantChecks.Violated += RecordViolation;
+        long checksBefore = EngineFixture.Engine.Hooks.Invariants.CheckCount;
+        EngineFixture.Engine.Hooks.Invariants.Violated += RecordViolation;
         try
         {
             ExecuteResult result = world.Map.TokenManager.TokenExecutor.ExecuteTokenEvent(deliveredTerminate);
@@ -635,7 +635,7 @@ public sealed class NetworkTroopHoldTests
         }
         finally
         {
-            InvariantChecks.Violated -= RecordViolation;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= RecordViolation;
         }
 
         Player leavingPlayer = world.Map.Players[PlayerId.Player2];
@@ -653,7 +653,7 @@ public sealed class NetworkTroopHoldTests
         Assert.False(firstArmy.IsDisposed);
         Assert.False(secondArmy.IsDisposed);
         AssertTroopsIntact(world.Map, snapshots: before);
-        Assert.True(InvariantChecks.CheckCount > checksBefore);
+        Assert.True(EngineFixture.Engine.Hooks.Invariants.CheckCount > checksBefore);
         Assert.Empty(violations);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
@@ -729,8 +729,8 @@ public sealed class NetworkTroopHoldTests
 
         List<InvariantViolation> violations = [];
         void RecordViolation(object? sender, InvariantViolationEventArgs e) => violations.Add(e.Violation);
-        long checksBefore = InvariantChecks.CheckCount;
-        InvariantChecks.Violated += RecordViolation;
+        long checksBefore = EngineFixture.Engine.Hooks.Invariants.CheckCount;
+        EngineFixture.Engine.Hooks.Invariants.Violated += RecordViolation;
         try
         {
             world.Map.PlayerControl.ValidateTurnTiming();
@@ -743,13 +743,13 @@ public sealed class NetworkTroopHoldTests
         }
         finally
         {
-            InvariantChecks.Violated -= RecordViolation;
+            EngineFixture.Engine.Hooks.Invariants.Violated -= RecordViolation;
         }
 
         Assert.False(firstArmy.IsDisposed);
         Assert.False(secondArmy.IsDisposed);
         AssertTroopsIntact(world.Map, snapshots: before);
-        Assert.True(InvariantChecks.CheckCount > checksBefore);
+        Assert.True(EngineFixture.Engine.Hooks.Invariants.CheckCount > checksBefore);
         Assert.Empty(violations);
         Assert.Empty(InvariantChecks.Check(world.Invariants));
     }
