@@ -114,6 +114,21 @@ public abstract class PropertyCodec
     /// <summary>What <see cref="WriteTree"/> leaves out of the document and the rules do not compute, or null. <see cref="ReadTree"/> gets it as <see cref="Tree.DocumentSite.Original"/>.</summary>
     internal virtual JsonValue? WriteResidue(Tree.TreeValue value, Tree.DocumentSite site) => null;
 
+    /// <summary>
+    /// The members that the codec has in the document of an object of <paramref name="ownerClass"/>,
+    /// when it is not one member under the name of the property. Such a codec writes and reads them
+    /// with <see cref="WriteMembers"/> and <see cref="ReadMembers"/>.
+    /// </summary>
+    internal virtual IReadOnlyList<string>? DocumentMembers(SchemaClass ownerClass) => null;
+
+    /// <summary>Writes the members of a codec that has more than one.</summary>
+    internal virtual void WriteMembers(Tree.TreeValue? value, JsonObject json, Mapping.Residue residue, Tree.DocumentSite site)
+        => throw new InvalidOperationException($"{GetType().Name} has one member.");
+
+    /// <summary>Reads the members of a codec that has more than one.</summary>
+    internal virtual Tree.TreeValue? ReadMembers(JsonObject document, Mapping.StoredResidue residue, Tree.DocumentSite site)
+        => throw new InvalidOperationException($"{GetType().Name} has one member.");
+
     internal static PropertyCodec Create(JsonObject source, FormatSchema schema, string path)
     {
         string codec = ((JsonString)source["codec"]!).Value;

@@ -4,7 +4,7 @@ The persistence layer is the tree in `src/Formats/Tree`, namespace `Aow.Formats.
 
 Own loads and saves of the in-scope profiles use the document backend (section 12). Import, export and the packet adapter use the original backend (sections 12, 15 and 16). The game set files, the system hero and item libraries and the e-mail game index stay original files (section 13). Port-only state lives in the own document (section 17). The public surface of the tree is the interface in section 18.
 
-The own document is version 15. A document of any other version is refused. There is no migration from an older own document.
+The own document is version 16. A document of any other version is refused. There is no migration from an older own document.
 
 Steps 1 to 4 of the exit (`own-formats.md` 6.3) are done. Step 5 is done for port-only state, one extended array, validation through the document backend, and the inventory of section 18. The migration chain is dropped. Own formats are not stable yet, so there is no chain to keep. There is no pinned schema and no `versions.json` history for a migration.
 

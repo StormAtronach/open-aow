@@ -19,13 +19,13 @@ public sealed class ComputedMemberTests
             {"$class": "Player", "LeaderSetup": {"SpherePicksMax": 2}, "MagicControl": {"ResearchPercentage": 50}},
             {"$class": "Player", "LeaderSetup": {"SpherePicksMax": 2}, "MagicControl": {"ResearchPercentage": 50}}],
           "HeroControl": {"Heroes": [{"$class": "Hero", "UnitId": 9, "Player": 1}]},
-          "Map": {"$class": "MapContainer", "Width": 2, "Height": 2, "Levels": [
-            {"$class": "MapLevel", "Fields": [[{}, {}], [{}, {"HexSpriteList": [{"$class": "City"}]}]]},
-            {"$class": "MapLevel", "Fields": [[{}, {}], [
-              {"HexSpriteList": [{"$class": "ArmyHexSprite", "Army": {"Player": 1, "Units": [
+          "Map": {"Width": 2, "Height": 2, "Levels": {
+            "Surface": {"Things": [{"$class": "City", "At": [1, 1]}]},
+            "Underground": {"Things": [
+              {"$class": "ArmyHexSprite", "At": [0, 1], "Army": {"Player": 1, "Units": [
                 {"$class": "Troop", "UnitId": 7, "AbilityBits": [3, 12], "AbilityData": [
-                  {"$class": "UnitEnchantmentAbilityData", "Ability": 12, "Enchantment": {"$class": "UnitEnchantment"}}]}]}}]},
-              {"HexSpriteList": [{"$class": "ArmyHexSprite", "Army": {"Units": [{"$class": "Troop", "UnitId": 8}]}}]}]]}]}
+                  {"$class": "UnitEnchantmentAbilityData", "Ability": 12, "Enchantment": {"$class": "UnitEnchantment"}}]}]}},
+              {"$class": "ArmyHexSprite", "At": [1, 1], "Army": {"Units": [{"$class": "Troop", "UnitId": 8}]}}]}}}
         }
         """;
 
@@ -181,12 +181,12 @@ public sealed class ComputedMemberTests
 
     /// <summary>A document that states such a member is refused, also with the right value.</summary>
     [Theory]
-    [InlineData("""{"$class":"City"}""", """{"$class":"City","HexX":1}""", "root.Map.Levels[0].Fields[1][1].HexSpriteList[0].HexX")]
-    [InlineData("\"Army\": {\"Player\": 1,", "\"Army\": {\"Location\": [0, 1], \"Player\": 1,", "root.Map.Levels[1].Fields[1][0].HexSpriteList[0].Army.Location")]
-    [InlineData("\"UnitId\": 8", "\"Player\": 0, \"UnitId\": 8", "root.Map.Levels[1].Fields[1][1].HexSpriteList[0].Army.Units[0].Player")]
-    [InlineData("\"AbilityBits\": [3, 12]", "\"AbilityCount\": 13, \"AbilityBits\": [3, 12]", "root.Map.Levels[1].Fields[1][0].HexSpriteList[0].Army.Units[0].AbilityCount")]
-    [InlineData("\"AbilityBits\": [3, 12]", "\"AbilityDataIds\": [12], \"AbilityBits\": [3, 12]", "root.Map.Levels[1].Fields[1][0].HexSpriteList[0].Army.Units[0].AbilityDataIds")]
-    [InlineData("\"Ability\": 12,", "\"Ability\": 12, \"EnchantmentAbilityId\": 12,", "root.Map.Levels[1].Fields[1][0].HexSpriteList[0].Army.Units[0].AbilityData[0].EnchantmentAbilityId")]
+    [InlineData("""{"$class":"City",""", """{"$class":"City","HexX":1,""", "root.Map.Levels.Surface.Things[0].HexX")]
+    [InlineData("\"Army\": {\"Player\": 1,", "\"Army\": {\"Location\": [0, 1], \"Player\": 1,", "root.Map.Levels.Underground.Things[0].Army.Location")]
+    [InlineData("\"UnitId\": 8", "\"Player\": 0, \"UnitId\": 8", "root.Map.Levels.Underground.Things[1].Army.Units[0].Player")]
+    [InlineData("\"AbilityBits\": [3, 12]", "\"AbilityCount\": 13, \"AbilityBits\": [3, 12]", "root.Map.Levels.Underground.Things[0].Army.Units[0].AbilityCount")]
+    [InlineData("\"AbilityBits\": [3, 12]", "\"AbilityDataIds\": [12], \"AbilityBits\": [3, 12]", "root.Map.Levels.Underground.Things[0].Army.Units[0].AbilityDataIds")]
+    [InlineData("\"Ability\": 12,", "\"Ability\": 12, \"EnchantmentAbilityId\": 12,", "root.Map.Levels.Underground.Things[0].Army.Units[0].AbilityData[0].EnchantmentAbilityId")]
     [InlineData("\"HeroControl\":", "\"HeroControlCopy\": {}, \"HeroControl\":", "root.HeroControlCopy")]
     [InlineData("\"HeroControl\":", "\"StructureControl\": {\"CityCount\": 1}, \"HeroControl\":", "root.StructureControl.CityCount")]
     [InlineData("\"Height\": 2,", "\"Height\": 2, \"LevelCount\": 2,", "root.Map.LevelCount")]
@@ -203,7 +203,7 @@ public sealed class ComputedMemberTests
     [Theory]
     [InlineData("Hero", """{"Player":3}""")]
     [InlineData("Army", """{"Location":[4,5,"Surface"]}""")]
-    [InlineData("MapLevel", """{"Width":1,"Height":1,"HexLevel":2,"Fields":[[{}]]}""")]
+    [InlineData("MapLevel", """{"Width":1,"Height":1,"HexLevel":2}""")]
     [InlineData("UnitEnchantment", """{"EnchantmentAbilityId":4,"UnitId":6}""")]
     public void AMemberAtAnotherPlaceIsOrdinary(string className, string json)
         => Assert.Equal(json, JsonWriter.ToMinimalText(Write(className, node: Read(className, document: Parse(json)))));

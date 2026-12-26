@@ -140,7 +140,7 @@ occupy separate lines and ordinary objects and arrays expand. Empty containers
 are `{}` and `[]`. Readers accept bounded user-compressed gzip documents. No
 writer emits gzip.
 
-There are two formatting exceptions. The first is a list of numbers, booleans and names. It takes
+There are three formatting exceptions. The first is a list of numbers, booleans and names. It takes
 one line where the whole line stays within 100 columns, and a longer list is filled into lines of
 up to 100 columns. A string that is empty or has white space in it is a text and not a name, so a
 list that holds one keeps one item per line:
@@ -150,13 +150,12 @@ list that holds one keeps one item per line:
 "AIValidAttackPlayers": [1, 2, 3, 5, 8]
 ```
 
-The second exception is `Fields[y][x]`. Coordinates are zero-based,
-rows increase in engine y order and elements in engine x order. There are exactly
-`Height` rows of `Width` objects. Each entire row occupies one line, including
-compact nested objects and sprite lists, with one space after colons and commas.
-No new reference mechanism is introduced. The writer (`src/Formats/Json/JsonWriter.cs`) writes
-any member named `Fields` that holds an array of arrays as rows, so a parsed document writes back
-canonically without the decoder's layout marks.
+The second exception is a row of a map level (2.3, levels). Each row of a layer, of a picture and
+of the cells of a tactical map takes one line, with compact values inside and one space after
+colons and commas. The third is the legend of a layer, with one kind on each line. The writer
+(`src/Formats/Json/JsonWriter.cs`) knows these lists by the names of their members: `Rows`,
+`Viewed`, `Cells`, `MoveMarks`, the members of `Explored`, and `Legend`. So a parsed document
+writes back canonically without marks of the decoder.
 
 Integers use invariant decimal without leading plus signs or zeroes. Integer
 negative zero normalizes to `0`. Hex has lowercase digits and even length. Strings
@@ -172,7 +171,7 @@ exponent keeps its text in the document. Only the codec of a single accepts such
 ```json
 {
   "$format": "OpenAoW",
-  "$version": 15,
+  "$version": 16,
   "$kind": "save",
   "$container": {
     "profile": "world-hsm",
@@ -241,8 +240,8 @@ domain in the schema. The unit validators of 2.7 name the one domain the game ch
 case tables (2.3). `legacyShapes` holds the one named legacy rule, `LEGACY_VALLEY01_SPRITE`
 (section 9).
 
-`src/Formats/versions.json` pins the current version (15) with the schema's SHA-256
-`9bd9492ca99d9b3b8769355a137ca6ccbe5c6d7f24f1d25f3a4b19c1c1a75546`, the codec contracts of that
+`src/Formats/versions.json` pins the current version (16) with the schema's SHA-256
+`ea88af052d0cac98fccf82c9268eb7f9618d7d56b6406cbfffca8d97792e3307`, the codec contracts of that
 version (`property-table-2`, `cfs-1`, `hsm-header-2`, `hss-header-2`, `stored-object-1`, `written-object-1`, `cp1252-frozen-1`, `enum-1`, `set-1`, `int-array-1`, `record-2`, `bit-array-3`, `raw-1`, `list-element-2`, `grouped-list-2`, `bit-list-3`, `single-1`, `terrain-list-1`, `terrain-grid-1`, `ilb-2`, `image-sequences-2`, `fixed-slot-2`, `coordinate-2`) and the mapping
 contracts `DiplomaticProposal-2` and `ProductionOrder-2`. `unitMappings` names the persisted
 classes whose game load needs a unit mapping (`Altar`, `City`, `DiplomaticAction`, `Fire`, `GamePack`, `Hero`, `HolyGround`, `MapContainer`,
@@ -298,6 +297,11 @@ the load by its living units.
 `GlobalMagicControl.NextEnchantmentId` starts at 1 and is always written. An enchantment of the
 world or of a city has an id above 0. One that has none, from an original file or an edit, gets the
 next id at the load.
+
+Version 16 (issue 466) writes the cells of a map level as layers, pictures and a list of things (2.3,
+levels), and names the levels of a map. The class of a map and of a level is left out where it is
+the usual one. The move marks of the cells are computed. The persistence tree and the original
+image are the same as in version 15.
 
 Class names are the C# names, member names the names of the C# members they bind, and record
 fields and enum members their C# names. A type row of `names.csv` can pin a stored class name
@@ -363,6 +367,9 @@ These rules hold since version 13. The table below them names the value of each 
   everywhere. A member that is left out holds no position. `AIGroup.TargetLocation` has three
   states: a target, `null` for a target that was dropped, and left out for a group that never
   had one. `Player.View` is left out at the corner of the first level.
+- **Classes.** An object in a list names its class as `$class`. A schema class can name the usual
+  class of its children (`childClass`), and a child of this class leaves it out: `MapContainer` for
+  the map of a game and `MapLevel` for a level. A document that states it is read too.
 - **Residue.** `$original` is the last member of an object. It holds what an exact original
   image needs beside the values: `$slot`, a slot that the rule of the list does not give,
   `$absent`, the names of the members that the original file did not store, and under the name of
@@ -389,12 +396,88 @@ These rules hold since version 13. The table below them names the value of each 
     `Size`, `Mode`, `Entrance`, `GenerateMode`, `MagicSpheres`, `Enchantment` and `ImageLibrary`.
     No original file names one of them in `$absent`.
 
+**Levels.** `Levels` of a map holds each level under its name: `Surface`, `Underground`, `Depths`. A
+level needs the ones before it. The cells of a level are not one list. Each kind of thing that a
+person looks for has a form of its own:
+
+```json
+"Surface": {
+  "Ground": {
+    "Legend": {
+      "H05": {"$class": "Hex", "ResourceId": 5},
+      "W00": {"$class": "WaterHex"}
+    },
+    "Rows": [
+      "W00 H05 H05",
+      "H05 H05 ."
+    ]
+  },
+  "Explored": {
+    "Player[1]": [
+      "##.",
+      "#.."
+    ]
+  },
+  "Viewed": [
+    "#..",
+    "..."
+  ],
+  "Things": [
+    {
+      "$class": "City",
+      "At": [2, 0],
+      "Name": "Primas"
+    }
+  ]
+}
+```
+
+- `Ground`, `Cover` and `Roads` are the layers, from the bottom. A layer holds the objects that have
+  no other value than their class and their `ResourceId`. `Legend` gives each kind a code, and
+  `Rows` has one line for each row of the map with one code for each cell and `.` for a cell without
+  an object of this layer. The rows go from y = 0 and the cells from x = 0. Any number of spaces
+  stands between two codes. The writer makes a code from the first letter of the class and the last
+  two digits of the number in base 36, and takes one more digit where two kinds share it. Two classes
+  that share the letter and the number take the letters and digits of their whole names, and where
+  those are the same too, a name with other signs adds the place and the number of each such sign.
+  The reader takes any code of letters and digits, so a person can add a kind with a name such as
+  `swamp`. A kind that no cell has is accepted, and the next save leaves it out. A number that the
+  scenario set does not have is a kind as any other.
+- `Explored` has a picture for each player who explored a cell, `#` for an explored cell. The name
+  counts from 1, so `Player[1]` is the player with the bit 0.
+- `Viewed` is the picture of the cells where an object that sees stands or stood, such as an army or a
+  tower (`MapField.ViewerFlag`). A load sets it for the objects that are there and clears it nowhere,
+  so it is state.
+- `Things` holds every other object, in the order of the rows, then the columns, then from the
+  bottom of the cell. `At` is its cell. The objects of the layers lie below the things of a cell. An
+  object that lies out of the order of the layers is a thing, and so is each object above it, so the
+  order in a cell is never lost.
+- A level of a tactical map has no layers and no things. `Cells[y][x]` lists the objects of each
+  cell from the bottom.
+- A member without content is left out, so an empty level is `{}`. `Width` and `Height` stand at the
+  map. A row of another length and another number of rows are refused with `E_DIMENSIONS`, a code
+  that is not in the legend with `E_LEGEND` and its column, and a class that belongs to another
+  layer with `E_CLASS_FAMILY`.
+- The move marks of a cell (`MoveOver`, `MoveOn` and `MoveExclusive`) follow from the objects on it.
+  The game clears them and sets them again at each load (`MapField.UpdateMapField`, called for each
+  cell by `MapContainer.AttachToEngineAfterChildren`), so they have no effect in a file. The marks
+  of a file that its objects do not give are residue: `"$original": {"Fields": {"MoveMarks": [...]}}`
+  has `.` for a cell whose marks are the computed ones, a digit for other ones and `z` for a stored
+  zero. A picture of another size is ignored. Nearly all of these marks are in tactical maps, where
+  the marks of terrain follow from the images and the document does not compute them.
+
+The schema says which class is on which layer (`layer`), which layers a level has (`layers`) and
+which marks a class sets (`moveMarks`). A class has the layer and the marks of its base. The reader
+and the writer know no class of a layer by name, so a new class needs an entry in the schema and no
+other change here. The schema is the one that is built into the game. No mod input for it exists
+today, so a mod cannot add a class to a layer yet.
+
 The computed members are these. A member that stands at another place than the one of the table is
 an ordinary member, such as the `Player` of a hero in a list of heroes.
 
 | member | place | value |
 | --- | --- | --- |
-| `HexX`, `HexY` | an object in `HexSpriteList` | the column and the row of its cell |
+| `HexX`, `HexY` | an object on a cell | the column and the row of its cell |
 | `Army.Location` | the army of an `ArmyHexSprite` on a level | the cell and the level |
 | `Unit.Player` | a unit in `Units` of an army, and the `LeaderSetup` of a player | the player of the army, the number of the player |
 | `Player.PlayerIndex`, `Race.RaceIndex` | the list of players, the list of races | the position |
@@ -434,8 +517,8 @@ storage streams name the same operations by CLR type (`persistence-tree.md` 1): 
 | `rwEObject` | Object with fixed class from schema context, no editable `$class` |
 | `rwCreateEObject` | Object with `$class`, `null` for stored class id 0, absent for absent property |
 | `rwChildren` | The list of the class in semantic traversal order, with the slot rule of the class |
-| Map property 6 | `Fields[y][x]`, fixed field class from the level profile. Since PE-2c-4 the tree and the direct original path store it too, as a grid of the level's width and height |
-| Dynamic sprites | `HexSpriteList` in original table order with `$class`. The sprite ids carry no identity. Since PE-2c-4 the tree and the direct original path store them too, at ids 50 and on |
+| Map property 6 | The layers, the pictures and the things of a level (2.3, levels). Since PE-2c-4 the tree and the direct original path store it too, as a grid of the level's width and height |
+| Dynamic sprites | The objects of a cell in original table order. The sprite ids carry no identity. Since PE-2c-4 the tree and the direct original path store them too, at ids 50 and on |
 | Keyed dynamic members | `AbilityOwner.AbilityData` and `ItemControl.Items`: an array of created objects in stored order, each with `$class`. An ability has its number as `Ability`, and the slot of an item is its position. The fixed objects of `AbilityControl.Abilities` and `SpellControl.RegisteredSpells` are an array in stored order with `Ability` and `Spell`, and no `$class`. A stored null is `{"$class": null}`. Since PE-2c-2 and PE-2c-5 the tree and the direct original path store them too |
 | Campaign map stream | `Map`, a nested document with `$container`. Empty and absent states remain distinct under the profile. `Campaign` ids 5 (size) and 6 (bytes) form the one member. Export compresses the payload again at the level the container names. Since PE-2c-4 the tree holds the file's bytes and the direct original path stores them. The direct document path imports and exports the nested document through its profile |
 | Production item and diplomatic action | `$case`, the case name of the registered kind, then that case's fields. Stored members the case does not use are constant 0 (refused on load where the original reader acts on them, ignored elsewhere, written as 0 on export). An unregistered key reads as the case `Unknown`, which keeps the discriminator as `Kind` and every value |
@@ -499,7 +582,7 @@ Reserved members have this total order wherever permitted by schema: `$format`,
 `$padding`, `$bits`, `$ilb`, `$text`. `$original` stands behind the ordinary members, and `$slot`
 and `$absent` stand only inside it. `$mods` is an array and `$record` an object of the envelope.
 The reader carries both and nothing uses them yet. `$ext` is reserved for a later version and
-refused in version 14. `$reserved`, `$residue` and `$layout` are refused as unknown reserved members. Envelope `root` follows
+refused in version 16. `$reserved`, `$residue` and `$layout` are refused as unknown reserved members. Envelope `root` follows
 reserved members. Ordinary properties follow frozen schema ordinals, initially
 inherited `ReadWrite` order with base fields first. Mapped record fields have their
 own ordinals. Future extension maps sort keys by ordinal Unicode scalar value.
@@ -596,7 +679,7 @@ identifiers of the current version. A test checks them. Golden binary/document p
 too, since unchanged mapping names do not prove unchanged code. Mapping implementation changes
 receive format-change review.
 
-Version 15 is the current version (2.2). Version 12 stores natural-width integers and logical signed values in own documents. A member marked `mapping: twos-complement` uses the original unsigned byte or word only as storage. Its JSON value is the signed model value, and original import and export apply that mapping once. Plain unsigned members do not use it. Original-image writers refuse values outside their declared Delphi fields (`deviations.md` section 132). Version 11 adds the persisted order lists of `Player`, `PlayerMagicControl`, `UnitControl`, `AIGroup`, and `Army.IndependentRelation`. Version 10 adds `AIGroup.Status`, `AIGroup.UnitOrder`, `HeroControl.HeroOrder`, and `Player.StructureOrder`. Version 9 renames the four Cosmetic Surgery schema classes to the game's Cosmagic Surgery names (issue 363). Issue 230 deleted the migration chain of versions 1 to 5 (`1-symbolic-enum-set-array`, `2-record-bit-primitive`, `3-lists`, `4-resources` and the member name step), the pinned schemas `schema-v1.json` to `schema-v4.json`, the schema's `oldNames`, the enum member aliases of `names.csv`, the golden historical hero lists, and the per-version history of `versions.json`. `VersionTests` check that the current version reads and that a newer and an older one fail. The production order and diplomatic proposal mappings landed inside 9.7-3, before any game wrote a document, so they were part of version 1.
+Version 16 is the current version (2.2). Version 12 stores natural-width integers and logical signed values in own documents. A member marked `mapping: twos-complement` uses the original unsigned byte or word only as storage. Its JSON value is the signed model value, and original import and export apply that mapping once. Plain unsigned members do not use it. Original-image writers refuse values outside their declared Delphi fields (`deviations.md` section 132). Version 11 adds the persisted order lists of `Player`, `PlayerMagicControl`, `UnitControl`, `AIGroup`, and `Army.IndependentRelation`. Version 10 adds `AIGroup.Status`, `AIGroup.UnitOrder`, `HeroControl.HeroOrder`, and `Player.StructureOrder`. Version 9 renames the four Cosmetic Surgery schema classes to the game's Cosmagic Surgery names (issue 363). Issue 230 deleted the migration chain of versions 1 to 5 (`1-symbolic-enum-set-array`, `2-record-bit-primitive`, `3-lists`, `4-resources` and the member name step), the pinned schemas `schema-v1.json` to `schema-v4.json`, the schema's `oldNames`, the enum member aliases of `names.csv`, the golden historical hero lists, and the per-version history of `versions.json`. `VersionTests` check that the current version reads and that a newer and an older one fail. The production order and diplomatic proposal mappings landed inside 9.7-3, before any game wrote a document, so they were part of version 1.
 
 9.7-1 uses `Aow.Rtl.Cp1252` from 9.5-P1b, including `IsMapped`, never `AnsiString`.
 It does not wait for 9.5-1. The table is frozen from 9.7-1 onward. Fixtures cover
@@ -642,8 +725,10 @@ document that holds port-only state is valid. The original export still refuses 
 rules that `ClassRegistry` registers in its third block: `StrategicMap.CurrentPlayer` and
 `StrategicMap.TurnOrder` name players of the `player-slot` domain (`root.Players`), a
 `StrategicMap` needs its `MapContainer` child, and a `MapContainer` has a width and a height of 1 to 255 and
-holds 1 to 255 `MapLevel` (Delphi `TMapLevel`) children. The size and the index of a level and the count of
-the levels are computed (2.3). The field-grid codec proves the cell count
+holds 1 to 3 `MapLevel` (Delphi `TMapLevel`) children, one for each name. An original file or a map of a
+network host with a fourth level is refused with `E_RANGE` when it is read ("A map has at most three
+levels."), because no save can hold it. The size and the index of a level and the count of
+the levels are computed (2.3). The codec of the levels proves the cell count
 before these content rules run. A combat-party `Position` equals the stored slot. In a tree that comes from an
 image the load checks the same for an ability data id, `PlayerIndex` and `RaceIndex`. A hero inventory has at most 9 slots, worn items 6, players 13,
 and races 128. An oversized slot refuses the whole file with the member path and slot. A nested document, a campaign's `Map`, validates in its own scope.
@@ -708,7 +793,7 @@ Leader id 17 is absent from root.Leaders. Use an existing id or the documented n
 That path illustrates the contract, not a fixed member. Game, CLI and logs share
 a diagnostic type. Fixtures pin syntax and valid-JSON semantic errors exactly.
 
-The type is `FormatDiagnostic` (`src/Formats/Diagnostics.cs`), with 35 stable codes from
+The type is `FormatDiagnostic` (`src/Formats/Diagnostics.cs`), with 36 stable codes from
 `E_SYNTAX` to `E_UNKNOWN_FORMAT`. Its text is `file:line:column CODE path` for a JSON location,
 `file:0xoffset CODE path [profile]` for a binary one, with `(decompressed)` after the location
 of an inflated or gunzipped input, then the message and the rejected value and the constraint
@@ -750,18 +835,23 @@ escapes normalized.
 Removing player 5 from the players 2, 5 and 9 leaves players 2 and 9, not 0 and 1. References to
 player 5 fail unless their policy permits absence.
 
-An illustrative two-by-two field grid is:
+A layer of two by two cells is:
 
 ```json
-"Fields": [
-  [{"Terrain": 1}, {"Terrain": 2}],
-  [{"Terrain": 3}, {"Terrain": 4}]
-]
+"Ground": {
+  "Legend": {
+    "H05": {"$class": "Hex", "ResourceId": 5},
+    "W00": {"$class": "WaterHex"}
+  },
+  "Rows": [
+    "W00 H05",
+    "H05 H05"
+  ]
+}
 ```
 
-Editing the second cell in row zero to `{"Terrain": 7}` rewrites that row line.
-The other row stays identical. Removing a cell is a dimension error. `Terrain`
-is illustrative, with actual names fixed by the census. Codec normalization is
+Editing the first row to `"W00 W00"` changes that line alone. Removing a code is a dimension
+error, and a code outside the legend is refused with its column. Codec normalization is
 idempotent. Native load changes and game actions prevent any promise of a minimal
 diff after game load/save. Canonical ordering makes real changes visible.
 

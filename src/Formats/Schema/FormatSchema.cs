@@ -275,6 +275,10 @@ public sealed class SchemaClass
         FieldClassName = (source["fieldClass"] as JsonString)?.Value;
         Mapping = source["mapping"] is JsonObject mapping ? new SchemaMapping(mapping) : null;
         OwnListName = (source["list"] as JsonString)?.Value;
+        OwnChildClass = (source["childClass"] as JsonString)?.Value;
+        OwnLayers = source["layers"] is JsonArray layers ? [.. layers.Items.Select(static layer => ((JsonString)layer).Value)] : null;
+        OwnLayer = (source["layer"] as JsonString)?.Value;
+        OwnMoveMarks = MoveMarks.Parse(source["moveMarks"], path: Name);
         OwnSlots = source["slots"] is { } slots ? SlotForm.Parse(slots, path: Name) : null;
         if (source["properties"] is JsonArray properties)
         {
@@ -320,6 +324,26 @@ public sealed class SchemaClass
     /// <summary>What the slot of a child of this class means.</summary>
     internal SlotForm Slots => OwnSlots ?? Parent?.Slots ?? SlotForm.Position;
 
+    private string? OwnChildClass { get; }
+
+    /// <summary>The class of a child that states none, or null when each child states its class.</summary>
+    internal string? ChildClass => OwnChildClass ?? Parent?.ChildClass;
+
+    private IReadOnlyList<string>? OwnLayers { get; }
+
+    /// <summary>The layers of a level of this class, from the bottom. A level without layers lists the objects of each cell.</summary>
+    internal IReadOnlyList<string> Layers => OwnLayers ?? Parent?.Layers ?? [];
+
+    private string? OwnLayer { get; }
+
+    /// <summary>The layer that holds the objects of this class that have no state, or null.</summary>
+    internal string? Layer => OwnLayer ?? Parent?.Layer;
+
+    private MoveMarks? OwnMoveMarks { get; }
+
+    /// <summary>The move marks that an object of this class sets, or null.</summary>
+    internal MoveMarks? MoveMarks => OwnMoveMarks ?? Parent?.MoveMarks;
+
     /// <summary>
     /// The class holds nothing but its children and facts of the class. A member of this class has
     /// the list itself in the document, without an object around it.
@@ -327,7 +351,7 @@ public sealed class SchemaClass
     internal bool IsPlainList { get; private set; }
 
     /// <summary>The class is a level of a map. The places below it leave out its level.</summary>
-    internal bool HoldsCells { get; private set; }
+    public bool HoldsCells { get; private set; }
 
     /// <summary>The class of the fields of a map level, inherited along the chain.</summary>
     public string? FieldClass => FieldClassName ?? Parent?.FieldClass;
@@ -499,9 +523,17 @@ public sealed class SchemaClass
         }
         foreach (SchemaProperty property in _effective)
         {
-            if (!property.IsClassFact && !_byDocumentName.TryAdd(DocumentName(property), property))
+            if (property.IsClassFact)
             {
-                throw new InvalidOperationException($"Class {Name} has two document members named {DocumentName(property)}.");
+                continue;
+            }
+
+            foreach (string name in property.Codec.DocumentMembers(this) ?? [DocumentName(property)])
+            {
+                if (!_byDocumentName.TryAdd(name, property))
+                {
+                    throw new InvalidOperationException($"Class {Name} has two document members named {name}.");
+                }
             }
         }
 

@@ -1,6 +1,6 @@
 {
   "format": "OpenAoW-schema",
-  "version": 15,
+  "version": 16,
   "reservedPortIds": [],
   "reservedPortNote": "Version 11 writes Player.HeroesOrder (1073741829), PlayerMagicControl.EnchantmentOrder (1073741830), UnitControl.UnitOrder (1073741831), Player.GroupOrder (1073741832), Player.ArmyOrder (1073741833) and Army.IndependentRelation (1073741834). Version 12 also writes ArmyInfoEventLog.Triggers (1073741835), and a document without it is valid. No port id is reserved.",
   "note": "Hand-owned from 9.7-1. Generated once from the 9.7-0 census, the class baseline, registration reachability and corpus order evidence.",
@@ -422,6 +422,7 @@
       "engines": ["game", "tactical", "campaign"],
       "list": "Map",
       "slots": {"kind": "fixed", "slot": 6},
+      "childClass": "MapContainer",
       "properties": [
         {"name": "HssFileName", "id": 2, "codec": "string"},
         {"name": "Version", "id": 3, "codec": "u8", "mapping": "twos-complement"},
@@ -460,6 +461,7 @@
       "parent": "MapObject",
       "id": 65904,
       "engines": ["game", "tactical", "campaign"],
+      "layer": "Ground",
       "properties": []
     },
     {
@@ -473,6 +475,7 @@
       "parent": "MapObject",
       "id": 65906,
       "engines": ["game", "tactical", "campaign"],
+      "layer": "Roads",
       "properties": []
     },
     {
@@ -806,6 +809,7 @@
       "parent": "MapLevel",
       "id": 2228482,
       "engines": ["tactical"],
+      "layers": [],
       "properties": []
     },
     {
@@ -947,6 +951,7 @@
       "parent": "ECustomNode",
       "id": 131091,
       "engines": ["game", "tactical", "campaign"],
+      "layers": ["Ground", "Cover", "Roads"],
       "properties": [
         {"name": "Width", "id": 3, "codec": "u8", "computed": "map-size"},
         {"name": "Height", "id": 4, "codec": "u8", "computed": "map-size"},
@@ -973,6 +978,7 @@
       "parent": "TerrainMapObject",
       "id": 131430,
       "engines": ["game", "tactical", "campaign"],
+      "layer": "Cover",
       "properties": []
     },
     {
@@ -1080,6 +1086,7 @@
       "parent": "UnitHexSprite",
       "id": 131607,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveOver", "MoveOn"], "hexes": [0]},
       "properties": [
         {"name": "Army", "id": 10, "codec": "object", "class": "Army"}
       ]
@@ -1359,6 +1366,7 @@
       "parent": "Structure",
       "id": 131966,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveExclusive"], "hexes": [0]},
       "properties": [
         {"name": "Entrance", "id": 6, "codec": "enum", "enum": "CaveEntrance", "width": 1, "signed": false}
       ]
@@ -1451,6 +1459,7 @@
       "parent": "PlayerCropStructure",
       "id": 131336,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveOver", "MoveOn"], "hexes": [0], "kinds": {"57": [0, 2], "58": [0, 5, 6], "59": [0, 1, 2, 6], "62": [0, 2], "63": [0, 5, 6], "64": [0, 1, 2, 6]}},
       "properties": [
         {"name": "Name", "id": 12, "codec": "string"},
         {"name": "Race", "id": 13, "codec": "u8", "mapping": "twos-complement"},
@@ -1548,6 +1557,7 @@
       "parent": "CombatImageLibraryTerrain",
       "id": 2229508,
       "engines": ["tactical"],
+      "moveMarks": {"marks": ["MoveOver", "MoveOn"], "hexes": [0]},
       "properties": []
     },
     {
@@ -1862,6 +1872,7 @@
       "name": "CombatStructure",
       "parent": "CombatFixedImageLibraryTerrain",
       "id": 2229510,
+      "moveMarks": {"marks": ["MoveOver", "MoveOn"], "hexes": [0]},
       "properties": []
     },
     {
@@ -2050,6 +2061,7 @@
       "parent": "ImageLibraryTerrainMapObject",
       "id": 131946,
       "engines": ["game", "tactical", "campaign"],
+      "layer": "Cover",
       "properties": []
     },
     {
@@ -2917,6 +2929,7 @@
       "parent": "ImageLibraryTerrainMapObject",
       "id": 132990,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveOver"], "hexes": [0]},
       "properties": [
         {"name": "TurnsLeft", "id": 5, "codec": "u8", "mapping": "twos-complement"},
         {"name": "Mode", "id": 6, "codec": "set", "set": "Fire.ModeElement", "width": 1},
@@ -3686,6 +3699,7 @@
       "parent": "AbstractRoad",
       "id": 133242,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveExclusive"], "hexes": [1, 2, 3, 4, 5, 6]},
       "properties": []
     },
     {
@@ -3760,6 +3774,7 @@
       "parent": "ImageLibraryTerrainMapObject",
       "id": 131987,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveOver"], "hexes": [0]},
       "properties": [
         {"name": "Player", "id": 40, "codec": "i8", "default": -1},
         {"name": "Duration", "id": 41, "codec": "i8", "default": -1},
@@ -4246,6 +4261,8 @@
       "id": 65795,
       "engines": ["game", "tactical", "campaign"],
       "list": "Levels",
+      "childClass": "MapLevel",
+      "slots": {"kind": "name", "names": ["Surface", "Underground", "Depths"], "dense": true},
       "properties": [
         {"name": "Width", "id": 3, "codec": "u8"},
         {"name": "Height", "id": 4, "codec": "u8"},
@@ -4631,6 +4648,7 @@
       "parent": "FixedImageLibraryTerrainMapObject",
       "id": 131334,
       "engines": ["game", "tactical", "campaign"],
+      "layer": "Cover",
       "properties": []
     },
     {
@@ -4891,6 +4909,7 @@
       "parent": "Structure",
       "id": 131916,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveOver", "MoveOn"], "hexes": [0]},
       "properties": [
         {"name": "Player", "id": 5, "codec": "u8", "mapping": "twos-complement"},
         {"name": "VictoryLocations", "id": 6, "codec": "bit-list", "indices": true},
@@ -4935,6 +4954,7 @@
       "parent": "MultiHexMapObject",
       "id": 135743,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveOver"], "hexes": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]},
       "properties": [
         {"name": "Player", "id": 15, "codec": "u8", "mapping": "twos-complement"},
         {"name": "TurnsRemaining", "id": 16, "codec": "i32"},
@@ -4954,6 +4974,7 @@
       "parent": "ImageLibraryTerrainMapObject",
       "id": 131998,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveOver"], "hexes": [0]},
       "properties": [
         {"name": "CasterPlayer", "id": 40, "codec": "i8", "default": -1},
         {"name": "DaysRemaining", "id": 41, "codec": "i8", "default": -1},
@@ -6220,6 +6241,7 @@
       "parent": "Structure",
       "id": 131332,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveExclusive"], "hexes": [0]},
       "properties": [
         {"name": "Destination", "id": 7, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 7}, {"name": "Y", "id": 8}, {"name": "MapLevel", "id": 9}] },
         {"name": "State", "id": 10, "codec": "set", "set": "Teleport.StateElement", "width": 1}
@@ -6514,6 +6536,7 @@
       "parent": "ImageLibraryTerrainMapObject",
       "id": 131985,
       "engines": ["game", "tactical", "campaign"],
+      "moveMarks": {"marks": ["MoveOver"], "hexes": [0]},
       "properties": [
         {"name": "Player", "id": 40, "codec": "i8", "default": -1},
         {"name": "Duration", "id": 41, "codec": "i8", "default": -1},

@@ -15,18 +15,21 @@ namespace Aow.Formats.Tree;
 public static class DocumentBackend
 {
     public static JsonObject Write(ObjectNode node, SchemaClass classValue, FormatSchema schema, string engine, DocumentNodePath? path = null)
-        => WriteObject(node, classValue, site: Site(schema, engine, path: path ?? DocumentNodePath.Root), created: false);
+    {
+        node.RejectVersion(schema.Version, path: path ?? DocumentNodePath.Root);
+        return WriteObject(node, classValue, site: Site(schema, engine, path: path ?? DocumentNodePath.Root), created: false);
+    }
 
     public static ObjectNode Read(JsonObject document, SchemaClass classValue, FormatSchema schema, string engine, DocumentNodePath? path = null, string? file = null)
         => ReadObject(document, classValue, site: Site(schema, engine, path: path ?? DocumentNodePath.Root, file), created: false);
 
     /// <summary>
     /// The document of an object. <paramref name="mark"/> is what the list of the object says about
-    /// its slot, and null for an object that is no item of a list.
+    /// its slot, and null for an object that is no item of a list. A created object leaves out its
+    /// class when it is <paramref name="defaultClass"/>, the class that its list gives.
     /// </summary>
-    internal static JsonObject WriteObject(ObjectNode node, SchemaClass classValue, DocumentSite site, bool created, (JsonMember? Key, int? Original)? mark = null)
+    internal static JsonObject WriteObject(ObjectNode node, SchemaClass classValue, DocumentSite site, bool created, (JsonMember? Key, int? Original)? mark = null, string? defaultClass = null)
     {
-        node.RejectVersion(site.Schema.Version, site.Path);
         JsonObject json = new();
         if (created)
         {
@@ -35,7 +38,10 @@ public static class DocumentBackend
                 throw site.Fail(Codes.MissingMember, message: "A created object needs a class.");
             }
 
-            _ = json.Add("$class", new JsonString(className));
+            if (className != defaultClass)
+            {
+                _ = json.Add("$class", new JsonString(className));
+            }
         }
         else if (node.ClassName is not null)
         {
@@ -80,6 +86,12 @@ public static class DocumentBackend
 
             if (value is null && prop.IsSilentAtDefault)
             {
+                continue;
+            }
+
+            if (prop.Codec.DocumentMembers(classValue) is not null)
+            {
+                prop.Codec.WriteMembers(value, json, residue, site: site.For(prop, parent: node, ownerClass: classValue));
                 continue;
             }
 
@@ -216,9 +228,10 @@ public static class DocumentBackend
 
     /// <summary>
     /// The object of a document. <paramref name="slot"/> is its slot when it is an item of a list,
-    /// and <paramref name="keyName"/> is the member of the document that names that slot.
+    /// and <paramref name="keyName"/> is the member of the document that names that slot. A created
+    /// object that states no class has <paramref name="defaultClass"/>, the class that its list gives.
     /// </summary>
-    internal static ObjectNode ReadObject(JsonObject document, SchemaClass classValue, DocumentSite site, bool created, int? slot = null, string? keyName = null)
+    internal static ObjectNode ReadObject(JsonObject document, SchemaClass classValue, DocumentSite site, bool created, int? slot = null, string? keyName = null, string? defaultClass = null)
     {
         // A mapped class names its case. The flat stored members of the case are read as any others.
         if (classValue.Mapping is { } mapping)
@@ -242,12 +255,7 @@ public static class DocumentBackend
         string? className = null;
         if (created)
         {
-            if (document["$class"] is not JsonValue classValueLocal)
-            {
-                throw site.Fail(Codes.MissingMember, message: "A created object needs $class.");
-            }
-
-            className = ClassName(classValueLocal, site);
+            className = document["$class"] is { } stated ? ClassName(stated, site) : defaultClass ?? throw site.Fail(Codes.MissingMember, message: "A created object needs $class.");
         }
 
         StoredResidue residue = new(document, classValue, site);
@@ -270,8 +278,18 @@ public static class DocumentBackend
                 continue;
             }
 
-            JsonValue? stated = document[classValue.DocumentName(prop)];
             JsonValue? original = residue[prop.Name];
+            if (prop.Codec.DocumentMembers(classValue) is not null)
+            {
+                if (prop.Codec.ReadMembers(document, residue, site: site.For(prop, parent: node, ownerClass: classValue, original: original)) is { } members)
+                {
+                    node.Add(prop.Name, members);
+                }
+
+                continue;
+            }
+
+            JsonValue? stated = document[classValue.DocumentName(prop)];
             if (stated is null && original is null && prop.IsSilentAtDefault)
             {
                 continue;

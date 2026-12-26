@@ -121,7 +121,7 @@ public sealed class WorldMapLoadFailureTests : IDisposable
                 JsonObject document = GameBoundary.PrepareSave(loaded.Map.Root, className: loaded.Map.ClassName, fileName: null, use: GameProfile.WorldMap, validators: []).Document!;
                 JsonObject root = (JsonObject)document["root"]!;
                 JsonObject mapContainer = (JsonObject)root["Map"]!;
-                _ = Assert.Single(((JsonArray)mapContainer["Levels"]!).Items);
+                _ = Assert.Single(((JsonObject)mapContainer["Levels"]!).Members);
             }
             finally
             {
@@ -133,13 +133,12 @@ public sealed class WorldMapLoadFailureTests : IDisposable
     private static JsonObject MapDocument()
     {
         JsonObject level = new JsonObject()
-            .Add("$class", new JsonString("MapLevel"))
-            .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
+            .Add("$class", new JsonString("MapLevel"));
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
-            .Add("Levels", new JsonArray().Add(level));
+            .Add("Levels", new JsonObject().Add("Surface", level));
         JsonArray players = new JsonArray()
             .Add(new JsonObject().Add("$class", new JsonString("Player")))
             .Add(new JsonObject().Add("$class", new JsonString("Player")));

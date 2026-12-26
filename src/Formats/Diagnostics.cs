@@ -98,6 +98,7 @@ public static class Codes
     public const string Dimensions = "E_DIMENSIONS";
     public const string Computed = "E_COMPUTED";
     public const string Layout = "E_LAYOUT";
+    public const string Legend = "E_LEGEND";
     public const string Corrupt = "E_CORRUPT";
     public const string Truncated = "E_TRUNCATED";
     public const string Checksum = "E_CHECKSUM";

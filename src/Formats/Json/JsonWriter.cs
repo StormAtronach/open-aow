@@ -1,24 +1,26 @@
 using System.Globalization;
 using System.Text;
+using Aow.Formats.Mapping;
 
 namespace Aow.Formats.Json;
 
 /// <summary>
 /// The canonical writer (own-formats.md 2.1): UTF-8 without a byte order mark, LF line ends,
 /// two-space indentation, one member or item per line, empty containers as {} and [], and one
-/// final LF. There are two exceptions. A list of numbers, booleans and names takes one line where
+/// final LF. There are three exceptions. A list of numbers, booleans and names takes one line where
 /// that line stays within 100 columns, and a longer one is filled into lines of up to 100 columns.
-/// A string with white space in it is a text and not a name, so it keeps its own line. An array
-/// marked <see cref="ArrayLayout.RowsOnLines"/> has each of its items, a map field row, on one
-/// line with compact nested values. Strings escape quotes,
+/// A string with white space in it is a text and not a name, so it keeps its own line. A row of a
+/// map takes one line, and so does a kind of a legend, with compact values inside. The name of the
+/// member says which list has rows. Strings escape quotes,
 /// backslashes and controls with the short escapes for backspace, tab, LF, form feed and CR,
 /// and lowercase \u escapes for other controls and U+007F to U+009F. Unpaired surrogates fail.
-/// A member named Fields that holds an array of arrays is written as rows too, so a parsed
-/// document writes back canonically without its layout marks.
 /// </summary>
 public static class JsonWriter
 {
     private const int LineWidth = 100;
+
+    // The members with a line for each row of a map, and the one with a picture for each player.
+    private static readonly string[] s_rowMembers = [LevelDocument.Rows, LevelDocument.Viewed, LevelDocument.Cells, LevelDocument.Marks];
 
     public static byte[] ToUtf8(JsonValue value) => new UTF8Encoding(false, throwOnInvalidBytes: true).GetBytes(ToText(value));
 
@@ -33,7 +35,7 @@ public static class JsonWriter
     private static void Indent(StringBuilder builder, int depth) => builder.Append(' ', repeatCount: depth * 2);
 
     /// <summary>Writes a value whose first character stands at <paramref name="column"/>.</summary>
-    private static void Write(StringBuilder builder, JsonValue value, int depth, int column)
+    private static void Write(StringBuilder builder, JsonValue value, int depth, int column, bool isPictures = false)
     {
         switch (value)
         {
@@ -51,10 +53,17 @@ public static class JsonWriter
                     WriteString(builder, value: objectValue.Members[i].Name);
                     _ = builder.Append(": ");
                     JsonMember member = objectValue.Members[i];
-                    // Map field rows take one line each, also in a parsed document without layout marks.
-                    if (member.Name == "Fields" && member.Value is JsonArray { Items.Count: > 0 } rows && rows.Items.All(row => row is JsonArray))
+                    if (member.Value is JsonArray { Items.Count: > 0 } rows && (s_rowMembers.Contains(member.Name) || isPictures))
                     {
                         WriteRows(builder, rows, depth: depth + 1);
+                    }
+                    else if (member is { Name: LevelDocument.Legend, Value: JsonObject { Members.Count: > 0 } legend })
+                    {
+                        WriteLegend(builder, legend, depth: depth + 1);
+                    }
+                    else if (member is { Name: LevelDocument.Explored, Value: JsonObject })
+                    {
+                        Write(builder, member.Value, depth: depth + 1, column: builder.Length - lineStart, isPictures: true);
                     }
                     else
                     {
@@ -72,7 +81,7 @@ public static class JsonWriter
                     _ = builder.Append("[]");
                     return;
                 }
-                if (array.Layout != ArrayLayout.RowsOnLines && array.Items.TrueForAll(IsWord))
+                if (array.Items.TrueForAll(IsWord))
                 {
                     WriteWords(builder, array, depth, column);
                     return;
@@ -81,15 +90,7 @@ public static class JsonWriter
                 for (int i = 0; i < array.Items.Count; i++)
                 {
                     Indent(builder, depth: depth + 1);
-                    if (array.Layout == ArrayLayout.RowsOnLines)
-                    {
-                        WriteCompact(builder, value: array.Items[i]);
-                    }
-                    else
-                    {
-                        Write(builder, value: array.Items[i], depth: depth + 1, column: (depth + 1) * 2);
-                    }
-
+                    Write(builder, value: array.Items[i], depth: depth + 1, column: (depth + 1) * 2);
                     _ = builder.Append(i + 1 < array.Items.Count ? ",\n" : "\n");
                 }
                 Indent(builder, depth);
@@ -161,6 +162,21 @@ public static class JsonWriter
         }
         Indent(builder, depth);
         _ = builder.Append(']');
+    }
+
+    private static void WriteLegend(StringBuilder builder, JsonObject legend, int depth)
+    {
+        _ = builder.Append("{\n");
+        for (int i = 0; i < legend.Members.Count; i++)
+        {
+            Indent(builder, depth: depth + 1);
+            WriteString(builder, value: legend.Members[i].Name);
+            _ = builder.Append(": ");
+            WriteCompact(builder, value: legend.Members[i].Value);
+            _ = builder.Append(i + 1 < legend.Members.Count ? ",\n" : "\n");
+        }
+        Indent(builder, depth);
+        _ = builder.Append('}');
     }
 
     /// <summary>

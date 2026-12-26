@@ -701,22 +701,23 @@ public sealed class DialogReviewFold3Tests
 
     private static JsonObject MapDocument(bool dropDungeon = false)
     {
-        JsonArray sprites = new();
+        JsonArray things = new();
         if (dropDungeon)
         {
-            _ = sprites.Add(new JsonObject()
+            _ = things.Add(new JsonObject()
                 .Add("$class", new JsonString("Dungeon"))
+                .Add("At", new JsonArray().Add(new JsonInteger(0)).Add(new JsonInteger(0)))
                 .Add("ResourceId", new JsonInteger(424_242)));
         }
 
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("MapLevel"))
-            .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", sprites))));
+            .Add("Things", things);
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
-            .Add("Levels", new JsonArray().Add(level));
+            .Add("Levels", new JsonObject().Add("Surface", level));
         JsonObject player1 = new JsonObject().Add("$class", new JsonString("Player"));
         JsonArray players = new JsonArray()
             .Add(new JsonObject().Add("$class", new JsonString("Player")))

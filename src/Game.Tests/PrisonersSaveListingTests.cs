@@ -372,12 +372,12 @@ public sealed class PrisonersSaveListingTests
             .Add("Prisoners", new JsonObject().Add("Items", new JsonArray().Add(blade)));
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("MapLevel"))
-            .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray().Add(dungeon)))));
+            .Add("Things", new JsonArray().Add(dungeon.Add("At", new JsonArray().Add(new JsonInteger(0)).Add(new JsonInteger(0)))));
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
-            .Add("Levels", new JsonArray().Add(level));
+            .Add("Levels", new JsonObject().Add("Surface", level));
         // A load clears the player list the constructor built. The independent player and one
         // ruler are what the load dialog counts, and an army leaves the independent player's list
         // when the map closes.

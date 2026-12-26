@@ -60,8 +60,11 @@ internal sealed partial class IntegerCodec
             ? throw site.Mismatch($"{Name(site)} is an integer.", at: value)
             : number.Value < ModelMin || number.Value > ModelMax
             ? throw site.Fail(Codes.Range, message: $"{Name(site)} is outside its model range.", at: value, value: Text(number.Value), constraint: $"{ModelMin} to {ModelMax}")
-            : domain is not null ? new ReferenceNode(domain, key: (int)number.Value) : new IntegerNode(width, signed: LogicalSigned, value: number.Value, Mapping);
+            : domain is not null ? new ReferenceNode(domain, key: (int)number.Value) : Node(number.Value);
     }
+
+    /// <summary>The tree value of a number of this kind.</summary>
+    internal IntegerNode Node(long value) => new(width, signed: LogicalSigned, value, Mapping);
 
     private static string Name(DocumentSite site) => site.Property?.Name ?? "The value";
 }
@@ -258,7 +261,7 @@ internal sealed partial class FixedObjectCodec
         SchemaClass classValue = site.Schema.Get(ClassName);
         JsonObject json = DocumentBackend.WriteObject(node, classValue, site: classValue.IsPlainList ? site.AsPlainList() : site, created: false);
         return !classValue.IsPlainList ? json
-            : json.Members.Count == 0 ? EmptyList
+            : json.Members.Count == 0 ? DefaultDocument(site)
             : json.Members is [{ } only] && only.Name == classValue.ListName ? only.Value : json;
     }
 
@@ -558,14 +561,27 @@ internal sealed partial class CreatedObjectCodec
         JsonArray array = new();
         for (int i = 0; i < node.Items.Count; i++)
         {
-            DocumentSite at = site.At(site.Path.Item(i), element: false);
-            _ = node.Items[i] is NullNode
-                ? array.Add(new JsonObject().Add("$class", new JsonNull()))
-                : node.Items[i] is ObjectNode { ClassName: string className, Slot: null } objectNode
-                    ? array.Add(DocumentBackend.WriteObject(objectNode, classValue: Shape(at, classValue: DocumentBackend.RequireClass(at, name: className, family: LegacyFamily(at, className), at: null)), site: at, created: true))
-                    : throw at.Mismatch($"An item of {name} is a created object without a slot, or null.");
+            _ = array.Add(WriteItem(node.Items[i], site: site.At(site.Path.Item(i), element: false), key: null));
         }
         return array;
+    }
+
+    /// <summary>The document of an object of a sequence. <paramref name="key"/> is a member that the list adds to it, or null.</summary>
+    internal JsonObject WriteItem(TreeValue item, DocumentSite site, JsonMember? key)
+    {
+        if (item is ObjectNode { ClassName: string className, Slot: null } node)
+        {
+            return DocumentBackend.WriteObject(node, classValue: Shape(site, classValue: DocumentBackend.RequireClass(site, name: className, family: LegacyFamily(site, className), at: null)), site: site, created: true, mark: (key, null));
+        }
+
+        if (item is not NullNode)
+        {
+            throw site.Mismatch($"An item of {site.Property!.Name} is a created object without a slot, or null.");
+        }
+
+        JsonObject nil = new JsonObject().Add("$class", new JsonNull());
+        DocumentBackend.WriteMark(nil, mark: (key, null));
+        return nil;
     }
 
     private TreeValue ReadSequenceTree(JsonValue value, DocumentSite site)
@@ -584,26 +600,25 @@ internal sealed partial class CreatedObjectCodec
         TreeValue[] items = new TreeValue[array.Items.Count];
         for (int i = 0; i < array.Items.Count; i++)
         {
-            DocumentSite at = site.At(site.Path.Item(i), element: false);
-            if (array.Items[i] is not JsonObject item)
-            {
-                throw at.Mismatch($"An item of {name} is an object.", at: array.Items[i]);
-            }
-
-            if (item["$class"] is JsonNull)
-            {
-                RequireNil(item, site: at, keyName: null);
-                items[i] = NullNode.Instance;
-                continue;
-            }
-            if (item["$class"] is not JsonString className)
-            {
-                throw at.Fail(Codes.MissingMember, message: "A created object needs $class.", at: item);
-            }
-
-            items[i] = DocumentBackend.ReadObject(item, classValue: Shape(classValue: DocumentBackend.RequireClass(at, name: className.Value, family: LegacyFamily(at, className: className.Value), at: className), site: at), site: at, created: true);
+            items[i] = ReadItem(array.Items[i], site: site.At(site.Path.Item(i), element: false), keyName: null);
         }
         return new SequenceNode(items);
+    }
+
+    /// <summary>The object of a sequence. <paramref name="keyName"/> is the member that its list adds to it, or null.</summary>
+    internal TreeValue ReadItem(JsonValue value, DocumentSite site, string? keyName)
+    {
+        JsonObject item = value as JsonObject ?? throw site.Mismatch($"An item of {site.Property!.Name} is an object.", at: value);
+        JsonValue? stated = item["$class"];
+        if (stated is JsonNull)
+        {
+            RequireNil(item, site, keyName);
+            return NullNode.Instance;
+        }
+
+        JsonString className = stated as JsonString ?? throw site.Fail(Codes.MissingMember, message: "A created object needs $class.", at: item);
+        SchemaClass classValue = Shape(site, classValue: DocumentBackend.RequireClass(site, name: className.Value, family: LegacyFamily(site, className: className.Value), at: className));
+        return DocumentBackend.ReadObject(item, classValue, site, created: true, slot: null, keyName);
     }
 
     // A legacy shape (schema legacyShapes) stores a class under another property set where its
@@ -759,6 +774,12 @@ internal sealed partial class ChildrenCodec
             DocumentNodePath itemPath = ItemPath(frame, position: i, slot: entry.Id, count: order.Count);
             int childStart = db + entry.Offset;
             int childEnd = db + next;
+            SlotForm slotForm = frame.OwnerClass?.Slots ?? SlotForm.Position;
+            if (slotForm.Refusal(entry.Id, ownerClass: frame.OwnerClass) is { } refusal)
+            {
+                throw context.Fail(Codes.Range, message: refusal, offset: childStart, path: itemPath, value: entry.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), constraint: slotForm.Constraint);
+            }
+
             context.Need(childStart, count: 4, end: childEnd, path: itemPath, what: "class id");
             int classId = context.Int32(childStart);
             if (classId == 0)
@@ -785,7 +806,7 @@ internal sealed partial class ChildrenCodec
     private static DocumentNodePath ItemPath(ImageFrame frame, int position, int slot, int count)
         => (frame.OwnerClass?.Slots ?? SlotForm.Position).ItemPath(frame.Path, position, slot, count);
 
-    internal override JsonValue? DefaultDocument(DocumentSite site) => EmptyList;
+    internal override JsonValue? DefaultDocument(DocumentSite site) => site.OwnerClass?.Slots is NamedSlots ? EmptyObject : EmptyList;
 
     private static SlotForm Slots(DocumentSite site) => site.OwnerClass?.Slots ?? SlotForm.Position;
 
@@ -803,20 +824,25 @@ internal sealed partial class ChildrenCodec
         }
 
         return SlotDocument.Write(children, slots: Slots(site), site, writeItem: (child, at, mark) => child is ObjectNode { ClassName: string name } childNode
-            ? DocumentBackend.WriteObject(childNode, classValue: DocumentBackend.RequireClass(at, name, family: null, at: null), site: at, created: true, mark)
+            ? DocumentBackend.WriteObject(childNode, classValue: DocumentBackend.RequireClass(at, name, family: null, at: null), site: at, created: true, mark, defaultClass: site.OwnerClass?.ChildClass)
             : throw at.Fail(Codes.MissingMember, message: "A child needs a class."));
     }
 
     internal override TreeValue? ReadTree(JsonValue value, DocumentSite site)
     {
         SlotForm slots = Slots(site);
+        string? defaultClass = site.OwnerClass?.ChildClass;
         return new ChildListNode([.. slots.Unpack(value, site).Select(child =>
         {
-            return child.Item["$class"] is JsonNull
-                ? throw child.Site.Fail(Codes.Type, message: "A stored child is never nil.", at: child.Item)
-                : child.Item["$class"] is not JsonString name
-                ? throw child.Site.Fail(Codes.MissingMember, message: "A child needs a class.", at: child.Item)
-                : DocumentBackend.ReadObject(child.Item, classValue: DocumentBackend.RequireClass(child.Site, name: name.Value, family: null, at: name), site: child.Site, created: true, child.Slot, slots.KeyName);
+            JsonValue? stated = child.Item["$class"];
+            string name = stated switch
+            {
+                JsonString text => text.Value,
+                JsonNull => throw child.Site.Fail(Codes.Type, message: "A stored child is never nil.", at: child.Item),
+                null when defaultClass is not null => defaultClass,
+                _ => throw child.Site.Fail(Codes.MissingMember, message: "A child needs a class.", at: child.Item),
+            };
+            return DocumentBackend.ReadObject(child.Item, classValue: DocumentBackend.RequireClass(child.Site, name, family: null, at: stated), site: child.Site, created: true, child.Slot, slots.KeyName, defaultClass);
         })]);
     }
 }

@@ -38,22 +38,17 @@ public sealed class GameSwitchTests
 
     private static JsonObject Container(JsonObject document) => (JsonObject)Root(document)["Map"]!;
 
-    private static JsonObject Level(JsonObject document) => (JsonObject)((JsonArray)Container(document)["Levels"]!).Items[0];
+    private static JsonObject Level(JsonObject document) => (JsonObject)((JsonObject)Container(document)["Levels"]!)["Surface"]!;
+
+    private static JsonArray GroundRows(JsonObject document) => (JsonArray)((JsonObject)Level(document)["Ground"]!)["Rows"]!;
 
     private static void Replace(JsonObject value, string member, JsonValue replacement) => value.Find(member)!.Value = replacement;
 
-    /// <summary>Another width of the map with rows of that length.</summary>
+    /// <summary>Another width of the map, with levels of that width that hold nothing.</summary>
     private static void Widen(JsonObject document, int width)
     {
         Replace(Container(document), member: "Width", replacement: new JsonInteger(width));
-        foreach (JsonArray row in ((JsonArray)Container(document)["Levels"]!).Items.SelectMany(static level => ((JsonArray)((JsonObject)level)["Fields"]!).Items).Cast<JsonArray>())
-        {
-            row.Items.RemoveRange(int.Min(width, row.Items.Count), count: int.Max(0, row.Items.Count - width));
-            while (row.Items.Count < width)
-            {
-                row.Items.Add(new JsonObject());
-            }
-        }
+        ((JsonObject)Container(document)["Levels"]!).Members.ForEach(static level => level.Value = new JsonObject());
     }
 
     public static TheoryData<string, string> Refusals => new()
@@ -103,10 +98,10 @@ public sealed class GameSwitchTests
                 Replace((JsonObject)data.Items[1], member: "Ability", replacement: ((JsonObject)data.Items[0])["Ability"]!);
                 break;
             case "row-length":
-                ((JsonArray)((JsonArray)Level(document)["Fields"]!).Items[0]).Items.RemoveAt(0);
+                GroundRows(document).Items[0] = new JsonString(((JsonString)GroundRows(document).Items[0]).Value.Split(' ', count: 2)[1]);
                 break;
             case "row-count":
-                ((JsonArray)Level(document)["Fields"]!).Items.RemoveAt(0);
+                GroundRows(document).Items.RemoveAt(0);
                 break;
             case "stated-level-height":
                 _ = Level(document).Add("Height", Container(document)["Height"]!);
@@ -136,7 +131,7 @@ public sealed class GameSwitchTests
                 Replace(Container(document), member: "Width", replacement: new JsonInteger(((JsonInteger)Container(document)["Width"]!).Value + 1));
                 break;
             case "stated-level-count":
-                _ = Container(document).Add("LevelCount", new JsonInteger(((JsonArray)Container(document)["Levels"]!).Items.Count));
+                _ = Container(document).Add("LevelCount", new JsonInteger(((JsonObject)Container(document)["Levels"]!).Members.Count));
                 break;
             case "stated-level-index":
                 _ = Level(document).Add("HexLevel", new JsonInteger(1));
@@ -145,7 +140,7 @@ public sealed class GameSwitchTests
                 _ = Player(document, number: 2).Add("PlayerIndex", new JsonInteger(2));
                 break;
             case "stated-place":
-                _ = ((JsonObject)Objects(root).Select(static item => item["HexSpriteList"]).OfType<JsonArray>().SelectMany(static list => list.Items).First(static item => item is JsonObject sprite && sprite["$class"] is JsonString { Value: "City" })).Add("HexX", new JsonInteger(1));
+                _ = ((JsonObject)Objects(root).Select(static item => item["Things"]).OfType<JsonArray>().SelectMany(static list => list.Items).First(static item => item is JsonObject sprite && sprite["$class"] is JsonString { Value: "City" })).Add("HexX", new JsonInteger(1));
                 break;
             case "stated-hero-copy":
                 _ = root.Add("HeroControlCopy", root["HeroControl"]!);
@@ -286,9 +281,9 @@ public sealed class GameSwitchTests
 
     [PlayedSaveTheory]
     [InlineData("container-width-zero", "root.Map.Width")]
-    [InlineData("container-width-mismatch", "root.Map.Levels[0].Fields[0]")]
+    [InlineData("container-width-mismatch", "root.Map.Levels.Surface.Ground.Rows[0]")]
     [InlineData("stated-level-count", "root.Map.LevelCount")]
-    [InlineData("stated-level-index", "root.Map.Levels[0].HexLevel")]
+    [InlineData("stated-level-index", "root.Map.Levels.Surface.HexLevel")]
     [InlineData("stated-player-index", "root.Players[2].PlayerIndex")]
     [InlineData("stated-hero-copy", "root.HeroControlCopy")]
     public void ARefusalOfAMapNamesTheMember(string edit, string path)
@@ -298,6 +293,26 @@ public sealed class GameSwitchTests
         GameFileResult result = Prepare(document);
         Assert.False(result.Succeeded);
         Assert.Equal(path, result.Report.Error!.Path);
+    }
+
+    // A map has one to three levels. The reader refuses a fourth name before the rule sees it.
+    [Theory]
+    [InlineData(0, "A map has at least one level.")]
+    [InlineData(1, null)]
+    [InlineData(3, null)]
+    [InlineData(4, "A map has at most three levels.")]
+    public void AMapHasOneToThreeLevels(int count, string? message)
+    {
+        JsonObject levels = new();
+        for (int i = 0; i < count; i++)
+        {
+            _ = levels.Add($"Level{i}", new JsonObject());
+        }
+
+        JsonObject map = new JsonObject().Add("Width", new JsonInteger(1)).Add("Height", new JsonInteger(1)).Add("Levels", levels);
+        ValidationContext context = new(document: new JsonObject().Add("root", map), GameProfile.WorldMap.Profile, kind: "save", file: null);
+        FormatDiagnostic? finding = new MapDimensionsRule().Check(scope: new ContentScope(context, root: map, rootPath: DocumentNodePath.Root), value: map, path: DocumentNodePath.Root).SingleOrDefault();
+        Assert.Equal((message, message is null ? null : "1 to 3"), (finding?.Message, finding?.Constraint));
     }
 
     // own-formats.md 2.7, allowed class change: the new class's inherited and own fields are
