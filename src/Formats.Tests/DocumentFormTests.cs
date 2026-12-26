@@ -115,9 +115,9 @@ public sealed class DocumentFormTests
     [InlineData("Hero", "Inventory", """[{"$class":"Item","Place":1,"ItemId":3},{"$class":"Item","Place":9,"ItemId":4}]""", new[] { 0, 8 })]
     [InlineData("Hero", "Worn", """{"Attack":{"$class":"Item","ItemId":3},"RightRing":{"$class":"Item","ItemId":4}}""", new[] { 0, 5 })]
     [InlineData("StrategicMap", "Players", """[{"$class":"Player","LeaderSetup":{"SpherePicksMax":2},"MagicControl":{"ResearchPercentage":40}},{"$class":"Player","LeaderSetup":{"SpherePicksMax":3},"MagicControl":{"ResearchPercentage":50}}]""", new[] { 0, 1 })]
-    [InlineData("StrategicMap", "Map", """{"$class":"MapContainer","Width":3}""", new[] { 6 })]
-    [InlineData("StrategicMap", "Map", """[{"$class":"MapContainer"},{"$class":"MapContainer"}]""", new[] { 6, 7 })]
-    [InlineData("StrategicMap", "Map", """[{"$class":"MapContainer"},{"$class":"MapContainer","$original":{"$slot":9}}]""", new[] { 6, 9 })]
+    [InlineData("StrategicMap", "Map", """{"Width":3}""", new[] { 6 })]
+    [InlineData("StrategicMap", "Map", """[{},{}]""", new[] { 6, 7 })]
+    [InlineData("StrategicMap", "Map", """[{},{"$original":{"$slot":9}}]""", new[] { 6, 9 })]
     [InlineData("GamePack", "UnitResources", """[{"$class":"UnitResource"},{"$class":"UnitResource"}]""", new[] { 0, 1 })]
     [InlineData("GamePack", "UnitResources", """[{"$class":"UnitResource","$original":{"$slot":2}}]""", new[] { 2 })]
     public void AListNamesItsSlots(string className, string member, string json, int[] slots)
@@ -194,7 +194,7 @@ public sealed class DocumentFormTests
     [Fact]
     public void APlaceBelowALevelLeavesOutTheLevel()
     {
-        const string Level = """{"Width":1,"Height":1,"HexLevel":1,"Fields":[[{"HexSpriteList":[{"$class":"ArmyHexSprite","Army":{"Destination":@}}]}]]}""";
+        const string Level = """{"Width":1,"Height":1,"HexLevel":1,"Things":[{"$class":"ArmyHexSprite","At":[0,0],"Army":{"Destination":@}}]}""";
         string own = Level.Replace("@", "[4,5]");
         Assert.Equal(own, Write("MapLevel", node: Read("MapLevel", json: own)));
         Assert.Equal(own, Write("MapLevel", node: Read("MapLevel", json: Level.Replace("@", """[4,5,"Underground"]"""))));

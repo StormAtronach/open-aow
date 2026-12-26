@@ -260,26 +260,58 @@ public static partial class Fixtures
         yield return new("identity", Name: "a field row of the wrong length", () =>
         {
             JsonObject d = MapDocument();
-            Arr(FirstFields(d).Items[3]).Items.RemoveAt(0);
+            EditGround(d, y: 3, static codes => codes[1..]);
             return Expect(Codes.Dimensions, action: () => GameFiles.Export(Parse(GameFiles.Write(d))), inspect: Located);
         });
         yield return new("identity", Name: "a missing field row", () =>
         {
             JsonObject d = MapDocument();
-            FirstFields(d).Items.RemoveAt(0);
+            Arr(Ground(d)["Rows"]).Items.RemoveAt(0);
             return Expect(Codes.Dimensions, action: () => GameFiles.Export(Parse(GameFiles.Write(d))), inspect: Located);
         });
         yield return new("identity", Name: "editing one field rewrites one row line", () =>
         {
             JsonObject d = MapDocument();
             byte[] before = MapText();
-            JsonArray row = Arr(FirstFields(d).Items[5]);
-            Set(Object(row.Items[7]), "FieldFlags", new JsonInteger(7));
+            // Another kind of the same layer on one cell.
+            EditGround(d, y: 5, codes =>
+            {
+                codes[7] = Object(Ground(d)["Legend"]).Members.Select(static kind => kind.Name).First(code => code != codes[7]);
+                return codes;
+            });
             byte[] after = GameFiles.Write(Import(GameFiles.Export(Parse(GameFiles.Write(d))).Bytes, profile: "world-hsm", kind: "map"));
             string[] a = System.Text.Encoding.UTF8.GetString(before).Split('\n');
             string[] b = System.Text.Encoding.UTF8.GetString(after).Split('\n');
             int changed = a.Length == b.Length ? a.Zip(b).Count(p => p.First != p.Second) : -1;
             return changed == 1 ? Pass("one line changed") : Fail($"{changed} lines changed");
+        });
+
+        // The cells of a level that no layer can hold.
+        yield return new("levels", Name: "an object out of the order of the layers is a thing", () =>
+        {
+            JsonObject d = MapDocument();
+            ClearCell(d, x: 7, y: 5);
+            JsonArray things = Arr(Surface(d)["Things"]);
+            foreach ((string className, int number) in new[] { ("Road", 1), ("Hex", 5), ("Terrain", 2) })
+            {
+                _ = things.Add(new JsonObject().Add("$class", new JsonString(className)).Add("At", Cell(x: 7, y: 5)).Add("ResourceId", new JsonInteger(number)));
+            }
+
+            // The road is the first object and so it is in its layer. The other two lie above it.
+            return OwnRoundTrip(d, (n, _) => Code(n, layer: "Roads", x: 7, y: 5) != "." && Code(n, layer: "Ground", x: 7, y: 5) == "." && string.Join(' ', values: ThingsAt(n, x: 7, y: 5)) == "Hex Terrain" ? null : "the order of the cell is lost");
+        });
+        yield return new("levels", Name: "a number without a resource is a kind", () =>
+        {
+            JsonObject d = MapDocument();
+            _ = Object(Ground(d)["Legend"]).Add("lost", new JsonObject().Add("$class", new JsonString("Hex")).Add("ResourceId", new JsonInteger(987_654_321)));
+            EditGround(d, y: 5, static codes => [.. codes[..7], "lost", .. codes[8..]]);
+            return OwnRoundTrip(d, (n, _) => Object(Ground(n)["Legend"])[Code(n, layer: "Ground", x: 7, y: 5)] is JsonObject kind && kind["ResourceId"] is JsonInteger { Value: 987_654_321 } ? null : "the kind is lost");
+        });
+        yield return new("levels", Name: "a cell with nothing on it", () =>
+        {
+            JsonObject d = MapDocument();
+            ClearCell(d, x: 7, y: 5);
+            return OwnRoundTrip(d, (n, _) => s_layerNames.All(layer => Code(n, layer, x: 7, y: 5) == ".") && !ThingsAt(n, x: 7, y: 5).Any() ? null : "the cell has an object");
         });
 
         // Canonical encoding of non-canonical inputs and skipped property 57.
@@ -375,8 +407,45 @@ public static partial class Fixtures
         }
     }
 
-    private static JsonArray FirstFields(JsonObject document)
-        => Arr(Object(Arr(Object(Root(document)["Map"])["Levels"]).Items[0])["Fields"]);
+    private static readonly string[] s_layerNames = ["Ground", "Cover", "Roads"];
+
+    private static JsonObject Surface(JsonObject document) => Object(Object(Object(Root(document)["Map"])["Levels"])["Surface"]);
+
+    private static JsonObject Ground(JsonObject document) => Object(Surface(document)["Ground"]);
+
+    private static JsonArray Cell(int x, int y) => new JsonArray().Add(new JsonInteger(x)).Add(new JsonInteger(y));
+
+    private static string Code(JsonObject document, string layer, int x, int y)
+        => Surface(document)[layer] is JsonObject part ? ((JsonString)Arr(part["Rows"]).Items[y]).Value.Split(' ', options: StringSplitOptions.RemoveEmptyEntries)[x] : ".";
+
+    private static bool IsAt(JsonValue thing, int x, int y) => JsonWriter.ToMinimalText(Object(thing)["At"]!) == JsonWriter.ToMinimalText(Cell(x, y));
+
+    private static IEnumerable<string> ThingsAt(JsonObject document, int x, int y)
+        => Arr(Surface(document)["Things"]).Items.Where(thing => IsAt(thing, x, y)).Select(static thing => ((JsonString)Object(thing)["$class"]!).Value);
+
+    /// <summary>Takes every object from a cell of the surface.</summary>
+    private static void ClearCell(JsonObject document, int x, int y)
+    {
+        foreach (string layer in s_layerNames)
+        {
+            if (Surface(document)[layer] is JsonObject part)
+            {
+                List<JsonValue> rows = Arr(part["Rows"]).Items;
+                string[] codes = ((JsonString)rows[y]).Value.Split(' ', options: StringSplitOptions.RemoveEmptyEntries);
+                codes[x] = ".";
+                rows[y] = new JsonString(string.Join(' ', value: codes));
+            }
+        }
+
+        _ = Arr(Surface(document)["Things"]).Items.RemoveAll(thing => IsAt(thing, x, y));
+    }
+
+    /// <summary>Changes the codes of one row of the ground of the surface.</summary>
+    private static void EditGround(JsonObject document, int y, Func<string[], string[]> edit)
+    {
+        List<JsonValue> rows = Arr(Ground(document)["Rows"]).Items;
+        rows[y] = new JsonString(string.Join(' ', value: edit(((JsonString)rows[y]).Value.Split(' ', options: StringSplitOptions.RemoveEmptyEntries))));
+    }
 
     private static Outcome ExpectAny(params Action[] actions)
     {

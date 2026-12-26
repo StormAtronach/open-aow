@@ -2,6 +2,7 @@ using System.Globalization;
 using Aow.Formats;
 using Aow.Formats.Json;
 using Aow.Formats.Mapping;
+using Aow.Formats.Schema;
 
 namespace Aow.Game.Saves;
 
@@ -25,10 +26,12 @@ public sealed class MapDimensionsRule : ContentRule
             }
         }
 
-        int levelCount = ContentChildren.Count(value, family: "MapLevel");
+        // A map states its class only when it is not this one.
+        SchemaClass? mapClass = DocumentChildren.ClassOf(value, givenClass: GameFiles.Schema.Find("MapContainer"));
+        int levelCount = ContentChildren.Count(value, classValue: mapClass, family: "MapLevel");
         if (levelCount is < 1 or > 255)
         {
-            yield return Outside(DocumentChildren.NameIn(value), text: "The number of levels", actual: levelCount);
+            yield return Outside(DocumentChildren.NameIn(mapClass), text: "The number of levels", actual: levelCount);
         }
     }
 }

@@ -41,8 +41,6 @@ internal sealed partial class MapFieldsCodec : PropertyCodec
     /// <summary>The member of a map level that numbers it. The places on the level leave that number out.</summary>
     internal const string LevelName = "HexLevel";
 
-    internal override bool AcceptsDocumentArray(int version) => true;
-
     // A level of a map has the size of the map. A level that is a document of its own states it.
     private static int Dimension(Tree.DocumentSite site, string name)
         => site.Owner?[name] is JsonInteger stated ? (int)stated.Value : NodeDimension(site.Holder?.Parent, name);

@@ -1,4 +1,5 @@
 using Aow.Formats.Json;
+using Aow.Formats.Mapping;
 using Aow.Formats.Schema;
 using Aow.Formats.Tree;
 
@@ -74,8 +75,16 @@ internal sealed partial class MapFieldsCodec
             : (TreeValue)new GridNode(width, height, fields);
     }
 
-    internal override JsonValue? WriteTree(TreeValue value, DocumentSite site)
+    internal override IReadOnlyList<string> DocumentMembers(SchemaClass ownerClass) => LevelDocument.Members(ownerClass);
+
+    internal override void WriteMembers(TreeValue? value, JsonObject json, Residue residue, DocumentSite site)
     {
+        if (value is null)
+        {
+            residue.AddAbsent(site.Property!.Name);
+            return;
+        }
+
         if (value is not GridNode grid)
         {
             throw site.Mismatch("Fields is a grid of fields.");
@@ -83,71 +92,23 @@ internal sealed partial class MapFieldsCodec
 
         int width = NodeDimension(site.Parent, name: "Width"), height = NodeDimension(site.Parent, name: "Height");
         CheckGrid(grid, width, height, (code, message, stated, constraint) => site.Fail(code, message, at: null, value: stated, constraint));
-        SchemaClass fieldClass = TreeFieldClass(site.Schema, site.OwnerClass, site.Property!);
-        JsonArray rows = new() { Layout = ArrayLayout.RowsOnLines };
-        for (int y = 0; y < height; y++)
-        {
-            JsonArray row = new();
-            for (int x = 0; x < width; x++)
-            {
-                _ = row.Add(DocumentBackend.WriteObject(grid.Fields[(y * width) + x], classValue: fieldClass, site: site.AtCell(x, y), created: false));
-            }
-
-            _ = rows.Add(row);
-        }
-        return rows;
+        new LevelWriter(grid, fieldClass: TreeFieldClass(site.Schema, site.OwnerClass, site.Property!), site).Write(json, residue);
     }
 
-    internal override TreeValue? ReadTree(JsonValue value, DocumentSite site)
+    internal override TreeValue? ReadMembers(JsonObject document, StoredResidue residue, DocumentSite site)
     {
+        if (residue.IsAbsent(site.Property!.Name) && !LevelDocument.Members(site.OwnerClass!).Any(name => document.Find(name) is not null))
+        {
+            return null;
+        }
+
         int width = Dimension(site, name: "Width"), height = Dimension(site, name: "Height");
-        if (value is not JsonArray rows)
-        {
-            throw site.Mismatch("Fields is an array of rows.", at: value);
-        }
-
-        if (rows.Items.Count != height)
-        {
-            throw site.Fail(Codes.Dimensions, message: $"Fields has {rows.Items.Count} rows and Height is {height}.", at: rows, value: Text(rows.Items.Count), constraint: $"{height} rows");
-        }
-
-        if (width < 0 || height < 0)
-        {
-            throw site.Fail(Codes.Dimensions, message: "The map dimensions are negative.", at: rows, value: $"{width} by {height}", constraint: "non-negative dimensions");
-        }
-
-        if ((long)width * height > site.Context.Limits.CollectionItems)
-        {
-            throw site.Fail(Codes.Limit, message: "The map has too many fields.", at: rows, value: Text((long)width * height));
-        }
-
-        SchemaClass fieldClass = TreeFieldClass(site.Schema, site.OwnerClass, site.Property!);
-        ObjectNode[] fields = new ObjectNode[width * height];
-        for (int y = 0; y < height; y++)
-        {
-            DocumentSite rowSite = site.At(site.Path.Item(y), element: false);
-            if (rows.Items[y] is not JsonArray row)
-            {
-                throw rowSite.Mismatch("A row is an array of fields.", at: rows.Items[y]);
-            }
-
-            if (row.Items.Count != width)
-            {
-                throw rowSite.Fail(Codes.Dimensions, message: $"Row {y} has {row.Items.Count} fields and Width is {width}.", at: row, value: Text(row.Items.Count), constraint: $"{width} fields");
-            }
-
-            for (int x = 0; x < width; x++)
-            {
-                DocumentSite fieldSite = site.AtCell(x, y);
-                if (row.Items[x] is not JsonObject field)
-                {
-                    throw fieldSite.Mismatch("A field is an object.", at: row.Items[x]);
-                }
-
-                fields[(y * width) + x] = DocumentBackend.ReadObject(field, classValue: fieldClass, site: fieldSite, created: false);
-            }
-        }
-        return new GridNode(width, height, fields);
+        DocumentSite level = site.At(site.Holder!.Path, element: false);
+        return width < 0 || height < 0
+            ? throw level.Fail(Codes.Dimensions, message: "The map dimensions are negative.", at: document, value: $"{width} by {height}", constraint: "non-negative dimensions")
+            : (long)width * height > site.Context.Limits.CollectionItems
+            ? throw level.Fail(Codes.Limit, message: "The map has too many fields.", at: document, value: Text((long)width * height))
+            : new LevelReader(document, fieldClass: TreeFieldClass(site.Schema, site.OwnerClass, site.Property), width, height, site).Read();
     }
 
     private static void CheckGrid(GridNode grid, int width, int height, Func<string, string, string?, string?, ConversionException> fail)

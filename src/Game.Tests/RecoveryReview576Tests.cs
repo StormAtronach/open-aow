@@ -389,13 +389,12 @@ public sealed class RecoveryReview576Tests
     private static JsonObject TutorialMap()
     {
         JsonObject level = new JsonObject()
-            .Add("$class", new JsonString("MapLevel"))
-            .Add("Fields", new JsonArray().Add(new JsonArray().Add(new JsonObject().Add("HexSpriteList", new JsonArray()))));
+            .Add("$class", new JsonString("MapLevel"));
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
             .Add("Width", new JsonInteger(1))
             .Add("Height", new JsonInteger(1))
-            .Add("Levels", new JsonArray().Add(level));
+            .Add("Levels", new JsonObject().Add("Surface", level));
         JsonArray players = new JsonArray()
             .Add(new JsonObject().Add("$class", new JsonString("Player")))
             .Add(new JsonObject().Add("$class", new JsonString("Player")));

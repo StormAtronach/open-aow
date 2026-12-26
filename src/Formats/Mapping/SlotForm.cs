@@ -31,7 +31,7 @@ internal abstract class SlotForm
         return kind is "position" or "unread" ? Position
             : kind == "member" ? new MemberSlots(Text("member"))
             : kind == "number" ? new NumberedSlots(Text("name"), first: Number("first"), count: facts["count"] is null ? null : Number("count"))
-            : kind == "name" ? new NamedSlots([.. ((JsonArray)facts["names"]!).Items.Cast<JsonString>().Select(static name => name.Value)])
+            : kind == "name" ? new NamedSlots([.. ((JsonArray)facts["names"]!).Items.Cast<JsonString>().Select(static name => name.Value)], isDense: facts["dense"] is JsonBoolean { Value: true })
             : kind == "fixed" ? new FixedSlot(Number("slot"))
             : throw new InvalidOperationException($"{path} has the unknown slot kind {kind}.");
     }
@@ -161,16 +161,17 @@ internal sealed class NumberedSlots(string name, int first, int? count) : SlotFo
 /// <summary>
 /// Each slot has a fixed name. The document is an object keyed by it, such as the worn items of a
 /// hero. The order of its members means nothing, so the items are always in the order of the slots.
+/// A dense list has no gap, such as the levels of a map: the game numbers them by their position.
 /// </summary>
-internal sealed class NamedSlots(string[] names) : SlotForm
+internal sealed class NamedSlots(string[] names, bool isDense) : SlotForm
 {
     internal override DocumentNodePath ItemPath(DocumentNodePath list, int position, int slot, int count)
         => slot >= 0 && slot < names.Length ? list.Member(names[slot]) : list.Item(position);
 
     internal override (JsonMember? Key, int? Original) Mark(ObjectNode? item, int slot, int position, DocumentSite site)
-        => slot < names.Length
-            ? (null, null)
-            : throw site.Fail(Codes.Range, message: $"Slot {slot.ToString(CultureInfo.InvariantCulture)} has no name.", constraint: Names());
+        => slot >= names.Length ? throw site.Fail(Codes.Range, message: $"Slot {slot.ToString(CultureInfo.InvariantCulture)} has no name.", constraint: Names())
+            : isDense && slot != position ? throw Gap(slot, position, site, at: null)
+            : (null, null);
 
     internal override JsonValue Pack(IReadOnlyList<(int Slot, JsonObject Item)> items)
     {
@@ -199,10 +200,20 @@ internal sealed class NamedSlots(string[] names) : SlotForm
                 : (slot, member.Value as JsonObject ?? throw at.Mismatch($"An item of {name} is an object.", at: member.Value), at));
         }
 
-        return [.. items.OrderBy(static item => item.Item1)];
+        items = [.. items.OrderBy(static item => item.Item1)];
+        for (int i = 0; isDense && i < items.Count; i++)
+        {
+            (int? slot, JsonObject item, DocumentSite at) = items[i];
+            _ = slot == i ? i : throw Gap(slot!.Value, position: i, site: at, at: item);
+        }
+
+        return items;
     }
 
     private protected override int? Stated(JsonObject item, DocumentSite site) => null;
+
+    private ConversionException Gap(int slot, int position, DocumentSite site, JsonValue? at)
+        => site.Fail(Codes.Slot, message: $"The list has {names[slot]} without {names[Math.Min(position, names.Length - 1)]}.", at, value: names[slot]);
 
     private string Names() => $"one of {string.Join(", ", value: names)}";
 }

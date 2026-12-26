@@ -138,22 +138,48 @@ public sealed class JsonTests : FormatsTest
         }
     }
 
+    /// <summary>A row of a map and a kind of a legend take one line, in a new document and in a parsed one.</summary>
     [Fact]
-    public void WritesFieldRowsOnSingleLines()
+    public void WritesTheRowsOfAMapOnSingleLines()
     {
-        JsonArray rows = new() { Layout = ArrayLayout.RowsOnLines };
-        _ = rows.Add(new JsonArray().Add(new JsonObject().Add("Terrain", new JsonInteger(1))).Add(new JsonObject().Add("Terrain", new JsonInteger(2))));
-        _ = rows.Add(new JsonArray().Add(new JsonObject().Add("Sprites", new JsonArray().Add(new JsonObject()))).Add(new JsonObject()));
-        Assert.Equal(actual: JsonWriter.ToText(new JsonObject().Add("Fields", rows)), expected: "{\n  \"Fields\": [\n    [{\"Terrain\": 1}, {\"Terrain\": 2}],\n    [{\"Sprites\": [{}]}, {}]\n  ]\n}\n");
-    }
+        const string Text = """
+            {
+              "Ground": {
+                "Legend": {
+                  "H1": {"$class": "Hex", "ResourceId": 1},
+                  "H2": {"$class": "Hex", "ResourceId": 2}
+                },
+                "Rows": [
+                  "H1 H2",
+                  ".  H1"
+                ]
+              },
+              "Explored": {
+                "Player[1]": [
+                  "#.",
+                  ".."
+                ]
+              },
+              "Viewed": [
+                "##",
+                ".."
+              ],
+              "Cells": [
+                [[], [{"$class": "Fire", "Turns": 3}]],
+                [[], []]
+              ],
+              "$original": {
+                "Fields": {
+                  "MoveMarks": [
+                    "3.",
+                    ".."
+                  ]
+                }
+              }
+            }
 
-    [Fact]
-    public void AParsedDocumentWritesItsFieldRowsBackOnSingleLines()
-    {
-        JsonArray rows = new() { Layout = ArrayLayout.RowsOnLines };
-        _ = rows.Add(new JsonArray().Add(new JsonObject().Add("Sprites", new JsonArray().Add(new JsonObject().Add("$class", new JsonString("T"))))));
-        string text = JsonWriter.ToText(new JsonObject().Add("Level", new JsonObject().Add("Fields", rows)));
-        Assert.Equal(text, JsonWriter.ToText(JsonReader.Parse(text)));
+            """;
+        Assert.Equal(Text.ReplaceLineEndings("\n"), JsonWriter.ToText(JsonReader.Parse(Text)));
     }
 
     [Fact]

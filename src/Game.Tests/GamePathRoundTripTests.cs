@@ -176,24 +176,12 @@ public sealed class GamePathRoundTripTests : IDisposable
     public void ATacticalMapRoundTripsThroughTheGame()
     {
         UseLayers();
-        JsonArray rows = new();
-        for (int y = 0; y < 2; y++)
-        {
-            JsonArray row = new();
-            for (int x = 0; x < 3; x++)
-            {
-                _ = row.Add(new JsonObject().Add("FieldFlags", new JsonInteger((x * 10) + y + 1)));
-            }
-
-            _ = rows.Add(row);
-        }
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("CombatMapLevel"))
-            .Add("Fields", rows);
+            .Add("Explored", LevelPictures.Explored(3, 2, static (x, y) => (x * 10) + y + 1));
         JsonObject container = new JsonObject()
-            .Add("$class", new JsonString("MapContainer"))
             .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2))
-            .Add("Levels", new JsonArray().Add(level));
+            .Add("Levels", new JsonObject().Add("Surface", level));
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("CombatMap")).Add("ViewPixelX", new JsonInteger(12)).Add("ViewPixelY", new JsonInteger(8))
             .Add("Map", container);

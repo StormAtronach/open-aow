@@ -200,7 +200,7 @@ public sealed partial class PersistEquivalenceTests
     public void MapLevelMatchesTheConverter(string className, string engine)
     {
         SchemaClass classValue = s_schema.Get(className);
-        JsonObject document = LevelDocument(width: 5, height: 3);
+        JsonObject document = LevelDocument(className, width: 5, height: 3);
         byte[] image = PilotImage.Encode(document, className, engine);
         bool added = Register<FrozenWaterHexSprite>();
         (MapLevel viaReadWrite, ProgressMap streamMap) = NewLevel(className);
@@ -248,7 +248,7 @@ public sealed partial class PersistEquivalenceTests
     public void AnAbsentGridLeavesTheLevelEmpty()
     {
         SchemaClass classValue = s_schema.Get("MapLevel");
-        byte[] image = PilotImage.Encode((JsonObject)JsonReader.Parse("""{"Width":2,"Height":1,"HexLevel":1}"""u8, file: "level.json"), className: "MapLevel");
+        byte[] image = PilotImage.Encode((JsonObject)JsonReader.Parse("""{"Width":2,"Height":1,"HexLevel":1,"$original":{"$absent":["Fields"]}}"""u8, file: "level.json"), className: "MapLevel");
         (MapLevel viaReadWrite, ProgressMap streamMap) = NewLevel("MapLevel");
         (MapLevel fromImage, ProgressMap imageMap) = NewLevel("MapLevel");
         try
@@ -271,7 +271,7 @@ public sealed partial class PersistEquivalenceTests
     public void ASpriteWhosePersistThrowsIsDroppedUnlessTheHandlerStops()
     {
         SchemaClass classValue = s_schema.Get("MapLevel");
-        byte[] image = PilotImage.Encode(LevelDocument(width: 2, height: 1), className: "MapLevel");
+        byte[] image = PilotImage.Encode(LevelDocument("MapLevel", width: 2, height: 1), className: "MapLevel");
         EngineClass descriptor = EngineClass.Of<FrozenWaterHexSprite>();
         bool added = Register<FrozenWaterHexSprite>();
         Delegate previous = EngineClassCreation.Substitute(descriptor, next: (Func<CustomNode, EngineObject>)(static owner => new ThrowingFrozenWater(owner)));
@@ -333,43 +333,39 @@ public sealed partial class PersistEquivalenceTests
         return true;
     }
 
-    // Field [y][x] holds (x + y) % 4 sprites with distinct values, and flags x * 100 + y + 1.
-    private static JsonObject LevelDocument(int width, int height)
+    // The cell [x, y] holds (x + y) % 4 sprites with distinct values, and flags x * 100 + y + 1. The first cell holds nothing.
+    private static JsonObject LevelDocument(string className, int width, int height)
     {
-        JsonArray rows = new();
+        bool isTactical = className == "CombatMapLevel";
+        JsonArray things = new();
+        JsonArray cells = new();
         for (int y = 0; y < height; y++)
         {
             JsonArray row = new();
             for (int x = 0; x < width; x++)
             {
-                JsonObject field = new();
-                if (x != 0 || y != 0)
+                JsonArray sprites = new();
+                for (int k = 0; k < (x + y) % 4; k++)
                 {
-                    JsonArray sprites = new();
-                    for (int k = 0; k < (x + y) % 4; k++)
-                    {
-                        _ = sprites.Add(new JsonObject()
-                            .Add("$class", new JsonString("FrozenWaterHexSprite"))
-                            .Add("DaysRemaining", new JsonInteger(k + 1))
-                            .Add("CasterPlayer", new JsonInteger(x - y)));
-                    }
-
-                    if (sprites.Items.Count != 0)
-                    {
-                        _ = field.Add("HexSpriteList", sprites);
-                    }
-
-                    _ = field.Add("FieldFlags", new JsonInteger((x * 100) + y + 1));
+                    JsonObject sprite = new JsonObject()
+                        .Add("$class", new JsonString("FrozenWaterHexSprite"))
+                        .Add("DaysRemaining", new JsonInteger(k + 1))
+                        .Add("CasterPlayer", new JsonInteger(x - y));
+                    _ = isTactical ? sprites.Add(sprite) : things.Add(sprite.Add("At", new JsonArray().Add(new JsonInteger(x)).Add(new JsonInteger(y))));
                 }
-                _ = row.Add(field);
+
+                _ = row.Add(sprites);
             }
-            _ = rows.Add(row);
+
+            _ = cells.Add(row);
         }
+
         return new JsonObject()
             .Add("Width", new JsonInteger(width))
             .Add("Height", new JsonInteger(height))
             .Add("HexLevel", new JsonInteger(1))
-            .Add("Fields", rows);
+            .Add("Explored", LevelPictures.Explored(width, height, static (x, y) => x == 0 && y == 0 ? 0 : (x * 100) + y + 1))
+            .Add(isTactical ? "Cells" : "Things", isTactical ? cells : things);
     }
 
     // A level in a container of a map that records its progress reports.

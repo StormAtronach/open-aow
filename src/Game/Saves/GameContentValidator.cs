@@ -1,5 +1,6 @@
 using Aow.Formats;
 using Aow.Formats.Json;
+using Aow.Formats.Mapping;
 using Aow.Formats.Schema;
 
 namespace Aow.Game.Saves;
@@ -51,9 +52,22 @@ internal sealed class GameContentValidator : IDocumentValidator
                     }
                 }
 
+                // A level holds nothing but its cells. The rules do not look at each of them.
+                if (schemaClass?.HoldsCells == true)
+                {
+                    break;
+                }
+
+                // The list of a node can give the class of its children.
+                string children = DocumentChildren.NameIn(schemaClass);
+                foreach ((JsonObject child, SchemaClass? childClass, DocumentNodePath childPath) in DocumentChildren.Of(objectValue, classValue: schemaClass, path))
+                {
+                    Visit(scope, value: child, schemaClass: childClass, path: childPath, findings);
+                }
+
                 foreach (JsonMember member in objectValue.Members)
                 {
-                    if (member.Value is JsonObject or JsonArray && member.Name != "Fields")
+                    if (member.Value is JsonObject or JsonArray && member.Name != children)
                     {
                         Visit(scope, member.Value, schemaClass: null, path: path.Member(member.Name), findings);
                     }
