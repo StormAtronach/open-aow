@@ -20,24 +20,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: microsoft
           java-version: '21'
       - name: Install the .NET android workload
         run: dotnet workload install android
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: artifacts/openmpt
           key: openmpt-${{ hashFiles('src/Android/build-openmpt.sh') }}
       - name: Build the music library
         run: test -f artifacts/openmpt/arm64-v8a/libopenmpt.so || src/Android/build-openmpt.sh "$ANDROID_NDK_LATEST_HOME"
       # One signing key for every run, so that a new APK installs over the old one and keeps its files.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.android/openaow-test.keystore
           key: openaow-test-keystore-v1
@@ -64,7 +64,7 @@ jobs:
           unzip -l "$apk" | grep -E 'lib/|licenses/'
           unzip -l "$apk" | grep -q lib/arm64-v8a/libSDL3.so
           unzip -l "$apk" | grep -q lib/arm64-v8a/libopenmpt.so
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OpenAoW-android
           path: artifacts/bin/Aow.Android/**/*-Signed.apk
