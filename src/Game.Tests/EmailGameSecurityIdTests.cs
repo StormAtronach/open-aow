@@ -26,11 +26,11 @@ public sealed class EmailGameSecurityIdTests
 
     private static (EmailGame Game, int Created, int Updated, bool IsRestarted) CreateAndUpdate(uint tickCount)
     {
-        int seed = DelphiRandom.RandSeed;
+        int seed = EngineFixture.Engine.Random.Seed;
         try
         {
             RtlHost.Clock = new FixedClock(tickCount);
-            DelphiRandom.RandSeed = 123_456_789;
+            EngineFixture.Engine.Random.Seed = 123_456_789;
             EmailGameControl control = new(null) { Holder = EngineFixture.Engine };
             EmailGame game = control.CreateEmailGame("oracle-pbem", emailAddress: "seat1@example.invalid");
             int created = game.SecurityId;
@@ -46,7 +46,7 @@ public sealed class EmailGameSecurityIdTests
         }
         finally
         {
-            DelphiRandom.RandSeed = seed;
+            EngineFixture.Engine.Random.Seed = seed;
         }
     }
 

@@ -1,7 +1,7 @@
 // Translated from AoWE.pas.
 using Aow.Engine.Collections;
 using Aow.Game.Magic;
-using static Aow.Rtl.DelphiRandom;
+using Aow.Rtl;
 
 namespace Aow.Game.Units;
 
@@ -90,13 +90,13 @@ public sealed class UnitIndexListCollection : IDisposable
     }
 
     // Unit.PAS:2477
-    public int GetRandomCollection()
+    public int GetRandomCollection(DelphiRandomGenerator generator)
     {
         int tries = 10;
         int index;
         do
         {
-            index = Random(GetCount());
+            index = generator.Next(GetCount());
             tries -= 1;
         }
         while (!(GetCollectionCount(index) != 0 || tries == 0));

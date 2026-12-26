@@ -20,7 +20,6 @@ using Aow.Game.World.Structures;
 using Aow.Rtl;
 using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Units;
 
@@ -3051,7 +3050,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     // Army.PAS:2468
     public void TriggerFireDamage()
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         ArmyEventLog log = RefCountedInitialization.Run(
             () => new ArmyEventLog(null, holder: CreationHolder()),
             initialize: built =>
@@ -3176,7 +3175,7 @@ public class Army(CustomNode? owner) : ObservableNode(owner), IChildList<Troop>,
     // Army.PAS:2538
     public void IncomingStorm(StormType storm, int distance, PlayerId? player)
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         ArmyEventLog log = RefCountedInitialization.Run(
             () => new ArmyEventLog(null, holder: CreationHolder()),
             initialize: built =>

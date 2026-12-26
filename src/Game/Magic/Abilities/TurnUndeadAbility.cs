@@ -8,7 +8,6 @@ using Aow.Game.Combat.Actions;
 
 using Aow.Game.Units;
 
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Magic.Abilities;
@@ -299,7 +298,7 @@ public class TurnUndeadAbility : TouchAbility
     // AoWAb.PAS:3356. Draws the random value the touch event used to draw, then builds the action.
     public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit target)
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         return CreateTurnUndeadCombatAction(source, target: target);
     }
 
@@ -310,7 +309,7 @@ public class TurnUndeadAbility : TouchAbility
         return RefCountedInitialization.Run(action, initialize: () =>
         {
             action.Holder = CreationHolder();
-            if (HitChance.HitRole(source.GetAttack() - target.GetDefense()))
+            if (HitChance.HitRole(source.GetAttack() - target.GetDefense(), engine: GetEngine()))
             {
                 int level = source.GetAbilityLevel(AbilityId);
                 action.Generate(damage: GetTurnUndeadDamage(level), source: source, target: target, attack: GetTouchAttack(level), damageTypes: DamageTypes.Holy, damageMode: 1);

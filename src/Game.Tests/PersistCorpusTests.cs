@@ -362,7 +362,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
             byte[] image = OriginalBackend.Write(objectValue, classValue, schema, engine);
             // An image sequence draws its frame index from the picture generator when it loads, so every
             // load of the instance starts from the same game seed and the same picture seed.
-            int seed = DelphiRandom.RandSeed;
+            int seed = EngineFixture.Engine.Random.Seed;
             EngineObject loaded = Blank(classValue.Name);
             try
             {
@@ -794,7 +794,7 @@ public abstract class PersistCorpusTests(ITestOutputHelper output)
 
     private static void BeginLoad(int seed)
     {
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         PresentationRandom.SetSeed(seed, emulate: false);
     }
 

@@ -243,7 +243,6 @@ internal static class PresentationSeedRules
         ["PresentationSeedGuard.ProtectGameSeed"] = 2,
         ["PresentationSeedGuard.ProtectPreview"] = 2,
         ["PresentationSeedGuard.ProtectCombatReplay"] = 4,
-        ["FrameFixture.Run"] = 1,
         // Headless Main keeps the committed RandSeed assignment, writes the requested seed again
         // on the spell sweep path before activation, and reads RandSeed three more times for the
         // resume sample and the restored diagnostics.
@@ -440,7 +439,6 @@ internal static class PresentationSeedRules
         ]);
         Add(list, reason: "The harness reads or writes the game seed around a recorded run.", sites:
         [
-            "FrameFixture.Run",
             "Program.Main",
             "SetupControl.PickMap",
             "TokenRecorder.WriteTrace",

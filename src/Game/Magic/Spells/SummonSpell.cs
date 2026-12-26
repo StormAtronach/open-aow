@@ -8,7 +8,6 @@ using Aow.Game.Magic.Abilities.Passive;
 using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Magic.Spells;
 
@@ -107,7 +106,7 @@ public class SummonSpell : Spell
     // SummonSpells.pas:261
     public virtual void SetupSummonSpellTokenEvent(SummonSpellTokenEvent tokenEvent)
     {
-        int random = Random(UnitIndices.Count);
+        int random = GetEngine().Random.Next(UnitIndices.Count);
         // A spell without units draws Random(0), which is 0, and reads the list default past the end, -1 unless a load stored another.
         int unitIndex = UnitIndices.GetUnitIndex(random);
         tokenEvent.UnitIndices.Items.Add(unitIndex);

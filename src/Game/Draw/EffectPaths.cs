@@ -4,8 +4,6 @@ using Aow.Game.World.Map;
 
 using Aow.Game.World.Terrain;
 
-using Aow.Rtl;
-
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Draw;
@@ -75,7 +73,7 @@ internal static class EffectPaths
         while (!(total >= 360));
     }
 
-    internal static void MakeLightningPath(int startX, int startY, int endX, int endY, Point3DList list)
+    internal static void MakeLightningPath(int startX, int startY, int endX, int endY, Point3DList list, GameEngine engine)
     {
         int previousX = startX;
         int previousY = startY;
@@ -83,11 +81,11 @@ internal static class EffectPaths
         float segmentAngle = angle;
         int length = Round(Math.Sqrt(((endX - startX) * (endX - startX)) + ((endY - startY) * (endY - startY))));
         int distance = 0;
-        int segmentLength = DelphiRandom.Random(15) + 5;
+        int segmentLength = engine.Random.Next(15) + 5;
         while (distance + segmentLength < length)
         {
             // The jitter changes the projected segment, the loop count and the later draw count.
-            segmentAngle = (double)segmentAngle > angle ? (float)((double)angle - double.DegreesToRadians(DelphiRandom.Random(40) + 40)) : (float)((double)angle + double.DegreesToRadians(DelphiRandom.Random(40) + 40));
+            segmentAngle = (double)segmentAngle > angle ? (float)((double)angle - double.DegreesToRadians(engine.Random.Next(40) + 40)) : (float)((double)angle + double.DegreesToRadians(engine.Random.Next(40) + 40));
 
             double lineCosine = Math.Cos(angle);
             double segmentCosine = Math.Cos(segmentAngle);
@@ -100,7 +98,7 @@ internal static class EffectPaths
             previousY = nextY;
             segmentLength = Math.Abs(Round((double)Math.Cos((double)segmentAngle - angle) * segmentLength));
             distance += segmentLength;
-            segmentLength = DelphiRandom.Random(15) + 5;
+            segmentLength = engine.Random.Next(15) + 5;
         }
 
         MakeLinePath(previousX, previousY, endX, endY, steps: length - distance, list);

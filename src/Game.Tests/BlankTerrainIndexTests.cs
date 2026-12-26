@@ -651,8 +651,6 @@ public sealed class BlankTerrainIndexTests
         private readonly StrategicMap? _savedEngineMap = EngineFixture.Engine.StrategicMap;
         private readonly GamePack? _savedEnginePack = EngineFixture.Engine.GamePack;
         private readonly CombatMap? _savedEngineCombatMap = EngineFixture.Engine.CombatMap;
-        private readonly bool _wasRandomizeSuppressed = DelphiRandom.SuppressRandomize;
-        private readonly int _savedRandSeed = DelphiRandom.RandSeed;
         private readonly DirectoryInfo _user = Directory.CreateTempSubdirectory("openaow-g548-");
         private bool _disposed;
 
@@ -712,8 +710,6 @@ public sealed class BlankTerrainIndexTests
             finally
             {
                 _user.Delete(recursive: true);
-                DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed;
-                DelphiRandom.RandSeed = _savedRandSeed;
                 Directory.SetCurrentDirectory(_savedCurrentDirectory);
                 RtlHost.Files = _savedFiles;
                 LegacyApplication.Application.ExeName = _savedExeName;

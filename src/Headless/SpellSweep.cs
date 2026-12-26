@@ -400,7 +400,7 @@ internal static partial class SpellSweep
         PresentationRandom.Restart();
         if (attempt > 1)
         {
-            savedRandomSeed = DelphiRandom.RandSeed;
+            savedRandomSeed = map.GetEngine().Random.Seed;
             savedDefenders = map.DefendersSeed;
             armed = true;
             ApplyCombatRollSeed(map, seed: HostRequest.ShippedSeed + attempt);
@@ -890,7 +890,7 @@ internal static partial class SpellSweep
 
     private static void ApplyCombatRollSeed(StrategicMap map, int seed)
     {
-        DelphiRandom.RandSeed = seed;
+        map.GetEngine().Random.Seed = seed;
         map.DefendersSeed = seed;
     }
 
@@ -926,7 +926,7 @@ internal static partial class SpellSweep
         TokenExecutor executor = Tokens(map).TokenExecutor;
         bool held = executor.HoldTokenControl;
         executor.HoldTokenControl = true;
-        int savedSeed = DelphiRandom.RandSeed;
+        int savedSeed = map.GetEngine().Random.Seed;
         int savedDefendersSeed = map.DefendersSeed;
         bool holdDefenders = forceRebellion || forceTokenRoll;
         int savedViewX = 0;
@@ -960,7 +960,7 @@ internal static partial class SpellSweep
             {
                 if (forceDamageCrit)
                 {
-                    DelphiRandom.RandSeed = 29;
+                    map.GetEngine().Random.Seed = 29;
                 }
 
                 if (holdDefenders)
@@ -1000,7 +1000,7 @@ internal static partial class SpellSweep
             // Either force writes RandSeed. The saved value comes back on both paths, with the defenders seed on its own path.
             if (forceDamageCrit || holdDefenders)
             {
-                DelphiRandom.RandSeed = savedSeed;
+                map.GetEngine().Random.Seed = savedSeed;
             }
 
             if (holdDefenders)

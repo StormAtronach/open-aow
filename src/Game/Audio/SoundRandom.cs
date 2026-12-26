@@ -1,4 +1,3 @@
-using Aow.Rtl;
 using Aow.Rtl.Host;
 
 namespace Aow.Game.Audio;
@@ -10,7 +9,8 @@ namespace Aow.Game.Audio;
 /// different number of times than continuous play, and the AI's next draw changed. The port picks
 /// from a generator of its own: Delphi's algorithm on a seed of its own, which a new game engine
 /// sets to 0 on its thread and which only sound picks advance. Under
-/// <see cref="GateSwitches.EmulateOriginalBugs"/> the pick draws from RandSeed as in the original.
+/// <see cref="GateSwitches.EmulateOriginalBugs"/> the pick draws from the game's
+/// generator (<see cref="EmulationRandom"/>), as in the original.
 /// </summary>
 public static class SoundRandom
 {
@@ -24,7 +24,7 @@ public static class SoundRandom
     public static int Pick(int count) => Pick(count, emulate: GateSwitches.EmulateOriginalBugs);
 
     // The pick on either side of the switch, which the tests set without the process-wide switch.
-    internal static int Pick(int count, bool emulate) => emulate ? DelphiRandom.Random(count) : Next(count);
+    internal static int Pick(int count, bool emulate) => emulate ? EmulationRandom.Generator.Next(count) : Next(count);
 
     // Delphi's Random(range) on this generator's seed.
     private static int Next(int range)

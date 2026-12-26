@@ -223,7 +223,7 @@ public sealed class OriginalAIBugTests
         map.Map.Races.ResetPlayerRelations();
         map.Map.Races.GetRace(0).SetPlayerRelationValue(PlayerId.FromInt32(1), value: 100);
         map.Map.DefendersSeed = 25;
-        DelphiRandom.RandSeed = 25;
+        EngineFixture.Engine.Random.Seed = 25;
         using AIGroupControl groupControl = CreateGroupControl();
         groupControl.Group.Player = PlayerId.FromInt32(1);
         groupControl.Group.IndependentRelation = 0;
@@ -403,7 +403,7 @@ public sealed class OriginalAIBugTests
         map.Map.Races.ResetPlayerRelations();
         map.Map.Races.GetRace(0).SetPlayerRelationValue(PlayerId.FromInt32(1), value: 100);
         map.Map.DefendersSeed = 25;
-        DelphiRandom.RandSeed = 25;
+        EngineFixture.Engine.Random.Seed = 25;
         MapField field = map.Map.MapContainer.GetField(0, 0, level: 0);
         _ = field.AddHexSprite(new AITargetSprite { Holder = EngineFixture.Engine }, hexNumber: 0);
         AddBattleStrength(map, location: new MapCoordinate(0, 0, 0), strength: 1);

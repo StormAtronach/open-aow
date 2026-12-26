@@ -14,7 +14,6 @@ using Aow.Game.World.Movement;
 
 using Aow.Rtl;
 using Aow.Rtl.Host;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Commands;
 
@@ -169,7 +168,7 @@ public class CombatMoveTokenEvent(CustomNode? owner) : MoveTokenEvent(owner)
                         {
                             if (_freeStrikeUnit.UnitHexSprite.ActionDone)
                             {
-                                RandSeed = GetEngine().StrategicMap.Random(16777215);
+                                GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
                                 if (StrikeOrNull is not null)
                                 {
                                     ReleaseStrike(failureEnd: false);

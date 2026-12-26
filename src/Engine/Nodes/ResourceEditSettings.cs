@@ -3,7 +3,6 @@ using System.Globalization;
 using Aow.Formats.Tree;
 
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.IntegerObjects;
 
 namespace Aow.Engine.Nodes;
@@ -42,12 +41,12 @@ public sealed class ResourceEditSettings(CustomNode owner) : ControlStyleObject(
     public override void Dispose() => base.Dispose();
 
     // Engine.pas:8667
-    public string GetUniqueEditorName(string name)
+    public string GetUniqueEditorName(string name, DelphiRandomGenerator generator)
     {
         string uniqueName = name;
         while (Editors.IndexOf(uniqueName) != -1)
         {
-            uniqueName = name + Random(268435455).ToString(CultureInfo.InvariantCulture);
+            uniqueName = name + generator.Next(268435455).ToString(CultureInfo.InvariantCulture);
         }
 
         return uniqueName;

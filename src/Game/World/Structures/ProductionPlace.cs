@@ -21,7 +21,6 @@ using Aow.Game.World.Map;
 using Aow.Rtl;
 using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiFormat;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.DelphiTextCompare;
 
@@ -416,8 +415,8 @@ public partial class ProductionPlace : PlayerStructure, IMasteryWatcher
 
             if (budget > 0)
             {
-                RandSeed = GetEngine().StrategicMap.Random(1_048_575);
-                int collectionIndex = Resource.Defenders.GetRandomCollection();
+                GetEngine().Random.Seed = GetEngine().StrategicMap.Random(1_048_575);
+                int collectionIndex = Resource.Defenders.GetRandomCollection(GetEngine().Random);
                 if (collectionIndex != -1)
                 {
                     UnitIndexList unitIndexes = new();

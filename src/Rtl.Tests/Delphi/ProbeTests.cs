@@ -1,6 +1,5 @@
 using System.Globalization;
 using Xunit.Abstractions;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.DelphiStrings;
 using Assert = Xunit.Assert;
@@ -86,33 +85,34 @@ public sealed class ProbeTests(ITestOutputHelper output)
     [ProbeFact("random")]
     public void RandomFixture()
     {
+        DelphiRandomGenerator generator = new();
         ProbeLines probe = new("random");
         foreach (int bound in new[] { 2, 6, 10, 100, 1000, 65536, int.MaxValue, 0, 1 })
         {
-            RandSeed = 123456789;
-            probe.Fact($"initial_seed_n_{bound}", value: RandSeed);
+            generator.Seed = 123456789;
+            probe.Fact($"initial_seed_n_{bound}", value: generator.Seed);
             for (int i = 1; i <= 1000; i++)
             {
-                int value = Random(bound);
-                probe.Fact($"n_{bound}_call_{i}_seed", value: RandSeed);
+                int value = generator.Next(bound);
+                probe.Fact($"n_{bound}_call_{i}_seed", value: generator.Seed);
                 probe.Fact($"n_{bound}_call_{i}_value", value);
             }
         }
-        RandSeed = 123456789;
-        probe.Fact("initial_seed_float", value: RandSeed);
+        generator.Seed = 123456789;
+        probe.Fact("initial_seed_float", value: generator.Seed);
         for (int i = 1; i <= 1000; i++)
         {
-            double value = Random();
-            probe.Fact($"float_call_{i}_seed", value: RandSeed);
+            double value = generator.NextDouble();
+            probe.Fact($"float_call_{i}_seed", value: generator.Seed);
             probe.Fact($"float_call_{i}_scale_1048576", value: Trunc(value * 1048576));
         }
-        RandSeed = 0;
-        int next = Random(10);
-        probe.Fact("seed_zero_next_seed", value: RandSeed);
+        generator.Seed = 0;
+        int next = generator.Next(10);
+        probe.Fact("seed_zero_next_seed", value: generator.Seed);
         probe.Fact("seed_zero_value", value: next);
-        RandSeed = -1;
-        next = Random(10);
-        probe.Fact("seed_neg1_next_seed", value: RandSeed);
+        generator.Seed = -1;
+        next = generator.Next(10);
+        probe.Fact("seed_neg1_next_seed", value: generator.Seed);
         probe.Fact("seed_neg1_value", value: next);
         probe.End();
     }

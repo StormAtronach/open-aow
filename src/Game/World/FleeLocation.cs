@@ -69,7 +69,7 @@ public class FleeLocation(CustomNode? owner) : MapObject(owner)
     // FleeLoc.pas:65
     public override void Deactivate()
     {
-        GetEngine().CombatMap.FrameStarted -= NewFrame;
+        FindEngine()?.CombatMapOrNull?.FrameStarted -= NewFrame;
         base.Deactivate();
     }
 

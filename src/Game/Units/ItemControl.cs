@@ -4,6 +4,7 @@ using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 using Aow.Game.Magic.Abilities;
+using Aow.Rtl;
 
 namespace Aow.Game.Units;
 
@@ -233,7 +234,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
             }
         }
 
-        Item? result = list.Count != 0 ? list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1)].Item : null;
+        Item? result = list.Count != 0 ? list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1, generator: GetEngine().Random)].Item : null;
         return result;
     }
 
@@ -252,10 +253,11 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
             }
         }
 
+        DelphiRandomGenerator generator = GetEngine().Random;
         bool done = false;
         while (!done && list.Count != 0)
         {
-            Item? candidate = list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1)].Item;
+            Item? candidate = list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1, generator: generator)].Item;
             int itemValue = candidate.ObtainValue;
             if (itemValue > budget)
             {
@@ -263,7 +265,7 @@ public sealed class ItemControl(CustomNode? owner) : EngineObject(owner)
                 int difference = Math.Abs(itemValue - budget);
                 do
                 {
-                    item = list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1)].Item;
+                    item = list[list.PickWeightedIndex(weight: offer => offer.Availability, bonus: 1, generator: generator)].Item;
                     int distance = Math.Abs(item.ObtainValue - budget);
                     if (distance < difference)
                     {

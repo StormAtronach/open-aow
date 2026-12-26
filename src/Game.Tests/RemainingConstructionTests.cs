@@ -47,7 +47,7 @@ public sealed class RemainingConstructionTests
             EngineFixture.SetMap(null);
             // The pack holds no unit graphics here, as before the game data loads.
             EngineFixture.Engine.GamePack.UnitGraphicsResources = null!;
-            DelphiRandom.RandSeed = 123456789;
+            EngineFixture.Engine.Random.Seed = 123456789;
         }
 
         public void Dispose()

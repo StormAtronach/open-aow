@@ -6,7 +6,6 @@ using Aow.Game.Draw;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Commands;
 
@@ -371,7 +370,7 @@ public class TacticalBattleMeleeMoveTokenEvent(CustomNode? owner) : CombatMoveTo
             _ = previousStrike.Release();
         }
 
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         Strike = _meleeRound!.CreateStrikeCombatAction(_strikeIndex);
         MeleeRound.Strike strike = _meleeRound!.GetMeleeStrike(_strikeIndex);
         if (strike.Side == CombatSideIndex.Attacker)

@@ -403,7 +403,7 @@ public sealed class BattleAIOverflowShapeTests
         using StrategicMap map = new(null, holder: EngineFixture.Engine) { InitialRandomSeed = int.MaxValue };
         using IDisposable mapScope = EngineFixture.UseMap(map);
         using RandomBattleMapGenerator generator = new(EngineFixture.Engine);
-        int seed = DelphiRandom.RandSeed;
+        int seed = EngineFixture.Engine.Random.Seed;
         int combatX = CombatPlacement.CombatXLocation;
         int combatY = CombatPlacement.CombatYLocation;
         int combatL = CombatPlacement.CombatLLocation;
@@ -419,13 +419,13 @@ public sealed class BattleAIOverflowShapeTests
                 caught = error;
             }
 
-            Assert.Equal(seed, actual: DelphiRandom.RandSeed);
+            Assert.Equal(seed, actual: EngineFixture.Engine.Random.Seed);
             OverflowException overflow = Assert.IsType<TacticalArithmeticOverflowException>(caught);
             Assert.Equal("TRndTacHsm.RandomMap add 128 2147483647", actual: overflow.Message);
         }
         finally
         {
-            DelphiRandom.RandSeed = seed;
+            EngineFixture.Engine.Random.Seed = seed;
             CombatPlacement.CombatXLocation = combatX;
             CombatPlacement.CombatYLocation = combatY;
             CombatPlacement.CombatLLocation = combatL;
@@ -720,9 +720,9 @@ public sealed class BattleAIOverflowShapeTests
         using IDisposable combatScope = EngineFixture.UseCombatMap(null);
         using CombatMap combat = new(null, holder: EngineFixture.Engine);
         int presentationSeed = PresentationRandom.GetSeed(emulate: false);
-        int delphiSeed = DelphiRandom.RandSeed;
+        int delphiSeed = EngineFixture.Engine.Random.Seed;
         PresentationRandom.SetSeed(seed, emulate: false);
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         try
         {
             using BattleEffectSprite sprite = new(null) { Holder = EngineFixture.Engine, EffectType = BattleEffectType.Cloud };
@@ -741,7 +741,7 @@ public sealed class BattleAIOverflowShapeTests
         finally
         {
             PresentationRandom.SetSeed(presentationSeed, emulate: false);
-            DelphiRandom.RandSeed = delphiSeed;
+            EngineFixture.Engine.Random.Seed = delphiSeed;
         }
     }
 

@@ -11,8 +11,6 @@ using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.AI;
 
 public class DiplomacyAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), IAIPlayerActionClass
@@ -118,8 +116,8 @@ public class DiplomacyAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner),
                 if (!Control.CanOfferPeace(player) && idealWar.IndexOf((byte)PlayerIdExtensions.ToOriginal(player)) != -1)
                 {
                     StrategicMap strategicMap = GetEngine().StrategicMap;
-                    RandSeed = strategicMap.InitialRandomSeed + strategicMap.Day + source;
-                    index = Random(idealWar.Count);
+                    GetEngine().Random.Seed = strategicMap.InitialRandomSeed + strategicMap.Day + source;
+                    index = GetEngine().Random.Next(idealWar.Count);
                     if (idealWar[index] == PlayerIdExtensions.ToOriginal(player))
                     {
                         action = CreateDA(new DeclareWar(), target: player, other: -1, minDays: -1);
@@ -130,8 +128,8 @@ public class DiplomacyAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner),
                     if (Control.CanProposeAlliance(player))
                     {
                         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
-                        RandSeed = (engineStrategicMap.InitialRandomSeed + engineStrategicMap.Day + source) >>> 2;
-                        if (Random(100) < 30)
+                        GetEngine().Random.Seed = (engineStrategicMap.InitialRandomSeed + engineStrategicMap.Day + source) >>> 2;
+                        if (GetEngine().Random.Next(100) < 30)
                         {
                             action = CreateDA(new ProposeAlliance(), target: player, other: -1, minDays: 10);
                         }
@@ -143,8 +141,8 @@ public class DiplomacyAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner),
                 if (!Control.CanOfferPeace(player) && idealWar.IndexOf((byte)PlayerIdExtensions.ToOriginal(player)) != -1)
                 {
                     StrategicMap initialRandomSeedStrategicMap = GetEngine().StrategicMap;
-                    RandSeed = initialRandomSeedStrategicMap.InitialRandomSeed + initialRandomSeedStrategicMap.Day + source + 1;
-                    index = Random(idealWar.Count);
+                    GetEngine().Random.Seed = initialRandomSeedStrategicMap.InitialRandomSeed + initialRandomSeedStrategicMap.Day + source + 1;
+                    index = GetEngine().Random.Next(idealWar.Count);
                     if (idealWar[index] == PlayerIdExtensions.ToOriginal(player))
                     {
                         action = CreateDA(new BreakAlliance(), target: player, other: -1, minDays: -1);

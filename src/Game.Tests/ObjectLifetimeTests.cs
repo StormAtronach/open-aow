@@ -3,7 +3,9 @@ using Aow.Engine.Nodes;
 using Aow.Game.Combat;
 using Aow.Game.Draw;
 using Aow.Game.Magic.Spells;
+using Aow.Game.World;
 using Aow.Game.World.Map;
+using Aow.Game.World.Structures;
 
 namespace Aow.Game.Tests;
 
@@ -130,6 +132,43 @@ public sealed class ObjectLifetimeTests
         }
 
         Assert.Null(items.ItemsOrNull);
+    }
+
+    // The objects of a battle map can be disposed after their battle has left its slot of the engine.
+    [Fact]
+    public void ABattleMapObjectThatIsDisposedAfterItsBattleThrowsNothing()
+    {
+        GameEngine engine = EngineFixture.Engine;
+        CombatMap battle = new(null, holder: engine);
+        FleeLocation fleeLocation = new(null) { Holder = engine };
+        CenterViewLocation centerView = new(null) { Holder = engine };
+        fleeLocation.Activate();
+        centerView.Activate();
+        Assert.Same(centerView, battle.CenterViewLocation);
+        battle.Dispose();
+        Assert.Null(engine.CombatMapOrNull);
+
+        fleeLocation.Dispose();
+        centerView.Dispose();
+
+        Assert.False(fleeLocation.Status.Contains(MapObjectStatuses.Activated));
+        Assert.False(centerView.Status.Contains(MapObjectStatuses.Activated));
+    }
+
+    [Fact]
+    public void APoolThatEndsItsTourAfterTheMapThrowsNothing()
+    {
+        GameEngine engine = EngineFixture.Engine;
+        StrategicMap map = new(null, holder: engine);
+        using IDisposable mapScope = EngineFixture.UseMap(map);
+        ReflectingPool pool = new(null) { Holder = engine };
+        pool.ActivatePoolCentering();
+        map.Dispose();
+        EngineFixture.SetMap(null);
+        Assert.Null(engine.StrategicMapOrNull);
+
+        pool.DeactivatePoolCentering();
+        pool.DeactivatePoolCentering();
     }
 
     [Fact]

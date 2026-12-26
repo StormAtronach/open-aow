@@ -215,13 +215,13 @@ public sealed class HeldFlag623Tests
         City city = world.PlaceCity(2, 2, player: PlayerId.Player1);
         // No race has this number, so the civil status and the list of the rebels fail.
         typeof(City).GetProperty(nameof(City.Race))!.SetValue(city, value: 100);
-        int seed = DelphiRandom.RandSeed;
+        int seed = EngineFixture.Engine.Random.Seed;
 
         Assert.NotNull(Record.Exception(city.ExecuteAnarchy));
         Assert.NotNull(Record.Exception(() => city.GenerateRebelUnits(new UnitList(null) { Holder = EngineFixture.Engine })));
 
         Assert.False(city.Mode.Contains(City.Modes.Anarchy));
-        Assert.Equal(seed, DelphiRandom.RandSeed);
+        Assert.Equal(seed, EngineFixture.Engine.Random.Seed);
     }
 
     [Theory]

@@ -166,18 +166,18 @@ public sealed class FileDialogPreviewErrorTests
         run.List("good.oasg");
         const int gameSeed = 123_456;
         const int pictureSeed = 654_321;
-        DelphiRandom.RandSeed = gameSeed;
+        EngineFixture.Engine.Random.Seed = gameSeed;
         PresentationRandom.SetSeed(pictureSeed, emulate: false);
         run.Dialog.FileLBChange(run.Dialog.FileList);
         int pictureAfter = PresentationRandom.GetSeed(emulate: false);
         if (emulate)
         {
-            Assert.NotEqual(gameSeed, DelphiRandom.RandSeed);
+            Assert.NotEqual(gameSeed, EngineFixture.Engine.Random.Seed);
             Assert.NotEqual(pictureSeed, pictureAfter);
         }
         else
         {
-            Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+            Assert.Equal(gameSeed, EngineFixture.Engine.Random.Seed);
             Assert.Equal(pictureSeed, pictureAfter);
         }
     }

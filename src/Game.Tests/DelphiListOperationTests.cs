@@ -14,86 +14,49 @@ public sealed class DelphiListOperationTests
     [Fact]
     public void AnEmptyWeightedListReturnsMinusOneWithoutDrawing()
     {
-        int seed = DelphiRandom.RandSeed;
-        try
-        {
-            List<int> empty = [];
-            Assert.Equal(-1, actual: empty.PickWeightedIndex(weight: value => value, bonus: 0));
-            Assert.Equal(seed, actual: DelphiRandom.RandSeed);
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = seed;
-        }
+        DelphiRandomGenerator generator = new() { Seed = 123_456_789 };
+        List<int> empty = [];
+        Assert.Equal(-1, actual: empty.PickWeightedIndex(weight: value => value, bonus: 0, generator: generator));
+        Assert.Equal(123_456_789, actual: generator.Seed);
     }
 
     [Fact]
     public void WalkBDrawsTheSecondPositiveWeight()
     {
-        int seed = DelphiRandom.RandSeed;
-        try
-        {
-            // Seed 123_456_789 draws 1 from a total of 2. Walk B of weights 1, 0, 1 returns index 2.
-            // One step of the generator is the only draw on this path.
-            DelphiRandom.RandSeed = 123_456_789;
-            List<int> weights = [1, 0, 1];
-            Assert.Equal(2, actual: weights.PickWeightedIndex(weight: value => value, bonus: 0));
-            Assert.Equal(unchecked((123_456_789 * 0x0808_8405) + 1), actual: DelphiRandom.RandSeed);
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = seed;
-        }
+        // Seed 123_456_789 draws 1 from a total of 2. Walk B of weights 1, 0, 1 returns index 2.
+        // One step of the generator is the only draw on this path.
+        DelphiRandomGenerator generator = new() { Seed = 123_456_789 };
+        List<int> weights = [1, 0, 1];
+        Assert.Equal(2, actual: weights.PickWeightedIndex(weight: value => value, bonus: 0, generator: generator));
+        Assert.Equal(unchecked((123_456_789 * 0x0808_8405) + 1), actual: generator.Seed);
     }
 
     [Fact]
     public void ABonusLiftsANonPositiveWeight()
     {
-        int seed = DelphiRandom.RandSeed;
-        try
-        {
-            DelphiRandom.RandSeed = 123_456_789;
-            List<int> weights = [-1, 0];
-            Assert.Equal(1, actual: weights.PickWeightedIndex(weight: value => value, bonus: 1));
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = seed;
-        }
+        DelphiRandomGenerator generator = new() { Seed = 123_456_789 };
+        List<int> weights = [-1, 0];
+        Assert.Equal(1, actual: weights.PickWeightedIndex(weight: value => value, bonus: 1, generator: generator));
     }
 
     [Fact]
     public void ThePositiveTotalIsACheckedSum()
     {
-        int seed = DelphiRandom.RandSeed;
-        try
-        {
-            List<int> weights = [int.MaxValue, 1];
-            _ = Assert.Throws<OverflowException>(() => weights.PickWeightedIndex(weight: value => value, bonus: 0));
-            Assert.Equal(seed, actual: DelphiRandom.RandSeed);
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = seed;
-        }
+        DelphiRandomGenerator generator = new() { Seed = 123_456_789 };
+        List<int> weights = [int.MaxValue, 1];
+        _ = Assert.Throws<OverflowException>(() => weights.PickWeightedIndex(weight: value => value, bonus: 0, generator: generator));
+        Assert.Equal(123_456_789, actual: generator.Seed);
     }
 
     [Fact]
     public void ANonEmptyListWithNoPositiveWeightThrows()
     {
-        int seed = DelphiRandom.RandSeed;
-        try
-        {
-            List<int> weights = [0, -2, 0];
-            InvalidOperationException error = Assert.Throws<InvalidOperationException>(
-                () => weights.PickWeightedIndex(weight: value => value, bonus: 0));
-            Assert.Equal("A non-empty weighted list has no positive weight.", actual: error.Message);
-            Assert.Equal(seed, actual: DelphiRandom.RandSeed);
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = seed;
-        }
+        DelphiRandomGenerator generator = new() { Seed = 123_456_789 };
+        List<int> weights = [0, -2, 0];
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(
+            () => weights.PickWeightedIndex(weight: value => value, bonus: 0, generator: generator));
+        Assert.Equal("A non-empty weighted list has no positive weight.", actual: error.Message);
+        Assert.Equal(123_456_789, actual: generator.Seed);
     }
 
     [Fact]

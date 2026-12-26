@@ -28,7 +28,6 @@ using Aow.Rtl;
 using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiPaths;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.DelphiTextCompare;
 
@@ -557,7 +556,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
             PresentationRandom.Restart();
         }
 
-        RandSeed = DefendersSeed;
+        GetEngine().Random.Seed = DefendersSeed;
     }
 
     // AoWHSMap.PAS:2241
@@ -975,14 +974,14 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:3130
     public override int ChangeTerrain(EngineObject? mapObject, int X, int Y, int L, int radius, int terrainType)
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         return base.ChangeTerrain(mapObject, X, Y, L, radius, terrainType);
     }
 
     // AoWHSMap.PAS:3137
     public override int ChangeTerrain(EngineObject? mapObject, int X, int Y, int L, int radius, ChangeTerrainProc changeTerrainProc, TerrainChangedProc? terrainChangedProc)
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         return base.ChangeTerrain(mapObject, X, Y, L, radius, changeTerrainProc, terrainChangedProc);
     }
 
@@ -2306,18 +2305,20 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:2703
     public int Random(int range)
     {
+        GameEngine engine = GetEngine();
+        DelphiRandomGenerator generator = engine.Random;
         int result;
-        if (!GetEngine().StrategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
+        if (!engine.StrategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
         {
             if (Synchronized)
             {
                 if (!ReplaySeedContinuation)
                 {
-                    RandSeed = DefendersSeed;
+                    generator.Seed = DefendersSeed;
                 }
 
-                result = DelphiRandom.Random(range);
-                DefendersSeed = RandSeed;
+                result = generator.Next(range);
+                DefendersSeed = generator.Seed;
             }
             else
             {
@@ -2327,7 +2328,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
         }
         else
         {
-            return DelphiRandom.Random(range);
+            return generator.Next(range);
         }
 
         if (HeadlessHooks.LoadProbe is { } randomProbe)
@@ -2344,7 +2345,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     /// <see cref="DefendersSeed"/>. The emulation switch keeps the direct game-seed draw.
     /// </summary>
     public int PortRandom(int range)
-        => GateSwitches.EmulateOriginalBugs ? DelphiRandom.Random(range) : Random(range);
+        => GateSwitches.EmulateOriginalBugs ? GetEngine().Random.Next(range) : Random(range);
 
     // AoWHSMap.PAS:2723
     public void GenerateNewTurnOrder()
@@ -2801,7 +2802,7 @@ public sealed partial class StrategicMap : GameMap, IPlayerListObserver
     // AoWHSMap.PAS:3167
     public void PlaceTerrain(int X, int Y, int L, int terrainType, int overlayType)
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         MapObjectResourceList resources = GetEngine().GamePack.MapObjectResourceList;
         if ((byte)overlayType is not (4 or 5))
         {

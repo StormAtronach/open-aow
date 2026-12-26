@@ -451,7 +451,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         if (types != DamageTypes.None)
         {
             int netAttack = attack - GetDefense();
-            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: netAttack);
+            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: netAttack, engine: GetEngine());
             if ((types & ~GetProtectionTypes()) == DamageTypes.None)
             {
                 return (result + 1) / 2;
@@ -470,7 +470,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
         {
             int netAttack = damageMode == 1 ? attack - GetResistance() : attack - GetDefense();
 
-            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: netAttack);
+            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: netAttack, engine: GetEngine());
             if ((types & ~GetProtectionTypes()) == DamageTypes.None)
             {
                 return (result + 1) / 2;

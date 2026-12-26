@@ -2309,7 +2309,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             condition = alignment is Alignment.Evil or Alignment.PureEvil;
         }
 
-        if (condition && !GetAbilityEnabled(AbilityId.Fearless) && !GetAbilityEnabled(AbilityId.Leadership) && HitChance.HitRole(4 - GetResistance()))
+        if (condition && !GetAbilityEnabled(AbilityId.Fearless) && !GetAbilityEnabled(AbilityId.Leadership) && HitChance.HitRole(4 - GetResistance(), engine: GetEngine()))
         {
             if (ExpandAbility(AbilityId.HolyFear))
             {
@@ -2348,7 +2348,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             condition = alignment is Alignment.PureGood or Alignment.Good;
         }
 
-        if (condition && HitChance.HitRole(6 - GetResistance()))
+        if (condition && HitChance.HitRole(6 - GetResistance(), engine: GetEngine()))
         {
             if (ExpandAbility(AbilityId.Cursed))
             {
@@ -2568,7 +2568,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
         if (active != DamageTypes.None)
         {
             int attackDefense = attack - GetDefense();
-            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: attackDefense);
+            result = AbilityRules.ExecuteDamageRole(damage, attackDefense: attackDefense, engine: GetEngine());
             if ((active & ~GetProtectionTypes()) == DamageTypes.None)
             {
                 return (result + 1) / 2;
@@ -2588,7 +2588,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
                 attack -= 2;
             }
 
-            return HitChance.HitRole(attack - GetResistance());
+            return HitChance.HitRole(attack - GetResistance(), engine: GetEngine());
         }
         else
         {
@@ -2610,7 +2610,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             {
                 effectiveResistance = protection.Contains(DamageTypes.Fire) ? resistance + 2 : GetResistance();
 
-                if (HitChance.HitRole(4 - effectiveResistance))
+                if (HitChance.HitRole(4 - effectiveResistance, engine: GetEngine()))
                 {
                     result |= DamageTypes.Fire;
                 }
@@ -2620,7 +2620,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             {
                 effectiveResistance = protection.Contains(DamageTypes.Lightning) ? resistance + 2 : GetResistance();
 
-                if (HitChance.HitRole(6 - effectiveResistance))
+                if (HitChance.HitRole(6 - effectiveResistance, engine: GetEngine()))
                 {
                     result |= DamageTypes.Lightning;
                 }
@@ -2630,7 +2630,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             {
                 effectiveResistance = protection.Contains(DamageTypes.Poison) ? resistance + 2 : GetResistance();
 
-                if (HitChance.HitRole(3 - effectiveResistance))
+                if (HitChance.HitRole(3 - effectiveResistance, engine: GetEngine()))
                 {
                     result |= DamageTypes.Poison;
                 }
@@ -2640,7 +2640,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             {
                 effectiveResistance = protection.Contains(DamageTypes.Death) ? resistance + 2 : GetResistance();
 
-                if (HitChance.HitRole(4 - effectiveResistance))
+                if (HitChance.HitRole(4 - effectiveResistance, engine: GetEngine()))
                 {
                     result |= DamageTypes.Death;
                 }
@@ -2650,7 +2650,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             {
                 effectiveResistance = protection.Contains(DamageTypes.Holy) ? resistance + 2 : GetResistance();
 
-                if (HitChance.HitRole(3 - effectiveResistance) && GetUnitType() != UnitType.Machine)
+                if (HitChance.HitRole(3 - effectiveResistance, engine: GetEngine()) && GetUnitType() != UnitType.Machine)
                 {
                     result |= DamageTypes.Holy;
                 }
@@ -2660,7 +2660,7 @@ public partial class Troop : AbilityOwner, IOwned<TroopOwner>, IOwnedSink<TroopO
             {
                 effectiveResistance = protection.Contains(DamageTypes.Cold) ? resistance + 2 : GetResistance();
 
-                if (HitChance.HitRole(2 - effectiveResistance))
+                if (HitChance.HitRole(2 - effectiveResistance, engine: GetEngine()))
                 {
                     result |= DamageTypes.Cold;
                 }

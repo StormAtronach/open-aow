@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
 using Aow.Engine.Nodes;
+using Aow.Game;
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;
 using Aow.Game.UI.Dialogs;
@@ -16,23 +17,28 @@ internal sealed class FrameDiagnostics : IDisposable
 {
     private readonly string _output;
     private readonly StreamWriter _writer;
-    private readonly Action<RandomTraceEvent>? _previousRandom;
     private readonly Action<int, int>? _previousCost;
     private readonly Func<StrategicMap?> _currentMap;
+    private DelphiRandomGenerator? _generator;
 
     private FrameDiagnostics(string output, Func<StrategicMap?> currentMap)
     {
         _currentMap = currentMap;
         _output = output;
         _writer = new(Path.Combine(output, "diagnostic-trace.jsonl")) { NewLine = "\n", AutoFlush = true };
-        _previousRandom = DelphiRandom.RandomTrace;
         _previousCost = HeadlessHooks.ProcessCost;
-        DelphiRandom.RandomTrace = Random;
         HeadlessHooks.ProcessCost = Cost;
     }
 
     public static FrameDiagnostics? Start(string output, Func<StrategicMap?> currentMap)
         => Environment.GetEnvironmentVariable("AOW_FRAME_DIAGNOSTICS") == "1" ? new(output, currentMap) : null;
+
+    // The form creates the engine after the diagnostics start, and loads its resources after this call.
+    public void Attach(GameEngine engine)
+    {
+        _generator = engine.Random;
+        _generator.Trace = Random;
+    }
 
     private void Random(RandomTraceEvent entry)
     {
@@ -175,7 +181,7 @@ internal sealed class FrameDiagnostics : IDisposable
 
     public void Dispose()
     {
-        DelphiRandom.RandomTrace = _previousRandom;
+        _generator?.Trace = null;
         HeadlessHooks.ProcessCost = _previousCost;
         _writer.Dispose();
     }

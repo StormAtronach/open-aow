@@ -294,7 +294,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
                 }
 
                 Clear(map);
-                DelphiRandom.RandSeed = machine.Seed;
+                EngineFixture.Engine.Random.Seed = machine.Seed;
                 AddLeftover(map, machine: machine);
                 turns.Add(Fires());
                 for (int i = 0; i < TurnLimit; i++)
@@ -304,7 +304,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
                     map.NewFrame();
                     if (machine.IsNoisy)
                     {
-                        DelphiRandom.RandSeed = i * 7_919;
+                        EngineFixture.Engine.Random.Seed = i * 7_919;
                     }
                 }
 
@@ -400,7 +400,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
                 List<MindDecayCombatAction> actions = [];
                 for (int i = 0; i < 200; i++)
                 {
-                    DelphiRandom.RandSeed = i * 7_919;
+                    EngineFixture.Engine.Random.Seed = i * 7_919;
                     actions.Add((MindDecayCombatAction)map.GetEngine().GamePack.SpellControl[SpellId.MindDecay].CreateCombatAction(caster, target: target, chargeMana: false)!);
                 }
 
@@ -629,7 +629,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
         StrategicMap strategicMap = map.GetEngine().StrategicMap;
         Clear(map);
         PresentationRandom.Seed = machine.Seed;
-        DelphiRandom.RandSeed = machine.Seed;
+        EngineFixture.Engine.Random.Seed = machine.Seed;
         strategicMap.DefendersSeed = start;
         AddLeftover(map, machine: machine);
         int frames = 0;
@@ -673,7 +673,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
             frames++;
             if (machine.IsNoisy)
             {
-                DelphiRandom.RandSeed = frames * 7_919;
+                EngineFixture.Engine.Random.Seed = frames * 7_919;
             }
         }
     }
@@ -898,7 +898,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
             };
             // The clock sets the generator of a new session, and the generator picks the map of the battle.
             siege.Map.DefendersSeed = 683;
-            DelphiRandom.RandSeed = 683;
+            EngineFixture.Engine.Random.Seed = 683;
             Unit New(string name) => siege.NewUnit(unit => unit.GetName() == name, preference: static (_, _) => 0);
             List<Troop> attackingTroops = [.. attackers.Select(name => name == SpellHero ? (Troop)siege.SpellOnlyHero(mana: 100_000) : New(name))];
             Unit defender = New(defenders[0]);

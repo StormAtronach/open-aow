@@ -116,7 +116,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                             // Horizontal speed does not change the arc point count. MakeArcPath stops on height.
                             float speed = (float)((PresentationRandom.Draw(50) + 50) * 0.1);
                             float gravity = (float)1.5;
-                            float verticalSpeed = (float)((DelphiRandom.Random(25) + 25) * 0.1);
+                            float verticalSpeed = (float)((GetEngine().Random.Next(25) + 25) * 0.1);
                             float height = 0;
                             int pointCountForY = effect.Path.Count;
                             Point3D? lastPointForY = effect.Path[pointCountForY - 1];

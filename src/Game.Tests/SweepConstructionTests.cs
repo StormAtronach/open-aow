@@ -36,7 +36,7 @@ public sealed class SweepConstructionTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly int _previousSeed = DelphiRandom.RandSeed;
+        private readonly int _previousSeed = EngineFixture.Engine.Random.Seed;
         private readonly int _previousPicture = PresentationRandom.GetSeed(emulate: false);
         private readonly IDisposable _previousSetScope = EngineFixture.UsePack(EngineFixture.Engine.GamePackOrNull);
         private readonly IDisposable _previousMapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
@@ -45,20 +45,20 @@ public sealed class SweepConstructionTests
 
         internal Fixture()
         {
-            DelphiRandom.RandSeed = 123456789;
+            EngineFixture.Engine.Random.Seed = 123456789;
             PresentationRandom.SetSeed(123456789, emulate: false);
             GamePack set = EngineFixture.Configure(EngineFixture.CreateGamePack(_manager), value => { value.CombatResources = _combatResources; });
             EngineFixture.SetPack(set);
             EngineFixture.SetMap(null);
             // The pack holds no unit graphics here, as before the game data loads.
             EngineFixture.Engine.GamePack.UnitGraphicsResources = null!;
-            DelphiRandom.RandSeed = 123456789;
+            EngineFixture.Engine.Random.Seed = 123456789;
             PresentationRandom.SetSeed(123456789, emulate: false);
         }
 
         public void Dispose()
         {
-            DelphiRandom.RandSeed = _previousSeed;
+            EngineFixture.Engine.Random.Seed = _previousSeed;
             PresentationRandom.SetSeed(_previousPicture, emulate: false);
 
             _previousSetScope.Dispose();

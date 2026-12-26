@@ -40,7 +40,7 @@ public sealed class ResourcePayloadTests
         using ImageSequenceList viaStream = new(null, imageLibrary: null);
         BeginLoadPath();
         StreamLoad(viaStream, payload: payload);
-        int streamSeed = DelphiRandom.RandSeed;
+        int streamSeed = EngineFixture.Engine.Random.Seed;
         int streamPicture = PresentationRandom.GetSeed(emulate: false);
         AssertDrew(draws: 3, gameSeed: streamSeed, pictureSeed: streamPicture);
         foreach (ObjectNode tree in Backends(tree: Stored("MapObjectResource", property: "ImageSequenceList", payload), className: "MapObjectResource"))
@@ -48,7 +48,7 @@ public sealed class ResourcePayloadTests
             Holder viaTree = new((persister, self) => GamePersistence.ImageSequences(persister, name: "ImageSequenceList", list: self.Sequences));
             BeginLoadPath();
             TreeReader.Read(tree, objectValue: viaTree, factory: Factory);
-            Assert.Equal(streamSeed, DelphiRandom.RandSeed);
+            Assert.Equal(streamSeed, EngineFixture.Engine.Random.Seed);
             Assert.Equal(streamPicture, PresentationRandom.GetSeed(emulate: false));
             Assert.Equal(Indices(viaStream), Indices(viaTree.Sequences));
             Assert.Equal(StreamSaved(viaStream), StreamSaved(viaTree.Sequences));
@@ -58,7 +58,7 @@ public sealed class ResourcePayloadTests
         // The save writes what SaveToStream writes and draws nothing.
         BeginLoadPath();
         ObjectNode written = TreeWriter.Write(new Holder((persister, _) => GamePersistence.ImageSequences(persister, name: "ImageSequenceList", list: viaStream)), factory: Factory);
-        Assert.Equal(Seed, DelphiRandom.RandSeed);
+        Assert.Equal(Seed, EngineFixture.Engine.Random.Seed);
         Assert.Equal(Seed, PresentationRandom.GetSeed(emulate: false));
         Assert.Equal(StreamSaved(viaStream), Payload("MapObjectResource", property: "ImageSequenceList", tree: written));
     }
@@ -70,7 +70,7 @@ public sealed class ResourcePayloadTests
         StreamLoad(holder.Sequences, payload: Sequences());
         BeginLoadPath();
         TreeReader.Read(new ObjectNode(null, slot: null), objectValue: holder, factory: Factory);
-        Assert.Equal(Seed, DelphiRandom.RandSeed);
+        Assert.Equal(Seed, EngineFixture.Engine.Random.Seed);
         Assert.Equal(Seed, PresentationRandom.GetSeed(emulate: false));
         Assert.Equal(3, holder.Sequences.Count);
         holder.Dispose();
@@ -230,7 +230,7 @@ public sealed class ResourcePayloadTests
     // One load path starts from the same game seed and the same picture seed.
     private static void BeginLoadPath()
     {
-        DelphiRandom.RandSeed = Seed;
+        EngineFixture.Engine.Random.Seed = Seed;
         PresentationRandom.SetSeed(Seed, emulate: false);
     }
 

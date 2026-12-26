@@ -729,14 +729,14 @@ public sealed class RecoveredConstantCorrectionsTests
         vortex.CurrentAnimation = animation;
 
         LockedSurface surface = default;
-        int savedSeed = DelphiRandom.RandSeed;
+        int savedSeed = EngineFixture.Engine.Random.Seed;
         try
         {
             vortex.ShowAnimation(animation, pixelXSurface: 0, pixelYSurface: 0, lockedSurface: surface);
         }
         finally
         {
-            DelphiRandom.RandSeed = savedSeed;
+            EngineFixture.Engine.Random.Seed = savedSeed;
         }
 
         Assert.NotEmpty(image.Draws);
@@ -745,15 +745,15 @@ public sealed class RecoveredConstantCorrectionsTests
         HexGeometry.HexToPixel(4, 4, out int pixelX, out int pixelY);
         int expectedAngleDegrees = 20 + (animation.FrameCounter / 5);
         int firstDirection;
-        savedSeed = DelphiRandom.RandSeed;
+        savedSeed = EngineFixture.Engine.Random.Seed;
         try
         {
-            DelphiRandom.RandSeed = map.InitialRandomSeed;
-            firstDirection = DelphiRandom.Random(360);
+            EngineFixture.Engine.Random.Seed = map.InitialRandomSeed;
+            firstDirection = EngineFixture.Engine.Random.Next(360);
         }
         finally
         {
-            DelphiRandom.RandSeed = savedSeed;
+            EngineFixture.Engine.Random.Seed = savedSeed;
         }
 
         float angle = (float)(-(firstDirection + expectedAngleDegrees) * Math.PI / 180.0);
@@ -785,7 +785,7 @@ public sealed class RecoveredConstantCorrectionsTests
         sprite.Initialize(unit);
 
         const int seed = 77_777;
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         PresentationRandom.SetSeed(seed, emulate: false);
         _ = unit.ExecuteDamage(damage: 10);
 
@@ -805,11 +805,11 @@ public sealed class RecoveredConstantCorrectionsTests
         // MakeHitBlood draws two picture offsets. Speed and angle stay on the picture seed.
         // Vertical speed sets the arc point count, so it is the first RandSeed draw.
         PresentationRandom.SetSeed(seed, emulate: false);
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         _ = PresentationRandom.Draw(10);
         _ = PresentationRandom.Draw(10);
         int speedDraw = PresentationRandom.Draw(50);
-        int verticalDraw = DelphiRandom.Random(25);
+        int verticalDraw = EngineFixture.Engine.Random.Next(25);
         int angle = PresentationRandom.Draw(360);
         float speed = (float)((speedDraw + 50) * binaryScale);
         float verticalSpeed = (float)((verticalDraw + 25) * binaryScale);
@@ -856,7 +856,7 @@ public sealed class RecoveredConstantCorrectionsTests
         // Horizontal speed draws the picture seed.
         const int gameSeed = 88_888;
         const int pictureSeed = 42_424;
-        DelphiRandom.RandSeed = gameSeed;
+        EngineFixture.Engine.Random.Seed = gameSeed;
         PresentationRandom.SetSeed(pictureSeed, emulate: false);
         corpse.EndResurrection(null!, spellId: null, visit: new MapFieldVisit(field, HexNumber: 0));
 
@@ -867,12 +867,12 @@ public sealed class RecoveredConstantCorrectionsTests
         HexGeometry.HexToPixel(3, 3, out int startX, out int startY);
         using Point3DList expectedPath = new();
         using Point3DList oldPath = new();
-        DelphiRandom.RandSeed = gameSeed;
+        EngineFixture.Engine.Random.Seed = gameSeed;
         PresentationRandom.SetSeed(pictureSeed, emulate: false);
-        int particleCount = DelphiRandom.Random(6) + 25;
+        int particleCount = EngineFixture.Engine.Random.Next(6) + 25;
         Assert.Equal(particleCount - 1, combatMap.Effects.Count);
         int speedDraw = PresentationRandom.Draw(10);
-        int verticalDraw = DelphiRandom.Random(50);
+        int verticalDraw = EngineFixture.Engine.Random.Next(50);
         float speed = (float)((speedDraw + 10) * binaryScale);
         float verticalSpeed = (float)((verticalDraw + 50) * binaryScale);
         float z = 0;

@@ -12,7 +12,6 @@ using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Structures;
 
@@ -436,15 +435,15 @@ public partial class ExplorationSite : Structure
     // ExploreS.pas:300
     public void GenerateDefenders()
     {
-        RandSeed = GetEngine().StrategicMap.DefendersSeed;
+        GetEngine().Random.Seed = GetEngine().StrategicMap.DefendersSeed;
         if (_defendersMode == ExplorationSiteDefendersMode.Random)
         {
-            _defendersMode = (ExplorationSiteDefendersMode)(Random(3) + 1);
+            _defendersMode = (ExplorationSiteDefendersMode)(GetEngine().Random.Next(3) + 1);
         }
 
         // Defender lists live on the exploration resource. Another resource throws, as the old cast did.
         ExplorationSiteResource siteResource = GetResource<ExplorationSiteResource>();
-        int collection = siteResource.DefenderCollections.GetRandomCollection();
+        int collection = siteResource.DefenderCollections.GetRandomCollection(GetEngine().Random);
         if (collection != -1)
         {
             UnitIndexList list = new();

@@ -15,7 +15,6 @@ using Aow.Game.World.Movement;
 
 using Aow.Rtl;
 
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Session;
@@ -207,7 +206,7 @@ public sealed class CampaignTransferSettings : EngineObject
                 while (levelCounts[level - 1] != 0 && candidates.Count != 0 && Units.Count != maxUnits)
                 {
                     // The index is below the count.
-                    int index = Random(candidates.Count);
+                    int index = GetEngine().Random.Next(candidates.Count);
                     Troop abstractUnit = candidates[index]!;
                     _ = Units.AddUnit(abstractUnit);
                     candidates.Delete(index);
@@ -323,7 +322,7 @@ public sealed class CampaignTransferSettings : EngineObject
             _spellsDefault = players.MagicControl.SpellsDefault;
             _researchSpellId = engineStrategicMap.Players.GetPlayers(player).MagicControl.ResearchSpellId;
             _researchPointsLeft = engineStrategicMap.Players.GetPlayers(player).MagicControl.ResearchPointsLeft;
-            RandSeed = engineStrategicMap.Random(16777215);
+            GetEngine().Random.Seed = engineStrategicMap.Random(16777215);
             GenerateTransferUnits(units);
             units.Dispose();
         }

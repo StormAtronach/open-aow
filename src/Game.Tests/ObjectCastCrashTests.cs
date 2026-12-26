@@ -199,7 +199,7 @@ public sealed class ObjectCastCrashTests
     [Fact]
     public void TerrainScanSkipsANonTerrainResource()
     {
-        int seed = DelphiRandom.RandSeed;
+        int seed = EngineFixture.Engine.Random.Seed;
         try
         {
             MapObjectResourceList list = new(null) { Holder = EngineFixture.Engine };
@@ -234,7 +234,7 @@ public sealed class ObjectCastCrashTests
         }
         finally
         {
-            DelphiRandom.RandSeed = seed;
+            EngineFixture.Engine.Random.Seed = seed;
         }
     }
 

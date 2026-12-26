@@ -266,7 +266,8 @@ can pass:
 
 - `shr` on `Integer` is a logical shift in Delphi. It becomes `(int)((uint)x >> n)`.
 - `Random` is a 32-bit linear congruential generator seeded from `RandSeed`. The shim reproduces it
-  bit for bit, including `Random(n)` and the floating point `Random`.
+  bit for bit, including `Random(n)` and the floating point `Random`. Each game engine has its own
+  generator in place of the one of the process.
 - Strings are 1-based byte strings in a Windows code page. The data files depend on this. The shim
   uses a byte string type for anything that touches data, and converts to .NET strings only at the
   UI boundary.

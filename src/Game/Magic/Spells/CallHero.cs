@@ -10,7 +10,6 @@ using Aow.Game.Net;
 using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Magic.Spells;
 
@@ -202,8 +201,8 @@ public class CallHero : Spell
         Hero? result;
         if (heroes.Count != 0)
         {
-            RandSeed = GetEngine().StrategicMap.Random(16777215);
-            int index = heroes.PickWeightedIndex(weight: calledHero => calledHero.Weight, bonus: 0);
+            GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
+            int index = heroes.PickWeightedIndex(weight: calledHero => calledHero.Weight, bonus: 0, generator: GetEngine().Random);
             result = heroes[index].Hero;
         }
         else

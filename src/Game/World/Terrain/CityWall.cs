@@ -14,8 +14,6 @@ using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Rtl;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.World.Terrain;
 
 public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICombatStrikeTarget
@@ -45,9 +43,9 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
         {
             AbilityCombatInfo abilityInfo = default;
             ability.GetCombatInfo(strike.Attacker.Troop, info: ref abilityInfo);
-            RandSeed = GetEngine().StrategicMap.Random(16_777_215);
+            GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16_777_215);
             int defense = GetDefense();
-            int executeDamageRole = AbilityRules.ExecuteDamageRole(abilityInfo.Damage, attackDefense: abilityInfo.Attack - defense);
+            int executeDamageRole = AbilityRules.ExecuteDamageRole(abilityInfo.Damage, attackDefense: abilityInfo.Attack - defense, engine: GetEngine());
             SetHitPoints(HitPoints - executeDamageRole);
         }
     }
@@ -67,9 +65,9 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
 
             SpellCombatInfo spellInfo = default;
             spell.GetCombatInfo(strike.Attacker.Troop, info: ref spellInfo);
-            RandSeed = GetEngine().StrategicMap.Random(16_777_215);
+            GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16_777_215);
             int defense = GetDefense();
-            int executeDamageRole = AbilityRules.ExecuteDamageRole(spellInfo.Damage, attackDefense: spellInfo.Attack - defense);
+            int executeDamageRole = AbilityRules.ExecuteDamageRole(spellInfo.Damage, attackDefense: spellInfo.Attack - defense, engine: GetEngine());
             SetHitPoints(HitPoints - executeDamageRole);
             if (strike.SingleImpactSound)
             {
@@ -83,9 +81,9 @@ public class CityWall(CustomNode? owner) : CombatImageLibraryTerrain(owner), ICo
     {
         if (visit.HexNumber == 0 && WallType == 1)
         {
-            RandSeed = GetEngine().StrategicMap.Random(16_777_215);
+            GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16_777_215);
             int defense = GetDefense();
-            int executeDamageRole = AbilityRules.ExecuteDamageRole(TacticalTables.TacticalBattleDamage[1], attackDefense: TacticalTables.TacticalBattleAttack[1] - defense);
+            int executeDamageRole = AbilityRules.ExecuteDamageRole(TacticalTables.TacticalBattleDamage[1], attackDefense: TacticalTables.TacticalBattleAttack[1] - defense, engine: GetEngine());
             SetHitPoints(HitPoints - executeDamageRole);
         }
     }

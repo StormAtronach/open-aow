@@ -13,7 +13,6 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
 using Aow.Rtl.Host;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Terrain;
 
@@ -344,7 +343,7 @@ public class Fire(CustomNode? owner) : ImageLibraryTerrainMapObject(owner), IArm
                     int chance = MapField.IgnitionChance(mapLevel.GetField(walk.X, walk.Y));
                     if (chance > GetEngine().StrategicMap.Random(1_000))
                     {
-                        RandSeed = GetEngine().StrategicMap.Random(16777215);
+                        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
                         int hexLevel = HexLevel;
                         Fire? fire = GetEngine().GamePack.FireControl.PlaceFire(walk.X, walk.Y, L: hexLevel, fireType: FireType.Large);
                         if (fire is not null)

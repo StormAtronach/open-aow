@@ -13,7 +13,6 @@ using Aow.Game.Net;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 using Aow.Rtl.Host;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Commands;
@@ -353,7 +352,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                         hexSprite = GetEngine().CombatMap.MapContainer.MapLevels[0].GetField(x, y).FindOwnedChild<TacticalBattleUnitHexSprite>(TacticalBattleUnitHexSprite.ClassId);
                                         if (hexSprite is not null)
                                         {
-                                            RandSeed = GetEngine().StrategicMap.Random(16777215);
+                                            GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
                                             // Spell 107 builds a damage action. Another action class fails in the typed create.
                                             DamageCombatAction damage = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(effect.SpellIndex)].CreateCombatAction<DamageCombatAction>(_unit!, target: hexSprite.Unit, chargeMana: false);
                                             effect.CombatAction = damage;
@@ -556,7 +555,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                 CombatMap engineCombatMap = GetEngine().CombatMap;
                                                                 if (engineCombatMap.Combat.CombatData.GetObjects(i) is not null && engineCombatMap.Combat.CombatData.GetObjects(i) is CombatUnit && engineCombatMap.Combat.CombatData.GetObjects(i).Side != _unit!.Side && engineCombatMap.Combat.CombatData.GetObjects(i).GetEnabled() && engineCombatMap.Combat.CombatData.GetObjects<TacticalBattleUnit>(i).UnitHexSpriteOrNull is not null)
                                                                 {
-                                                                    RandSeed = GetEngine().StrategicMap.Random(16777215);
+                                                                    GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
                                                                     CombatObject combatObject = GetEngine().CombatMap.Combat.CombatData.GetObjects(i);
                                                                     // Terror builds TacticalBattleTerrorCombatAction. CombatTE.pas casts that object to the exclusive class and reads the success flag. The flag is on this action.
                                                                     CombatAction? action = GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CreateCombatAction(_unit!, target: combatObject, chargeMana: false);
@@ -638,7 +637,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                                                                     if (effect.Done && effect.Target is not null && effect.Target.GetEnabled())
                                                                     {
                                                                         i = 0;
-                                                                        RandSeed = GetEngine().StrategicMap.Random(16777215);
+                                                                        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
                                                                         effect.CombatAction = AbilityId == Magic.Abilities.AbilityId.SpellCasting
                                                                             ? GetEngine().GamePack.SpellControl[Magic.Spells.SpellId.FromRawOrNull(SpellId)].CreateCombatAction(_unit!, effect.Target, chargeMana: false)
                                                                             : GetEngine().GamePack.AbilityControl[Magic.Abilities.AbilityId.FromInt32(AbilityIdExtensions.ToOriginal(AbilityId))].CreateRangedCombatAction(_unit!, target: effect.Target);
@@ -1431,13 +1430,13 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                         Point3D pathPoint = new();
                         effect.Path.Add(pathPoint);
                         Point3D? pathX = effect.Path[0];
-                        int random = Random(30);
+                        int random = GetEngine().Random.Next(30);
                         int count = effect.Path.Count;
                         Point3DList path20 = effect.Path;
                         path20[count - 1].X = pathX.X + random - 15;
                         effect.Path = path20;
                         Point3D? pathY = effect.Path[0];
-                        int random2 = Random(30);
+                        int random2 = GetEngine().Random.Next(30);
                         int pathCount = effect.Path.Count;
                         Point3DList path21 = effect.Path;
                         path21[pathCount - 1].Y = pathY.Y + random2 - 15;
@@ -1445,8 +1444,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     }
                 }
 
-                j = Random(300);
-                k = Random(300);
+                j = GetEngine().Random.Next(300);
+                k = GetEngine().Random.Next(300);
                 int count2 = effect.Path.Count;
                 Point3D? path = effect.Path[count2 - 1];
                 int count3 = effect.Path.Count;
@@ -1462,8 +1461,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 EffectPaths.MakeArcPathXY(effect.Path[count7 - 1].X.TruncateToInt16(), (path2.Y - path3.Z).TruncateToInt16(), (path4.X + j - 150).TruncateToInt16(), (path.Y - pathZ.Z + k - 150).TruncateToInt16(), stepSize: (((Math.Abs(j - 150) + Math.Abs(k - 150)) / 50) + 2).TruncateToInt16(), height: 100, list: path22);
                 effect.Path = path22;
                 effect.TargetX = effect.Path.Count;
-                j = Random(200);
-                k = Random(200);
+                j = GetEngine().Random.Next(200);
+                k = GetEngine().Random.Next(200);
                 int count8 = effect.Path.Count;
                 Point3D? path5 = effect.Path[count8 - 1];
                 int count9 = effect.Path.Count;
@@ -1497,7 +1496,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
             case BattleEffectType.ScreenNESW:
                 point = new Point3D
                 {
-                    X = Random(100) < 50 ? 0 : 1
+                    X = GetEngine().Random.Next(100) < 50 ? 0 : 1
                 };
 
                 effect.Path.Add(point);
@@ -1516,8 +1515,8 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 HexGeometry.CenterHexNumberToHex(TargetX, TargetY, hexNumber: RandomHex[_strikeIndex % i], ref deltaX, ref deltaY);
                 HexGeometry.HexToPixel(deltaX, deltaY, out x2, out y2);
                 GetEngine().CombatMap.MakeVisible(deltaX, deltaY, 0, radius: 5);
-                x1 = Random(20) + 6;
-                y1 = Random(20) + 6;
+                x1 = GetEngine().Random.Next(20) + 6;
+                y1 = GetEngine().Random.Next(20) + 6;
                 Point3DList path25 = effect.Path;
                 EffectPaths.MakeLinePath(x2 + x1 - 100, y2 + y1 - 300, x2 + x1, y2 + y1, steps: 30, list: path25);
                 effect.Path = path25;
@@ -1544,7 +1543,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 HexGeometry.HexToPixel(_unit!.UnitHexSprite.HexX, hexY6, out x1, out y1);
                 HexGeometry.HexToPixel(TargetX, TargetY, out x2, out y2);
                 Point3DList path26 = effect.Path;
-                EffectPaths.MakeLightningPath(x1 + 16, y1, x2 + 16, y2, list: path26);
+                EffectPaths.MakeLightningPath(x1 + 16, y1, x2 + 16, y2, list: path26, engine: GetEngine());
                 effect.Path = path26;
                 int count20 = effect.Path.Count;
                 Point3DList path27 = effect.Path;
@@ -1568,7 +1567,7 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     int hexY4 = target.UnitHexSprite.HexY;
                     HexGeometry.HexToPixel(target.UnitHexSprite.HexX, hexY4, out x2, out y2);
                     Point3DList path28 = effect.Path;
-                    EffectPaths.MakeLightningPath(x1, y1, x2 + 16, y2, list: path28);
+                    EffectPaths.MakeLightningPath(x1, y1, x2 + 16, y2, list: path28, engine: GetEngine());
                     effect.Path = path28;
                     i -= 1;
                     int hexY5 = target.UnitHexSprite.HexY;
@@ -1580,14 +1579,14 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
             case BattleEffectType.Swarm:
                 int hexY7 = _unit!.UnitHexSprite.HexY;
                 HexGeometry.HexToPixel(_unit!.UnitHexSprite.HexX, hexY7, out x1, out y1);
-                int random3 = Random(360);
-                int random4 = Random(20);
-                int random5 = Random(20);
-                int random6 = Random(2);
-                int random7 = Random(90);
-                int random8 = Random(5);
+                int random3 = GetEngine().Random.Next(360);
+                int random4 = GetEngine().Random.Next(20);
+                int random5 = GetEngine().Random.Next(20);
+                int random6 = GetEngine().Random.Next(2);
+                int random7 = GetEngine().Random.Next(90);
+                int random8 = GetEngine().Random.Next(5);
                 Point3DList path29 = effect.Path;
-                EffectPaths.MakeSwarmPath(Random(10) + 10, radius: random8 + 20, phase: random7, angle: random3, random4 + x1 + 6, random5 + y1 - 10, direction: (SwarmDirection)random6, list: path29);
+                EffectPaths.MakeSwarmPath(GetEngine().Random.Next(10) + 10, radius: random8 + 20, phase: random7, angle: random3, random4 + x1 + 6, random5 + y1 - 10, direction: (SwarmDirection)random6, list: path29);
                 effect.Path = path29;
                 k = effect.Path.Count - 1;
                 {
@@ -1616,15 +1615,15 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                 EffectPaths.MakeLinePath(effect.Path[count22 - 1].X, path13.Y, x2 + 16, y2, steps: 15, list: path30);
                 effect.Path = path30;
                 Point3DList swarmPath = new();
-                int random9 = Random(360);
+                int random9 = GetEngine().Random.Next(360);
                 int count23 = effect.Path.Count;
                 Point3D? path14 = effect.Path[count23 - 1];
                 int count24 = effect.Path.Count;
                 Point3D? path15 = effect.Path[count24 - 1];
-                int random10 = Random(2);
-                int random11 = Random(90);
-                int random12 = Random(5);
-                EffectPaths.MakeSwarmPath(Random(10) + 10, radius: random12 + 20, phase: random11, angle: random9, path14.X, path15.Y, direction: (SwarmDirection)random10, list: swarmPath);
+                int random10 = GetEngine().Random.Next(2);
+                int random11 = GetEngine().Random.Next(90);
+                int random12 = GetEngine().Random.Next(5);
+                EffectPaths.MakeSwarmPath(GetEngine().Random.Next(10) + 10, radius: random12 + 20, phase: random11, angle: random9, path14.X, path15.Y, direction: (SwarmDirection)random10, list: swarmPath);
                 Point3D? swarmStartForY = swarmPath[0];
                 int count25 = effect.Path.Count;
                 Point3D? path16 = effect.Path[count25 - 1];
@@ -1690,14 +1689,14 @@ public class CombatAbilityRangedTokenEvent(CustomNode? owner) : TokenEvent(owner
                     Y = y2
                 };
                 effect.Path.Add(point);
-                int random13 = Random(360);
-                int random14 = Random(20);
-                int random15 = Random(20);
-                int random16 = Random(2);
-                int random17 = Random(90);
-                int random18 = Random(10);
+                int random13 = GetEngine().Random.Next(360);
+                int random14 = GetEngine().Random.Next(20);
+                int random15 = GetEngine().Random.Next(20);
+                int random16 = GetEngine().Random.Next(2);
+                int random17 = GetEngine().Random.Next(90);
+                int random18 = GetEngine().Random.Next(10);
                 Point3DList path32 = effect.Path;
-                EffectPaths.MakeSwarmPath(Random(10) + 10, radius: random18 + 25, phase: random17, angle: random13, random14, random15 - 10, direction: (SwarmDirection)random16, list: path32);
+                EffectPaths.MakeSwarmPath(GetEngine().Random.Next(10) + 10, radius: random18 + 25, phase: random17, angle: random13, random14, random15 - 10, direction: (SwarmDirection)random16, list: path32);
                 effect.Path = path32;
                 k = effect.Path.Count - 1;
                 {

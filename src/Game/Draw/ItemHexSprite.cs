@@ -8,7 +8,6 @@ using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.Draw;
 
 // items, generation mode
@@ -124,7 +123,7 @@ public partial class ItemHexSprite : SingleHexSprite, ITurnCycle
         if (_generateMode != ItemHexSpriteGenerateMode.UserDefined)
         {
             GameEngine engine = GetEngine();
-            RandSeed = engine.StrategicMap.Random(16777215);
+            engine.Random.Seed = engine.StrategicMap.Random(16777215);
             Items.SetChangedHandler(null);
             if (_generateMode == ItemHexSpriteGenerateMode.Random)
             {

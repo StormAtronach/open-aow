@@ -15,7 +15,6 @@ using Aow.Game.World.Structures;
 using Aow.Rtl;
 using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
 
 namespace Aow.Game.Combat;
@@ -248,7 +247,7 @@ public partial class Battle : EngineObject
     // Combat.pas:6619
     public virtual CombatResult Execute()
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         return CombatResult.Idle;
     }
 

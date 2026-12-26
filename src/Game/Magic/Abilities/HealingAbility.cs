@@ -8,7 +8,6 @@ using Aow.Game.Combat.Actions;
 using Aow.Game.Session;
 using Aow.Game.Units;
 
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiTextCompare;
 
 namespace Aow.Game.Magic.Abilities;
@@ -281,7 +280,7 @@ public class HealingAbility : TouchAbility
     // Draws the random value the touch event used to draw, then builds the action.
     public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit target)
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         return CreateHealingCombatAction(source, target: target);
     }
 

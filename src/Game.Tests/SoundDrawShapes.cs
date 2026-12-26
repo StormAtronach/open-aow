@@ -32,13 +32,13 @@ internal static class SoundDrawShapes
         nameof(SystemRandomDraw),
     ];
 
-    internal static void DottedDraw() => _ = AudioPlayback.PlaySample(AbilityRules.ExplosionSfx[DelphiRandom.Random(2)]);
+    internal static void DottedDraw() => _ = AudioPlayback.PlaySample(AbilityRules.ExplosionSfx[EngineFixture.Engine.Random.Next(2)]);
 
     internal static void MapDraw(StrategicMap map) => _ = AudioPlayback.PlaySample(AbilityRules.ExplosionSfx[map.Random(2)]);
 
     internal static void DistantDraw(StrategicMap map)
     {
-        int random = DelphiRandom.Random(2);
+        int random = EngineFixture.Engine.Random.Next(2);
         int first = map.Day;
         int second = first + 1;
         int third = second + 1;
@@ -53,29 +53,29 @@ internal static class SoundDrawShapes
     internal static void DrawAfterThePlayLine() => _ = AudioPlayback.PlaySample(AbilityRules.ExplosionSfx[0],
             volume: 100,
             looped: false,
-            delay: DelphiRandom.Random(10),
+            delay: EngineFixture.Engine.Random.Next(10),
             panning: SamplePanning.Center,
             callback: null);
 
     internal static void SeedWrite(SfxSequence sequence)
     {
-        DelphiRandom.RandSeed = 7;
+        EngineFixture.Engine.Random.Seed = 7;
         _ = sequence.Play();
     }
 
-    internal static void LibraryPlay(SfxLibrary library) => _ = library.Play(DelphiRandom.Random(3));
+    internal static void LibraryPlay(SfxLibrary library) => _ = library.Play(EngineFixture.Engine.Random.Next(3));
 
-    internal static void CastSoundsPlay(Spell spell) => _ = spell.CastSounds.Play(DelphiRandom.Random(3));
+    internal static void CastSoundsPlay(Spell spell) => _ = spell.CastSounds.Play(EngineFixture.Engine.Random.Next(3));
 
-    internal static void SfxPlay(Sfx[] effects) => _ = effects[DelphiRandom.Random(effects.Length)].Play();
+    internal static void SfxPlay(Sfx[] effects) => _ = effects[EngineFixture.Engine.Random.Next(effects.Length)].Play();
 
-    internal static void WrapperPlay(CombatObject combatObject) => combatObject.PlaySfx(DelphiRandom.Random(3));
+    internal static void WrapperPlay(CombatObject combatObject) => combatObject.PlaySfx(EngineFixture.Engine.Random.Next(3));
 
-    internal static void SongDraw(string[] songs) => _ = AudioPlayback.PlaySong(songs[DelphiRandom.Random(songs.Length)], fadeOut: 2, fadeIn: 0, loop: true);
+    internal static void SongDraw(string[] songs) => _ = AudioPlayback.PlaySong(songs[EngineFixture.Engine.Random.Next(songs.Length)], fadeOut: 2, fadeIn: 0, loop: true);
 
     internal static void LambdaDraw()
     {
-        int[] picks = [.. Enumerable.Range(0, count: 2).Select(_ => DelphiRandom.Random(2))];
+        int[] picks = [.. Enumerable.Range(0, count: 2).Select(_ => EngineFixture.Engine.Random.Next(2))];
         _ = AudioPlayback.PlaySample(AbilityRules.ExplosionSfx[picks[0]]);
     }
 
@@ -83,7 +83,7 @@ internal static class SoundDrawShapes
     {
         _ = AudioPlayback.PlaySample(AbilityRules.ExplosionSfx[Pick()]);
 
-        static int Pick() => DelphiRandom.Random(2);
+        static int Pick() => EngineFixture.Engine.Random.Next(2);
     }
 
     internal static void SystemRandomDraw(AudioMixer mixer, WaveData[] samples) => _ = mixer.Play(samples[new Random().Next(samples.Length)]);

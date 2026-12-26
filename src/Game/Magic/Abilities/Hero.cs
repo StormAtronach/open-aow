@@ -21,7 +21,6 @@ using Aow.Graphics;
 using Aow.Rtl;
 using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
 
 namespace Aow.Game.Magic.Abilities;
@@ -885,11 +884,11 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
                 if ((!GetAbilityEnabled(AbilityId.Resurrected) || player != _deathPlayer) && (Group is null || Group.GroupClass.Behavior != GroupBehavior.Refuge))
                 {
                     int chance = playerLocal.GetHeroJoinChance(GetLevel());
-                    int seed = RandSeed;
+                    int seed = GetEngine().Random.Seed;
                     StrategicMap strategicMap = GetEngine().StrategicMap;
-                    RandSeed = (strategicMap.InitialRandomSeed + strategicMap.Day + (UnitId * 16)) & 0b1111_1111_1000;
-                    result = Random(100) < chance;
-                    RandSeed = seed;
+                    GetEngine().Random.Seed = (strategicMap.InitialRandomSeed + strategicMap.Day + (UnitId * 16)) & 0b1111_1111_1000;
+                    result = GetEngine().Random.Next(100) < chance;
+                    GetEngine().Random.Seed = seed;
                 }
                 else
                 {
@@ -1497,8 +1496,8 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
 
             if (choices.Count != 0)
             {
-                RandSeed = GetEngine().StrategicMap.Random(16777215);
-                int index = choices.PickWeightedIndex(weight: option => option.Weight, bonus: 0);
+                GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
+                int index = choices.PickWeightedIndex(weight: option => option.Weight, bonus: 0, generator: GetEngine().Random);
                 UpgradeOption choice = choices[index];
                 switch (choice.Kind)
                 {

@@ -277,24 +277,38 @@ The transpiler emits `[InlineArray(n)] struct FixedArray_<T>_<n> { T element0; }
 ### 2.1 Random
 
 ```csharp
-public static int RandSeed;                       // the global, read and written by the game (123 uses)
-public static int Random(int range)
+public sealed class DelphiRandomGenerator
 {
-    RandSeed = unchecked(RandSeed * 0x08088405 + 1);
-    return (int)(((ulong)(uint)RandSeed * (uint)range) >> 32);
+    private int _seed;
+    public int Seed { get; set; }                  // RandSeed, a write reports to SeedAssigned and Trace
+    public int Next(int range)                     // Random(n)
+    {
+        _seed = unchecked((_seed * 0x0808_8405) + 1);
+        return (int)(((ulong)(uint)_seed * (uint)range) >> 32);
+    }
+    public double NextDouble()                     // Random
+    {
+        _seed = unchecked((_seed * 0x0808_8405) + 1);
+        return (uint)_seed * (1.0 / 4_294_967_296.0);
+    }
+    public void Randomize()                        // hours*60+minutes, *60+seconds, *1000+ms of the system time
 }
-public static double Random()
-{
-    RandSeed = unchecked(RandSeed * 0x08088405 + 1);
-    return (uint)RandSeed * (1.0 / 4294967296.0);
-}
-public static void Randomize()                     // hours*60+minutes, *60+seconds, *1000+ms of the system time
 ```
 
 This is `_RandInt`, `_RandExt` and `Randomize` from `SYSTEM.PAS` line by line. The `double` result
 is exact: a 32-bit integer scaled by a power of two. The game sets `RandSeed` itself from map
 seeds, and the oracle harness sets it on both builds. Probe `random` prints the first 1,000 values
 of both forms after a fixed seed.
+
+The original has one `RandSeed` for the process. The port has one generator for each game engine,
+`GameEngine.Random` (issue 335), and `RandSeed` in these documents names its seed. A new engine
+starts at seed 0, as a new process does. Code of the game reaches the generator through its engine,
+and a helper without an engine takes the engine or the generator as a parameter. The order of the
+draws inside a game is the order of the original. A host that traces the draws or fixes
+`Randomize` sets `Trace`, `SeedAssigned`, `FixedSeed` or `IsRandomizeSuppressed` on the generator of
+its engine, before the engine loads anything. Pictures and sounds have their own generators
+(`deviations.md`). Under the emulation switch they draw from the generator of the newest engine of
+their thread.
 
 ### 2.2 Rounding and arithmetic
 

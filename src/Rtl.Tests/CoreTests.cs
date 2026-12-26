@@ -1,7 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Aow.Rtl.Tests.Generated;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
 using Assert = Xunit.Assert;
 
@@ -14,28 +13,16 @@ public sealed class CoreTests
     [Fact]
     public void FixtureRandomizeResetsAfterDrawsAndLeavesNormalSuppressionIntact()
     {
-        int previous = RandSeed;
-        bool suppressed = SuppressRandomize;
-        try
-        {
-            SuppressRandomize = true;
-            RandomizeSeed = 123456789;
-            Randomize();
-            int first = Random(10000);
-            _ = Random(10000);
-            Randomize();
-            Assert.Equal(first, Random(10000));
-            RandomizeSeed = null;
-            int retained = RandSeed;
-            Randomize();
-            Assert.Equal(retained, RandSeed);
-        }
-        finally
-        {
-            RandomizeSeed = null;
-            SuppressRandomize = suppressed;
-            RandSeed = previous;
-        }
+        DelphiRandomGenerator generator = new() { IsRandomizeSuppressed = true, FixedSeed = 123_456_789 };
+        generator.Randomize();
+        int first = generator.Next(10000);
+        _ = generator.Next(10000);
+        generator.Randomize();
+        Assert.Equal(first, generator.Next(10000));
+        generator.FixedSeed = null;
+        int retained = generator.Seed;
+        generator.Randomize();
+        Assert.Equal(retained, generator.Seed);
     }
 
     [Fact]

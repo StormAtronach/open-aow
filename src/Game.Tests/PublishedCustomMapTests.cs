@@ -127,10 +127,6 @@ internal sealed class PublishedMapSession : IDisposable
 
     private readonly CombatMap? _savedEngineCombatMap;
 
-    private readonly bool _wasRandomizeSuppressed;
-
-    private readonly int _savedRandSeed;
-
     private readonly DirectoryInfo _userDirectory;
 
     private readonly ImageMissRecorder? _images;
@@ -156,8 +152,6 @@ internal sealed class PublishedMapSession : IDisposable
         _savedEngineMap = EngineFixture.Engine.StrategicMap;
         _savedEnginePack = EngineFixture.Engine.GamePack;
         _savedEngineCombatMap = EngineFixture.Engine.CombatMap;
-        _wasRandomizeSuppressed = DelphiRandom.SuppressRandomize;
-        _savedRandSeed = DelphiRandom.RandSeed;
         _userDirectory = Directory.CreateTempSubdirectory("openaow-published-");
         _surveyLogs = LoggerFactory.Create(builder => builder.AddProvider(new ContentSurveyWarnings(mapName)));
         _surveyScope = RtlHost.IsolateLoggerFactory(_surveyLogs);
@@ -272,8 +266,6 @@ internal sealed class PublishedMapSession : IDisposable
             }
             finally
             {
-                DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed;
-                DelphiRandom.RandSeed = _savedRandSeed;
                 Directory.SetCurrentDirectory(_savedCurrentDirectory);
                 RtlHost.Files = _savedFiles;
                 LegacyApplication.Application.ExeName = _savedExeName;

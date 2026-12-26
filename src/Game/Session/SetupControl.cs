@@ -15,7 +15,6 @@ using Aow.Game.World.Map;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiMemory;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
 using static Aow.Rtl.DelphiTextCompare;
 using static Aow.Rtl.PointerMemory;
@@ -1482,7 +1481,7 @@ public sealed class SetupControl : Component
             if (GetHost() && preview is not null && (!_engine.Demo || preview.ShowAllPlayers) && preview.ConnectionType != PlayerConnectionType.Email)
             {
                 _engine.InitializeHexSpriteSet(_engine.StartupDirectory + preview.HssFileName, progress: null);
-                Randomize();
+                _engine.Random.Randomize();
                 Settings.Clear();
                 Settings.MapName = fileName;
                 Settings.MapDay = preview.Day;
@@ -1492,7 +1491,7 @@ public sealed class SetupControl : Component
                 int fileCrc = FileBoundary.ImageCrc32(_engine.StartupDirectory + fileName, profile: GameProfile.WorldMap);
                 Settings.MapCrc = fileCrc;
                 Settings.SetCrc = _engine.GamePack.HssCrc;
-                Settings.RandomSeed = RandSeed;
+                Settings.RandomSeed = _engine.Random.Seed;
                 Settings.VictoryCondition = ((int)preview.VictoryCondition).TruncateToByte();
                 if (preview.Day != 0)
                 {

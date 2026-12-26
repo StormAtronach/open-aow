@@ -13,7 +13,6 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Rtl;
 
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Draw;
@@ -157,7 +156,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode? owner) : SingleHex
             int hexY2 = HexY;
             HexGeometry.HexToPixel(HexX, hexY2, out int x, out int y);
             // Spawn count and vertical speed set the arc point count. MakeArcPath stops on height.
-            int particleCount = Random(6) + 25;
+            int particleCount = engine.Random.Next(6) + 25;
             for (int particle = 1; particle <= particleCount - 1; particle++)
             {
                 BattleEffectSprite effect = engine.CombatMap.AddEffect(BattleEffectType.GeyserWater);
@@ -166,7 +165,7 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode? owner) : SingleHex
                 // AoWTC.pas:4064,4066. AoWTCPCK.dpl 0x0042414C holds 0.1 for both horizontal and vertical speed.
                 float speed = (float)((PresentationRandom.Draw(10) + 10) * 0.1);
                 float gravity = (float)0.5;
-                float verticalSpeed = (float)((Random(50) + 50) * 0.1);
+                float verticalSpeed = (float)((engine.Random.Next(50) + 50) * 0.1);
                 float height = 0;
                 Point3DList path = effect.Path;
                 EffectPaths.MakeArcPath(x + 16, y + 16, angle: particle * 360 / particleCount, z: ref height, speed, vz: ref verticalSpeed, gravity, list: path);
@@ -175,14 +174,14 @@ public sealed class TacticalBattleCorpseHexSprite(CustomNode? owner) : SingleHex
 
             if (spellId == SpellId.AnimateDead)
             {
-                RandSeed = engine.StrategicMap.Random(16_777_215);
+                engine.Random.Seed = engine.StrategicMap.Random(16_777_215);
                 // Animate Dead has an action for every corpse.
                 CombatAction animateAction = engine.GamePack.SpellControl[SpellId.AnimateDead].CreateCombatAction(caster, target: Unit, chargeMana: false)!;
                 RefCountedInitialization.HandOffAndRelease(animateAction, handOff: () => GetEngine().CombatMap.Combat.ExecuteCombatAction(animateAction));
             }
             else if (spellId == SpellId.RecallSpirits)
             {
-                RandSeed = engine.StrategicMap.Random(16_777_215);
+                engine.Random.Seed = engine.StrategicMap.Random(16_777_215);
                 // Recall Spirits has an action for every corpse.
                 CombatAction raiseAction = engine.GamePack.SpellControl[SpellId.RecallSpirits].CreateCombatAction(caster, target: Unit, chargeMana: false)!;
                 RefCountedInitialization.HandOffAndRelease(raiseAction, handOff: () => GetEngine().CombatMap.Combat.ExecuteCombatAction(raiseAction));

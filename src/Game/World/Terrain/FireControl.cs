@@ -1,8 +1,6 @@
 // Translated from AoWE.pas.
 using Aow.Game.World.Map;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.World.Terrain;
 
 // Resources. Structur.PAS:3720. The game set that creates the control is its creator, through
@@ -21,7 +19,7 @@ public sealed class FireControl(GamePack creator) : IDisposable
     {
         List<Fire.Resource> resources = [];
         resources.AddRange(_resources.Where(resource => resource.FireType == fireType));
-        Fire.Resource? result = resources.Count != 0 ? resources[Random(resources.Count)] : null;
+        Fire.Resource? result = resources.Count != 0 ? resources[Creator.GetEngine().Random.Next(resources.Count)] : null;
 
         resources.Clear();
         return result;

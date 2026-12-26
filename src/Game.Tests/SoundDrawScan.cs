@@ -39,14 +39,15 @@ internal static class SoundDrawScan
 
     /// <summary>
     /// A random draw from the game's generators: any member named <c>Random</c> or
-    /// <c>Randomize</c> on any receiver, the <c>RandSeed</c> setter and <see cref="Random"/>.
+    /// <c>Randomize</c> on any receiver, the draws and the seed setter of
+    /// <see cref="DelphiRandomGenerator"/>, and <see cref="Random"/>.
     /// The sound generator's own pick is not a draw here.
     /// </summary>
     public static bool IsDraw(Callee callee) => callee switch
     {
         { TypeName: "SoundRandom" } => false,
         { Name: "Random" or "Randomize" } => true,
-        { TypeName: "DelphiRandom", Name: "set_RandSeed" } => true,
+        { TypeName: "DelphiRandomGenerator", Name: "Next" or "NextDouble" or "set_Seed" } => true,
         { Namespace: "System", TypeName: "Random" } => callee.Name != ".ctor",
         _ => false,
     };

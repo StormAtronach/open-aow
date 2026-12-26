@@ -14,7 +14,6 @@ using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.IntegerObjects;
 
 namespace Aow.Game.Draw;
@@ -65,7 +64,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     {
         if (visit.HexNumber == 0 && ability.StrikeReach.HasFlag(StrikeTargets.Units))
         {
-            RandSeed = GetEngine().StrategicMap.Random(16_777_215);
+            GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16_777_215);
             DamageCombatAction? damageAction = ability.CreateStrikeCombatAction(strike.Attacker, target: Unit);
             if (damageAction is not null)
             {
@@ -91,7 +90,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
                     && Owner.TerrainNumber != TerrainType.Water.ToOriginal()
                     && Owner.TerrainNumber != TerrainType.Lava.ToOriginal())))
         {
-            RandSeed = GetEngine().StrategicMap.Random(16_777_215);
+            GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16_777_215);
             DamageCombatAction spellDamage = spell.CreateCombatAction<DamageCombatAction>(strike.Attacker, target: Unit, chargeMana: false);
             RefCountedInitialization.HandOffAndRelease(spellDamage, handOff: () =>
             {
