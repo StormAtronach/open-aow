@@ -10,7 +10,7 @@ namespace Aow.Formats;
 public static class OwnFormat
 {
     public const string FormatName = "OpenAoW";
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 14;
 }
 
 /// <summary>What content detection found (own-formats.md 2.9).</summary>

@@ -20,8 +20,7 @@ public sealed class ValidationTests : FormatsTest
             }
 
             JsonArray players = (JsonArray)context.Root["Players"]!;
-            HashSet<long> slots = [.. players.Items.Select(static player => ((JsonInteger?)((JsonObject)player)["PlayerIndex"])?.Value ?? 0)];
-            if (!slots.Contains(current.Value))
+            if (current.Value < 0 || current.Value >= players.Items.Count)
             {
                 yield return context.At(Codes.Reference,
                     message: $"Player slot {current.Value} is absent from root.Players. Use an existing slot.",
@@ -60,7 +59,7 @@ public sealed class ValidationTests : FormatsTest
         JsonObject root = (JsonObject)document["root"]!;
         root.Members.Insert(1, item: new JsonMember("CurrentPlayer", new JsonInteger(1)));
         JsonArray players = (JsonArray)root["Players"]!;
-        players.Items.RemoveAt(1);
+        players.Items.RemoveRange(1, count: players.Items.Count - 1);
         FormatDiagnostic finding = Assert.Single(DocumentValidation.Run(document, validators: [new PlayerSlotValidator()]));
         Assert.Equal("root.CurrentPlayer", finding.Path);
     }

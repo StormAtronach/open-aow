@@ -27,7 +27,7 @@ internal static class SlotDocument
         for (int i = 0; i < items.Count; i++)
         {
             (int slot, TreeValue item) = items[i];
-            DocumentSite at = site.At(slots.ItemPath(site.Path, position: i, slot, count: items.Count), element: false);
+            DocumentSite at = site.AtItem(slots.ItemPath(site.Path, position: i, slot, count: items.Count), position: i);
             CheckSlot(slot, site: at);
             if (!used.Add(slot))
             {

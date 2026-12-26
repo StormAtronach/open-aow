@@ -1,5 +1,5 @@
 using Aow.Formats.Json;
-
+using Aow.Formats.Mapping;
 using Aow.Formats.Tree;
 
 namespace Aow.Formats.Original;
@@ -206,7 +206,7 @@ internal sealed class BitArrayCodec(string countName) : PropertyCodec
 
     // The bits have the length that the count gives, and a length of zero is not stored.
     internal override bool StoresDefault(DocumentSite site)
-        => (site.Owner is not null ? CountOf(site.Owner, name: CountName, site.Context, site.Path) : site.Parent?.Find(CountName) is IntegerNode count ? count.Value : 0) > 0;
+        => (site.Owner is not null ? DocumentCount(site, indices: site.Owner[site.Property!.Name]) : site.Parent?.Find(CountName) is IntegerNode count ? count.Value : 0) > 0;
 
     internal override bool StoresImage(TreeValue value) => value is not BitArrayNode node || ((node.Count + 7) >> 3) != 0;
 
@@ -251,7 +251,7 @@ internal sealed class BitArrayCodec(string countName) : PropertyCodec
             throw site.Fail(Codes.Type, message: $"Version {site.Schema.Version} does not store a bit array.", at: value);
         }
 
-        int count = CountOf(site.Owner, name: CountName, site.Context, site.Path);
+        int count = DocumentCount(site, indices: value);
         byte[] bytes = Pack(count, value, site.Context, site.Path, name: site.Property?.Name ?? "The value");
         int[] indices = Unpack(count, bytes, site);
         return new BitArrayNode(count, indices);
@@ -360,6 +360,18 @@ internal sealed class BitArrayCodec(string countName) : PropertyCodec
             indices[i] = index;
         }
         return indices;
+    }
+
+    // The document leaves out a count that the bits give, and a longer one is residue of the object.
+    private int DocumentCount(DocumentSite site, JsonValue? indices)
+    {
+        if (site.Owner?[CountName] is not null || site.OwnerClass?.PropertyByName(CountName)?.Computed is null)
+        {
+            return CountOf(site.Owner, name: CountName, site.Context, site.Path);
+        }
+
+        int shortest = indices is JsonArray { Items: [.., JsonInteger { Value: >= 0 and < int.MaxValue } last] } ? (int)last.Value + 1 : 0;
+        return Math.Max(shortest, CountOf(site.Owner?[Residue.Member] as JsonObject, name: CountName, site.Context, site.Path));
     }
 
     private static int CountOf(ObjectNode? parent, string name, DecodeContext context, DocumentNodePath path)

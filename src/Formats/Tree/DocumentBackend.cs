@@ -60,19 +60,29 @@ public static class DocumentBackend
 
         if (classValue.HoldsCells)
         {
-            site = site.OnLevel(node.Find(MapFieldsCodec.LevelName) is IntegerNode level ? (int)level.Value : 0);
+            site = site.OnLevel(site.Position ?? (node.Find(MapFieldsCodec.LevelName) is IntegerNode level ? (int)level.Value : 0));
         }
 
         int found = 0;
         foreach (SchemaProperty prop in classValue.Properties)
         {
             TreeValue? value = node.Find(prop.Name);
+            found += value is null ? 0 : 1;
+            if (prop.Computed is { } rule && rule.AppliesTo(site))
+            {
+                if (rule.Write(value, residue, at: site.For(prop, parent: node, ownerClass: classValue)) is { } stated)
+                {
+                    _ = json.Add(classValue.DocumentName(prop), stated);
+                }
+
+                continue;
+            }
+
             if (value is null && prop.IsSilentAtDefault)
             {
                 continue;
             }
 
-            found += value is null ? 0 : 1;
             WriteMember(prop, value, json, residue, site: site.For(prop, parent: node, ownerClass: classValue));
         }
 
@@ -147,6 +157,12 @@ public static class DocumentBackend
             return;
         }
 
+        if (prop.Names is { } names)
+        {
+            written = names.Write(written, site);
+            defaultValue = names.Write(defaultValue!, site);
+        }
+
         JsonValue? original = prop.Codec.WriteResidue(value, site);
         bool isDefault = defaultValue is not null && JsonComparison.Same(written, defaultValue);
         if (isDefault && !prop.StoresDefault(site))
@@ -210,6 +226,7 @@ public static class DocumentBackend
             document = CaseCodec.FromDocument(site.Context, classValue, mapping, objectValue: document, site.Path);
         }
 
+        bool isDocument = site.Unfilled is null;
         site = site.WithOwner(document);
         HashSet<string> seen = [with(StringComparer.Ordinal)];
         foreach (JsonMember member in document.Members)
@@ -236,12 +253,23 @@ public static class DocumentBackend
         StoredResidue residue = new(document, classValue, site);
         if (classValue.HoldsCells)
         {
-            site = site.OnLevel(document[MapFieldsCodec.LevelName] is JsonInteger { Value: >= 0 and <= byte.MaxValue } level ? (int)level.Value : 0);
+            site = site.OnLevel(site.Position ?? (document[MapFieldsCodec.LevelName] is JsonInteger { Value: >= 0 and <= byte.MaxValue } level ? (int)level.Value : 0));
         }
 
         ObjectNode node = new(className, slot);
+        if (classValue.Computed.Count != 0)
+        {
+            site.Unfilled!.Add(new UnfilledObject(node, Class: classValue, residue, site));
+        }
+
         foreach (SchemaProperty prop in classValue.Properties)
         {
+            if (prop.Computed is { } rule && rule.AppliesTo(site))
+            {
+                RejectStated(prop, rule, document, classValue, site);
+                continue;
+            }
+
             JsonValue? stated = document[classValue.DocumentName(prop)];
             JsonValue? original = residue[prop.Name];
             if (stated is null && original is null && prop.IsSilentAtDefault)
@@ -249,14 +277,45 @@ public static class DocumentBackend
                 continue;
             }
 
-            DocumentSite at = site.For(prop, parent: null, ownerClass: classValue, original: original);
+            DocumentSite at = site.For(prop, parent: node, ownerClass: classValue, original: original);
             if (ReadMember(prop, value: stated, residue, site: at) is { } value)
             {
                 node.Add(prop.Name, value);
             }
         }
 
+        if (isDocument)
+        {
+            Fill(site.Unfilled!);
+        }
+
         return node;
+    }
+
+    // The values that the rest of the document gives. All objects are read here, so a rule can use
+    // each of them. The order is the one of the document, and a rule can use a value that an object
+    // before it computed.
+    private static void Fill(List<UnfilledObject> objects)
+    {
+        foreach ((ObjectNode node, SchemaClass classValue, StoredResidue residue, DocumentSite site) in objects)
+        {
+            foreach (SchemaProperty prop in classValue.Computed)
+            {
+                if (prop.Computed!.AppliesTo(site) && prop.Computed.Read(residue, at: site.For(prop, parent: node, ownerClass: classValue, original: residue[prop.Name])) is { } value)
+                {
+                    node.Insert(prop.Name, value, ordinal: classValue.OrdinalOf);
+                }
+            }
+        }
+    }
+
+    private static void RejectStated(SchemaProperty prop, ComputedRule rule, JsonObject document, SchemaClass classValue, DocumentSite site)
+    {
+        string name = classValue.DocumentName(prop);
+        if (document[name] is { } stated && !rule.IsOwnValue(stated, document))
+        {
+            throw site.ForName(name).Fail(Codes.Computed, message: $"{name} of {classValue.Name} is not stated here. The value comes from {rule.Source}.", at: stated, value: JsonWriter.ToMinimalText(stated));
+        }
     }
 
     private static TreeValue? ReadMember(SchemaProperty prop, JsonValue? value, StoredResidue residue, DocumentSite site)
@@ -272,7 +331,7 @@ public static class DocumentBackend
         }
 
         JsonValue? defaultValue = site.OwnerClass!.DefaultOf(prop, site);
-        value = prop.IsClassFact ? site.Original : value;
+        value = prop.IsClassFact ? site.Original : value is not null && prop.Names is { } names ? names.Read(value, site) : value;
         if (defaultValue is not null && (value is null || JsonComparison.Same(value, defaultValue)))
         {
             // The residue says how the original stores a default. A value that is not the default

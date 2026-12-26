@@ -158,6 +158,12 @@ public sealed class EncodeContext
         FirstRefusal ??= error;
     }
 
+    /// <summary>
+    /// True for the save of a game. A value that repeats another one and differs from it is then
+    /// written as the other one says and logged, where a file is refused.
+    /// </summary>
+    internal bool RepairsCopies { get; init; }
+
     /// <summary>True when a schema drop projection is omitted instead of refused.</summary>
     public bool AllowLossy { get; }
 

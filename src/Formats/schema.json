@@ -1,6 +1,6 @@
 {
   "format": "OpenAoW-schema",
-  "version": 13,
+  "version": 14,
   "reservedPortIds": [],
   "reservedPortNote": "Version 11 writes Player.HeroesOrder (1073741829), PlayerMagicControl.EnchantmentOrder (1073741830), UnitControl.UnitOrder (1073741831), Player.GroupOrder (1073741832), Player.ArmyOrder (1073741833) and Army.IndependentRelation (1073741834). Version 12 also writes ArmyInfoEventLog.Triggers (1073741835), and a document without it is valid. No port id is reserved.",
   "note": "Hand-owned from 9.7-1. Generated once from the 9.7-0 census, the class baseline, registration reachability and corpus order evidence.",
@@ -411,7 +411,7 @@
       "parent": "CustomAbilityList",
       "id": 80,
       "properties": [
-        {"name": "AbilityDataIds", "id": 49, "codec": "int-list", "domain": "ability-id", "unstored": true},
+        {"name": "AbilityDataIds", "id": 49, "codec": "int-list", "domain": "ability-id", "unstored": true, "computed": "ability-data-ids"},
         {"name": "AbilityData", "dynamic": 50, "codec": "created", "family": "AbilityData", "slotBase": 50, "slots": {"kind": "number", "name": "Ability", "first": 0}}
       ]
     },
@@ -489,7 +489,7 @@
         {"name": "GroupId", "id": 4, "codec": "i32"},
         {"name": "UnitId", "id": 5, "codec": "i32", "default": -1},
         {"name": "MoraleValue", "id": 6, "codec": "u8", "mapping": "twos-complement"},
-        {"name": "Player", "id": 47, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "Player", "id": 47, "codec": "u8", "mapping": "twos-complement", "computed": "unit-player"},
         {"name": "LegacyGroup", "id": 48, "codec": "created", "unstored": true}
       ]
     },
@@ -850,7 +850,7 @@
         {"name": "SphereCount", "id": 41, "codec": "i32", "default": 5, "written": true},
         {"name": "TextControl", "id": 42, "codec": "object", "class": "TextControl"},
         {"name": "CampaignSettings", "id": 43, "codec": "object", "class": "StrategicMap.MapCampaignSettings"},
-        {"name": "HeroControlCopy", "id": 44, "codec": "object", "class": "HeroControl"},
+        {"name": "HeroControlCopy", "id": 44, "codec": "object", "class": "HeroControl", "computed": "hero-control"},
         {"name": "VictoryCondition", "id": 45, "codec": "enum", "enum": "StrategicMapVictoryCondition", "width": 1, "signed": false},
         {"name": "VictoryMana", "id": 46, "codec": "i32"},
         {"name": "VictoryGold", "id": 47, "codec": "i32"},
@@ -948,9 +948,9 @@
       "id": 131091,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "Width", "id": 3, "codec": "u8"},
-        {"name": "Height", "id": 4, "codec": "u8"},
-        {"name": "HexLevel", "id": 5, "codec": "u8"},
+        {"name": "Width", "id": 3, "codec": "u8", "computed": "map-size"},
+        {"name": "Height", "id": 4, "codec": "u8", "computed": "map-size"},
+        {"name": "HexLevel", "id": 5, "codec": "u8", "computed": "position"},
         {"name": "Fields", "id": 6, "codec": "map-fields", "fieldClass": "MapField"}
       ],
       "fieldClass": "MapField"
@@ -1029,7 +1029,7 @@
       "list": "Units",
       "properties": [
         {"name": "Player", "id": 4, "codec": "u8", "mapping": "twos-complement"},
-        {"name": "Location", "id": 5, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 5}, {"name": "Y", "id": 6}, {"name": "MapLevel", "id": 7}] },
+        {"name": "Location", "id": 5, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 5}, {"name": "Y", "id": 6}, {"name": "MapLevel", "id": 7}], "computed": "army-cell"},
         {"name": "Destination", "id": 8, "codec": "coordinate", "width": 1, "parts": [{"name": "X", "id": 8}, {"name": "Y", "id": 9}, {"name": "MapLevel", "id": 10}] },
         {"name": "UserMode", "id": 13, "codec": "set", "set": "ArmyUserModeElement", "width": 1},
         {"name": "OldAIBehavior", "id": 11, "codec": "enum", "enum": "GroupBehavior", "width": 1, "signed": false},
@@ -1933,7 +1933,7 @@
       "id": 131755,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "AbilityId", "id": 20, "codec": "i32"},
+        {"name": "AbilityId", "id": 20, "codec": "i32", "computed": "slot"},
         {"name": "CommandedUnits", "id": 21, "codec": "byte-list"}
       ]
     },
@@ -1959,7 +1959,7 @@
       "id": 131757,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "AbilityId", "id": 20, "codec": "i32"},
+        {"name": "AbilityId", "id": 20, "codec": "i32", "computed": "slot"},
         {"name": "CommandAbilityId", "id": 21, "codec": "i32"},
         {"name": "SourceId", "id": 22, "codec": "u8"},
         {"name": "OriginalCombatPlayer", "id": 23, "codec": "u8"}
@@ -2097,7 +2097,7 @@
       "id": 80,
       "inherits": false,
       "properties": [
-        {"name": "AbilityCount", "id": 2, "codec": "i32"},
+        {"name": "AbilityCount", "id": 2, "codec": "i32", "computed": "ability-count"},
         {"name": "AbilityBits", "id": 3, "codec": "bit-array", "count": "AbilityCount"}
       ]
     },
@@ -2463,7 +2463,7 @@
       "engines": ["game", "tactical", "campaign"],
       "properties": [
         {"name": "Duration", "id": 11, "codec": "u8"},
-        {"name": "AbilityId", "id": 12, "codec": "u16"},
+        {"name": "AbilityId", "id": 12, "codec": "u16", "computed": "slot"},
         {"name": "PlayerIndex", "id": 13, "codec": "u8"},
         {"name": "Source", "id": 14, "codec": "i32"}
       ]
@@ -3958,7 +3958,7 @@
       "id": 132083,
       "properties": [
         {"name": "Items", "id": 8, "codec": "object", "class": "ExplorationSiteItemList"},
-        {"name": "ItemCount", "id": 9, "codec": "u8", "raw": true}
+        {"name": "ItemCount", "id": 9, "codec": "u8", "raw": true, "document": "Loot", "names": ["Listed", "OneRandomItem", "TwoRandomItems", "ThreeRandomItems", "OneToThreeRandomItems"]}
       ]
     },
     {
@@ -4249,7 +4249,7 @@
       "properties": [
         {"name": "Width", "id": 3, "codec": "u8"},
         {"name": "Height", "id": 4, "codec": "u8"},
-        {"name": "LevelCount", "id": 5, "codec": "u8"}
+        {"name": "LevelCount", "id": 5, "codec": "u8", "computed": "child-count"}
       ]
     },
     {
@@ -4448,8 +4448,8 @@
       "parent": "MapObject",
       "id": 65878,
       "properties": [
-        {"name": "HexX", "id": 3, "codec": "u8", "mapping": "twos-complement"},
-        {"name": "HexY", "id": 4, "codec": "u8", "mapping": "twos-complement"}
+        {"name": "HexX", "id": 3, "codec": "u8", "mapping": "twos-complement", "computed": "cell-x"},
+        {"name": "HexY", "id": 4, "codec": "u8", "mapping": "twos-complement", "computed": "cell-y"}
       ]
     },
     {
@@ -4477,7 +4477,7 @@
       "engines": ["game", "tactical", "campaign"],
       "properties": [
         {"name": "Level", "id": 10, "codec": "u8"},
-        {"name": "LevelAbilityId", "id": 11, "codec": "u16"}
+        {"name": "LevelAbilityId", "id": 11, "codec": "u16", "computed": "slot"}
       ]
     },
     {
@@ -4730,7 +4730,7 @@
         {"name": "Settings", "id": 11, "codec": "string"},
         {"name": "Description", "id": 12, "codec": "string"},
         {"name": "Gems", "id": 16, "codec": "i32"},
-        {"name": "PlayerIndex", "id": 18, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "PlayerIndex", "id": 18, "codec": "u8", "mapping": "twos-complement", "computed": "position"},
         {"name": "Leader", "id": 19, "codec": "created", "family": "Leader", "unstored": true},
         {"name": "View", "id": 20, "codec": "coordinate", "width": 1, "modelWidth": 4, "parts": [{"name": "X", "id": 20}, {"name": "Y", "id": 21}, {"name": "MapLevel", "id": 22}] , "default": [0, 0]},
         {"name": "EventLogbook", "id": 23, "codec": "object", "class": "EventLogbook"},
@@ -4826,7 +4826,6 @@
       "name": "PlayerList",
       "parent": "EControlStyleNode",
       "id": 257,
-      "slots": {"kind": "member", "member": "PlayerIndex"},
       "defaults": {"ControlStyle": ["SaveLoad", "FixedChild", "ArrayMode"]},
       "properties": []
     },
@@ -5220,7 +5219,7 @@
       "id": 131586,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "RaceIndex", "id": 2, "codec": "u8", "mapping": "twos-complement"},
+        {"name": "RaceIndex", "id": 2, "codec": "u8", "mapping": "twos-complement", "computed": "position"},
         {"name": "PlayerRelations", "id": 3, "codec": "int-list"},
         {"name": "Enabled", "id": 4, "codec": "bool"},
         {"name": "DefaultRelations", "id": 5, "codec": "byte-list", "enum": "Status", "unstored": true}
@@ -5232,7 +5231,6 @@
       "id": 257,
       "inherits": false,
       "list": "Races",
-      "slots": {"kind": "member", "member": "RaceIndex"},
       "properties": [
         {"name": "RelationOffset", "id": 20, "codec": "i32"}
       ]
@@ -5979,7 +5977,7 @@
       "id": 80,
       "properties": [
         {"name": "NextId", "id": 20, "codec": "i32"},
-        {"name": "CityCount", "id": 21, "codec": "i32"}
+        {"name": "CityCount", "id": 21, "codec": "i32", "computed": "city-count"}
       ]
     },
     {
@@ -6587,8 +6585,8 @@
       "id": 135951,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "EnchantmentAbilityId", "id": 20, "codec": "i32"},
-        {"name": "UnitId", "id": 21, "codec": "i32"}
+        {"name": "EnchantmentAbilityId", "id": 20, "codec": "i32", "computed": "enchantment-slot"},
+        {"name": "UnitId", "id": 21, "codec": "i32", "computed": "enchanted-unit"}
       ]
     },
     {
@@ -6603,7 +6601,7 @@
       "id": 131756,
       "engines": ["game", "tactical", "campaign"],
       "properties": [
-        {"name": "EnchantmentAbilityId", "id": 15, "codec": "u16"},
+        {"name": "EnchantmentAbilityId", "id": 15, "codec": "u16", "computed": "slot"},
         {"name": "Enchantment", "id": 16, "codec": "created", "family": "UnitEnchantment"},
         {"name": "EnchantmentPlayerIndex", "id": 17, "codec": "i8", "default": -1},
         {"name": "EnchantmentDuration", "id": 18, "codec": "i8", "default": -1}

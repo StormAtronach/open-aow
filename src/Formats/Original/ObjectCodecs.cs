@@ -43,7 +43,9 @@ internal sealed partial class MapFieldsCodec : PropertyCodec
 
     internal override bool AcceptsDocumentArray(int version) => true;
 
-    private static int Dimension(JsonObject owner, string name) => owner[name] is JsonInteger n ? (int)n.Value : 0;
+    // A level of a map has the size of the map. A level that is a document of its own states it.
+    private static int Dimension(Tree.DocumentSite site, string name)
+        => site.Owner?[name] is JsonInteger stated ? (int)stated.Value : NodeDimension(site.Holder?.Parent, name);
 }
 
 /// <summary>

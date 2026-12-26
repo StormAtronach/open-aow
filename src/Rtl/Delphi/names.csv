@@ -62,7 +62,6 @@ type,ContentChildren,Aow.Game.Saves.ContentChildren
 type,ContentRule,Aow.Game.Saves.ContentRule
 type,ContentScope,Aow.Game.Saves.ContentScope
 type,ConversionException,Aow.Formats.ConversionException
-type,CountedChildren,Aow.Game.Saves.CountedChildren
 type,Cp1252,Aow.Rtl.Cp1252
 type,Crc32,Aow.Formats.Original.Crc32
 type,CreatedObjectCodec,Aow.Formats.Original.CreatedObjectCodec

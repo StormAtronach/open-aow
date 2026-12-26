@@ -738,13 +738,14 @@ public sealed partial class PersistEquivalenceTests
     public void AbilityDataLoadsFollowTheStoredIds()
     {
         using Item source = AbilityItem(withData: true);
-        JsonObject document = PilotImage.Decode(Image(source), className: "Item");
         // AbilityDataIds names slot 33 and an absent slot 99, and leaves the stored slot 47 unread.
-        JsonArray ids = (JsonArray)document["AbilityDataIds"]!;
-        ids.Items.Clear();
-        ids.Items.Add(new JsonInteger(33));
-        ids.Items.Add(new JsonInteger(99));
-        SameLoad("Item", document);
+        // No document holds such a list, so this compares the two loads of an image alone.
+        SchemaClass item = s_schema.Get("Item");
+        ObjectNode tree = OriginalBackend.Read(Image(source), classValue: item, s_schema, engine: "game");
+        DefaultListNode stored = (DefaultListNode)tree.Find("AbilityDataIds")!;
+        _ = tree.Remove("AbilityDataIds");
+        tree.Add("AbilityDataIds", new DefaultListNode(width: 4, defaultValue: stored.Default, items: [33, 99]));
+        SameImageLoad("Item", image: OriginalBackend.Write(tree, classValue: item, s_schema, engine: "game"));
         JsonObject noBits = PilotImage.Decode(Image(source), className: "Item");
         // ReadWrite tests the ability bits (property 3), not the count.
         _ = noBits.Remove("AbilityBits");
@@ -829,7 +830,7 @@ public sealed partial class PersistEquivalenceTests
         item.AddAbilityData(new MultiLevelAbilityData(null) { Holder = EngineFixture.Engine, Level = 3, LevelAbilityId = 12 });
         item.AddAbilityData(Commanding(defaultValue: 0, 1, 0, 0, 2));
         item.AddAbilityData(new DurationAbilityData(null) { Holder = EngineFixture.Engine, AbilityId = 7, Duration = 2, PlayerIndex = PlayerId.Player1, Source = -1 });
-        item.AddAbilityData(new UnitEnchantmentAbilityData(null) { Holder = EngineFixture.Engine, EnchantmentAbilityId = 9, Enchantment = new UnitEnchantment(null) { Holder = EngineFixture.Engine, UnitId = 4 } });
+        item.AddAbilityData(new UnitEnchantmentAbilityData(null) { Holder = EngineFixture.Engine, EnchantmentAbilityId = 9, Enchantment = new UnitEnchantment(null) { Holder = EngineFixture.Engine, EnchantmentAbilityId = AbilityId.FromInt32(9), UnitId = 4 } });
         item.AddAbilityData(new LeadershipAbilityData(null) { Holder = EngineFixture.Engine, LevelAbilityId = 20, Level = 1, ExternalLevel = 1, ExternalSource = "banner" });
         item.AddAbilityData(new HealingAbilityData(null) { Holder = EngineFixture.Engine, Enabled = true });
         item.AddAbilityData(new DispelMagicAbilityData(null) { Holder = EngineFixture.Engine, Enabled = true, Level = 2 });
@@ -851,6 +852,15 @@ public sealed partial class PersistEquivalenceTests
     }
 
     // The engine load, the original backend load and the document load of one document write the same image.
+    private static void SameImageLoad(string className, byte[] image)
+    {
+        using EngineObject viaReadWrite = Blank(className);
+        using EngineObject viaImage = Blank(className);
+        Load(viaReadWrite, image);
+        TreeReader.Read(OriginalBackend.Read(image, classValue: s_schema.Get(className), s_schema, engine: "game"), objectValue: viaImage, Factory);
+        EqualBytes(Image(viaReadWrite), Image(viaImage), label: $"{className} original load");
+    }
+
     private static void SameLoad(string className, JsonObject document)
     {
         SchemaClass classValue = s_schema.Get(className);
@@ -1426,9 +1436,41 @@ public sealed partial class PersistEquivalenceTests
         Assert.Equal(settings.OriginalBehavior, read.OriginalBehavior);
     }
 
+    // own-formats.md 2.3: a list longer than its highest ability is residue, so a document without
+    // $original loads as the same game.
+    [Fact]
+    public void AnAbilityListWithoutTheResidueOfItsLengthIsTheSameToTheGame()
+    {
+        using Item source = AbilityItem(withData: true);
+        source.SetAbilitySet(AbilityId.Walking, value: 1);
+        source.SetAbilitySet(AbilityId.FireImmunity, value: 1);
+        SchemaClass classValue = s_schema.Get("Item");
+        JsonObject document = DocumentBackend.Write(TreeWriter.Write(source, Factory), classValue, s_schema, engine: "game");
+        Assert.True(Original(document).Remove("AbilityCount"));
+        using Item loaded = new(null) { Holder = EngineFixture.Engine };
+        TreeReader.Read(DocumentBackend.Read(document, classValue, s_schema, engine: "game"), objectValue: loaded, Factory);
+        Assert.Equal(170, source.AbilityCount);
+        Assert.Equal(8, loaded.AbilityCount);
+        for (int i = 0; i < 256; i++)
+        {
+            Assert.Equal(source.GetAbilitySetAt(AbilityId.FromInt32(i)), actual: loaded.GetAbilitySetAt(AbilityId.FromInt32(i)));
+        }
+
+        // Growth past the end gives no ability that the longer list does not have.
+        source.SetAbilitySet(AbilityId.FromInt32(100), value: 1);
+        loaded.SetAbilitySet(AbilityId.FromInt32(100), value: 1);
+        JsonObject expected = DocumentBackend.Write(TreeWriter.Write(source, Factory), classValue, s_schema, engine: "game");
+        Assert.True(Original(expected).Remove("AbilityCount"));
+        Assert.Empty(Original(expected).Members);
+        Assert.True(expected.Remove("$original"));
+        JsonObject actual = DocumentBackend.Write(TreeWriter.Write(loaded, Factory), classValue, s_schema, engine: "game");
+        EqualJson(expected, actual, label: "an ability list of another length");
+    }
+
     // Bits past AbilityCount inside the last stored byte are game state in 1.36: AssignAbility
     // leaves them on shrink (Ability.PAS:1702), CompareAbility compares whole bytes (:1147), and
-    // growing the count revives them (:954-977, :1122-1126). Own JSON keeps them in AbilityBits.
+    // growing the count revives them (:954-977, :1122-1126). Own JSON keeps them in AbilityBits and
+    // states the count, which the bits do not give here.
     [Fact]
     public void AbilityBitsPastTheCountArePreservedAsState()
     {
@@ -1453,6 +1495,7 @@ public sealed partial class PersistEquivalenceTests
             JsonObject document = DocumentBackend.Write(TreeWriter.Write(target, Factory), classValue, s_schema, engine: "game");
             JsonArray storedBits = (JsonArray)document["AbilityBits"]!;
             Assert.Equal([0L, 7L], storedBits.Items.Select(item => ((JsonInteger)item).Value).ToList());
+            Assert.Equal(1, ((JsonInteger)document["AbilityCount"]!).Value);
 
             using AbilityOwner reloaded = new(null) { Holder = EngineFixture.Engine };
             TreeReader.Read(DocumentBackend.Read(document, classValue, s_schema, engine: "game"), objectValue: reloaded, Factory);
@@ -1828,7 +1871,7 @@ public sealed partial class PersistEquivalenceTests
             return;
         }
 
-        Assert.Fail($"{label}\n{Encoding.UTF8.GetString(right)}");
+        Assert.Fail($"{label}\n{Encoding.UTF8.GetString(right)}\nand not\n{Encoding.UTF8.GetString(left)}");
     }
 
     private static void EqualBytes(byte[]? expected, byte[]? actual, string label)

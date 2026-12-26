@@ -245,6 +245,7 @@ public sealed class SchemaClass
     private readonly Dictionary<string, SchemaProperty> _byName = [with(StringComparer.Ordinal)];
     private readonly List<SchemaProperty> _dynamic = [];
     private readonly Dictionary<string, SchemaProperty> _byDocumentName = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, int> _ordinals = [with(StringComparer.Ordinal)];
     private readonly string? _parentName;
     private bool _completed;
 
@@ -504,6 +505,12 @@ public sealed class SchemaClass
             }
         }
 
+        for (int i = 0; i < _effective.Count; i++)
+        {
+            _ordinals.Add(_effective[i].Name, i);
+        }
+
+        Computed = [.. _effective.Where(static property => property.Computed is not null)];
         IsPlainList = _effective.Exists(static property => property.IsChildrenPhase) && _effective.TrueForAll(static property => property.IsChildrenPhase || property.IsClassFact);
         HoldsCells = _effective.Exists(static property => property.Codec is MapFieldsCodec);
         _dynamic.Sort((left, right) => right.DynamicMinimum!.Value.CompareTo(left.DynamicMinimum!.Value));
@@ -590,6 +597,12 @@ public sealed class SchemaClass
 
     public int Ordinal(SchemaProperty property) => _effective.IndexOf(property);
 
+    /// <summary>The members whose value the rest of the document can give, in canonical order.</summary>
+    internal IReadOnlyList<SchemaProperty> Computed { get; private set; } = [];
+
+    /// <summary>The place of a member in the canonical order.</summary>
+    internal int OrdinalOf(string name) => _ordinals.TryGetValue(name, out int ordinal) ? ordinal : int.MaxValue;
+
     public override string ToString() => Name;
 }
 
@@ -614,6 +627,8 @@ public sealed class SchemaProperty
         IsOptional = source["optional"] is JsonBoolean { Value: true };
         IsClassFact = source["classFact"] is JsonBoolean { Value: true };
         Slots = SlotForm.Parse(source["slots"], path: $"{owner.Name}.{Name}");
+        Computed = ComputedRule.Parse(source["computed"], path: $"{owner.Name}.{Name}");
+        Names = source["names"] is JsonArray names ? new NumberNames([.. names.Items.Cast<JsonString>().Select(static name => name.Value)]) : null;
         Place = source["place"] is JsonBoolean { Value: true } && Codec is IntegerCodec packed
             ? new PackedPlace(packed, absent: source["none"] is JsonInteger none ? none.Value : PackedPlace.None)
             : Codec is CoordinateCodec coordinates ? new CoordinatePlace(coordinates, cornerIsDefault: Default is not null) : null;
@@ -700,6 +715,12 @@ public sealed class SchemaProperty
 
     /// <summary>What the slot of an item of a dynamic member means.</summary>
     internal SlotForm Slots { get; }
+
+    /// <summary>The rule that gives the value of the member, or null when the document states it.</summary>
+    internal ComputedRule? Computed { get; }
+
+    /// <summary>The names of the numbers of the member, or null when the document holds the number.</summary>
+    internal NumberNames? Names { get; }
 
     /// <summary>The rule of a member that holds a place of the map, or null.</summary>
     internal PlaceRule? Place { get; }

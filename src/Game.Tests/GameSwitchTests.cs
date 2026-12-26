@@ -22,17 +22,39 @@ public sealed class GameSwitchTests
 
     private static JsonArray Players(JsonObject root) => (JsonArray)root["Players"]!;
 
-    // The document leaves out the number of the first player.
-    private static long PlayerIndex(JsonObject player) => ((JsonInteger?)player["PlayerIndex"])?.Value ?? 0;
+    // The number of a player is its position.
+    private static JsonObject Player(JsonObject document, int number) => (JsonObject)Players(Root(document)).Items[number];
 
-    private static JsonObject Player(JsonObject document, long slot)
-        => Players(Root(document)).Items.Cast<JsonObject>().Single(player => PlayerIndex(player) == slot);
+    // The first object of the document that has the data of two abilities.
+    private static JsonArray AbilityData(JsonValue value)
+        => Objects(value).Select(static item => item["AbilityData"]).OfType<JsonArray>().First(static data => data.Items.Count > 1);
+
+    private static IEnumerable<JsonObject> Objects(JsonValue value) => value switch
+    {
+        JsonObject item => item.Members.SelectMany(static member => Objects(member.Value)).Prepend(item),
+        JsonArray list => list.Items.SelectMany(Objects),
+        _ => [],
+    };
 
     private static JsonObject Container(JsonObject document) => (JsonObject)Root(document)["Map"]!;
 
     private static JsonObject Level(JsonObject document) => (JsonObject)((JsonArray)Container(document)["Levels"]!).Items[0];
 
     private static void Replace(JsonObject value, string member, JsonValue replacement) => value.Find(member)!.Value = replacement;
+
+    /// <summary>Another width of the map with rows of that length.</summary>
+    private static void Widen(JsonObject document, int width)
+    {
+        Replace(Container(document), member: "Width", replacement: new JsonInteger(width));
+        foreach (JsonArray row in ((JsonArray)Container(document)["Levels"]!).Items.SelectMany(static level => ((JsonArray)((JsonObject)level)["Fields"]!).Items).Cast<JsonArray>())
+        {
+            row.Items.RemoveRange(int.Min(width, row.Items.Count), count: int.Max(0, row.Items.Count - width));
+            while (row.Items.Count < width)
+            {
+                row.Items.Add(new JsonObject());
+            }
+        }
+    }
 
     public static TheoryData<string, string> Refusals => new()
     {
@@ -41,7 +63,8 @@ public sealed class GameSwitchTests
         { "incompatible-class", Codes.ClassFamily },
         { "duplicate-slot", Codes.Slot },
         { "row-length", Codes.Dimensions },
-        { "dimensions", Codes.Dimensions },
+        { "row-count", Codes.Dimensions },
+        { "stated-level-height", Codes.Computed },
         { "storage-range", Codes.Range },
         { "unknown-member", Codes.UnknownMember },
         { "mistyped-reserved-member", Codes.ReservedMember },
@@ -50,8 +73,11 @@ public sealed class GameSwitchTests
         { "container-width-zero", Codes.Range },
         { "container-width-300", Codes.Range },
         { "container-width-mismatch", Codes.Dimensions },
-        { "level-count-mismatch", Codes.Required },
-        { "level-index-mismatch", Codes.Dimensions },
+        { "stated-level-count", Codes.Computed },
+        { "stated-level-index", Codes.Computed },
+        { "stated-player-index", Codes.Computed },
+        { "stated-place", Codes.Computed },
+        { "stated-hero-copy", Codes.Computed },
     };
 
     private static void Edit(JsonObject document, string edit)
@@ -61,24 +87,29 @@ public sealed class GameSwitchTests
         switch (edit)
         {
             case "removed-referenced-child":
-                // root.CurrentPlayer names player slot 1. Slots 0 and 2 to 12 keep their numbers.
-                _ = players.Items.Remove(Player(document, slot: ((JsonInteger)root["CurrentPlayer"]!).Value));
+                // The last player leaves, and the others keep their numbers.
+                players.Items.RemoveAt(players.Items.Count - 1);
+                Replace(root, member: "CurrentPlayer", replacement: new JsonInteger(players.Items.Count));
                 break;
             case "unknown-class":
-                Replace(Player(document, slot: 2), member: "$class", replacement: new JsonString("TNoSuchPlayer"));
+                Replace(Player(document, number: 2), member: "$class", replacement: new JsonString("TNoSuchPlayer"));
                 break;
             case "incompatible-class":
                 // A known class of the game table that is not a world map root.
                 Replace(root, member: "$class", replacement: new JsonString("GamePack"));
                 break;
             case "duplicate-slot":
-                Replace(Player(document, slot: 3), member: "PlayerIndex", replacement: new JsonInteger(2));
+                JsonArray data = AbilityData(root);
+                Replace((JsonObject)data.Items[1], member: "Ability", replacement: ((JsonObject)data.Items[0])["Ability"]!);
                 break;
             case "row-length":
                 ((JsonArray)((JsonArray)Level(document)["Fields"]!).Items[0]).Items.RemoveAt(0);
                 break;
-            case "dimensions":
-                Replace(Level(document), member: "Height", replacement: new JsonInteger(((JsonInteger)Level(document)["Height"]!).Value + 1));
+            case "row-count":
+                ((JsonArray)Level(document)["Fields"]!).Items.RemoveAt(0);
+                break;
+            case "stated-level-height":
+                _ = Level(document).Add("Height", Container(document)["Height"]!);
                 break;
             case "storage-range":
                 Replace(root, member: "Day", replacement: new JsonInteger(1L << 40));
@@ -87,7 +118,7 @@ public sealed class GameSwitchTests
                 _ = root.Add("Dya", new JsonInteger(3));
                 break;
             case "mistyped-reserved-member":
-                _ = Player(document, slot: 2).Add("$slott", new JsonInteger(2));
+                _ = Player(document, number: 2).Add("$slott", new JsonInteger(2));
                 break;
             case "missing-required-child":
                 Replace(root, member: "Map", replacement: new JsonArray());
@@ -96,19 +127,28 @@ public sealed class GameSwitchTests
                 ((JsonArray)root["TurnOrder"]!).Items.Add(new JsonInteger(40));
                 break;
             case "container-width-zero":
-                Replace(Container(document), member: "Width", replacement: new JsonInteger(0));
+                Widen(document, width: 0);
                 break;
             case "container-width-300":
-                Replace(Container(document), member: "Width", replacement: new JsonInteger(300));
+                Widen(document, width: 300);
                 break;
             case "container-width-mismatch":
                 Replace(Container(document), member: "Width", replacement: new JsonInteger(((JsonInteger)Container(document)["Width"]!).Value + 1));
                 break;
-            case "level-count-mismatch":
-                Replace(Container(document), member: "LevelCount", replacement: new JsonInteger(((JsonInteger)Container(document)["LevelCount"]!).Value + 1));
+            case "stated-level-count":
+                _ = Container(document).Add("LevelCount", new JsonInteger(((JsonArray)Container(document)["Levels"]!).Items.Count));
                 break;
-            case "level-index-mismatch":
+            case "stated-level-index":
                 _ = Level(document).Add("HexLevel", new JsonInteger(1));
+                break;
+            case "stated-player-index":
+                _ = Player(document, number: 2).Add("PlayerIndex", new JsonInteger(2));
+                break;
+            case "stated-place":
+                _ = ((JsonObject)Objects(root).Select(static item => item["HexSpriteList"]).OfType<JsonArray>().SelectMany(static list => list.Items).First(static item => item is JsonObject sprite && sprite["$class"] is JsonString { Value: "City" })).Add("HexX", new JsonInteger(1));
+                break;
+            case "stated-hero-copy":
+                _ = root.Add("HeroControlCopy", root["HeroControl"]!);
                 break;
             default:
                 throw new ArgumentException(edit);
@@ -171,7 +211,7 @@ public sealed class GameSwitchTests
         JsonArray items = new JsonArray().Add(new JsonInteger(0)).Add(new JsonInteger(1)).Add(new JsonInteger(2));
         _ = mapRoot.Remove("TurnOrder");
         _ = mapRoot.Add("TurnOrder", items);
-        Assert.Equal([0L, 1L, 2L], Players(mapRoot).Items.Cast<JsonObject>().Select(PlayerIndex));
+        Assert.Equal(3, Players(mapRoot).Items.Count);
         Root(campaign).Members.Insert(1, item: new JsonMember("Map", new JsonObject().Add("$container", map["$container"]!).Add("root", mapRoot)));
         Replace(campaign, member: "$kind", replacement: new JsonString("campaign-save"));
         byte[] image = GameFiles.ExportImage(GameFiles.Read(GameFiles.Write(campaign)).Document);
@@ -199,24 +239,23 @@ public sealed class GameSwitchTests
         Assert.False(result.Succeeded);
         Assert.Equal("refused", result.Report.Validation);
         Assert.Equal("root.CurrentPlayer", result.Report.Error!.Path);
-        Assert.Equal("1", result.Report.Error.Value);
+        Assert.Equal("12", result.Report.Error.Value);
         Assert.Contains("root.Players", result.Report.Error.Message);
     }
 
     [PlayedSaveFact]
     public void RemovedUnreferencedChildIsAccepted()
     {
-        // own-formats.md 2.7: a surviving player keeps its number. Player 12 is in TurnOrder, so the
-        // turn order loses it too.
+        // own-formats.md 2.7: the last player leaves, so the others keep their numbers. Player 12 is
+        // in TurnOrder, so the turn order loses it too.
         JsonObject document = ShippedSave();
         JsonObject root = Root(document);
-        _ = Players(root).Items.Remove(Player(document, slot: 12));
+        Players(root).Items.RemoveAt(12);
         ((JsonArray)root["TurnOrder"]!).Items.RemoveAt(12);
         GameFileResult result = GameBoundary.PrepareLoad(GameFiles.Write(document), fileName: "edited.asg", use: GameProfile.WorldMap, FormatMapping.Validators);
         Assert.True(result.Succeeded, userMessage: result.Report.Error?.ToString());
         JsonObject image = GameFiles.ImportImage(result.Bytes!, GameProfile.WorldMap.Profile, kind: "save").Document;
-        Assert.Equal(Enumerable.Range(0, count: 12).Select(i => (long)i),
-            Players(Root(image)).Items.Cast<JsonObject>().Select(PlayerIndex));
+        Assert.Equal(12, Players(Root(image)).Items.Count);
     }
 
     // own-formats.md 2.10 and 5.2: a valid hand edit reaches the engine image, and the image read
@@ -247,10 +286,12 @@ public sealed class GameSwitchTests
 
     [PlayedSaveTheory]
     [InlineData("container-width-zero", "root.Map.Width")]
-    [InlineData("container-width-mismatch", "root.Map.Levels[0].Width")]
-    [InlineData("level-count-mismatch", "root.Map.LevelCount")]
-    [InlineData("level-index-mismatch", "root.Map.Levels[0].HexLevel")]
-    public void AMapDimensionRefusalNamesTheMember(string edit, string path)
+    [InlineData("container-width-mismatch", "root.Map.Levels[0].Fields[0]")]
+    [InlineData("stated-level-count", "root.Map.LevelCount")]
+    [InlineData("stated-level-index", "root.Map.Levels[0].HexLevel")]
+    [InlineData("stated-player-index", "root.Players[2].PlayerIndex")]
+    [InlineData("stated-hero-copy", "root.HeroControlCopy")]
+    public void ARefusalOfAMapNamesTheMember(string edit, string path)
     {
         JsonObject document = ShippedSave();
         Edit(document, edit);

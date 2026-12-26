@@ -51,15 +51,14 @@ public sealed class DocumentFormTests
         Assert.Equal((stored, stored), actual: (unit.Find("AbilityDataIds") is not null, unit.Find("LegacyGroup") is not null));
     }
 
-    // A raw integer, a child, a created child, a fixed array, a list and a bit array. The original
-    // stores each of them at its default.
+    // A raw integer, a child, a created child, a fixed array and a list. The original stores each of
+    // them at its default.
     [Theory]
     [InlineData("PassiveAIGroup", "IndependentRelation", """{"IndependentRelation":0NOTE}""")]
     [InlineData("Hero", "HeroItems", """{"Worn":{}NOTE}""")]
     [InlineData("CombatUnit", "Troop", """{"Troop":nullNOTE}""")]
     [InlineData("ArmyView", "MoraleValues", """{"MoraleValues":[]NOTE}""")]
     [InlineData("ArmyId", "UnitIds", """{"UnitIds":[]NOTE}""")]
-    [InlineData("CustomAbilityList", "AbilityBits", """{"AbilityCount":9,"AbilityBits":[]NOTE}""")]
     public void AMemberThatTheDocumentStatesIsNotAbsent(string className, string member, string json)
     {
         string note = $$"""
@@ -69,7 +68,7 @@ public sealed class DocumentFormTests
         Assert.NotNull(stated.Find(member));
         Assert.DoesNotContain("$absent", Write(className, node: stated), comparisonType: StringComparison.Ordinal);
 
-        string documentName = className == "CustomAbilityList" ? member : json.Split('"')[1];
+        string documentName = json.Split('"')[1];
         JsonObject left = (JsonObject)JsonReader.Parse(json.Replace("NOTE", note));
         _ = left.Remove(documentName);
         ObjectNode absent = Read(className, json: JsonWriter.ToMinimalText(left));
@@ -109,13 +108,12 @@ public sealed class DocumentFormTests
         Assert.Equal((code, path), (error.Diagnostic.Code, error.Diagnostic.Path));
     }
 
-    // The bag names a place from 1, the worn items their part of the body, a player its number,
-    // and a map holds its levels without a list around them.
+    // The bag names a place from 1, the worn items their part of the body, a player has the number
+    // of its position, and a map holds its levels without a list around them.
     [Theory]
     [InlineData("Hero", "Inventory", """[{"$class":"Item","Place":1,"ItemId":3},{"$class":"Item","Place":9,"ItemId":4}]""", new[] { 0, 8 })]
     [InlineData("Hero", "Worn", """{"Attack":{"$class":"Item","ItemId":3},"RightRing":{"$class":"Item","ItemId":4}}""", new[] { 0, 5 })]
-    [InlineData("StrategicMap", "Players", """[{"$class":"Player","LeaderSetup":{"SpherePicksMax":2},"MagicControl":{"ResearchPercentage":40}},{"$class":"Player","PlayerIndex":4,"LeaderSetup":{"SpherePicksMax":3},"MagicControl":{"ResearchPercentage":50}}]""", new[] { 0, 4 })]
-    [InlineData("StrategicMap", "Players", """[{"$class":"Player","PlayerIndex":1,"LeaderSetup":{"SpherePicksMax":3},"MagicControl":{"ResearchPercentage":50},"$original":{"$slot":0}}]""", new[] { 0 })]
+    [InlineData("StrategicMap", "Players", """[{"$class":"Player","LeaderSetup":{"SpherePicksMax":2},"MagicControl":{"ResearchPercentage":40}},{"$class":"Player","LeaderSetup":{"SpherePicksMax":3},"MagicControl":{"ResearchPercentage":50}}]""", new[] { 0, 1 })]
     [InlineData("StrategicMap", "Map", """{"$class":"MapContainer","Width":3}""", new[] { 6 })]
     [InlineData("StrategicMap", "Map", """[{"$class":"MapContainer"},{"$class":"MapContainer"}]""", new[] { 6, 7 })]
     [InlineData("StrategicMap", "Map", """[{"$class":"MapContainer"},{"$class":"MapContainer","$original":{"$slot":9}}]""", new[] { 6, 9 })]
@@ -160,7 +158,7 @@ public sealed class DocumentFormTests
     [InlineData("Hero", """{"Inventory":[{"$class":"Item","Place":0}]}""", Codes.Range, "root.Inventory[0].Place")]
     [InlineData("Hero", """{"Inventory":[{"$class":"Item","Place":10}]}""", Codes.Range, "root.Inventory[0].Place")]
     [InlineData("Hero", """{"Inventory":[{"$class":"Item","Place":2},{"$class":"Item","Place":2}]}""", Codes.Slot, "root.Inventory[1]")]
-    [InlineData("StrategicMap", """{"Players":[{"$class":"Player","PlayerIndex":2},{"$class":"Player","PlayerIndex":2}]}""", Codes.Slot, "root.Players[1]")]
+    [InlineData("StrategicMap", """{"Players":[{"$class":"Player"},{"$class":"Player","PlayerIndex":1}]}""", Codes.Computed, "root.Players[1].PlayerIndex")]
     [InlineData("GamePack", """{"UnitResources":[{"$class":"UnitResource","$slot":2}]}""", Codes.ReservedMember, "root.UnitResources[0].$slot")]
     [InlineData("GamePack", """{"UnitResources":{"Children":[]}}""", Codes.Type, "root.UnitResources")]
     public void AWrongSlotIsRefusedWithItsPath(string className, string json, string code, string path)

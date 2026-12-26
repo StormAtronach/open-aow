@@ -292,6 +292,15 @@ public sealed partial class PersistEquivalenceTests
             // The campaign classes belong to the campaign engine's table only.
             string engine = classValue.Engines.Count == 0 || classValue.Engines.Contains("game") ? "game" : classValue.Engines[0];
             EngineObject source = Blank(className);
+            if (source is PlayerCollection players)
+            {
+                // The setup of a leader has the player that holds it, as in each stored map.
+                for (int i = 0; i < players.Count; i++)
+                {
+                    players.GetPlayers(i).LeaderSetup.Player = PlayerId.FromInt32(i);
+                }
+            }
+
             EngineObject? viaReadWrite = null;
             EngineObject? viaPersist = null;
             try

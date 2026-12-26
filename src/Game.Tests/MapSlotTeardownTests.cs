@@ -989,10 +989,10 @@ public sealed class MapSlotTeardownTests : IDisposable
 
         JsonObject level = new JsonObject()
             .Add("$class", new JsonString("CombatMapLevel"))
-            .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2)).Add("Fields", rows);
+            .Add("Fields", rows);
         JsonObject container = new JsonObject()
             .Add("$class", new JsonString("MapContainer"))
-            .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2)).Add("LevelCount", new JsonInteger(1))
+            .Add("Width", new JsonInteger(3)).Add("Height", new JsonInteger(2))
             .Add("Levels", new JsonArray().Add(level));
         JsonObject root = new JsonObject()
             .Add("$class", new JsonString("CombatMap")).Add("ViewPixelX", new JsonInteger(12)).Add("ViewPixelY", new JsonInteger(8))
