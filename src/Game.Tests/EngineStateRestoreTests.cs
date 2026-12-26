@@ -49,11 +49,11 @@ public sealed class EngineStateRestoreTests
         string imagePath = ImageLibraries.BaseImageLibraryPath;
         string hostDirectory = hostFiles.CurrentDirectory;
         failing.Before(method);
-        int randSeed = DelphiRandom.RandSeed;
+        int randSeed = EngineFixture.Engine.Random.Seed;
         int pictureSeed = PresentationRandom.GetSeed(emulate: false);
         try
         {
-            DelphiRandom.RandSeed = randSeed + 1;
+            EngineFixture.Engine.Random.Seed = randSeed + 1;
             PresentationRandom.SetSeed(pictureSeed + 1, emulate: false);
             RtlHost.Files = new PhysicalFileSystem();
             RtlHost.Settings = new MemorySettingsStore();
@@ -70,7 +70,7 @@ public sealed class EngineStateRestoreTests
 
             _ = Assert.Throws<InvalidOperationException>(() => failing.After(method));
 
-            Assert.Equal(failingStep != "rand seed", actual: randSeed == DelphiRandom.RandSeed);
+            Assert.Equal(failingStep != "rand seed", actual: randSeed == EngineFixture.Engine.Random.Seed);
             Assert.Equal(failingStep != "picture seed", actual: pictureSeed == PresentationRandom.GetSeed(emulate: false));
             Assert.Equal(failingStep != "files", actual: ReferenceEquals(files, RtlHost.Files));
             Assert.Equal(failingStep != "settings", actual: ReferenceEquals(settings, RtlHost.Settings));
@@ -84,7 +84,7 @@ public sealed class EngineStateRestoreTests
         }
         finally
         {
-            DelphiRandom.RandSeed = randSeed;
+            EngineFixture.Engine.Random.Seed = randSeed;
             PresentationRandom.SetSeed(pictureSeed, emulate: false);
             RtlHost.Files = files;
             RtlHost.Settings = settings;

@@ -10,8 +10,6 @@ using Aow.Game.World.Movement;
 
 using Aow.Game.World.Terrain;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Commands;
 
 public class FireBarrierTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEvent(owner)
@@ -31,7 +29,7 @@ public class FireBarrierTokenEvent(CustomNode? owner) : GlobalTargetSpellTokenEv
     // GlobalTargetSpells.pas:842
     public void CreateFireBarrier()
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         MapLevel level = GetEngine().StrategicMap.MapContainer.MapLevels[Location.MapLevel];
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, Location.X, Location.Y, radius: 0);
         while (walk.Radius <= 1)

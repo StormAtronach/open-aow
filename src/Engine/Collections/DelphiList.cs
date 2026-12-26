@@ -2,15 +2,14 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 
 using Aow.Engine.Nodes;
+using Aow.Rtl;
 using Aow.Rtl.Host;
-
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Engine.Collections;
 
 /// <summary>
 /// The weighted pick of <c>RandomChanceItemB</c> and the quicksort of <c>QuickSortDoubleItem</c>
-/// (Engine.pas). The pick draws once and does not reseed. The sort swaps equal keys, and the pivot
+/// (Engine.pas). The pick draws once from the generator it is given and does not reseed. The sort swaps equal keys, and the pivot
 /// index is <c>(left + right) &gt;&gt;&gt; 1</c>.
 /// </summary>
 public static class DelphiListOperations
@@ -22,7 +21,7 @@ public static class DelphiListOperations
     /// <paramref name="weight"/> returns the same value for the same item for the whole call, as the
     /// original stored column did.
     /// </summary>
-    public static int PickWeightedIndex<T>(this IReadOnlyList<T> items, Func<T, int> weight, int bonus)
+    public static int PickWeightedIndex<T>(this IReadOnlyList<T> items, Func<T, int> weight, int bonus, DelphiRandomGenerator generator)
     {
         if (items.Count == 0)
         {
@@ -44,7 +43,7 @@ public static class DelphiListOperations
             throw new InvalidOperationException("A non-empty weighted list has no positive weight.");
         }
 
-        int draw = Random(total);
+        int draw = generator.Next(total);
         int result = 0;
         int runningTotal = 0;
         int firstChance = unchecked(weight(items[0]) + bonus);

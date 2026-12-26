@@ -85,6 +85,10 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
     internal bool MapIsEditing => StrategicMapOrNull?.Status.Contains(HexSpriteMapStatuses.Editting) == true
         || CombatMapOrNull?.Status.Contains(HexSpriteMapStatuses.Editting) == true;
 
+    // System.pas Random and RandSeed. The rules of this engine's game draw from it, so two engines in
+    // one process draw independent streams (issue 335).
+    public DelphiRandomGenerator Random { get; } = new();
+
     // The main form sets it before anything draws. A host that draws nothing has none.
     [AllowNull]
     public ImageLibraryFont CombatFont { get; set; }
@@ -611,7 +615,9 @@ public partial class GameEngine : OwningNode, IChildList<GameEngineChild>
         s_fullConstruction = true;
         try
         {
-            return ConstructionContext.Create((owner, playerInput), static (context, arguments) => new GameEngine(context, arguments.owner, arguments.playerInput));
+            GameEngine engine = ConstructionContext.Create((owner, playerInput), static (context, arguments) => new GameEngine(context, arguments.owner, arguments.playerInput));
+            EmulationRandom.Generator = engine.Random;
+            return engine;
         }
         finally
         {

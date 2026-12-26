@@ -21,7 +21,6 @@ using Aow.Game.World.Structures;
 using Aow.Rtl;
 using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiAssert;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.DelphiStrings;
 
@@ -1451,8 +1450,8 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
             {
                 StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                 _lastHeroEmergeDay = engineStrategicMap.Day;
-                RandSeed = engineStrategicMap.Random(1_048_575);
-                index = heroes.PickWeightedIndex(weight: emergingHero => emergingHero.Weight, bonus: 0);
+                GetEngine().Random.Seed = engineStrategicMap.Random(1_048_575);
+                index = heroes.PickWeightedIndex(weight: emergingHero => emergingHero.Weight, bonus: 0, generator: GetEngine().Random);
                 EmergingHero emergingHero = heroes[index];
                 hero = emergingHero.Hero;
                 index = GetEngine().StrategicMap.Random(locations.Count);

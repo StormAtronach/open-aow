@@ -508,8 +508,6 @@ public sealed class InvariantFlowTests
         private readonly StrategicMap? _savedEngineMap;
         private readonly GamePack? _savedEnginePack;
         private readonly CombatMap? _savedEngineCombatMap;
-        private readonly bool _wasRandomizeSuppressed;
-        private readonly int _savedRandSeed;
         private readonly DirectoryInfo _userDirectory;
         private readonly InstalledGameGuard _guard;
 
@@ -524,8 +522,6 @@ public sealed class InvariantFlowTests
             _savedEngineMap = EngineFixture.Engine.StrategicMap;
             _savedEnginePack = EngineFixture.Engine.GamePack;
             _savedEngineCombatMap = EngineFixture.Engine.CombatMap;
-            _wasRandomizeSuppressed = DelphiRandom.SuppressRandomize;
-            _savedRandSeed = DelphiRandom.RandSeed;
 
             _guard = new InstalledGameGuard(InstalledSave.Root);
             // The same shape as every real host: the installed root reads, and
@@ -598,8 +594,6 @@ public sealed class InvariantFlowTests
                 ("engine", () => Engine?.Dispose()),
                 ("guard", _guard.Verify),
                 ("user directory", () => Directory.Delete(_userDirectory.FullName, recursive: true)),
-                ("randomize", () => DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed),
-                ("rand seed", () => DelphiRandom.RandSeed = _savedRandSeed),
                 ("current directory", () => Directory.SetCurrentDirectory(_savedCurrentDirectory)),
                 ("files", () => RtlHost.Files = _savedFiles),
                 ("executable", () => LegacyApplication.Application.ExeName = _savedExeName),

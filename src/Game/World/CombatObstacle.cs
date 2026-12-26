@@ -149,7 +149,7 @@ public class CombatObstacle(CustomNode? owner) : MultiHexMapObject(owner)
             {
                 if (Visible)
                 {
-                    _ = GetEngine().CombatMap.DynamicVisibleHexSprite.RemoveChild(_shadow);
+                    _ = FindEngine()?.CombatMapOrNull?.DynamicVisibleHexSprite.RemoveChild(_shadow);
                 }
 
                 _shadow.Dispose();
@@ -193,7 +193,7 @@ public class CombatObstacle(CustomNode? owner) : MultiHexMapObject(owner)
             {
                 if (Visible)
                 {
-                    _ = GetEngine().CombatMap.DynamicVisibleHexSprite.RemoveChild(_overlay);
+                    _ = FindEngine()?.CombatMapOrNull?.DynamicVisibleHexSprite.RemoveChild(_overlay);
                 }
 
                 _overlay.Dispose();

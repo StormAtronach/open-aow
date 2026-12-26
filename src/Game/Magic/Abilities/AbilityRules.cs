@@ -14,7 +14,6 @@ using Aow.Game.World.Movement;
 using Aow.Game.World.Structures;
 using Aow.Graphics;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 namespace Aow.Game.Magic.Abilities;
 
@@ -88,11 +87,11 @@ public static class AbilityRules
         return result;
     }
 
-    internal static int ExecuteDamageRole(int damage, int attackDefense)
+    internal static int ExecuteDamageRole(int damage, int attackDefense, GameEngine engine)
     {
         if (damage > 0)
         {
-            int roll = Random(20);
+            int roll = engine.Random.Next(20);
             if (roll <= 1)
             {
                 return 0;
@@ -268,7 +267,7 @@ public static class AbilityRules
             while (result < value && tries != 0)
             {
                 tries -= 1;
-                int index = units.Items[Random(units.Count)];
+                int index = units.Items[engine.Random.Next(units.Count)];
                 if (index != -1 && types.Contains(engine.GamePack.UnitResources.GetUnitResource(index).UnitType.ToFlag()) && engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() + result > value && engine.GamePack.UnitResources.GetUnitResource(index).Level <= level)
                 {
                     int bestIndex = index;
@@ -276,7 +275,7 @@ public static class AbilityRules
                     int bestDifference = Math.Abs(engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() - (value - result));
                     do
                     {
-                        index = units.Items[Random(units.Count)];
+                        index = units.Items[engine.Random.Next(units.Count)];
                         if (index != -1 && types.Contains(engine.GamePack.UnitResources.GetUnitResource(index).UnitType.ToFlag()))
                         {
                             int difference = Math.Abs(engine.GamePack.UnitResources.GetUnitResource(index).GetObtainValue() - (value - result));

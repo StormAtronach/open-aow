@@ -49,7 +49,7 @@ internal sealed class MoveSfxDrawTracker
     }
 
     /// <summary>
-    /// Drops prior move-sound draws for the currently executing event when <c>DelphiRandom.RandSeed</c>
+    /// Drops prior move-sound draws for the currently executing event when the seed of the game generator
     /// is assigned mid-event. This assumes explicit reseeds that wipe move-sound draws run inside
     /// their executing event, so keying on <c>(traceLine, counter)</c> targets only that active
     /// event and leaves completed trace lines intact.

@@ -35,7 +35,7 @@ public sealed class LeftoverConstructionTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly int _previousSeed = DelphiRandom.RandSeed;
+        private readonly int _previousSeed = EngineFixture.Engine.Random.Seed;
         private readonly IDisposable _previousSetScope = EngineFixture.UsePack(EngineFixture.Engine.GamePackOrNull);
         private readonly IDisposable _previousMapScope = EngineFixture.UseMap(EngineFixture.Engine.StrategicMapOrNull);
         private readonly ImageLibraryManager _manager = new(null);
@@ -43,18 +43,18 @@ public sealed class LeftoverConstructionTests
 
         internal Fixture()
         {
-            DelphiRandom.RandSeed = 123456789;
+            EngineFixture.Engine.Random.Seed = 123456789;
             GamePack set = EngineFixture.Configure(EngineFixture.CreateGamePack(_manager), value => { value.CombatResources = _combatResources; });
             EngineFixture.SetPack(set);
             EngineFixture.SetMap(null);
             // The pack holds no unit graphics here, as before the game data loads.
             EngineFixture.Engine.GamePack.UnitGraphicsResources = null!;
-            DelphiRandom.RandSeed = 123456789;
+            EngineFixture.Engine.Random.Seed = 123456789;
         }
 
         public void Dispose()
         {
-            DelphiRandom.RandSeed = _previousSeed;
+            EngineFixture.Engine.Random.Seed = _previousSeed;
 
             _previousSetScope.Dispose();
             _previousMapScope.Dispose();

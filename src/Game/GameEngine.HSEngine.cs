@@ -186,11 +186,11 @@ public partial class GameEngine : OwningNode
     // a list owns the player text. A caller that passes none still gets the first drop as the
     // located failure, and the partial map still returns.
     public virtual GameMap? CreatePreviewHsm(string fileName, GameProfile profile, ICollection<DroppedObject>? dropped = null)
-        => PresentationSeedGuard.ProtectPreview(() => CreatePreviewHsmCore(fileName, profile: profile, dropped: dropped, heldBytes: null));
+        => PresentationSeedGuard.ProtectPreview(this, preview: () => CreatePreviewHsmCore(fileName, profile: profile, dropped: dropped, heldBytes: null));
 
     // The bytes are already in hand. The preview does not open the file.
     internal GameMap? CreatePreviewHsm(byte[] bytes, string fileName, GameProfile profile)
-        => PresentationSeedGuard.ProtectPreview(() => CreatePreviewHsmCore(fileName, profile: profile, dropped: null, heldBytes: bytes));
+        => PresentationSeedGuard.ProtectPreview(this, preview: () => CreatePreviewHsmCore(fileName, profile: profile, dropped: null, heldBytes: bytes));
 
     internal T? CreatePreviewHsm<T>(byte[] bytes, string fileName, GameProfile profile) where T : GameMap
         => (T?)CreatePreviewHsm(bytes, fileName: fileName, profile: profile);

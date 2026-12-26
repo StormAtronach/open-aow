@@ -284,14 +284,14 @@ public sealed class UncheckedBoundTests
 
         // A damage roll of 18 or more gives the full storm damage. Ice is 5 single and 10 double.
         int seed = 0;
-        DelphiRandom.RandSeed = seed;
-        while (DelphiRandom.Random(20) < 18)
+        EngineFixture.Engine.Random.Seed = seed;
+        while (EngineFixture.Engine.Random.Next(20) < 18)
         {
             seed++;
-            DelphiRandom.RandSeed = seed;
+            EngineFixture.Engine.Random.Seed = seed;
         }
 
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         int damage = troop.ExecuteStormDamage(StormType.Ice, distance: 0);
 
         // Terrain -1 of mask 1 is terrain 15 of mask 0, which is -1 and not 0, so the damage is not doubled.

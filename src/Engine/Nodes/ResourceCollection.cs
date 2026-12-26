@@ -1,5 +1,5 @@
 // Translated from Engine.pas.
-using static Aow.Rtl.DelphiRandom;
+using Aow.Rtl;
 
 namespace Aow.Engine.Nodes;
 
@@ -36,7 +36,7 @@ public class ResourceCollection(CustomNode? owner) : EngineNode(owner), IChildLi
     public T? FindResource<T>(int id) where T : EngineResource => (T?)FindResource(id);
 
     // Engine.pas:8600
-    public void ValidateResourceId(int index)
+    public void ValidateResourceId(int index, DelphiRandomGenerator generator)
     {
         if (index < Count)
         {
@@ -51,7 +51,7 @@ public class ResourceCollection(CustomNode? owner) : EngineNode(owner), IChildLi
                 int newId = 0;
                 while (tries > 0 && !found)
                 {
-                    newId = Random(268435455);
+                    newId = generator.Next(268435455);
                     found = FindResource(newId) is null;
                     tries -= 1;
                 }

@@ -43,7 +43,7 @@ public class Slow : CombatSpell
             if (!target.GetAbilityEnabled(AbilityId.Slow))
             {
                 int resistance = target.GetResistance();
-                action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance);
+                action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance, engine: GetEngine());
             }
         });
     }

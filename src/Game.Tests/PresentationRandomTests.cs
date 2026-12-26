@@ -36,10 +36,10 @@ public sealed class PresentationRandomTests
     [Fact]
     public void APortDrawLeavesRandSeedAloneAndRepeatsAfterARestart()
     {
-        DelphiRandom.RandSeed = 12_345;
+        EngineFixture.Engine.Random.Seed = 12_345;
         PresentationRandom.Restart();
         int[] first = Draws(32);
-        Assert.Equal(12_345, DelphiRandom.RandSeed);
+        Assert.Equal(12_345, EngineFixture.Engine.Random.Seed);
         PresentationRandom.Restart();
         Assert.Equal(first, Draws(32));
         Assert.All(first, draw => Assert.InRange(draw, low: 0, high: 6));
@@ -47,16 +47,16 @@ public sealed class PresentationRandomTests
     }
 
     [Fact]
-    public void AnEmulatedDrawMatchesDelphiRandom()
+    public void AnEmulatedDrawMatchesTheGameGenerator()
     {
-        DelphiRandom.RandSeed = 12_345;
-        int expected = DelphiRandom.Random(7);
-        int after = DelphiRandom.RandSeed;
-        DelphiRandom.RandSeed = 12_345;
+        EngineFixture.Engine.Random.Seed = 12_345;
+        int expected = EngineFixture.Engine.Random.Next(7);
+        int after = EngineFixture.Engine.Random.Seed;
+        EngineFixture.Engine.Random.Seed = 12_345;
         Assert.Equal(expected, PresentationRandom.Draw(7, emulate: true));
-        Assert.Equal(after, DelphiRandom.RandSeed);
+        Assert.Equal(after, EngineFixture.Engine.Random.Seed);
         PresentationRandom.SetSeed(99, emulate: true);
-        Assert.Equal(99, DelphiRandom.RandSeed);
+        Assert.Equal(99, EngineFixture.Engine.Random.Seed);
     }
 
     [Fact]
@@ -210,15 +210,15 @@ public sealed class PresentationRandomTests
         SetField(sprite, "_layer", level);
         SetField(sprite, "_frame", -2);
         const int seed = 9_001;
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         sprite.Show(pixelXSurface: 0, pixelYSurface: 0, lockedSurface: default);
         if (emulate)
         {
-            Assert.NotEqual(seed, DelphiRandom.RandSeed);
+            Assert.NotEqual(seed, EngineFixture.Engine.Random.Seed);
         }
         else
         {
-            Assert.Equal(seed, DelphiRandom.RandSeed);
+            Assert.Equal(seed, EngineFixture.Engine.Random.Seed);
         }
     }
 
@@ -238,17 +238,17 @@ public sealed class PresentationRandomTests
         spell.CastImages = CastImages();
         Animation animation = new(null) { FrameCounter = 100 };
         const int seed = 9_002;
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         try
         {
             spell.ShowAnimation(animation, pixelXSurface: 0, pixelYSurface: 0, surface: default);
             if (emulate)
             {
-                Assert.NotEqual(seed, DelphiRandom.RandSeed);
+                Assert.NotEqual(seed, EngineFixture.Engine.Random.Seed);
             }
             else
             {
-                Assert.Equal(seed, DelphiRandom.RandSeed);
+                Assert.Equal(seed, EngineFixture.Engine.Random.Seed);
             }
         }
         finally
@@ -266,14 +266,14 @@ public sealed class PresentationRandomTests
         using SaveSession session = new();
         const int seed = 4_321;
         const int defenders = 9_999;
-        DelphiRandom.RandSeed = seed;
-        int bare = DelphiRandom.Random(97);
-        DelphiRandom.RandSeed = seed;
+        session.Engine.Random.Seed = seed;
+        int bare = session.Engine.Random.Next(97);
+        session.Engine.Random.Seed = seed;
         session.Map.DefendersSeed = defenders;
         RandomBattleMapGenerator generator = new(session.Engine);
         CombatMap? preview = generator.BuildGuardedPreview(hexX: 1, hexY: 1, hexLevel: 0);
         Assert.NotNull(preview);
-        int after = DelphiRandom.Random(97);
+        int after = session.Engine.Random.Next(97);
         if (emulate)
         {
             Assert.NotEqual(bare, after);
@@ -341,13 +341,13 @@ public sealed class PresentationRandomTests
                                 break;
                         }
 
-                        int gameSeedBeforePreview = DelphiRandom.RandSeed;
+                        int gameSeedBeforePreview = session.Engine.Random.Seed;
                         int defendersSeedBeforePreview = session.Map.DefendersSeed;
                         using CombatMap? preview = generator.BuildGuardedPreview(hexX: target.hexX, hexY: target.hexY, hexLevel: target.hexLevel);
                         previewCount += 1;
                         if (!emulate)
                         {
-                            Assert.Equal(gameSeedBeforePreview, DelphiRandom.RandSeed);
+                            Assert.Equal(gameSeedBeforePreview, session.Engine.Random.Seed);
                             Assert.Equal(defendersSeedBeforePreview, session.Map.DefendersSeed);
                         }
 
@@ -388,12 +388,12 @@ public sealed class PresentationRandomTests
         _ = logbook.Actions.AddChild(trailing);
         const int gameSeed = 123_456;
         const int defendersSeed = 98_765;
-        DelphiRandom.RandSeed = gameSeed;
-        int expectedFirst = DelphiRandom.Random(100);
-        int expectedSecond = DelphiRandom.Random(100);
-        int expectedThird = DelphiRandom.Random(100);
-        int expectedFourth = DelphiRandom.Random(100);
-        DelphiRandom.RandSeed = gameSeed;
+        EngineFixture.Engine.Random.Seed = gameSeed;
+        int expectedFirst = EngineFixture.Engine.Random.Next(100);
+        int expectedSecond = EngineFixture.Engine.Random.Next(100);
+        int expectedThird = EngineFixture.Engine.Random.Next(100);
+        int expectedFourth = EngineFixture.Engine.Random.Next(100);
+        EngineFixture.Engine.Random.Seed = gameSeed;
         scope.Map.DefendersSeed = defendersSeed;
         using CombatViewer viewer = new(EngineFixture.Engine);
         viewer.Initialize(logbook);
@@ -422,7 +422,7 @@ public sealed class PresentationRandomTests
         }
 
         Assert.Equal(3, viewer.Position);
-        Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+        Assert.Equal(gameSeed, EngineFixture.Engine.Random.Seed);
         Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
         if (emulate)
         {
@@ -452,10 +452,10 @@ public sealed class PresentationRandomTests
         _ = logbook.Actions.AddChild(trailing);
         const int gameSeed = 123_456;
         const int defendersSeed = 98_765;
-        DelphiRandom.RandSeed = gameSeed;
-        int expectedFirst = DelphiRandom.Random(100);
-        int expectedSecond = DelphiRandom.Random(100);
-        DelphiRandom.RandSeed = gameSeed;
+        EngineFixture.Engine.Random.Seed = gameSeed;
+        int expectedFirst = EngineFixture.Engine.Random.Next(100);
+        int expectedSecond = EngineFixture.Engine.Random.Next(100);
+        EngineFixture.Engine.Random.Seed = gameSeed;
         scope.Map.DefendersSeed = defendersSeed;
         using CombatViewer viewer = new(EngineFixture.Engine);
         viewer.Initialize(logbook);
@@ -463,7 +463,7 @@ public sealed class PresentationRandomTests
         for (int i = 0; i < 80 && viewer.Position < 3; i++)
         {
             viewer.Update();
-            Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+            Assert.Equal(gameSeed, EngineFixture.Engine.Random.Seed);
             Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
         }
 
@@ -486,17 +486,17 @@ public sealed class PresentationRandomTests
         _ = logbook.Actions.AddChild(trailing);
         const int gameSeed = 123_456;
         const int defendersSeed = 98_765;
-        DelphiRandom.RandSeed = gameSeed;
-        int expectedFirst = DelphiRandom.Random(100);
-        int expectedSecond = DelphiRandom.Random(100);
-        DelphiRandom.RandSeed = gameSeed;
+        EngineFixture.Engine.Random.Seed = gameSeed;
+        int expectedFirst = EngineFixture.Engine.Random.Next(100);
+        int expectedSecond = EngineFixture.Engine.Random.Next(100);
+        EngineFixture.Engine.Random.Seed = gameSeed;
         scope.Map.DefendersSeed = defendersSeed;
         using CombatViewer viewer = new(EngineFixture.Engine);
         viewer.Initialize(logbook);
         viewer.SetPosition(3);
         Assert.Equal(expectedFirst, first.Result);
         Assert.Equal(expectedSecond, second.Result);
-        Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+        Assert.Equal(gameSeed, EngineFixture.Engine.Random.Seed);
         Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
     }
 
@@ -514,22 +514,22 @@ public sealed class PresentationRandomTests
         _ = logbook.Actions.AddChild(trailing);
         const int gameSeed = 123_456;
         const int defendersSeed = 98_765;
-        DelphiRandom.RandSeed = gameSeed;
-        int expectedFirst = DelphiRandom.Random(100);
-        int expectedSecond = DelphiRandom.Random(100);
-        DelphiRandom.RandSeed = gameSeed;
+        EngineFixture.Engine.Random.Seed = gameSeed;
+        int expectedFirst = EngineFixture.Engine.Random.Next(100);
+        int expectedSecond = EngineFixture.Engine.Random.Next(100);
+        EngineFixture.Engine.Random.Seed = gameSeed;
         scope.Map.DefendersSeed = defendersSeed;
         using CombatViewer viewer = new(EngineFixture.Engine);
         viewer.Initialize(logbook);
         viewer.SetPosition(2);
         Assert.Equal(expectedFirst, first.Result);
-        Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+        Assert.Equal(gameSeed, EngineFixture.Engine.Random.Seed);
         Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
         viewer.Play();
         for (int i = 0; i < 80 && viewer.Position < 3; i++)
         {
             viewer.Update();
-            Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+            Assert.Equal(gameSeed, EngineFixture.Engine.Random.Seed);
             Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
         }
 
@@ -549,12 +549,12 @@ public sealed class PresentationRandomTests
         _ = logbook.Actions.AddChild(trailing);
         const int gameSeed = 123_456;
         const int defendersSeed = 98_765;
-        DelphiRandom.RandSeed = gameSeed;
+        EngineFixture.Engine.Random.Seed = gameSeed;
         scope.Map.DefendersSeed = defendersSeed;
         using CombatViewer viewer = new(EngineFixture.Engine);
         viewer.Initialize(logbook);
         _ = Assert.Throws<InvalidOperationException>(() => viewer.SetPosition(2));
-        Assert.Equal(gameSeed, DelphiRandom.RandSeed);
+        Assert.Equal(gameSeed, EngineFixture.Engine.Random.Seed);
         Assert.Equal(defendersSeed, scope.Map.DefendersSeed);
     }
 
@@ -570,10 +570,10 @@ public sealed class PresentationRandomTests
         using RazePredictionStructure structure = new() { Holder = EngineFixture.Engine };
         const int gameSeed = 56_789;
         const int predictionSeed = 98_765;
-        DelphiRandom.RandSeed = gameSeed;
+        EngineFixture.Engine.Random.Seed = gameSeed;
         string reason = "";
         _ = structure.CanRaze(PlayerId.Player1, reason: ref reason);
-        Assert.Equal(emulate ? predictionSeed : gameSeed, DelphiRandom.RandSeed);
+        Assert.Equal(emulate ? predictionSeed : gameSeed, EngineFixture.Engine.Random.Seed);
     }
 
     [Theory]
@@ -597,23 +597,23 @@ public sealed class PresentationRandomTests
         // picture seed. This troop has no blood.
         const int seed = 77_777;
         const int verticalDraws = 110;
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         for (int i = 0; i < verticalDraws; i++)
         {
-            _ = DelphiRandom.Random(25);
+            _ = EngineFixture.Engine.Random.Next(25);
         }
 
-        int verticalSeed = DelphiRandom.RandSeed;
-        DelphiRandom.RandSeed = seed;
+        int verticalSeed = EngineFixture.Engine.Random.Seed;
+        EngineFixture.Engine.Random.Seed = seed;
         _ = unit.ExecuteDamage(damage: 10);
         if (emulate)
         {
-            Assert.NotEqual(seed, DelphiRandom.RandSeed);
-            Assert.NotEqual(verticalSeed, DelphiRandom.RandSeed);
+            Assert.NotEqual(seed, EngineFixture.Engine.Random.Seed);
+            Assert.NotEqual(verticalSeed, EngineFixture.Engine.Random.Seed);
         }
         else
         {
-            Assert.Equal(verticalSeed, DelphiRandom.RandSeed);
+            Assert.Equal(verticalSeed, EngineFixture.Engine.Random.Seed);
         }
     }
 
@@ -627,7 +627,7 @@ public sealed class PresentationRandomTests
         scope.Map.SynchronizeBegin();
         Player player = new(null) { Holder = EngineFixture.Engine };
         const int seed = 80_000;
-        Action<RandomTraceEvent>? previous = DelphiRandom.RandomTrace;
+        Action<RandomTraceEvent>? previous = EngineFixture.Engine.Random.Trace;
         try
         {
             RandomTraceEvent one = BehaviorAfter(scope.Map, player, frames: 1, seed);
@@ -647,7 +647,7 @@ public sealed class PresentationRandomTests
         }
         finally
         {
-            DelphiRandom.RandomTrace = previous;
+            EngineFixture.Engine.Random.Trace = previous;
         }
     }
 
@@ -687,7 +687,7 @@ public sealed class PresentationRandomTests
         const int defenders = 81_000;
         const int rand = 12_345;
         scope.Map.DefendersSeed = defenders;
-        DelphiRandom.RandSeed = rand;
+        EngineFixture.Engine.Random.Seed = rand;
         _ = player.AIControl.GetRandomGroupBehavior();
         AssertSeedMoved(emulate, defendersSeed: scope.Map.DefendersSeed, defenders: defenders, rand: rand);
     }
@@ -701,7 +701,7 @@ public sealed class PresentationRandomTests
         const int defenders = 82_000;
         const int rand = 12_345;
         scope.Map.DefendersSeed = defenders;
-        DelphiRandom.RandSeed = rand;
+        EngineFixture.Engine.Random.Seed = rand;
         draw(terrain);
         AssertSeedMoved(emulate, defendersSeed: scope.Map.DefendersSeed, defenders: defenders, rand: rand);
     }
@@ -759,7 +759,7 @@ public sealed class PresentationRandomTests
         const int defenders = 83_000;
         const int rand = 12_345;
         scope.Map.DefendersSeed = defenders;
-        DelphiRandom.RandSeed = rand;
+        EngineFixture.Engine.Random.Seed = rand;
         List<string> messages = [];
         Action<string> savedHandler = LegacyApplication.MessageHandler;
         LegacyApplication.MessageHandler = messages.Add;
@@ -774,7 +774,7 @@ public sealed class PresentationRandomTests
 
         Assert.Empty(messages);
         Assert.Equal(defenders, scope.Map.DefendersSeed);
-        Assert.NotEqual(rand, DelphiRandom.RandSeed);
+        Assert.NotEqual(rand, EngineFixture.Engine.Random.Seed);
     }
 
     private static void AssertSeedMoved(bool emulate, int defendersSeed, int defenders, int rand)
@@ -782,12 +782,12 @@ public sealed class PresentationRandomTests
         if (emulate)
         {
             Assert.Equal(defenders, defendersSeed);
-            Assert.NotEqual(rand, DelphiRandom.RandSeed);
+            Assert.NotEqual(rand, EngineFixture.Engine.Random.Seed);
         }
         else
         {
             Assert.NotEqual(defenders, defendersSeed);
-            Assert.Equal(defendersSeed, DelphiRandom.RandSeed);
+            Assert.Equal(defendersSeed, EngineFixture.Engine.Random.Seed);
         }
     }
 
@@ -856,18 +856,18 @@ public sealed class PresentationRandomTests
     private static int SeedAfterTremors(int frames, int seed)
     {
         BattleEffectSprite sprite = new(null) { Holder = EngineFixture.Engine, EffectType = BattleEffectType.Tremors };
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         for (int i = 0; i < frames; i++)
         {
             sprite.NewFrame(sender: null, e: EventArgs.Empty);
         }
 
-        return DelphiRandom.RandSeed;
+        return EngineFixture.Engine.Random.Seed;
     }
 
     private static RandomTraceEvent BehaviorAfter(StrategicMap map, Player player, int frames, int seed)
     {
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         map.DefendersSeed = seed;
         PresentationRandom.Restart();
         WorldEffectHexSprite effect = map.AddEffect(WorldEffectType.Hatred);
@@ -877,9 +877,9 @@ public sealed class PresentationRandomTests
         }
 
         List<RandomTraceEvent> events = [];
-        DelphiRandom.RandomTrace = events.Add;
+        EngineFixture.Engine.Random.Trace = events.Add;
         _ = player.AIControl.GetRandomGroupBehavior();
-        DelphiRandom.RandomTrace = null;
+        EngineFixture.Engine.Random.Trace = null;
         return Assert.Single(events, candidate => candidate.Kind == "random");
     }
 
@@ -1064,7 +1064,7 @@ public sealed class PresentationRandomTests
     {
         public int Result { get; private set; }
 
-        protected override void ExecuteCore(Battle combat) => Result = DelphiRandom.Random(100);
+        protected override void ExecuteCore(Battle combat) => Result = GetEngine().Random.Next(100);
     }
 
     private sealed class SlowCombatAction() : CombatAction(null!)
@@ -1088,7 +1088,7 @@ public sealed class PresentationRandomTests
     {
         protected override void ExecuteCore(Battle combat)
         {
-            _ = DelphiRandom.Random(100);
+            _ = GetEngine().Random.Next(100);
             throw new InvalidOperationException("replay");
         }
     }
@@ -1101,7 +1101,7 @@ public sealed class PresentationRandomTests
 
         public override bool GenerateRazeDefenders(PlayerId? player, UnitList units)
         {
-            DelphiRandom.RandSeed = 98_765;
+            GetEngine().Random.Seed = 98_765;
             return false;
         }
     }
@@ -1125,8 +1125,6 @@ public sealed class PresentationRandomTests
         private readonly StrategicMap? _savedEngineMap = EngineFixture.Engine.StrategicMap;
         private readonly GamePack? _savedEnginePack = EngineFixture.Engine.GamePack;
         private readonly CombatMap? _savedEngineCombatMap = EngineFixture.Engine.CombatMap;
-        private readonly bool _wasRandomizeSuppressed = DelphiRandom.SuppressRandomize;
-        private readonly int _savedRandSeed = DelphiRandom.RandSeed;
         private readonly GameEngine? _engine;
         private readonly InstalledGameGuard _guard = new(InstalledSave.Root);
         private readonly DirectoryInfo _userDirectory = Directory.CreateTempSubdirectory("openaow-presentation-");
@@ -1186,8 +1184,6 @@ public sealed class PresentationRandomTests
                 // The restores run even when the engine disposal or the guard
                 // throws, so a failed session leaves no host state behind.
                 Directory.Delete(_userDirectory.FullName, recursive: true);
-                DelphiRandom.SuppressRandomize = _wasRandomizeSuppressed;
-                DelphiRandom.RandSeed = _savedRandSeed;
                 Directory.SetCurrentDirectory(_savedCurrentDirectory);
                 RtlHost.Files = _savedFiles;
                 LegacyApplication.Application.ExeName = _savedExeName;

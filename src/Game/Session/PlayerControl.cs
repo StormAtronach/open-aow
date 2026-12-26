@@ -13,7 +13,6 @@ using Aow.Game.World.Map;
 using Aow.Rtl;
 using Aow.Rtl.Host;
 using static Aow.Rtl.DelphiPaths;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
 
 namespace Aow.Game.Session;
@@ -110,8 +109,8 @@ public class PlayerControl(CustomNode? owner) : EngineObject(owner)
             resetPlayerRelationsStrategicMap.Races.ResetPlayerRelations();
             if (resetPlayerRelationsStrategicMap.ConnectionType == PlayerConnectionType.Local)
             {
-                Randomize();
-                GetEngine().StrategicMap.InitialRandomSeed = RandSeed;
+                GetEngine().Random.Randomize();
+                GetEngine().StrategicMap.InitialRandomSeed = GetEngine().Random.Seed;
             }
 
             StrategicMap defendersSeedStrategicMap = GetEngine().StrategicMap;

@@ -6,7 +6,6 @@ using Aow.Game.Draw;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStreams;
 using static Aow.Rtl.DelphiStrings;
 using static Aow.Rtl.DelphiTextCompare;
@@ -113,7 +112,7 @@ public sealed class EmailGameControl : EngineObject
     }
 
     // Diplomacy.pas:2546
-    public int GenerateSecurityId() => Random(PixelFormats.ElapsedMilliseconds & 0xFF_FF_FF) + 1;
+    public int GenerateSecurityId() => GetEngine().Random.Next(PixelFormats.ElapsedMilliseconds & 0xFF_FF_FF) + 1;
 
     // Diplomacy.pas:2549
     public bool UpdateGame(EmailGame game)
@@ -141,7 +140,7 @@ public sealed class EmailGameControl : EngineObject
             Holder = CreationHolder(),
             EmailAddress = emailAddress,
             UniqueLocalId = CreateUniqueLocalId(),
-            UniqueId = Random(PixelFormats.ElapsedMilliseconds & 0xFF_FF_FF) + 1,
+            UniqueId = GetEngine().Random.Next(PixelFormats.ElapsedMilliseconds & 0xFF_FF_FF) + 1,
             SecurityId = GenerateSecurityId(),
             Name = name
         };

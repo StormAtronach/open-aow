@@ -3,7 +3,6 @@ using System.Globalization;
 using static Aow.Rtl.DelphiConversions;
 using static Aow.Rtl.DelphiDateTime;
 using static Aow.Rtl.DelphiFormat;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiStrings;
 using static Aow.Rtl.DelphiTextCompare;
 using static Aow.Rtl.RtlHost;
@@ -140,8 +139,9 @@ public sealed class SysUtilsTests
         {
             Clock = new FixedClock();
             double date = EncodeDate(2024, 2, 29), time = EncodeTime(12, 34, 56, millisecond: 789);
-            Randomize();
-            Assert.Equal(74096789, RandSeed);
+            DelphiRandomGenerator generator = new();
+            generator.Randomize();
+            Assert.Equal(74096789, generator.Seed);
             Assert.Equal(0, EncodeDate(1899, 12, 30));
             Assert.Equal(-1, EncodeDate(1899, 12, 29));
             Assert.Equal("2/29/2024 12:34:56 PM", DateTimeToStr(date + time));

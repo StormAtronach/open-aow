@@ -7,82 +7,53 @@ public sealed class HostTests
     [Fact]
     public void RandomTracingRecordsSeedWritesAndBothDrawsWithoutChangingTheStream()
     {
-        int seed = DelphiRandom.RandSeed;
-        Action<RandomTraceEvent>? previous = DelphiRandom.RandomTrace;
+        DelphiRandomGenerator generator = new();
         List<RandomTraceEvent> events = [];
-        try
-        {
-            DelphiRandom.RandomTrace = events.Add;
-            DelphiRandom.RandSeed = 123456789;
-            int integer = DelphiRandom.Random(20);
-            double fraction = DelphiRandom.Random();
-            int after = DelphiRandom.RandSeed;
-            DelphiRandom.RandomTrace = null;
-            DelphiRandom.RandSeed = 123456789;
-            Assert.Equal(integer, DelphiRandom.Random(20));
-            Assert.Equal(fraction, DelphiRandom.Random());
-            Assert.Equal(after, DelphiRandom.RandSeed);
-            Assert.Equal(3, events.Count);
-            Assert.Equal("seed", events[0].Kind);
-            Assert.Equal(123456789, events[0].After);
-            Assert.Equal(new RandomTraceEvent("random", Argument: 20, Result: integer, Before: 123456789, events[1].After), events[1]);
-            Assert.Equal(new RandomTraceEvent("random", Argument: null, Result: fraction, Before: events[1].After, after), events[2]);
-        }
-        finally
-        {
-            DelphiRandom.RandomTrace = previous;
-            DelphiRandom.RandSeed = seed;
-        }
+        generator.Trace = events.Add;
+        generator.Seed = 123456789;
+        int integer = generator.Next(20);
+        double fraction = generator.NextDouble();
+        int after = generator.Seed;
+        generator.Trace = null;
+        generator.Seed = 123456789;
+        Assert.Equal(integer, generator.Next(20));
+        Assert.Equal(fraction, generator.NextDouble());
+        Assert.Equal(after, generator.Seed);
+        Assert.Equal(3, events.Count);
+        Assert.Equal("seed", events[0].Kind);
+        Assert.Equal(123456789, events[0].After);
+        Assert.Equal(new RandomTraceEvent("random", Argument: 20, Result: integer, Before: 123456789, events[1].After), events[1]);
+        Assert.Equal(new RandomTraceEvent("random", Argument: null, Result: fraction, Before: events[1].After, after), events[2]);
     }
 
     [Fact]
     public void SeededRandomizeLeavesTheCurrentStreamAlone()
     {
-        int seed = DelphiRandom.RandSeed;
-        bool suppressed = DelphiRandom.SuppressRandomize;
-        try
-        {
-            DelphiRandom.RandSeed = 123456789;
-            DelphiRandom.SuppressRandomize = true;
-            int first = DelphiRandom.Random(1000);
-            int afterFirst = DelphiRandom.RandSeed;
-            DelphiRandom.Randomize();
-            Assert.Equal(afterFirst, DelphiRandom.RandSeed);
-            int next = DelphiRandom.Random(1000);
-            DelphiRandom.RandSeed = 123456789;
-            Assert.Equal(first, DelphiRandom.Random(1000));
-            Assert.Equal(next, DelphiRandom.Random(1000));
-        }
-        finally
-        {
-            DelphiRandom.RandSeed = seed;
-            DelphiRandom.SuppressRandomize = suppressed;
-        }
+        DelphiRandomGenerator generator = new() { Seed = 123_456_789, IsRandomizeSuppressed = true };
+        int first = generator.Next(1000);
+        int afterFirst = generator.Seed;
+        generator.Randomize();
+        Assert.Equal(afterFirst, generator.Seed);
+        int next = generator.Next(1000);
+        generator.Seed = 123456789;
+        Assert.Equal(first, generator.Next(1000));
+        Assert.Equal(next, generator.Next(1000));
     }
 
     [Fact]
     public void SeedAssignedFiresOnlyOnExplicitSeedWritesAndIsolatesHandlerFaults()
     {
-        int seed = DelphiRandom.RandSeed;
-        Action? previous = DelphiRandom.SeedAssigned;
+        DelphiRandomGenerator generator = new();
         int writes = 0;
-        try
-        {
-            DelphiRandom.SeedAssigned = () => writes++;
-            DelphiRandom.RandSeed = 123_456_789;
-            _ = DelphiRandom.Random(20);
-            _ = DelphiRandom.Random();
-            Assert.Equal(1, writes);
+        generator.SeedAssigned = () => writes++;
+        generator.Seed = 123_456_789;
+        _ = generator.Next(20);
+        _ = generator.NextDouble();
+        Assert.Equal(1, writes);
 
-            DelphiRandom.SeedAssigned = () => throw new InvalidOperationException("seed hook fault");
-            DelphiRandom.RandSeed = 987_654_321;
-            Assert.Equal(987_654_321, DelphiRandom.RandSeed);
-        }
-        finally
-        {
-            DelphiRandom.SeedAssigned = previous;
-            DelphiRandom.RandSeed = seed;
-        }
+        generator.SeedAssigned = () => throw new InvalidOperationException("seed hook fault");
+        generator.Seed = 987_654_321;
+        Assert.Equal(987_654_321, generator.Seed);
     }
 
     [Theory]

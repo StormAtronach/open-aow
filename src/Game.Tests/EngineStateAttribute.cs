@@ -37,7 +37,8 @@ public sealed class EngineStateAttribute : BeforeAfterTestAttribute
         EngineFixture.RestoreEngine();
         _ = hostFiles.SetCurrentDirectory(EngineFixture.Root);
         ImageLibraries.BaseImageLibraryPath = EngineFixture.Root + Path.DirectorySeparatorChar;
-        _randSeed = DelphiRandom.RandSeed;
+        EmulationRandom.Generator = EngineFixture.Engine.Random;
+        _randSeed = EngineFixture.Engine.Random.Seed;
         _pictureSeed = PresentationRandom.GetSeed(emulate: false);
     }
 
@@ -47,7 +48,7 @@ public sealed class EngineStateAttribute : BeforeAfterTestAttribute
     public override void After(MethodInfo methodUnderTest) => RestoreSteps.Run(
         Hook,
         ("engine", EngineFixture.RestoreEngine),
-        ("rand seed", () => DelphiRandom.RandSeed = _randSeed),
+        ("rand seed", () => EngineFixture.Engine.Random.Seed = _randSeed),
         ("picture seed", () => PresentationRandom.SetSeed(_pictureSeed, emulate: false)),
         ("files", () => RtlHost.Files = _files),
         ("settings", () => RtlHost.Settings = _settings),

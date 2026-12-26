@@ -49,7 +49,7 @@ public class MindDecay : CombatSpell
             if (!isPossessed && target is CombatUnit targetUnit && targetUnit.Troop.GetUnitType() != UnitType.Machine && targetUnit.Troop.GetRace() != 11 && !targetUnit.Troop.GetAbilityEnabled(AbilityId.Animated) && targetUnit.Troop is not Leader)
             {
                 int resistance = target.GetResistance();
-                action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance);
+                action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance, engine: GetEngine());
             }
         });
     }

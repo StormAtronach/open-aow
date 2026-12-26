@@ -75,7 +75,7 @@ public class TacticalBattleTerrorCombatAction(CustomNode? owner) : CombatAction(
         _targetId = target.Id;
         if (!target.GetAbilityEnabled(AbilityId.Panicked) && !target.GetAbilityEnabled(AbilityId.Fearless) && target is CombatUnit targetUnit && !target.GetImmunityTypes().Contains(DamageTypes.Death) && targetUnit.Troop.GetUnitType() != UnitType.Machine)
         {
-            Succeeded = HitChance.HitRole(6 - target.GetResistance());
+            Succeeded = HitChance.HitRole(6 - target.GetResistance(), engine: GetEngine());
         }
     }
 }

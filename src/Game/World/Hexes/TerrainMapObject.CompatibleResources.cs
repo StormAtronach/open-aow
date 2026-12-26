@@ -71,13 +71,14 @@ public partial class TerrainMapObject
         return result;
     }
 
-    // A caller with no engine or no map draws the direct game seed. A caller outside a
+    // A caller with no map draws the direct game seed. The resource reached its engine before this
+    // pick, because its candidates come from the lists of that engine's pack. A caller outside a
     // synchronized step draws the direct game seed as the original does, because a picture
     // such as the city preview builds terrain outside play. Play inside a synchronized step
     // draws through the map.
     private int TerrainResourcePick(int count)
     {
         StrategicMap? map = Resource.EngineOrNull?.StrategicMapOrNull;
-        return map is null || !map.Synchronized ? DelphiRandom.Random(count) : map.PortRandom(count);
+        return map is null || !map.Synchronized ? Resource.GetEngine().Random.Next(count) : map.PortRandom(count);
     }
 }

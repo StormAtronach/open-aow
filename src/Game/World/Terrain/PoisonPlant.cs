@@ -16,7 +16,6 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Terrain;
 
@@ -145,7 +144,7 @@ public class PoisonPlant(CustomNode? owner) : ImageLibraryTerrainMapObject(owner
     public void TriggerArmyDamage(ArmyHexSprite armyHexSprite)
     {
         int count = 0;
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         ArmyEventLog log = RefCountedInitialization.Run(
             () => new ArmyEventLog(null, holder: CreationHolder()),
             initialize: built =>

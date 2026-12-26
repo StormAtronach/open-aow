@@ -82,6 +82,7 @@ internal static class Program
         StreamWriter? fileLog = null;
         StreamWriter? loadProbeLog = null;
         RandomTrace? randomTrace = null;
+        DelphiRandomGenerator? generator = null;
         StreamWriter? recordedEvents = null, recordedTrace = null;
         TokenRecorder? recorder = null;
         TokenInjector? injector = null;
@@ -215,7 +216,6 @@ internal static class Program
             if (randomTracePath is not null)
             {
                 randomTrace = new(randomTracePath, () => frames);
-                DelphiRandom.RandomTrace = randomTrace.Record;
                 DelphiRounding.TraceRound = randomTrace.Rounding;
                 HeadlessHooks.BeforeMove = randomTrace.Path;
                 DelphiList<EngineObject>.TraceSort = randomTrace.Sort;
@@ -227,6 +227,9 @@ internal static class Program
             }
             Startup.InitializeAll();
             GameEngine engine = Startup.CreateEngine(request.SpellSweep || request.TerrorCheck ? new SpellSweepPlayerInput() : new HeadlessPlayerInput());
+            // The engine is new and has drawn nothing. Its first draws load the release set below.
+            generator = engine.Random;
+            generator.Trace = randomTrace is null ? null : randomTrace.Record;
             NullSoundSystem.Install();
             CombatClasses.Register(engine);
             // FormCreate loads the release set before any campaign or map load. The transfer list
@@ -337,8 +340,8 @@ internal static class Program
                 }
 
                 _ = map.SetViewPort(map.ViewPixelX, map.ViewPixelY, mapLevel: map.ViewMapLevel, 0, 0);
-                DelphiRandom.RandSeed = resumeSegment?.RandSeed ?? seed;
-                DelphiRandom.SuppressRandomize = true;
+                generator.Seed = resumeSegment?.RandSeed ?? seed;
+                generator.IsRandomizeSuppressed = true;
                 HeadlessHooks.Tactical = tactical;
                 HeadlessHooks.TacticalBattles = tacticalBattles;
                 HeadlessHooks.TacticalSelections = resumeSegment?.TacticalSelections ?? 0;
@@ -419,7 +422,7 @@ internal static class Program
                         File = file,
                         Day = map.Day,
                         Boundary = boundary,
-                        RandSeed = DelphiRandom.RandSeed,
+                        RandSeed = generator.Seed,
                         DefendersSeed = map.DefendersSeed,
                         TokenCounter = executor.TokenCounter + pendingComplete,
                         Round = executor.Round,
@@ -604,7 +607,7 @@ internal static class Program
                                 childCount: childCount);
                         }
                     };
-                    DelphiRandom.SeedAssigned = () =>
+                    generator.SeedAssigned = () =>
                     {
                         if (map.TokenManagerOrNull?.TokenExecutor is not { Executing: true } executor)
                         {
@@ -775,7 +778,7 @@ internal static class Program
                         // Sample live seeds and the boundary snapshot before ResumeAfterNewDay runs
                         // NewTurn, which clears Done and Split and can draw from StrategicMap.Random.
                         // seatedPlayer and viewRect are part of this same NewDay moment.
-                        liveRestoredRandomSeed = DelphiRandom.RandSeed;
+                        liveRestoredRandomSeed = generator.Seed;
                         liveRestoredDefendersSeed = loadedMap.DefendersSeed;
                         boundaryState = SegmentStateSnapshot.Capture(loadedMap);
                         (bool resumed, string? stallReason) = turnControl.ResumeAfterNewDay(isInitialDay: isInitialDay, viewPixel: targetView);
@@ -796,7 +799,7 @@ internal static class Program
                     // Randomize is suppressed, so the copy is whatever RandSeed holds at activation.
                     // Writes between the host seed and this point move it. The requested seed is written again here.
                     SpellSweep.ApplyPreparedStart(map);
-                    DelphiRandom.RandSeed = seed;
+                    generator.Seed = seed;
                 }
 
                 map.Activate();
@@ -878,7 +881,7 @@ internal static class Program
                         // Measure live post-restore game state rather than echoing resumeSegment fields.
                         segmentDiagnostics = new
                         {
-                            restored_rand_seed = liveRestoredRandomSeed ?? DelphiRandom.RandSeed,
+                            restored_rand_seed = liveRestoredRandomSeed ?? generator.Seed,
                             restored_defenders_seed = liveRestoredDefendersSeed ?? map.DefendersSeed,
                             restored_token_counter = restoredExecutor.TokenCounter,
                             restored_round = restoredExecutor.Round,
@@ -1136,8 +1139,8 @@ internal static class Program
             fileLog?.Dispose();
             HeadlessHooks.LoadProbe = null;
             loadProbeLog?.Dispose();
-            DelphiRandom.RandomTrace = null;
-            DelphiRandom.SeedAssigned = null;
+            generator?.Trace = null;
+            generator?.SeedAssigned = null;
             DelphiRounding.TraceRound = null;
             ResetHooks();
             if (diagnosticAddHandler is not null)

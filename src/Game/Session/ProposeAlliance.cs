@@ -2,8 +2,6 @@ using Aow.Game.Magic.Abilities;
 
 using Aow.Game.World.Map;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Session;
 
 // Kind 2: the source proposes an alliance to the target.
@@ -49,14 +47,14 @@ public sealed record ProposeAlliance(int Gold = 0, int Mana = 0) : OfferProposal
         if (action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).AIControl.CanProposeAlliance(action.Source))
         {
             StrategicMap strategicMap = action.GetEngine().StrategicMap;
-            RandSeed = (strategicMap.InitialRandomSeed + strategicMap.Day + PlayerIdExtensions.ToOriginal(action.Source) + PlayerIdExtensions.ToOriginal(action.Target)) >>> 2;
+            action.GetEngine().Random.Seed = (strategicMap.InitialRandomSeed + strategicMap.Day + PlayerIdExtensions.ToOriginal(action.Source) + PlayerIdExtensions.ToOriginal(action.Target)) >>> 2;
             int chance = ((action.EscrowGold + action.EscrowMana) / 25) + 30;
             if (chance > 60)
             {
                 chance = 60;
             }
 
-            _ = Random(100) < chance ? action.Accept(errorText) : action.Reject(errorText);
+            _ = action.GetEngine().Random.Next(100) < chance ? action.Accept(errorText) : action.Reject(errorText);
         }
         else
         {

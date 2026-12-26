@@ -7,8 +7,6 @@ using Aow.Game.Combat;
 using Aow.Game.Net;
 using Aow.Rtl.Host;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Commands;
 
 // { ot=1 }
@@ -22,7 +20,7 @@ public class TacticalBattleEndTurnTokenEvent(CustomNode? owner) : TokenEvent(own
     public override ExecuteResult Execute(TokenExecutor executor)
     {
         _ = base.Execute(executor);
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         CombatMap combatMap = GetEngine().CombatMap;
         int turnIndex = combatMap.Combat.CombatData.TurnOrder.IndexOf((byte)combatMap.CurrentCombatPlayer);
         bool found = false;

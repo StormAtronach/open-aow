@@ -3,12 +3,11 @@ using Aow.Game.Draw;
 using Aow.Game.Draw.Images;
 using Aow.Game.World.Map;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 namespace Aow.Game.Magic.Abilities;
 
 internal static class HitChance
 {
-    internal static bool HitRole(int attackDefense)
+    internal static bool HitRole(int attackDefense, GameEngine engine)
     {
         attackDefense = (attackDefense * 10) + 50;
         if (attackDefense < 10)
@@ -21,7 +20,7 @@ internal static class HitChance
             attackDefense = 90;
         }
 
-        return Random(100) < attackDefense;
+        return engine.Random.Next(100) < attackDefense;
     }
 
     internal static float HitRoleProbability(int attackDefense)

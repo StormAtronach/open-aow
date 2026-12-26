@@ -1,4 +1,3 @@
-using Aow.Rtl;
 using Aow.Rtl.Host;
 
 namespace Aow.Game.Draw;
@@ -7,8 +6,8 @@ namespace Aow.Game.Draw;
 /// The generator a picture draws with (issue 457, deviations.md section 15). Delphi's algorithm
 /// on a seed of its own. <see cref="GameEngine.Create"/> sets that seed to 0 on its thread, and
 /// only picture draws advance it. Under <see cref="GateSwitches.EmulateOriginalBugs"/> a draw and
-/// a seed write use <see cref="DelphiRandom.RandSeed"/>, as the original does. Draw is the verb
-/// for a picture and Pick stays the verb for a sound.
+/// a seed write use the game's generator (<see cref="EmulationRandom"/>), as in the original. Draw is
+/// the verb for a picture and Pick stays the verb for a sound.
 /// </summary>
 public static class PresentationRandom
 {
@@ -19,7 +18,7 @@ public static class PresentationRandom
     /// <summary>Sets the calling thread's seed to 0, as a new game engine does.</summary>
     public static void Restart() => t_seed = 0;
 
-    /// <summary>The presentation seed, or <see cref="DelphiRandom.RandSeed"/> under the emulation switch.</summary>
+    /// <summary>The presentation seed, or the game seed under the emulation switch.</summary>
     public static int Seed
     {
         get => GetSeed(emulate: GateSwitches.EmulateOriginalBugs);
@@ -30,14 +29,14 @@ public static class PresentationRandom
     public static int Draw(int count) => Draw(count, emulate: GateSwitches.EmulateOriginalBugs);
 
     // The seed on either side of the switch, which the tests set without the process-wide switch.
-    internal static int GetSeed(bool emulate) => emulate ? DelphiRandom.RandSeed : t_seed;
+    internal static int GetSeed(bool emulate) => emulate ? EmulationRandom.Generator.Seed : t_seed;
 
-    // One write. Under emulation this is the traced DelphiRandom.RandSeed setter, once.
+    // One write. Under emulation this is the traced seed setter of the game's generator, once.
     internal static void SetSeed(int seed, bool emulate)
     {
         if (emulate)
         {
-            DelphiRandom.RandSeed = seed;
+            EmulationRandom.Generator.Seed = seed;
         }
         else
         {
@@ -46,7 +45,7 @@ public static class PresentationRandom
     }
 
     // The draw on either side of the switch.
-    internal static int Draw(int count, bool emulate) => emulate ? DelphiRandom.Random(count) : Next(count);
+    internal static int Draw(int count, bool emulate) => emulate ? EmulationRandom.Generator.Next(count) : Next(count);
 
     // Delphi's Random(range) on this generator's seed.
     private static int Next(int range)

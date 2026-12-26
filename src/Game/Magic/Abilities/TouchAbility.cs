@@ -71,9 +71,9 @@ public class TouchAbility : AdjustableAbility
     // AoWAb.PAS:1892
     public virtual bool CombatTouchRole(CombatUnit source, CombatObject target)
     {
-        bool result = HitChance.HitRole(source.GetAttack() - target.GetDefense());
+        bool result = HitChance.HitRole(source.GetAttack() - target.GetDefense(), engine: GetEngine());
         int attack = GetTouchAttack(GetLevel(source.Troop));
-        return result && attack != -10 && result && HitChance.HitRole(attack - target.GetResistance());
+        return result && attack != -10 && result && HitChance.HitRole(attack - target.GetResistance(), engine: GetEngine());
     }
 
     // AoWAb.PAS:1904

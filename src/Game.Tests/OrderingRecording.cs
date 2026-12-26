@@ -53,7 +53,7 @@ internal static class OrderingRecording
 
     internal sealed class Fixture : IDisposable
     {
-        private readonly int _seed = DelphiRandom.RandSeed;
+        private readonly int _seed = EngineFixture.Engine.Random.Seed;
 
         internal IvBinaryDictionary Dictionary { get; } = EngineFixture.Engine.Dictionary;
 
@@ -65,7 +65,7 @@ internal static class OrderingRecording
 
         internal Fixture(Type? type = null)
         {
-            DelphiRandom.RandSeed = 123456789;
+            EngineFixture.Engine.Random.Seed = 123456789;
             GamePack value = EngineFixture.CreateGamePack(Manager);
             if (type == typeof(ArmyHexSprite))
             {
@@ -80,11 +80,12 @@ internal static class OrderingRecording
                 EngineFixture.Engine.GamePack.UnitGraphicsResources = null!;
             }
 
-            DelphiRandom.RandSeed = 123456789;
+            EngineFixture.Engine.Random.Seed = 123456789;
             // A bare engine has no settings and no dictionary. The nodes it creates read the fixture's.
             // The bare engine stands for the engine the object is built for. A new ability or spell reads that
             // engine's pack (issue 335), so the engine holds the fixture's pack.
             Engine = new GameEngine(null) { Registry = EngineFixture.Engine.Registry, Dictionary = EngineFixture.Engine.Dictionary, GamePack = EngineFixture.Engine.GamePack };
+            Engine.Random.Seed = 123_456_789;
             Engine.Options &= ~GameEngine.VerifyClasses;
             // A node this engine creates reads the pack of this engine, which is the fixture's pack (issue 335).
             Engine.GamePack = value;
@@ -107,7 +108,7 @@ internal static class OrderingRecording
             EngineFixture.Engine.GamePackOrNull?.UnitGraphicsResources?.Dispose();
             _setScope.Dispose();
             _mapScope.Dispose();
-            DelphiRandom.RandSeed = _seed;
+            EngineFixture.Engine.Random.Seed = _seed;
             Manager.Dispose();
         }
     }

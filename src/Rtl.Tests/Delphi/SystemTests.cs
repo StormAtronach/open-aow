@@ -4,7 +4,6 @@ using static Aow.Rtl.DelphiFailure;
 using static Aow.Rtl.DelphiFormat;
 using static Aow.Rtl.DelphiMemory;
 using static Aow.Rtl.DelphiOrdinals;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.DelphiStrings;
 using static Aow.Rtl.PCharStrings;
@@ -45,23 +44,23 @@ public sealed class SystemTests
     [Fact]
     public void RandomIncludesUnsignedBoundsAndConsumesEveryCall()
     {
-        RandSeed = 0;
-        Assert.Equal(0, Random(0));
-        Assert.Equal(1, RandSeed);
-        RandSeed = 0;
-        Assert.Equal(0, Random(1));
-        Assert.Equal(1, RandSeed);
-        RandSeed = 0;
-        Assert.Equal(0, Random(-1));
-        RandSeed = 1;
-        Assert.Equal(0x08088405, Random(-1));
-        Assert.Equal(0x08088406, RandSeed);
-        RandSeed = 0;
-        Assert.Equal(1.0 / 4294967296, Random());
+        DelphiRandomGenerator generator = new();
+        Assert.Equal(0, generator.Next(0));
+        Assert.Equal(1, generator.Seed);
+        generator.Seed = 0;
+        Assert.Equal(0, generator.Next(1));
+        Assert.Equal(1, generator.Seed);
+        generator.Seed = 0;
+        Assert.Equal(0, generator.Next(-1));
+        generator.Seed = 1;
+        Assert.Equal(0x08088405, generator.Next(-1));
+        Assert.Equal(0x08088406, generator.Seed);
+        generator.Seed = 0;
+        Assert.Equal(1.0 / 4294967296, generator.NextDouble());
         double before = DateTime.UtcNow.TimeOfDay.TotalMilliseconds;
-        Randomize();
+        generator.Randomize();
         double after = DateTime.UtcNow.TimeOfDay.TotalMilliseconds;
-        Assert.InRange((RandSeed - Math.Floor(before) + 86400000) % 86400000, low: 0, high: Math.Ceiling((after - before + 86400000) % 86400000) + 1);
+        Assert.InRange((generator.Seed - Math.Floor(before) + 86400000) % 86400000, low: 0, high: Math.Ceiling((after - before + 86400000) % 86400000) + 1);
     }
 
     [Fact]

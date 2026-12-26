@@ -1,6 +1,5 @@
 using Aow.Game.World.Map;
-
-using static Aow.Rtl.DelphiRandom;
+using Aow.Rtl;
 
 namespace Aow.Game.Units;
 
@@ -34,12 +33,13 @@ internal static class RandomUnits
         int result = 0;
         using (units.Holder.BeginUpdate())
         {
+            DelphiRandomGenerator generator = units.Holder.GetEngine().Random;
             int tries = 50;
             while (result < value && tries != 0)
             {
                 tries -= 1;
                 // An empty list draws Random(0), which is 0, and reads the list default past the end, -1 unless a load stored another.
-                int index = indexes.GetUnitIndex(Random(indexes.Count));
+                int index = indexes.GetUnitIndex(generator.Next(indexes.Count));
                 if (index != -1)
                 {
                     testUnit.SetUnitResource(gamePack.UnitResources.GetUnitResource(index));
@@ -53,7 +53,7 @@ internal static class RandomUnits
                             do
                             {
                                 // The original reads both draws through TIntegerList.Get, so an empty list reads the stored default here too.
-                                index = indexes.GetUnitIndex(Random(indexes.Count));
+                                index = indexes.GetUnitIndex(generator.Next(indexes.Count));
                                 if (index != -1 && index != bestIndex)
                                 {
                                     testUnit.SetUnitResource(gamePack.UnitResources.GetUnitResource(index));

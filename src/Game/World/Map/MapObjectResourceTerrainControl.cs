@@ -3,7 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Map;
 
@@ -72,7 +71,7 @@ public class MapObjectResourceTerrainControl(CustomNode? owner) : EngineObject(o
         int count = list.Count;
         if (count != 0)
         {
-            int random = Random(count);
+            int random = GetEngine().Random.Next(count);
             // RegisterResource adds no empty entry.
             MapObjectResource resource = list.List[random]!;
             return resource.CreateResourceUser();
@@ -111,7 +110,7 @@ public class MapObjectResourceTerrainControl(CustomNode? owner) : EngineObject(o
 
             if (resource is null)
             {
-                int random = Random(list.Count);
+                int random = GetEngine().Random.Next(list.Count);
                 resource = list.List[random];
                 if (resource is not null)
                 {
@@ -173,11 +172,12 @@ public class MapObjectResourceTerrainControl(CustomNode? owner) : EngineObject(o
         MapObjectResource? result;
         if (list.Count != 0)
         {
+            DelphiRandomGenerator generator = GetEngine().Random;
             int i = 0;
             result = null;
             while (i != Tries && result is null)
             {
-                int random = Random(list.Count);
+                int random = generator.Next(list.Count);
                 // RegisterResource adds no empty entry.
                 result = list.List[random]!;
                 if (result.EngineClass.ClassId != classId)

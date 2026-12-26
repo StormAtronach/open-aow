@@ -70,7 +70,7 @@ public sealed class FiveSiteTroopDisposalTests
 
         // Seed 1 yields Random(100) < dispelChance (DispelMana >= 25 vs resistance 0 -> chance >= 90).
         world.Map.DefendersSeed = 1;
-        DelphiRandom.RandSeed = 1;
+        EngineFixture.Engine.Random.Seed = 1;
 
         UnitSpellTokenEvent spellEvent = new(null) { Holder = EngineFixture.Engine };
         using UnitUserList targets = new(null) { Holder = EngineFixture.Engine };
@@ -232,8 +232,8 @@ public sealed class FiveSiteTroopDisposalTests
         int chosenSeed = 0;
         for (int seed = 1; seed < 1_000; seed++)
         {
-            DelphiRandom.RandSeed = seed;
-            if (DelphiRandom.Random(100) < 50)
+            EngineFixture.Engine.Random.Seed = seed;
+            if (EngineFixture.Engine.Random.Next(100) < 50)
             {
                 chosenSeed = seed;
                 break;
@@ -242,7 +242,7 @@ public sealed class FiveSiteTroopDisposalTests
 
         Assert.NotEqual(0, chosenSeed);
         world.Map.DefendersSeed = chosenSeed;
-        DelphiRandom.RandSeed = chosenSeed;
+        EngineFixture.Engine.Random.Seed = chosenSeed;
 
         EngineWalk.Walk<ITurnCycle>(
             army,
@@ -1807,7 +1807,7 @@ public sealed class FiveSiteTroopDisposalTests
         };
 
         TacticalBattleTerrorCombatAction tacticalTerror = new(null!) { Holder = EngineFixture.Engine };
-        DelphiRandom.RandSeed = 1;
+        EngineFixture.Engine.Random.Seed = 1;
         tacticalTerror.Generate(sourceUnit, target: targetUnit);
 
         // Target retires before any queued action executes.
@@ -2925,7 +2925,7 @@ public sealed class FiveSiteTroopDisposalTests
         summonedEnchantment.DispelResistance = 0;
 
         world.Map.DefendersSeed = 1;
-        DelphiRandom.RandSeed = 1;
+        EngineFixture.Engine.Random.Seed = 1;
 
         DispelMagicAbilityTokenEvent tokenEvent = new(null)
         {

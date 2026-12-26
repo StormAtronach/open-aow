@@ -8,6 +8,7 @@ namespace Aow.Game.Tests;
 /// from RandSeed, as the original's does.
 /// </summary>
 [Collection("Engine")]
+[EngineState]
 public sealed class SoundRandomTests
 {
     private static int[] Picks(int count)
@@ -24,13 +25,13 @@ public sealed class SoundRandomTests
     [Fact]
     public void APortPickLeavesRandSeedAloneAndRepeatsAfterARestart()
     {
-        int saved = DelphiRandom.RandSeed;
+        int saved = EngineFixture.Engine.Random.Seed;
         try
         {
-            DelphiRandom.RandSeed = 12_345;
+            EngineFixture.Engine.Random.Seed = 12_345;
             SoundRandom.Restart();
             int[] first = Picks(32);
-            Assert.Equal(12_345, DelphiRandom.RandSeed);
+            Assert.Equal(12_345, EngineFixture.Engine.Random.Seed);
             SoundRandom.Restart();
             Assert.Equal(first, Picks(32));
             Assert.All(first, pick => Assert.InRange(pick, 0, 6));
@@ -38,26 +39,26 @@ public sealed class SoundRandomTests
         }
         finally
         {
-            DelphiRandom.RandSeed = saved;
+            EngineFixture.Engine.Random.Seed = saved;
         }
     }
 
     [Fact]
     public void AnEmulatedPickDrawsFromRandSeed()
     {
-        int saved = DelphiRandom.RandSeed;
+        int saved = EngineFixture.Engine.Random.Seed;
         try
         {
-            DelphiRandom.RandSeed = 12_345;
-            int expected = DelphiRandom.Random(7);
-            int after = DelphiRandom.RandSeed;
-            DelphiRandom.RandSeed = 12_345;
+            EngineFixture.Engine.Random.Seed = 12_345;
+            int expected = EngineFixture.Engine.Random.Next(7);
+            int after = EngineFixture.Engine.Random.Seed;
+            EngineFixture.Engine.Random.Seed = 12_345;
             Assert.Equal(expected, SoundRandom.Pick(7, emulate: true));
-            Assert.Equal(after, DelphiRandom.RandSeed);
+            Assert.Equal(after, EngineFixture.Engine.Random.Seed);
         }
         finally
         {
-            DelphiRandom.RandSeed = saved;
+            EngineFixture.Engine.Random.Seed = saved;
         }
     }
 
@@ -129,7 +130,7 @@ public sealed class SoundRandomTests
 
     // Issue 417: a random draw that chooses or times a sound comes from the sound generator. The
     // scan reads the IL of every product assembly, so a draw is found on any receiver and under
-    // any spelling (Random, DelphiRandom.Random, StrategicMap.Random, a RandSeed write,
+    // any spelling (Random, DelphiRandomGenerator.Next, StrategicMap.Random, a seed write,
     // System.Random), and a play is found in every shape (AudioPlayback.PlaySample and PlaySong,
     // the Play members of Sfx, SfxLibrary, SfxSequence and Sample, and the product's Play wrappers
     // such as PlaySfx), wherever the two sit in one source method, lambdas and local functions

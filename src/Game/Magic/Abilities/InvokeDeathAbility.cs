@@ -6,7 +6,6 @@ using Aow.Game.Combat.Actions;
 
 using Aow.Game.Units;
 
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.Magic.Abilities;
@@ -155,7 +154,7 @@ public class InvokeDeathAbility : TouchAbility
     // AoWAb.PAS:3527. Draws the random value the touch event used to draw, then builds the action.
     public override CombatAction CreateTouchMoveCombatAction(CombatUnit source, CombatUnit target)
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         return CreateCombatAction(source, target: target);
     }
 

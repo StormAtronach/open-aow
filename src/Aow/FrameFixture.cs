@@ -138,10 +138,14 @@ internal sealed class FrameFixture
         }
         FixtureHost host = new(gameRoot, user: Path.Combine(output, "user"), fixture._settings, clock: new FixtureClock(now), saveDirectory, loggerFactory: fixtureLoggerFactory);
         RtlHost.InstallHost(host);
-        DelphiRandom.SuppressRandomize = true;
-        // Native startup resource sequences load with seed zero, before the fixed Randomize seed.
-        DelphiRandom.RandSeed = 0;
-        DelphiRandom.RandomizeSeed = int.Parse(fixture.Get("seed"), provider: CultureInfo.InvariantCulture);
+        int seed = int.Parse(fixture.Get("seed"), provider: CultureInfo.InvariantCulture);
+        void EngineCreated(GameEngine created)
+        {
+            engine = created;
+            // Native startup resource sequences load with seed zero, where a new engine starts, before the fixed Randomize seed.
+            created.Random.FixedSeed = seed;
+            diagnostics?.Attach(created);
+        }
         FrameFixtureInputs.AddressAnimationPhase = int.Parse(fixture.Get("address_animation_phase"), provider: CultureInfo.InvariantCulture);
         FrameFixtureInputs.WaterVariantPhase = fixture._values.TryGetValue("water_variant_phase", out string? waterPhase) ? int.Parse(waterPhase, provider: CultureInfo.InvariantCulture) : null;
         FrameFixtureInputs.Tactical = tactical;
@@ -205,7 +209,7 @@ internal sealed class FrameFixture
         using StreamWriter script = new(Path.Combine(output, "script.jsonl")) { NewLine = "\n", AutoFlush = true };
         try
         {
-            using MainForm form = MainForm.Create(display, argument, engineCreated: created => engine = created);
+            using MainForm form = MainForm.Create(display, argument, engineCreated: EngineCreated);
             if (saveDirectory is not null)
             {
                 form.UI.FileDialogWindow.Directory = $"{Path.Combine(gameRoot, saveDirectory).Replace('/', '\\')}\\";
@@ -585,7 +589,6 @@ internal sealed class FrameFixture
             FrameFixtureInputs.Tactical = false;
             FrameFixtureInputs.MeasuredFrameRate = null;
             FrameFixtureInputs.TacticalInitialized = null;
-            DelphiRandom.RandomizeSeed = null;
             AppDomain.CurrentDomain.FirstChanceException -= Record;
             InvariantChecks.Violated -= RecordViolation;
         }

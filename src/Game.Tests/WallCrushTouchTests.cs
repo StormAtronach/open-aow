@@ -8,6 +8,8 @@ namespace Aow.Game.Tests;
 /// The image stores attack (6, 10) and damage (6, 1). Ability 117 deals the original's wall damage.
 /// A 7 point wooden wall falls in two hits of the seed 16 roll.
 /// </summary>
+[Collection("Engine")]
+[EngineState]
 public sealed class WallCrushTouchTests
 {
     [Fact]
@@ -18,19 +20,19 @@ public sealed class WallCrushTouchTests
         Assert.Equal(6, TacticalTables.TacticalBattleDamage[0]);
         Assert.Equal(1, TacticalTables.TacticalBattleDamage[1]);
 
-        int seed = DelphiRandom.RandSeed;
+        int seed = EngineFixture.Engine.Random.Seed;
         try
         {
             // CityWall.GetDefense is -2 (CityWall.pas:197). Seed 16 rolls 10, the same roll the fast wall crush uses.
-            DelphiRandom.RandSeed = 16;
+            EngineFixture.Engine.Random.Seed = 16;
             int defense = -2;
-            int damage = AbilityRules.ExecuteDamageRole(TacticalTables.TacticalBattleDamage[0], attackDefense: TacticalTables.TacticalBattleAttack[0] - defense);
+            int damage = AbilityRules.ExecuteDamageRole(TacticalTables.TacticalBattleDamage[0], attackDefense: TacticalTables.TacticalBattleAttack[0] - defense, engine: EngineFixture.Engine);
             // Seed 16 rolls 10. Attack 6 against defense -2 deals 4, and a second hit of 4 finishes a 7 point wooden wall.
             Assert.Equal(4, damage);
         }
         finally
         {
-            DelphiRandom.RandSeed = seed;
+            EngineFixture.Engine.Random.Seed = seed;
         }
     }
 }

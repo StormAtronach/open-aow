@@ -3,7 +3,6 @@ using Aow.Engine.Collections;
 using Aow.Engine.Nodes;
 using Aow.Game.Session;
 using Aow.Game.World.Structures;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 
 namespace Aow.Game.AI;
@@ -211,7 +210,7 @@ public class CityAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), IAIP
 
             index = GetEngine().StrategicMap.Random(index + 1);
             city = cities[index].City;
-            RandSeed = GetEngine().StrategicMap.Random(16777215);
+            GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
             index = cities[index].City.Production.FindOptimalResearchProduction(null, gold: researchBudget.Gold + upgradeBudget.Gold);
             if (index != -1)
             {

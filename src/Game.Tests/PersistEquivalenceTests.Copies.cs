@@ -370,7 +370,7 @@ public sealed partial class PersistEquivalenceTests
                 {
                     byte[] bytes = File.ReadAllBytes(Path.Combine(InstalledSave.Root, relative));
                     byte[] image = crc ? bytes[4..^4] : bytes;
-                    int seed = DelphiRandom.RandSeed;
+                    int seed = EngineFixture.Engine.Random.Seed;
                     EngineObject viaStream = Blank(rootClass);
                     EngineObject viaTree = Blank(rootClass);
                     try
@@ -395,10 +395,10 @@ public sealed partial class PersistEquivalenceTests
 
                         BeginLoadPath(seed);
                         ReadWritten(viaStream, image);
-                        int streamSeed = DelphiRandom.RandSeed;
+                        int streamSeed = EngineFixture.Engine.Random.Seed;
                         BeginLoadPath(seed);
                         EngineFixture.Engine.ReadObjectImage(image, objectValue: viaTree, progress: null, classTable: table);
-                        Assert.True(streamSeed == DelphiRandom.RandSeed, userMessage: $"{relative} ends on seed {DelphiRandom.RandSeed}, the stream load on {streamSeed}");
+                        Assert.True(streamSeed == EngineFixture.Engine.Random.Seed, userMessage: $"{relative} ends on seed {EngineFixture.Engine.Random.Seed}, the stream load on {streamSeed}");
                         byte[] written = WrittenImage(viaStream);
                         EqualBytes(written, actual: WrittenImage(viaTree), label: $"{relative} load");
                         EqualBytes(written, actual: EngineFixture.Engine.WriteObjectImage(viaTree, progress: null, classTable: table), label: $"{relative} write");
@@ -475,7 +475,7 @@ public sealed partial class PersistEquivalenceTests
     private static void SameCopies(EngineObject source, EngineObject other)
     {
         string label = source.GetType().Name;
-        int seed = DelphiRandom.RandSeed;
+        int seed = EngineFixture.Engine.Random.Seed;
         int streamSeed = 0;
         int treeSeed = 0;
         EngineObject? viaTree = null;
@@ -487,13 +487,13 @@ public sealed partial class PersistEquivalenceTests
                 {
                     BeginLoadPath(seed);
                     viaStream = StreamCopy(source);
-                    streamSeed = DelphiRandom.RandSeed;
+                    streamSeed = EngineFixture.Engine.Random.Seed;
                 },
                 viaPersist: () =>
                 {
                     BeginLoadPath(seed);
                     viaTree = source.Copy(EngineFixture.Engine);
-                    treeSeed = DelphiRandom.RandSeed;
+                    treeSeed = EngineFixture.Engine.Random.Seed;
                 },
                 label: $"{label} copy");
             if (!copied)
@@ -522,13 +522,13 @@ public sealed partial class PersistEquivalenceTests
                 {
                     BeginLoadPath(seed);
                     StreamAssign(stream, source);
-                    streamSeed = DelphiRandom.RandSeed;
+                    streamSeed = EngineFixture.Engine.Random.Seed;
                 },
                 viaPersist: () =>
                 {
                     BeginLoadPath(seed);
                     tree.Assign(source, engine: EngineFixture.Engine);
-                    treeSeed = DelphiRandom.RandSeed;
+                    treeSeed = EngineFixture.Engine.Random.Seed;
                 },
                 label: $"{label} assign");
             if (!assigned)
@@ -549,7 +549,7 @@ public sealed partial class PersistEquivalenceTests
     // One load path starts from the same game seed and the same picture seed.
     private static void BeginLoadPath(int seed)
     {
-        DelphiRandom.RandSeed = seed;
+        EngineFixture.Engine.Random.Seed = seed;
         PresentationRandom.SetSeed(seed, emulate: false);
     }
 
@@ -577,17 +577,17 @@ public sealed partial class PersistEquivalenceTests
         }
 
         EqualBytes(expected, actual: actual, label: $"{className} object image");
-        int seed = DelphiRandom.RandSeed;
+        int seed = EngineFixture.Engine.Random.Seed;
         EngineObject viaStream = Blank(className);
         EngineObject viaTree = Blank(className);
         try
         {
             BeginLoadPath(seed);
             ReadWritten(viaStream, image: expected!);
-            int streamSeed = DelphiRandom.RandSeed;
+            int streamSeed = EngineFixture.Engine.Random.Seed;
             BeginLoadPath(seed);
             EngineFixture.Engine.ReadObjectImage(expected!, objectValue: viaTree, progress: null, classTable: classTable);
-            Assert.Equal(streamSeed, DelphiRandom.RandSeed);
+            Assert.Equal(streamSeed, EngineFixture.Engine.Random.Seed);
             EqualBytes(Image(viaStream), actual: Image(viaTree), label: $"{className} object image load");
         }
         finally

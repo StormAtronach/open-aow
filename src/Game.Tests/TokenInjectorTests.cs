@@ -879,7 +879,7 @@ public sealed class TokenInjectorTests
         List<RandomTraceEvent> recordedRandom = [];
         List<string> recordedTrace;
         string tempEvents = Path.Combine(Path.GetTempPath(), $"openaow-fresh-inject-{Guid.NewGuid():N}.jsonl");
-        Action<RandomTraceEvent>? previousTrace = DelphiRandom.RandomTrace;
+        Action<RandomTraceEvent>? previousTrace = EngineFixture.Engine.Random.Trace;
         try
         {
             using (ReplayMap recorded = new())
@@ -887,9 +887,9 @@ public sealed class TokenInjectorTests
                 recorded.InstallField();
                 recorded.Map.Day = 1;
                 recorded.Map.CurrentPlayer = PlayerId.Player1;
-                DelphiRandom.RandSeed = 123_456_789;
+                EngineFixture.Engine.Random.Seed = 123_456_789;
                 recorded.Map.DefendersSeed = 123_456_789;
-                DelphiRandom.RandomTrace = recordedRandom.Add;
+                EngineFixture.Engine.Random.Trace = recordedRandom.Add;
                 using StringWriter eventsWriter = new() { NewLine = "\n" };
                 using StringWriter traceWriter = new() { NewLine = "\n" };
                 using (TokenRecorder recorder = new(recorded.Map, events: eventsWriter, trace: traceWriter))
@@ -899,10 +899,10 @@ public sealed class TokenInjectorTests
                     recorded.Add(PlayerId.Player1, tokenEvent: move);
                     recorded.Drain();
                     _ = recorded.Map.Random(10_000);
-                    _ = DelphiRandom.Random(10_000);
+                    _ = EngineFixture.Engine.Random.Next(10_000);
                 }
 
-                DelphiRandom.RandomTrace = null;
+                EngineFixture.Engine.Random.Trace = null;
                 File.WriteAllText(tempEvents, contents: eventsWriter.ToString());
                 recordedTrace = Lines(traceWriter);
             }
@@ -917,9 +917,9 @@ public sealed class TokenInjectorTests
                 replay.InstallField();
                 replay.Map.Day = 1;
                 replay.Map.CurrentPlayer = PlayerId.Player1;
-                DelphiRandom.RandSeed = 123_456_789;
+                EngineFixture.Engine.Random.Seed = 123_456_789;
                 replay.Map.DefendersSeed = 123_456_789;
-                DelphiRandom.RandomTrace = replayedRandom.Add;
+                EngineFixture.Engine.Random.Trace = replayedRandom.Add;
                 using StringWriter eventsWriter = new() { NewLine = "\n" };
                 using StringWriter traceWriter = new() { NewLine = "\n" };
                 using (TokenRecorder recorder = new(replay.Map, events: eventsWriter, trace: traceWriter))
@@ -936,10 +936,10 @@ public sealed class TokenInjectorTests
                     Assert.True(injector.IsExhausted);
                     Assert.Equal(1, injector.InjectedCount);
                     _ = replay.Map.Random(10_000);
-                    _ = DelphiRandom.Random(10_000);
+                    _ = EngineFixture.Engine.Random.Next(10_000);
                 }
 
-                DelphiRandom.RandomTrace = null;
+                EngineFixture.Engine.Random.Trace = null;
                 replayedTrace = Lines(traceWriter);
             }
             finally
@@ -953,7 +953,7 @@ public sealed class TokenInjectorTests
         }
         finally
         {
-            DelphiRandom.RandomTrace = previousTrace;
+            EngineFixture.Engine.Random.Trace = previousTrace;
             if (File.Exists(tempEvents))
             {
                 File.Delete(tempEvents);
@@ -1690,7 +1690,7 @@ public sealed class TokenInjectorTests
         recorded.Map.Day = 2;
         recorded.Map.CurrentPlayer = PlayerId.Player1;
         recorded.Map.Players.GetPlayers(PlayerId.Player1).PlayerType = PlayerType.Cpu3;
-        DelphiRandom.RandSeed = 123_456_789;
+        EngineFixture.Engine.Random.Seed = 123_456_789;
         recorded.Map.DefendersSeed = 123_456_789;
         using StringWriter events = new() { NewLine = "\n" };
         using StringWriter trace = new() { NewLine = "\n" };
@@ -1730,7 +1730,7 @@ public sealed class TokenInjectorTests
         replay.Map.Day = 2;
         replay.Map.CurrentPlayer = PlayerId.Player1;
         replay.Map.Players.GetPlayers(PlayerId.Player1).PlayerType = PlayerType.Cpu3;
-        DelphiRandom.RandSeed = 123_456_789;
+        EngineFixture.Engine.Random.Seed = 123_456_789;
         replay.Map.DefendersSeed = 123_456_789;
         using StringWriter events = new() { NewLine = "\n" };
         using StringWriter trace = new() { NewLine = "\n" };
@@ -1786,7 +1786,7 @@ public sealed class TokenInjectorTests
         recorded.InstallField();
         recorded.Map.Day = 2;
         recorded.Map.CurrentPlayer = PlayerId.Player1;
-        DelphiRandom.RandSeed = 123_456_789;
+        EngineFixture.Engine.Random.Seed = 123_456_789;
         recorded.Map.DefendersSeed = 123_456_789;
         using StringWriter events = new() { NewLine = "\n" };
         using StringWriter trace = new() { NewLine = "\n" };
@@ -1813,7 +1813,7 @@ public sealed class TokenInjectorTests
         replay.InstallField();
         replay.Map.Day = 2;
         replay.Map.CurrentPlayer = PlayerId.Player1;
-        DelphiRandom.RandSeed = 123_456_789;
+        EngineFixture.Engine.Random.Seed = 123_456_789;
         replay.Map.DefendersSeed = 123_456_789;
         bool previousSuppress = HeadlessHooks.SuppressAI;
         HeadlessHooks.SuppressAI = true;

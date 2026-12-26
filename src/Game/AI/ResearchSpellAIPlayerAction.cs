@@ -6,8 +6,6 @@ using Aow.Game.Magic.Spells;
 
 using Aow.Game.Session;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.AI;
 
 public class ResearchSpellAIPlayerAction(CustomNode? owner) : AIPlayerAction(owner), IAIPlayerActionClass
@@ -39,8 +37,8 @@ public class ResearchSpellAIPlayerAction(CustomNode? owner) : AIPlayerAction(own
 
             if (choices.Count != 0)
             {
-                RandSeed = GetEngine().StrategicMap.Random(16777215);
-                int index = choices.PickWeightedIndex(weight: choice => choice.Value, bonus: 0);
+                GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
+                int index = choices.PickWeightedIndex(weight: choice => choice.Value, bonus: 0, generator: GetEngine().Random);
                 ResearchChoice pickedChoice = choices[index];
                 _ = Control.Player.MagicControl.ExecuteResearchSpell(SpellId.FromOriginal(pickedChoice.Spell.Value));
             }

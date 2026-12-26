@@ -92,7 +92,7 @@ public sealed class StalledFastBattleTests(ITestOutputHelper output)
             battle.InitializeDefaultArmies(attacker.Army, _attackerField.HexX, _attackerField.HexY, L: _attackerField.HexLevel);
             battle.Initialize();
             battle.Activate();
-            DelphiRandom.RandSeed = seed;
+            Map.GetEngine().Random.Seed = seed;
             while (!battle.Terminated && battle.Round < RoundLimit)
             {
                 battle.ExecuteCombatRound();

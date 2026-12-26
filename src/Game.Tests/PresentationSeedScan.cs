@@ -289,12 +289,12 @@ internal static class PresentationSeedScan
     {
         int dot = source.LastIndexOf('.');
         string type = dot < 0 ? source : source[..dot];
-        return type is "DelphiRandom" or "SoundRandom" or "PresentationRandom" || source is "StrategicMap.Random" or "StrategicMap.PortRandom";
+        return type is "DelphiRandomGenerator" or "SoundRandom" or "PresentationRandom" || source is "StrategicMap.Random" or "StrategicMap.PortRandom";
     }
 
     private static SeedOp Classify(Callee callee) => callee switch
     {
-        { TypeName: "DelphiRandom", Name: "Random" or "Randomize" or "get_RandSeed" or "set_RandSeed" } => SeedOp.Game,
+        { TypeName: "DelphiRandomGenerator", Name: "Next" or "NextDouble" or "Randomize" or "get_Seed" or "set_Seed" } => SeedOp.Game,
         { Namespace: "System", TypeName: "Random" } when callee.Name != ".ctor" => SeedOp.Game,
         { TypeName: "StrategicMap", Name: "PortRandom" } => SeedOp.Synchronized,
         { TypeName: "StrategicMap", Name: "Random" } => SeedOp.Game,

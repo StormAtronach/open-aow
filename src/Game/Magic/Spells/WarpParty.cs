@@ -10,7 +10,6 @@ using Aow.Game.Units;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
 using Aow.Rtl;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Magic.Spells;
 
@@ -135,7 +134,7 @@ public class WarpParty : Spell
         MapCoordinate result = MapCoordinate.None;
         while (candidates.Count != 0 && !found)
         {
-            int candidateIndex = Random(candidates.Count);
+            int candidateIndex = GetEngine().Random.Next(candidates.Count);
             // The index is below the count, and the list holds no empty slot.
             field = candidates[candidateIndex]!;
             if (field.GetArmyHexSprite() is null && field.GetPlayer() is null)

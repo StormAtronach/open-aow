@@ -1,6 +1,5 @@
 // Translated from CenterViewLoc.pas.
 using Aow.Engine.Nodes;
-using Aow.Game.Combat;
 using Aow.Game.Draw;
 
 using Aow.Game.World.Map;
@@ -38,13 +37,9 @@ public class CenterViewLocation(CustomNode? owner) : MapObject(owner)
     public override void Deactivate()
     {
         base.Deactivate();
-        if (!EditMode)
+        if (!EditMode && FindEngine()?.CombatMapOrNull is { } combatMap && combatMap.CenterViewLocation == this)
         {
-            CombatMap combatMap = GetEngine().CombatMap;
-            if (combatMap.CenterViewLocation == this)
-            {
-                combatMap.CenterViewLocation = null;
-            }
+            combatMap.CenterViewLocation = null;
         }
     }
 

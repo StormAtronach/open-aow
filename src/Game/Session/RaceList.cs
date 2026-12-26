@@ -5,8 +5,6 @@ using Aow.Game.Magic;
 
 using Aow.Rtl;
 
-using static Aow.Rtl.DelphiRandom;
-
 namespace Aow.Game.Session;
 
 public class RaceList : ControlStyleNode, IChildList<Race>, IChildSlotLimit
@@ -60,7 +58,7 @@ public class RaceList : ControlStyleNode, IChildList<Race>, IChildSlotLimit
         int result;
         if (races.Count != 0)
         {
-            int random = Random(races.Count);
+            int random = GetEngine().Random.Next(races.Count);
             // The index is below the count.
             result = races.List[random]!.RaceIndex;
         }

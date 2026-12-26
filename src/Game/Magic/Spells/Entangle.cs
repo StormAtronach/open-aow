@@ -44,7 +44,7 @@ public class Entangle : CombatSpell
             if (!target.GetAbilityEnabled(AbilityId.Flying) && !target.GetAbilityEnabled(AbilityId.Entangled))
             {
                 int resistance = target.GetResistance();
-                action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance);
+                action.Succeeded = HitChance.HitRole(CombatInfo.Attack - resistance, engine: GetEngine());
             }
         });
     }

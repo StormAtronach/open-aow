@@ -23,7 +23,6 @@ using Aow.Game.World.Movement;
 
 using Aow.Rtl;
 using static Aow.Rtl.DelphiFormat;
-using static Aow.Rtl.DelphiRandom;
 using static Aow.Rtl.DelphiRounding;
 using static Aow.Rtl.DelphiStrings;
 using static Aow.Rtl.DelphiTextCompare;
@@ -1836,7 +1835,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
             _ = ListArmies(armies);
             if (_defendersMode == DefendersGenerateMode.Random)
             {
-                _defendersMode = (DefendersGenerateMode)(Random(3) + 2);
+                _defendersMode = (DefendersGenerateMode)(GetEngine().Random.Next(3) + 2);
             }
 
             int value = (((int)_defendersMode - 2) * 25) + 25;
@@ -1848,7 +1847,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
 
             if (value > 0)
             {
-                RandSeed = GetEngine().StrategicMap.Random(1_048_575);
+                GetEngine().Random.Seed = GetEngine().StrategicMap.Random(1_048_575);
                 RaceResource? raceResource = GetEngine().GamePack.RaceResources.GetRaceResource(Race);
                 int hexLevel = HexLevel;
                 int hexY = HexY;
@@ -2448,8 +2447,8 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
     // City.pas:1806
     public void GenerateRebelUnits(UnitList units)
     {
-        int saved = RandSeed;
-        RandSeed = (HexX * 10) + GetEngine().StrategicMap.InitialRandomSeed + HexY;
+        int saved = GetEngine().Random.Seed;
+        GetEngine().Random.Seed = (HexX * 10) + GetEngine().StrategicMap.InitialRandomSeed + HexY;
         try
         {
             _ = RandomUnits.FillWithRandomUnits(GetEngine().GamePack.RaceResources.GetRaceResource(Race).UnitIndexes, units.Units, level: 2, value: Size * 25, types: UnitTypes.Humanoid | UnitTypes.Creature);
@@ -2457,7 +2456,7 @@ public partial class City : PlayerCropStructure, INegotiationParty, IBattleField
         finally
         {
             // The source restores the seed only after a fill that works (deviations.md section 274).
-            RandSeed = saved;
+            GetEngine().Random.Seed = saved;
         }
     }
 

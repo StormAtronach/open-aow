@@ -190,7 +190,7 @@ public sealed class StructureViewTests(ITestOutputHelper output)
             }
 
             takesItems = items;
-            string name = prefix + DelphiRandom.Random(variants).ToString(CultureInfo.InvariantCulture);
+            string name = prefix + EngineFixture.Engine.Random.Next(variants).ToString(CultureInfo.InvariantCulture);
             for (int i = 1; i <= 6; i++)
             {
                 fixedTags |= 1 << i;
@@ -447,7 +447,7 @@ public sealed class StructureViewTests(ITestOutputHelper output)
     {
         int[][] neighbors = [[], [2, 5], [1, 2, 3, 4, 5, 6], [6]];
         List<string> mismatches = [];
-        int previousSeed = DelphiRandom.RandSeed;
+        int previousSeed = EngineFixture.Engine.Random.Seed;
         using Scene scene = new();
         try
         {
@@ -461,15 +461,15 @@ public sealed class StructureViewTests(ITestOutputHelper output)
                     {
                         foreach (int[] pattern in neighbors)
                         {
-                            DelphiRandom.RandSeed = 0x5EED + pattern.Length;
+                            EngineFixture.Engine.Random.Seed = 0x5EED + pattern.Length;
                             CombatMapSite site = new(siteCombat, randomTerrain, (direction, kind) =>
                             {
                                 Assert.Equal(typeof(City), kind);
                                 return pattern.Contains(direction);
                             });
                             string actual = structure.CombatMapName(site);
-                            int actualSeed = DelphiRandom.RandSeed;
-                            DelphiRandom.RandSeed = 0x5EED + pattern.Length;
+                            int actualSeed = EngineFixture.Engine.Random.Seed;
+                            EngineFixture.Engine.Random.Seed = 0x5EED + pattern.Length;
                             bool expectedTerrain = randomTerrain;
                             string expected = OldCombatMapName(EngineClass.Of(type).ClassId, siteCombat, randomTerrain: ref expectedTerrain, fRandomTerrain: randomTerrain,
                                 neighborHoldsCity: pattern.Contains, takesItems: out bool expectedItems, fixedTags: out int expectedTags);
@@ -494,7 +494,7 @@ public sealed class StructureViewTests(ITestOutputHelper output)
                                 mismatches.Add($"{state}: tags {site.FixedTags}, old switch {expectedTags}");
                             }
 
-                            if (actualSeed != DelphiRandom.RandSeed)
+                            if (actualSeed != EngineFixture.Engine.Random.Seed)
                             {
                                 mismatches.Add($"{state}: random draws differ");
                             }
@@ -509,7 +509,7 @@ public sealed class StructureViewTests(ITestOutputHelper output)
         }
         finally
         {
-            DelphiRandom.RandSeed = previousSeed;
+            EngineFixture.Engine.Random.Seed = previousSeed;
         }
         Assert.Empty(mismatches);
     }

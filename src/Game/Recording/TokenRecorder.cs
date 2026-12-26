@@ -576,7 +576,7 @@ public sealed class TokenRecorder : IDisposable
 
     private void WriteTrace(Execution execution, string result)
     {
-        int randSeed = DelphiRandom.RandSeed;
+        int randSeed = _map.GetEngine().Random.Seed;
         int defendersSeed = _map.DefendersSeed;
         int? hashSample = _sampleHash?.Invoke();
         bool written = Isolated(where: "trace write", work: () =>

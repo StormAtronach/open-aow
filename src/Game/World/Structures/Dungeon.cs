@@ -14,7 +14,6 @@ using Aow.Game.Session;
 using Aow.Game.Units;
 using Aow.Game.World.Map;
 using static Aow.Rtl.DelphiFormat;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.World.Structures;
 
@@ -170,13 +169,13 @@ public partial class Dungeon : ExplorationSite
     // Dungeon.pas:156
     public void GeneratePrisoners()
     {
-        RandSeed = GetEngine().StrategicMap.DefendersSeed;
+        GetEngine().Random.Seed = GetEngine().StrategicMap.DefendersSeed;
         if (_prisonersMode == DungeonPrisonersMode.Random)
         {
-            _prisonersMode = (DungeonPrisonersMode)(Random(3) + 1);
+            _prisonersMode = (DungeonPrisonersMode)(GetEngine().Random.Next(3) + 1);
         }
 
-        int collectionIndex = GetResource<Resource>().PrisonerCollections.GetRandomCollection();
+        int collectionIndex = GetResource<Resource>().PrisonerCollections.GetRandomCollection(GetEngine().Random);
         if (collectionIndex != -1)
         {
             UnitIndexList list = new();

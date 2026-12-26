@@ -6,7 +6,6 @@ using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Terrain;
 using static Aow.Rtl.DelphiFormat;
-using static Aow.Rtl.DelphiRandom;
 
 namespace Aow.Game.Magic.Spells;
 
@@ -104,7 +103,7 @@ public class FireMasteryEnchantment : GlobalEnchantment, ITurnCycle
     // GlobalEnchantmentSpells.pas:1696
     public void UpdateFire(int factor, bool hasExplosions)
     {
-        RandSeed = GetEngine().StrategicMap.Random(16777215);
+        GetEngine().Random.Seed = GetEngine().StrategicMap.Random(16777215);
         for (int mapLevel = 0, last = GetEngine().StrategicMap.MapContainer.LevelCount - 1; mapLevel <= last; mapLevel++)
         {
             MapLevel level = GetEngine().StrategicMap.MapContainer.GetMapLevel(mapLevel);

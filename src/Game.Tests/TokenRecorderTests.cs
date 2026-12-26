@@ -43,7 +43,7 @@ public sealed class TokenRecorderTests
         Assert.Equal(2, root.GetProperty("seat").GetInt32());
         Assert.True(root.GetProperty("input").GetBoolean());
         Assert.Equal("done", root.GetProperty("result").GetString());
-        Assert.Equal(DelphiRandom.RandSeed, root.GetProperty("randSeed").GetInt32());
+        Assert.Equal(EngineFixture.Engine.Random.Seed, root.GetProperty("randSeed").GetInt32());
         Assert.Equal(recorded.Map.DefendersSeed, root.GetProperty("defendersSeed").GetInt32());
         Assert.Equal(0, root.GetProperty("derived").GetArrayLength());
         Assert.DoesNotContain(": ", recorded.TraceText);
