@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GFXE.pas.
 using Aow.Graphics;
 using Aow.Rtl;
@@ -55,7 +54,7 @@ public sealed partial class DataSurface : Surface
     public override GraphicsResult Unlock() => GraphicsResult.Ok;
 
     // GFXE.pas:12446
-    public GraphicsResult CaptureSurface(Surface? surface, Rect? rectangle)
+    public GraphicsResult CaptureSurface(Surface surface, Rect? rectangle)
     {
         LockedSurface lockedSurface = default;
         Rect wholeRectangle = default;

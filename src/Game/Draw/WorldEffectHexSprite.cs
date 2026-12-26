@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from AoWE.pas.
 using System.Globalization;
 using Aow.Engine.Nodes;
@@ -29,7 +28,7 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
     // Army.PAS:5334
     public override void Dispose()
     {
-        Path?.Dispose();
+        Path.Dispose();
         base.Dispose();
     }
 
@@ -40,7 +39,7 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
     public override void Show(int pixelXSurface, int pixelYSurface, in LockedSurface lockedSurface)
     {
         LockedSurface lockedSurfaceValue = lockedSurface;
-        ImageSequence sequence;
+        ImageSequence? sequence;
         int frame;
         void ShowGlobal(bool shadow, bool inverse)
         {
@@ -226,7 +225,8 @@ public sealed class WorldEffectHexSprite(CustomNode? owner) : FixedVisibleHexSpr
     // Army.PAS:5347
     public override void Deactivate()
     {
-        GetEngine().StrategicMap.FrameStarted -= NewFrame;
+        // The map can be gone before the effect goes. Then nothing calls the effect any more.
+        FindEngine()?.StrategicMapOrNull?.FrameStarted -= NewFrame;
         base.Deactivate();
     }
 

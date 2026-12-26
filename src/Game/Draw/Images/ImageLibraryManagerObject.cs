@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
 
 namespace Aow.Game.Draw.Images;
@@ -8,5 +7,5 @@ namespace Aow.Game.Draw.Images;
 public sealed class ImageLibraryManagerObject
 {
     public int RefCount { get; internal set; }
-    public CustomImageLibrary ImageLibrary { get; internal set; }
+    public CustomImageLibrary? ImageLibrary { get; internal set; }
 }

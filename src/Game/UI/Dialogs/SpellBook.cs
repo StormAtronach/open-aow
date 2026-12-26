@@ -144,7 +144,7 @@ public sealed partial class SpellBook(UIContext ui) : UIModule(ui)
 
     // The caster, or the leader of the player while the book shows the research. The Show methods set it and Reset clears it.
     [AllowNull]
-    private Hero Hero { get => field!; set; }
+    private Hero Hero { get; set; }
 
     private Hero? HeroOrNull => Hero;
 

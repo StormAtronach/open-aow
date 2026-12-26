@@ -1,5 +1,4 @@
-#nullable disable warnings
-
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.World.Hexes;
 using Aow.Game.World.Map;
 
@@ -7,21 +6,26 @@ namespace Aow.Game.Draw;
 
 public sealed partial class DynamicIsometricHex
 {
-    private IsometricHex? _hex;
+    // The hexagon that owns the sprite. Dispose clears it, and no map shows the sprite after that. A second
+    // Dispose asks HexOrNull.
+    [AllowNull]
+    private IsometricHex Hex { get; set; }
 
-    private MapField? Field => _hex.Owner;
+    private IsometricHex? HexOrNull => Hex;
+
+    private MapField Field => Hex.Owner;
 
     // IsoHex.pas:109. The TEObject body runs with a null owner (the hexagon owns the sprite directly,
     // not as a child), then the sprite is attached and the field of the hexagon shows it.
     public DynamicIsometricHex(IsometricHex owner) : base(null)
     {
-        _hex = owner;
+        Hex = owner;
         _ = Field.AddHexSprite(this, hexNumber: 0);
     }
 
-    public override GameEngine GetEngine() => _hex.GetEngine();
+    public override GameEngine GetEngine() => Hex.GetEngine();
 
-    public override int Level => ((IsometricHexResource)_hex.Resource).DynamicLevel;
+    public override int Level => ((IsometricHexResource)Hex.Resource).DynamicLevel;
     public override sbyte HexX => (sbyte)Field.HexX;
     public override sbyte HexY => (sbyte)Field.HexY;
     public override sbyte HexLevel => (sbyte)Field.HexLevel;
@@ -33,20 +37,20 @@ public sealed partial class DynamicIsometricHex
         return (Level << 26) + ((y + 32) << 13) + x + 8;
     }
 
-    public override void Show(int x, int y, in LockedSurface surface) => _hex.ShowDynamic(x, y, lockedSurface: surface);
+    public override void Show(int x, int y, in LockedSurface surface) => Hex.ShowDynamic(x, y, lockedSurface: surface);
 
     public override void Dispose()
     {
-        if (_hex is not null)
+        if (HexOrNull is not null)
         {
-            if (_hex.Visible)
+            if (Hex.Visible)
             {
                 _ = Field.Owner.Map.DynamicVisibleHexSprite.RemoveChild(this);
             }
 
             _ = Field.RemoveHexSprite(this);
-            _hex.Dynamic = null;
-            _hex = null;
+            Hex.Dynamic = null;
+            Hex = null;
         }
         SetOwnerWithoutNotify(null);
         base.Dispose();

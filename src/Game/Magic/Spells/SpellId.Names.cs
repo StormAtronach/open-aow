@@ -1,5 +1,3 @@
-#nullable enable
-
 // Generated file. Do not edit it by hand.
 
 namespace Aow.Game.Magic.Spells;

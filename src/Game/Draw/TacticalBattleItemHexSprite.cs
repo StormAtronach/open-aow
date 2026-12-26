@@ -1,10 +1,10 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
 using Aow.Engine.Nodes;
 
 using Aow.Game.Combat;
 
 using Aow.Game.Units;
+using Aow.Game.World.Map;
 
 namespace Aow.Game.Draw;
 
@@ -14,35 +14,43 @@ public sealed class TacticalBattleItemHexSprite(CustomNode? owner) : ItemHexSpri
     // AoWTC.pas:2586
     public override void Deactivate()
     {
-        Items.SetChangedHandler(null);
-        GameEngine engine = GetEngine();
-        CombatMap combatMap = engine.CombatMap;
-        if (combatMap.Combat.ExplorationSite == 1)
+        ItemsOrNull?.SetChangedHandler(null);
+        // After the battle no place is known for the items. A second disposal has no items.
+        if (ItemsOrNull is not null && FindEngine() is { CombatMapOrNull.CombatOrNull: { } combat } engine)
+        {
+            ReturnItems(engine, combat);
+        }
+
+        base.Deactivate();
+    }
+
+    private void ReturnItems(GameEngine engine, TacticalBattle combat)
+    {
+        if (combat.ExplorationSite == 1)
         {
             // The items return to the list that the site gave to its combat. Null stays null.
-            ItemList? items = combatMap.Combat.Items;
+            ItemList? items = combat.Items;
             for (int i = Items.GetCount() - 1; i >= 0; i--)
             {
-                Items.GetItem(i).SetOwner(items);
+                // The list has an item at every index below its count.
+                Items.GetItem(i)!.SetOwner(items);
             }
         }
         else
         {
-            CombatMap engineCombatMap = engine.CombatMap;
-            ItemHexSprite itemHexSprite = engine.StrategicMap.MapContainer.GetField(engineCombatMap.Combat.CombatData.Location.X, engineCombatMap.Combat.CombatData.Location.Y, engineCombatMap.Combat.CombatData.Location.MapLevel).FindOwnedChild<ItemHexSprite>(ClassId);
+            MapCoordinate location = combat.CombatData.Location;
+            ItemHexSprite? itemHexSprite = engine.StrategicMap.MapContainer.GetField(location.X, location.Y, location.MapLevel).FindOwnedChild<ItemHexSprite>(ClassId);
             if (itemHexSprite is null)
             {
                 itemHexSprite = new ItemHexSprite(null) { Holder = CreationHolder() };
-                CombatMap placeHexCombatMap = engine.CombatMap;
-                _ = engine.StrategicMap.PlaceHex(itemHexSprite, placeHexCombatMap.Combat.CombatData.Location.X, placeHexCombatMap.Combat.CombatData.Location.Y, L: placeHexCombatMap.Combat.CombatData.Location.MapLevel);
+                _ = engine.StrategicMap.PlaceHex(itemHexSprite, location.X, location.Y, L: location.MapLevel);
             }
 
             for (int i = Items.GetCount() - 1; i >= 0; i--)
             {
-                Items.GetItem(i).SetOwner(itemHexSprite.Items);
+                // The list has an item at every index below its count.
+                Items.GetItem(i)!.SetOwner(itemHexSprite.Items);
             }
         }
-
-        base.Deactivate();
     }
 }

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GFXE.pas.
 using Aow.Rtl;
 using static Aow.Rtl.DelphiRounding;
@@ -24,7 +23,8 @@ public class BlendTable
     }
 
     public int Bits { get; private set; }
-    public byte[] Table { get; private set; }
+    // The constructor of each table class calls Initialize, which sets it.
+    public byte[] Table { get; private set; } = null!;
 
     // The bytes of the table in one span, as the blenders read them.
     public ReadOnlySpan<byte> Bytes => Table;

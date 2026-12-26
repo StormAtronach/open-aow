@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
 using Aow.Graphics;
 using Aow.Rtl;
@@ -12,12 +11,13 @@ namespace Aow.Game.Draw.Images;
 // UnregisterPalette (make a private copy again)
 public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryImageClass
 {
-    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary owner) => new Image08(owner);
+    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary? owner) => new Image08(owner);
 
     private bool _ownPalette;
+    // Loading or creating the palette sets both. A cleared image has none, and nothing draws one.
     private LibraryImagePalette? _imagePalette;
 
-    internal Palette RemapPaletteValue { get; private set; }
+    internal Palette RemapPaletteValue { get; private set; } = null!;
 
     // ImageLib.pas:7152
     public override void Clear()
@@ -42,7 +42,8 @@ public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryI
         {
             int index = default;
             stream.ReadExactly(Bytes.Of(ref index));
-            _imagePalette = Owner.PaletteManager.LinkToPalette(index);
+            // Only an image of a library stores the index of a shared palette.
+            _imagePalette = Owner!.PaletteManager.LinkToPalette(index);
         }
 
         RemapPaletteValue = _imagePalette.Palette;
@@ -55,11 +56,12 @@ public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryI
         stream.Write(Bytes.Of(ref _ownPalette));
         if (_ownPalette)
         {
-            _imagePalette.SaveToStream(stream);
+            // An image with data has its palette.
+            _imagePalette!.SaveToStream(stream);
         }
         else
         {
-            int indexValue = _imagePalette.IndexValue;
+            int indexValue = _imagePalette!.IndexValue;
             stream.Write(Bytes.Of(ref indexValue));
             _imagePalette.IndexValue = indexValue;
         }
@@ -72,7 +74,7 @@ public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryI
         {
             LibraryImagePalette previousPalette = _imagePalette;
             _imagePalette = Owner.PaletteManager.RegisterPalette(_imagePalette.Palette);
-            previousPalette?.Dispose();
+            previousPalette.Dispose();
             RemapPaletteValue = _imagePalette.Palette;
             _ownPalette = false;
         }
@@ -85,7 +87,8 @@ public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryI
         {
             LibraryImagePalette palette = new();
             palette.Assign(_imagePalette);
-            Owner.PaletteManager.UnregisterPalette(_imagePalette.IndexValue);
+            // RegisterPalette shared the palette through the library of the image.
+            Owner!.PaletteManager.UnregisterPalette(_imagePalette.IndexValue);
             _imagePalette = palette;
             RemapPaletteValue = _imagePalette.Palette;
             _ownPalette = true;
@@ -93,7 +96,7 @@ public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryI
     }
 
     // ImageLib.pas:7218
-    public void CreateLibraryImagePalette(Palette? palette)
+    public void CreateLibraryImagePalette(Palette palette)
     {
         UnregisterPalette();
         _imagePalette ??= new LibraryImagePalette();
@@ -117,16 +120,9 @@ public class Image08(CustomImageLibrary? owner) : LibraryImage(owner), ILibraryI
     // ImageLib.pas:7237
     public override GraphicsResult RemapToPixelFormat(PixelFormat pixelFormatId)
     {
-        Palette palette = _imagePalette.RemapPalette(pixelFormatId);
-        if (palette is not null)
-        {
-            RemapPaletteValue = palette;
-            return GraphicsResult.Ok;
-        }
-        else
-        {
-            return GraphicsResult.NotSupported;
-        }
+        // An image with data has its palette.
+        RemapPaletteValue = _imagePalette!.RemapPalette(pixelFormatId);
+        return GraphicsResult.Ok;
     }
 
     // ImageLib.pas:7251

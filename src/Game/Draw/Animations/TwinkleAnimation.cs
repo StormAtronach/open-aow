@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Animation.pas.
 using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;

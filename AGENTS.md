@@ -79,9 +79,8 @@ tool that generates C# emits code that follows them.
     longer one (`ArenaTokenEvent tokenEvent`).
   - Several variables of the same type take a prefix that says what each is for:
     `attackingUnit` and `defendingUnit`.
-- Nullable reference types are on in every project. A new file is nullable-checked. An
-  existing file that is not nullable-clean carries a file-level `#nullable disable` as its
-  first directive until conversion removes it.
+- Nullable reference types are on in every project, and every file is nullable-checked. No file
+  carries a `#nullable` directive.
 - The decided code style lives in `.editorconfig`. `Directory.Build.props` sets
   `EnforceCodeStyleInBuild`, so a rule at warning fails the build. A rule at suggestion has
   remaining sites and names its fix group in the `.editorconfig` comment next to it.

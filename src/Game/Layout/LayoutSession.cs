@@ -1,4 +1,3 @@
-#nullable enable
 using Aow.Game.Draw.Images;
 
 using Aow.Rtl;

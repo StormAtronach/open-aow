@@ -39,7 +39,7 @@ public partial class Hero : Troop, IPlayerListObserver, IEditorDropTarget
     // SetHeroResourceIndex or the load sets it before the hero is read. A reader that runs for a
     // hero without one asks HeroResourceOrNull.
     [AllowNull]
-    public HeroResource HeroResource { get => field!; set; }
+    public HeroResource HeroResource { get; set; }
     public HeroResource? HeroResourceOrNull => HeroResource;
 
     public int HeroResourceIndex { get; set; }

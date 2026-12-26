@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
 using System.Buffers.Binary;
 using Aow.Graphics;
@@ -12,12 +11,12 @@ namespace Aow.Game.Draw.Images;
 // TSprite16). The data is FSpriteHeight rows. a row is a word with its size in bytes (the
 // header included), a zero word, then pixels and skips (the color key and the size of the skip
 // in bytes), padded with the color key to a dword
-public class RleSprite16(CustomImageLibrary owner) : Image16(owner), ILibraryImageClass
+public class RleSprite16(CustomImageLibrary? owner) : Image16(owner), ILibraryImageClass
 {
     static int ILibraryImageClass.ClassId => 17;
     static string ILibraryImageClass.Name => "RLE Sprite (16bpp)";
 
-    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary owner) => new RleSprite16(owner);
+    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary? owner) => new RleSprite16(owner);
 
     private int _colorKey;
     private byte[]? _data;

@@ -15,7 +15,7 @@ public class PlayerCropStructureResource(CustomNode? owner) : PlayerStructureRes
     // The activation of the resource lists them and Dispose clears them. A reader that runs for a
     // resource that has died asks CropLocationsOrNull.
     [AllowNull]
-    public List<ushort> CropLocations { get => field!; private set; }
+    public List<ushort> CropLocations { get; private set; }
     public List<ushort>? CropLocationsOrNull => CropLocations;
 
     // Crops.pas:592

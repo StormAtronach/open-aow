@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Formats.Tree;
 using Aow.Graphics;
 using Aow.Rtl;
@@ -39,7 +39,7 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
     // ImageLib.pas:8613
     internal void SetSequenceMode(SequenceMode mode)
     {
-        if (mode is SequenceMode.FrameTable or SequenceMode.RandomFrameTable && FrameTable is null)
+        if (mode is SequenceMode.FrameTable or SequenceMode.RandomFrameTable && FrameTableOrNull is null)
         {
             FrameTable = new FrameTableList();
         }
@@ -68,7 +68,7 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
         }
         finally
         {
-            stream?.Dispose();
+            stream.Dispose();
         }
 
         return result;
@@ -77,33 +77,25 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
     // ImageLib.pas:8582
     public LibraryImage? GetPreviewImage()
     {
-        LibraryImage? result;
-        if (this is not null)
+        LibraryImage? result = null;
+        if (FrameTableOrNull is not null && FrameTable.Count != 0)
         {
-            result = null;
-            if (FrameTable is not null && FrameTable.Count != 0)
-            {
-                result = ImageLibrary.GetSafe(FrameTable.List[0]);
-            }
-
-            if (_sequenceMode == SequenceMode.None)
-            {
-                result = ImageLibrary.GetSafe(_imageIndex);
-            }
-
-            if (result is null)
-            {
-                int index = 0;
-                while (index != ImageLibrary.Count && result is null)
-                {
-                    result = ImageLibrary[index];
-                    index += 1;
-                }
-            }
+            result = ImageLibrary.GetSafe(FrameTable.List[0]);
         }
-        else
+
+        if (_sequenceMode == SequenceMode.None)
         {
-            return null;
+            result = ImageLibrary.GetSafe(_imageIndex);
+        }
+
+        if (result is null)
+        {
+            int index = 0;
+            while (index != ImageLibrary.Count && result is null)
+            {
+                result = ImageLibrary[index];
+                index += 1;
+            }
         }
 
         return result;
@@ -114,7 +106,7 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
     {
         // The out value is assigned before its members are written.
         Rect dimensions = default;
-        if (ImageLibrary is not null)
+        if (ImageLibraryOrNull is not null)
         {
             Rect imageDimensions;
             LibraryImage? image;
@@ -336,24 +328,25 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
     // ImageLib.pas:8803
     public void LinkToImageLibrary()
     {
-        if (ImageLibrary is not null)
+        if (ImageLibraryOrNull is not null)
         {
             ReleaseImageLibrary();
         }
 
         ImageLibrary = !IsEmpty(_imageLibraryName)
-            ? Owner.ImageLibraryManager.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _imageLibraryName)
+            // A list whose sequences name a library has the manager of its game set.
+            ? Owner.ImageLibraryManager!.LinkToImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _imageLibraryName)
             : Owner.ImageLibrary;
     }
 
     // ImageLib.pas:8812
     public void ReleaseImageLibrary()
     {
-        if (ImageLibrary is not null)
+        if (ImageLibraryOrNull is not null)
         {
             if (!IsEmpty(_imageLibraryName))
             {
-                Owner.ImageLibraryManager.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _imageLibraryName);
+                Owner.ImageLibraryManager!.ReleaseImageLibrary(ImageLibraryManagerCategories.Disk, fileName: _imageLibraryName);
             }
 
             ImageLibrary = null;
@@ -377,10 +370,7 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
 
         bool hasNext = Next is not null;
         stream.Write(Bytes.Of(ref hasNext));
-        if (hasNext)
-        {
-            Next.SaveToStream(stream);
-        }
+        Next?.SaveToStream(stream);
     }
 
     // ImageLib.pas:8839
@@ -397,7 +387,10 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
         stream.ReadExactly(Bytes.Of(ref _offsetY));
         if (_sequenceMode is SequenceMode.FrameTable or SequenceMode.RandomFrameTable)
         {
-            FrameTable ??= new FrameTableList();
+            if (FrameTableOrNull is null)
+            {
+                FrameTable = new FrameTableList();
+            }
 
             FrameTable.LoadFromStream(stream);
             _imageIndex = PresentationRandom.Draw(FrameTable.Count);
@@ -457,9 +450,13 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
         _offsetY = stored.OffsetY;
         if (_sequenceMode is SequenceMode.FrameTable or SequenceMode.RandomFrameTable)
         {
-            FrameTable ??= new FrameTableList();
+            if (FrameTableOrNull is null)
+            {
+                FrameTable = new FrameTableList();
+            }
 
-            FrameTable.LoadItems(stored.Frames.Default, stored.Frames.Items);
+            // The stored layer of a frame table mode has its frame table.
+            FrameTable.LoadItems(stored.Frames!.Default, stored.Frames.Items);
             _imageIndex = PresentationRandom.Draw(FrameTable.Count);
         }
 
@@ -480,15 +477,25 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
         /* TODO: Implement IniFiles.ReadString in the platform or editor service. */
         => throw new NotImplementedException();
 
-    public ImageSequenceList? Owner { get; } = owner;
+    // A sequence without a list is never linked to a library and names none.
+    public ImageSequenceList Owner { get; } = owner!;
     public byte Layer { get => _layer; set => _layer = value; }
     public ImageSequence? Next { get; set; }
-    public CustomImageLibrary? ImageLibrary { get; private set; }
+    // LinkToImageLibrary sets it and ReleaseImageLibrary clears it. The game links the sequences of its set
+    // before it draws one. A reader that runs for a sequence that is not linked asks ImageLibraryOrNull.
+    [AllowNull]
+    public CustomImageLibrary ImageLibrary { get; private set; }
+
+    public CustomImageLibrary? ImageLibraryOrNull => ImageLibrary;
     public string ImageLibraryName { get => _imageLibraryName; set => SetImageLibraryName(value); }
     public byte SequenceSpeed { get => _sequenceSpeed; set => _sequenceSpeed = value; }
     public byte SpeedCount { get; private set; }
     public SequenceMode SequenceMode { get => _sequenceMode; internal set => SetSequenceMode(value); }
+    // Only the two frame table modes have a table, and they set it with the mode. A test asks FrameTableOrNull.
+    [AllowNull]
     public FrameTableList FrameTable { get; private set; }
+
+    public FrameTableList? FrameTableOrNull => FrameTable;
     public int ImageIndex { get => _imageIndex; set => _imageIndex = value; }
     public int OffsetX { get => _offsetX; set => _offsetX = value; }
     public int OffsetY { get => _offsetY; set => _offsetY = value; }
@@ -502,7 +509,7 @@ public sealed class ImageSequence(ImageSequenceList? owner) : IDisposable
         while (sequence is not null)
         {
             int index = sequence.GetUnloopedFrameIndex(frame);
-            if (index != -1 && sequence.ImageLibrary is not null && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
+            if (index != -1 && sequence.ImageLibraryOrNull is not null && ImageDraw.Optional(sequence.ImageLibrary, index: index) is { } drawnImage)
             {
                 drawnImage.Show(x + sequence._offsetX, y + sequence._offsetY, lockedSurface);
             }

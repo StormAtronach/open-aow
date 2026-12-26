@@ -213,7 +213,7 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
                         Path.List[1] = Path.List[1] with { MoveCost = 0 };
                     }
 
-                    ArmyCombatMoveTokenEvent move = ArmyHexSprite.CreateArmyCombatMoveTokenEvent(ArmyHexSprite, selection: Selection, path: Path, mode: ArmyMoveModes.None);
+                    ArmyCombatMoveTokenEvent? move = ArmyHexSprite.CreateArmyCombatMoveTokenEvent(ArmyHexSprite, selection: Selection, path: Path, mode: ArmyMoveModes.None);
                     if (move is not null)
                     {
                         RefCountedInitialization.HandOffAndRelease(move, handOff: () =>
@@ -833,7 +833,7 @@ public partial class ArmyCombatMoveTokenEvent(CustomNode? owner) : MoveArmyToken
             try
             {
                 // The battle creates its logbook in its constructor.
-                DistributeCombatEvent(combat.Logbook!, execute: false);
+                DistributeCombatEvent(combat.Logbook, execute: false);
             }
             finally
             {

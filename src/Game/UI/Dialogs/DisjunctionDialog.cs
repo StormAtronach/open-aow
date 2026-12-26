@@ -32,7 +32,7 @@ public sealed partial class DisjunctionDialog(UIContext ui) : UIModule(ui)
 
     // The caster that the open window shows. Execute sets it and the hide clears it.
     [AllowNull]
-    private DisjunctionSpellCaster Caster { get => field!; set; }
+    private DisjunctionSpellCaster Caster { get; set; }
 
     private DisjunctionSpellCaster? CasterOrNull => Caster;
 

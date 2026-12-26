@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.InteropServices;
 
@@ -254,7 +254,7 @@ public class FrameTableList : Persistent
     // ImageLib.pas:9554
     public void Sort(Comparison<int> compare)
     {
-        if (List is not null && Count > 0)
+        if (Count > 0)
         {
             FrameTableQuickSort(List, first: 0, last: Count - 1, comparison: compare);
         }
@@ -352,7 +352,9 @@ public class FrameTableList : Persistent
 
     public int this[int index] { get => Get(index); set => Put(index, imageIndex: value); }
 
-    public int[]? List { get; private set; }
+    // ReallocArray gives null for a capacity of 0, and a table without items reads none.
+    [AllowNull]
+    public int[] List { get; private set; }
     public int DefaultValue { get => _defaultValue; init => _defaultValue = value; }
     public string ItemString => GetItemString();
 

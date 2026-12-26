@@ -1,4 +1,4 @@
-#nullable disable warnings
+using System.Diagnostics.CodeAnalysis;
 using Aow.Game.Host;
 using Aow.Graphics;
 using Aow.Rtl;
@@ -9,12 +9,18 @@ namespace Aow.Game.Draw;
 
 public partial class CustomDisplay
 {
+    // The program sets the host before it activates a controller. A display without a host asks HostOrNull.
+    [AllowNull]
     public IDisplayHost Host { get; set; }
-    public IDisplayEvents EventSink { get; set; }
+
+    public IDisplayHost? HostOrNull => Host;
+
+    // The program sets it with the host, before the frame loop starts.
+    public IDisplayEvents EventSink { get; set; } = null!;
     public Func<bool> Terminated { get; init; } = () => false;
     public ShiftStates MouseButtons { get; set; }
     public long PresentedFrames { get; private set; }
-    public Action<long> FramePresented { get; set; }
+    public Action<long>? FramePresented { get; set; }
 
     // The color that clears new back surfaces. Create sets it to black (clBlack).
     public Color Color { get; init; }
@@ -56,7 +62,7 @@ public partial class CustomDisplay
     internal void SetCursor(int cursor)
     {
         _cursor = cursor;
-        Host?.ShowSystemCursor(cursor != -1);
+        HostOrNull?.ShowSystemCursor(cursor != -1);
     }
 
     internal int GetCursor() => _cursor;
@@ -69,7 +75,8 @@ public partial class CustomDisplay
             return;
         }
 
-        Surface? screen = ActiveDisplayController.GetSurface(0);
+        // An activated controller has its surfaces.
+        Surface screen = ActiveDisplayController.GetSurface(0)!;
         if (Options.Contains(AutoResizeBackSurface))
         {
             ResizeBackSurfaces(screen.Width, screen.Height);
@@ -151,7 +158,7 @@ public partial class CustomDisplay
         if (leaving)
         {
             void LeaveSurface() => EventSink.MouseMove(default, -1, -1);
-            if (Host is null)
+            if (HostOrNull is null)
             {
                 LeaveSurface();
             }
@@ -173,7 +180,7 @@ public partial class CustomDisplay
         FramePresented?.Invoke(PresentedFrames);
     }
 
-    public DisplayControllerError ActivateDisplayController(DisplayController displayController)
+    public DisplayControllerError ActivateDisplayController(DisplayController? displayController)
     {
         if (displayController == ActiveDisplayController)
         {
@@ -181,7 +188,7 @@ public partial class CustomDisplay
         }
 
         DisplayController? previous = ActiveDisplayController;
-        DataSurface[] saved = new DataSurface[3];
+        DataSurface?[] saved = new DataSurface?[3];
         PauseFrameUpdateLoop();
         try
         {
@@ -189,8 +196,10 @@ public partial class CustomDisplay
             {
                 for (int i = 1; i <= (int)_bufferingScheme; i++)
                 {
-                    saved[i] = new DataSurface(0, 0, pixelFormatId: PixelFormat.None, palette: null);
-                    _ = saved[i].CaptureSurface(previous.GetSurface(i), rectangle: default);
+                    DataSurface surface = new(0, 0, pixelFormatId: PixelFormat.None, palette: null);
+                    saved[i] = surface;
+                    // An activated controller has its surfaces.
+                    _ = surface.CaptureSurface(previous.GetSurface(i)!, rectangle: default);
                 }
             }
 
@@ -223,9 +232,9 @@ public partial class CustomDisplay
             Resize();
             for (int i = 1; i <= (int)_bufferingScheme; i++)
             {
-                if (saved[i] is not null)
+                if (saved[i] is { } surface)
                 {
-                    _ = RemapSurface(saved[i], destination: ActiveDisplayController.GetSurface(i));
+                    _ = RemapSurface(surface, destination: ActiveDisplayController.GetSurface(i)!);
                 }
             }
 
@@ -234,7 +243,7 @@ public partial class CustomDisplay
         }
         finally
         {
-            foreach (DataSurface surface in saved)
+            foreach (DataSurface? surface in saved)
             {
                 surface?.Dispose();
             }
@@ -248,7 +257,7 @@ public partial class CustomDisplay
         PauseFrameUpdateLoop();
         try
         {
-            if (Host is null)
+            if (HostOrNull is null)
             {
                 return DisplayControllerError.NotActivated;
             }

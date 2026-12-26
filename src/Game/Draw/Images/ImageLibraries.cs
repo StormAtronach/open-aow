@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Rtl;
 using static Aow.Rtl.DelphiPaths;
 
@@ -24,7 +22,8 @@ public static class ImageLibraries
 
     internal static string BaseImageLibraryPath { get; set; } = "";
 
-    public static List<LibraryImageClass> LibraryImageClasses { get; set; }
+    // Initialize sets it before the first library loads.
+    public static List<LibraryImageClass> LibraryImageClasses { get; set; } = null!;
 
     public static void Initialize()
     {

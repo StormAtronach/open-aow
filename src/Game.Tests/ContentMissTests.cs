@@ -568,7 +568,7 @@ public sealed class ContentMissTests
 
     private static ImageLibraryFont Font(string fileName, int count)
     {
-        return new(null!)
+        return new(null)
         {
             FileName = fileName,
             Count = count,

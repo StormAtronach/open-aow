@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using Aow.Game.Audio;
 using Aow.Game.Draw.Images;
 using Aow.Game.Host;

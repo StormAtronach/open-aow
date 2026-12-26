@@ -8356,7 +8356,6 @@
           }
         }
       },
-      "destroy:System.NullReferenceException:Object reference not set to an instance of an object.",
       "owner:0"
     ]
   },
@@ -8402,8 +8401,7 @@
           }
         }
       },
-      "destroy:System.NullReferenceException:Object reference not set to an instance of an object.",
-      "owner:1",
+      "owner:0",
       {
         "$jsonText": [
           {
@@ -8456,7 +8454,6 @@
           }
         }
       },
-      "destroy:System.NullReferenceException:Object reference not set to an instance of an object.",
       "owner:0"
     ]
   },
@@ -8492,8 +8489,7 @@
           }
         }
       },
-      "destroy:System.NullReferenceException:Object reference not set to an instance of an object.",
-      "owner:1",
+      "owner:0",
       {
         "$jsonText": [
           {

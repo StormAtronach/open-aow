@@ -117,7 +117,7 @@ public partial class UIComponent(Rtl.Component? owner) : Rtl.Component(owner)
     // The layout sets it. A control that writes no text has none.
     [Published]
     [AllowNull]
-    public virtual ImageLibraryFont Font { get => field!; set; }
+    public virtual ImageLibraryFont Font { get; set; }
 
     public ImageLibraryFont? FontOrNull => Font;
 

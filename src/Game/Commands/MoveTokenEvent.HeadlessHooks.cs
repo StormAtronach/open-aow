@@ -1,4 +1,3 @@
-#nullable enable
 using Aow.Game.Host;
 
 namespace Aow.Game.Commands;

@@ -24,7 +24,7 @@ public sealed partial class CombatChoice(UIContext ui) : UIModule(ui)
 
     // The request that the open window shows. ShowCombatType sets it and the hide clears it.
     [AllowNull]
-    private CombatTypeRequestEventLog Request { get => field!; set; }
+    private CombatTypeRequestEventLog Request { get; set; }
 
     private CombatTypeRequestEventLog? RequestOrNull => Request;
 

@@ -1,4 +1,3 @@
-#nullable enable
 using Aow.Rtl;
 
 namespace Aow.Game.Host;

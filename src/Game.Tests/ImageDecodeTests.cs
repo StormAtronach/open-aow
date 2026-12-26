@@ -127,10 +127,10 @@ public sealed class ImageDecodeTests(ITestOutputHelper output)
         }
 
         palette.PixelFormatId = PixelFormat.Bgr24;
-        DataSurface s555 = new(w, h, pixelFormatId: PixelFormat.Rgb555, palette: null!);
-        DataSurface s565 = new(w, h, pixelFormatId: PixelFormat.Rgb565, palette: null!);
+        DataSurface s555 = new(w, h, pixelFormatId: PixelFormat.Rgb555, palette: null);
+        DataSurface s565 = new(w, h, pixelFormatId: PixelFormat.Rgb565, palette: null);
         DataSurface s8 = new(w, h, pixelFormatId: PixelFormat.Pal8, palette);
-        DataSurface s24 = new(w, h, pixelFormatId: PixelFormat.Rgb24, palette: null!);
+        DataSurface s24 = new(w, h, pixelFormatId: PixelFormat.Rgb24, palette: null);
         Fnv hash = new();
         LockedSurface d555 = default, d565 = default, d8 = default, d24 = default;
         _ = s555.Lock(ref d555);
@@ -164,8 +164,8 @@ public sealed class ImageDecodeTests(ITestOutputHelper output)
         Rect[] rects = [new Rect(0, 0, w, h), new Rect(Math.Min(1, w - 1), Math.Min(1, h - 1), Math.Max(1, w - 1), Math.Max(1, h - 1))];
         Func<LibraryImage>[] grabbers =
         [
-            () => new Picture08(null!), () => new RleSprite08(null!), () => new Picture16(null!),
-                () => new Sprite16(null!), () => new RleSprite16(null!), () => new BitMask(null!), () => new Shadow(null!),
+            () => new Picture08(null), () => new RleSprite08(null), () => new Picture16(null),
+                () => new Sprite16(null), () => new RleSprite16(null), () => new BitMask(null), () => new Shadow(null),
             ];
         int grabs = 0;
         foreach ((string? name, LockedSurface lockedSurface, int key) in sources)

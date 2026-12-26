@@ -23,7 +23,7 @@ public class UnitEnchantmentAbilityData(CustomNode? owner) : AbilityData(owner)
     // UnitEnchantmentAbility.Expand sets it right after the construction, and a load reads it. A
     // reader that runs for data without one asks EnchantmentOrNull.
     [AllowNull]
-    public UnitEnchantment Enchantment { get => field!; set; }
+    public UnitEnchantment Enchantment { get; set; }
     public UnitEnchantment? EnchantmentOrNull => Enchantment;
 
     // AoWAb.PAS:567

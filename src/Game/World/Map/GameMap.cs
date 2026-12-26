@@ -1092,7 +1092,7 @@ public partial class GameMap : OwningNode, IEngineAttachment
     // Created or loaded with the map. Null before that and after Dispose, for which a reader asks
     // MapContainerOrNull.
     [AllowNull]
-    public MapContainer MapContainer { get => field!; internal set; }
+    public MapContainer MapContainer { get; internal set; }
     public MapContainer? MapContainerOrNull => MapContainer;
     public GameEngine? Engine { get; private set; }
     public HexSpriteSelection Selection { get; }

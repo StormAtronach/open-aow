@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Storms.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Audio;
@@ -25,7 +24,7 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
         HexGeometry.HexToPixel(HexX, hexY, out int x, out int y);
         x = x - pixelXSurface + 8;
         y -= pixelYSurface;
-        ImageSequence? sequence = GetEngine().GamePack.ImageSequences.ImageSequences[0];
+        ImageSequence? sequence = GetEngine().GamePack.ImageSequences.GetImageSequence(0);
         while (sequence is not null)
         {
             int frame = sequence.GetUnloopedFrameIndex(FrameCounter);
@@ -41,7 +40,7 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
     // Storms.pas:603
     public override StormDamageInfo GetTargetDamageInfo(PlayerId? player, int x, int y, int mapLevel, StormDamageInfo info)
     {
-        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Fire, x, y, mapLevel, innerRadius: 0, outerRadius: 2, out info, engine: GetEngine()!);
+        AbilityRules.RetrieveStormDamageInfo(player, storm: StormType.Fire, x, y, mapLevel, innerRadius: 0, outerRadius: 2, out info, engine: GetEngine());
         return info;
     }
 
@@ -87,7 +86,7 @@ public class FireStorm(CustomNode? owner) : Storm(owner)
             _ = engine.StrategicMap.ChangeTerrain(this, hexX, hexY, L: hexLevel, radius: 2, changeTerrainProc: ChangeStormTerrain, terrainChangedProc: null);
         }
 
-        ImageSequence? sequence = engine.GamePack.ImageSequences.ImageSequences[0];
+        ImageSequence? sequence = engine.GamePack.ImageSequences.GetImageSequence(0);
         int frame = -1;
         while (sequence is not null && frame == -1)
         {

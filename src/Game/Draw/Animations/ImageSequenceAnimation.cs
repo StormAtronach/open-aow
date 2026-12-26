@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from Animation.pas.
 using Aow.Engine.Nodes;
 using Aow.Game.Draw.Images;

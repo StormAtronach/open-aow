@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace Aow.Game.UI.Dialogs;
 
 // A command of the seated player. The task bar stays up while the seat is empty, so each

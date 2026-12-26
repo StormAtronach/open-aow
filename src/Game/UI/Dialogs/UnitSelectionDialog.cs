@@ -34,7 +34,7 @@ public sealed partial class UnitSelectionDialog(UIContext ui) : UIModule(ui)
 
     // The selector that the open window shows. Execute sets it and the hide clears it.
     [AllowNull]
-    public UnitSelector Event { get => field!; set; }
+    public UnitSelector Event { get; set; }
 
     public UnitSelector? EventOrNull => Event;
 

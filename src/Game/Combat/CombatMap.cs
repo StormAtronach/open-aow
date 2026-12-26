@@ -39,7 +39,7 @@ public class CombatMap : GameMap
     public TacticalBattlePlayerList Players { get; }
     // Set with the battle, before its first turn. A reader that runs outside a battle asks CombatOrNull.
     [AllowNull]
-    public TacticalBattle Combat { get => field!; private set; }
+    public TacticalBattle Combat { get; private set; }
     public TacticalBattle? CombatOrNull => Combat;
     public UnitPositionControl UnitPositions { get; }
     public sbyte SeatedCombatPlayer { get; private set; }

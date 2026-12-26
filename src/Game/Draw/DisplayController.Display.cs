@@ -1,4 +1,3 @@
-#nullable disable warnings
 using Aow.Rtl;
 using Aow.Rtl.Host;
 
@@ -11,7 +10,7 @@ public partial class DisplayController
     public virtual int WaitForVerticalBlank()
     {
         IClock clock = RtlHost.Clock;
-        clock.WaitUntil(_lastVerticalBlank + _display.FrameTime);
+        clock.WaitUntil(_lastVerticalBlank + _display!.FrameTime);
         _lastVerticalBlank = clock.ElapsedMilliseconds;
         return 0;
     }

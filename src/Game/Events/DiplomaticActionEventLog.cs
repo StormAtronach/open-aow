@@ -23,7 +23,7 @@ public partial class DiplomaticActionEventLog(CustomNode? owner, EngineObject ho
     // SetDiplomaticAction files it when the log is created, and a stored log loads its own. Before that and
     // after Dispose it is null, and a reader that asks for that state reads the nullable twin.
     [AllowNull]
-    public DiplomaticAction Action { get => field!; set; }
+    public DiplomaticAction Action { get; set; }
     public DiplomaticAction? ActionOrNull => Action;
 
     // Diplomacy.pas:1170

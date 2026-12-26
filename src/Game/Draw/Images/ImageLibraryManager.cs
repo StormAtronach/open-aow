@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
 using Aow.Rtl;
 using Aow.Rtl.Host;
@@ -26,8 +25,8 @@ public sealed class ImageLibraryManager : Component
     public override void Dispose()
     {
         Clear();
-        DiskList?.Dispose();
-        OwnedList?.Dispose();
+        DiskList.Dispose();
+        OwnedList.Dispose();
         base.Dispose();
     }
 

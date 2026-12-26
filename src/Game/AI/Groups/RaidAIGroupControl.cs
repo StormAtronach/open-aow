@@ -57,7 +57,7 @@ public class RaidAIGroupControl(CustomNode? owner) : AIGroupControl(owner)
         {
             case 0:
                 AIGroupTargetFinder finder = RefCountedInitialization.Run(
-                    () => new AIGroupTargetFinder(null!),
+                    () => new AIGroupTargetFinder(null),
                     initialize: built => built.Holder = CreationHolder());
                 RefCountedInitialization.HandOffAndRelease(finder, handOff: () =>
                 {
@@ -89,7 +89,7 @@ public class RaidAIGroupControl(CustomNode? owner) : AIGroupControl(owner)
                 break;
             case 2:
                 AIGroupRazeControl raze = RefCountedInitialization.Run(
-                    () => new AIGroupRazeControl(null!),
+                    () => new AIGroupRazeControl(null),
                     initialize: built => built.Holder = CreationHolder());
                 RefCountedInitialization.HandOffAndRelease(raze, handOff: () =>
                 {

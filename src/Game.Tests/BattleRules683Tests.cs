@@ -286,7 +286,7 @@ public sealed class BattleRules683Tests(ITestOutputHelper output)
                 TacticalBattleUnit source = Find(map, name: "Undead Bone Horror");
                 EndTurnUntil(map, player: source.CombatPlayer);
                 MapField field = map.Walls[map.Walls.Count / 2].Owner;
-                CombatFire fire = new(null!) { Holder = map.GetEngine() };
+                CombatFire fire = new(null) { Holder = map.GetEngine() };
                 Assert.True(map.PlaceHex(fire, field.HexX, field.HexY, L: 0));
                 if (isPlayerGone)
                 {

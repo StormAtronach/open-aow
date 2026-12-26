@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace Aow.Game.Saves;
 
 /// <summary>A refused open or write at the file boundary. It carries the shared diagnostic.</summary>

@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
 using Aow.Formats.Tree;
 
@@ -25,7 +25,12 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     // visible, edit, selected, paused, instant move
     private int _showPriority = 1_744_830_464;
 
-    public UnitGraphicsResource? UnitGraphicsResource { get; set; }
+    // The images and the sounds of the unit. An army without units has none yet, and a sprite that is
+    // disposed has none any more. A reader that runs for one of these asks UnitGraphicsResourceOrNull.
+    [AllowNull]
+    public UnitGraphicsResource UnitGraphicsResource { get; set; }
+
+    public UnitGraphicsResource? UnitGraphicsResourceOrNull => UnitGraphicsResource;
 
     public int Direction { get; set; } = 3;
 
@@ -50,10 +55,10 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     {
         if (owner != Owner)
         {
-            _ = (Owner?.RemoveChild(this));
+            _ = (OwnerOrNull?.RemoveChild(this));
 
             SetOwnerWithoutNotify(owner);
-            _ = (Owner?.AddChild(this));
+            _ = (OwnerOrNull?.AddChild(this));
         }
     }
 
@@ -93,7 +98,7 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     {
         get
         {
-            Assert(Owner is not null, message: "Onwer isn't defined", file: "UnitHS.PAS", line: 557);
+            Assert(OwnerOrNull is not null, message: "Onwer isn't defined", file: "UnitHS.PAS", line: 557);
             return (sbyte)Owner.HexLevel;
         }
     }
@@ -113,7 +118,7 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     public override void Connect()
     {
         CalculateShowPriority();
-        MapField? field = Owner;
+        MapField field = Owner;
         _ = field.RemoveChild(this);
         MapLevel level = field.Owner;
         HexNumberWalkData.InitializeHexNumberWalk(out HexNumberWalkData walk, field.HexX, field.HexY, radius: 0);
@@ -132,7 +137,7 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     // UnitHS.PAS:716
     public override void Disconnect()
     {
-        if (Owner is not null)
+        if (OwnerOrNull is not null)
         {
             MapField field = Owner;
             MapLevel level = field.Owner;
@@ -170,7 +175,7 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     // UnitHS.PAS:751
     public override void RemoveFromMap()
     {
-        if (Owner is not null)
+        if (OwnerOrNull is not null)
         {
             MapField field = Owner;
             if (Moving())
@@ -194,7 +199,7 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     // UnitHS.PAS:779
     public override void Remove()
     {
-        MapField? field = Owner;
+        MapField field = Owner;
         RemoveFromMap();
         if (Visible)
         {
@@ -282,7 +287,7 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     {
         int x = default;
         int y = default;
-        MapField? field = Owner;
+        MapField field = Owner;
         if (Moving() && Direction is >= 3 and <= 5)
         {
             HexGeometry.CenterHexNumberToHex(Owner.HexX, Owner.HexY, hexNumber: Direction, ref x, ref y);
@@ -306,9 +311,9 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     }
 
     // UnitHS.PAS:766
-    public virtual bool MoveTo(MapField? field, int moveCost)
+    public virtual bool MoveTo(MapField field, int moveCost)
     {
-        if (Owner is not null)
+        if (OwnerOrNull is not null)
         {
             RemoveFromMap();
         }
@@ -411,20 +416,20 @@ public partial class UnitHexSprite(CustomNode? owner) : HexSprite(owner), IClear
     }
 
     // UnitHS.PAS:584
-    public int UnitGraphicsResourceIndex => UnitGraphicsResource is not null ? UnitGraphicsResource.Index : -1;
+    public int UnitGraphicsResourceIndex => UnitGraphicsResourceOrNull is not null ? UnitGraphicsResource.Index : -1;
 
     // UnitHS.PAS:594
     public void SetUnitGraphicsResourceIndex(int index)
     {
         // { This eliminated copy preserves the original saved registers. }
-        UnitGraphicsResource? resource = UnitGraphicsResource;
+        UnitGraphicsResource? resource = UnitGraphicsResourceOrNull;
         if (resource is null || index != resource.Index)
         {
-            UnitGraphicsResource? previousResource = UnitGraphicsResource;
+            UnitGraphicsResource? previousResource = UnitGraphicsResourceOrNull;
             _ = (previousResource?.Release());
 
             // Dispose passes -1 for a sprite that never reached an engine. It has no resource.
-            resource = FindEngine()?.GamePack.UnitGraphicsResources.GetUnitGraphicsResource(index);
+            resource = FindEngine()?.GamePack.UnitGraphicsResources.GetUnitGraphicsResourceOrNull(index);
             _ = (resource?.AddRef());
             UnitGraphicsResource = resource;
         }

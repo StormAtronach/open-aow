@@ -30,7 +30,7 @@ public sealed partial class WizardsTowerDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowTower sets it and the hide clears it.
     [AllowNull]
-    private EnterWizardsTowerEventLog Event { get => field!; set; }
+    private EnterWizardsTowerEventLog Event { get; set; }
 
     private EnterWizardsTowerEventLog? EventOrNull => Event;
 

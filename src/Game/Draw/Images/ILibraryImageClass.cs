@@ -7,5 +7,5 @@ public interface ILibraryImageClass
     static abstract byte ClassVersion { get; }
     static abstract string Name { get; }
 
-    static abstract LibraryImage CreateInstance(CustomImageLibrary owner);
+    static abstract LibraryImage CreateInstance(CustomImageLibrary? owner);
 }

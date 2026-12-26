@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GFXE.pas.
 
 namespace Aow.Game.Draw;
@@ -34,11 +33,7 @@ public sealed class LookupBlendTableCollection100 : IDisposable
         {
             for (int tableIndex = 0; tableIndex <= count - 1; tableIndex++)
             {
-                BlendTable? table = bits switch
-                {
-                    5 => new BlendTable5Bit(),
-                    _ => null,
-                };
+                BlendTable table = new BlendTable5Bit();
                 float weight = count != 1 ? (float)((double)tableIndex / (count - 1)) : (float)0.5;
 
                 generateTable(table, weight);

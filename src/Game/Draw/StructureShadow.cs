@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 using Aow.Engine.Nodes;
 
@@ -12,14 +11,16 @@ namespace Aow.Game.Draw;
 public sealed class StructureShadow(CustomNode? owner) : HexSprite(owner)
 {
     public StructureShadowStatuses ShadowStatus { get; private set; }
-    public Structure Structure { get; init; }
+    // The structure that makes the shadow sets it.
+    public Structure Structure { get; init; } = null!;
 
     // Structur.PAS:934
     public override void Dispose()
     {
         if (ShadowStatus.Contains(StructureShadowStatuses.Visible))
         {
-            _ = GetEngine().StrategicMap.StaticVisibleHexSprite.RemoveChild(this);
+            // The map can be gone before the shadow goes.
+            _ = FindEngine()?.StrategicMapOrNull?.StaticVisibleHexSprite.RemoveChild(this);
         }
 
         base.Dispose();

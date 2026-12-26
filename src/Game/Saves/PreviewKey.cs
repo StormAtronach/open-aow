@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace Aow.Game.Saves;
 
 /// <summary>

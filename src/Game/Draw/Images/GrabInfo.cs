@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
 using Aow.Rtl;
 
@@ -69,7 +68,7 @@ public class GrabInfo
         }
         finally
         {
-            stream?.Dispose();
+            stream.Dispose();
         }
 
         return result;

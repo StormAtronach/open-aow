@@ -198,7 +198,7 @@ public sealed class SelectionNoCurrentUnitTests
         arena.Click(x: 8, y: 8, shift: ShiftStates.None);
         Assert.Same(first, selection.TacticalBattleUnitHexSprite);
         arena.SetTerrain(x: 8, y: 8, terrain: TerrainType.Water);
-        TacticalBattleUnit unit = first.Unit ?? throw new InvalidOperationException("Unit is null.");
+        TacticalBattleUnit unit = first.UnitOrNull ?? throw new InvalidOperationException("Unit is null.");
         _ = unit.ExecuteDamage(49);
         Assert.False(unit.GetEnabled());
         Assert.Null(first.Owner);
@@ -221,7 +221,7 @@ public sealed class SelectionNoCurrentUnitTests
         Assert.Equal(2, selection.MoveSettingsList.GetCount());
         Assert.Equal(-1, selection.CurrentMove);
         arena.SetTerrain(x: 8, y: 8, terrain: TerrainType.Water);
-        TacticalBattleUnit unit = first.Unit ?? throw new InvalidOperationException("Unit is null.");
+        TacticalBattleUnit unit = first.UnitOrNull ?? throw new InvalidOperationException("Unit is null.");
         _ = unit.ExecuteDamage(49);
         Assert.Equal(1, selection.MoveSettingsList.GetCount());
         Assert.Equal(0, selection.CurrentMove);

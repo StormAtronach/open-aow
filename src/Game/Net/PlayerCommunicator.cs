@@ -128,6 +128,6 @@ public sealed class PlayerCommunicator(CustomNode? owner) : EngineObject(owner)
     // The setup of a map activates a control before the game reads it. Before that step and after the map
     // is disposed it is null, and a reader that asks for that state reads the nullable twin.
     [AllowNull]
-    public PlayerCommunicationControl PlayerCommunicationControl { get => field!; private set; }
+    public PlayerCommunicationControl PlayerCommunicationControl { get; private set; }
     public PlayerCommunicationControl? PlayerCommunicationControlOrNull => PlayerCommunicationControl;
 }

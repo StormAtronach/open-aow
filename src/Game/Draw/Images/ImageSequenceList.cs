@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -44,9 +43,9 @@ public sealed class ImageSequenceList(ImageLibraryManager? imageLibraryManager, 
     {
         for (int i = Count - 1; i >= 0; i--)
         {
-            if (List[i] is not null)
+            if (List[i] is { } sequence)
             {
-                ((List[i] ?? throw new NullReferenceException()) as IDisposable)?.Dispose();
+                sequence.Dispose();
             }
 
             Delete(i);
@@ -103,7 +102,7 @@ public sealed class ImageSequenceList(ImageLibraryManager? imageLibraryManager, 
     internal void LoadLayers(IReadOnlyList<IReadOnlyList<SequenceLayer>?> entries)
     {
         DestroyItems();
-        foreach (IReadOnlyList<SequenceLayer> layers in entries)
+        foreach (IReadOnlyList<SequenceLayer>? layers in entries)
         {
             if (layers is not null)
             {
@@ -145,9 +144,9 @@ public sealed class ImageSequenceList(ImageLibraryManager? imageLibraryManager, 
             _ = Add(null);
         }
 
-        if (List[index] is not null)
+        if (List[index] is { } previous)
         {
-            ((List[index] ?? throw new NullReferenceException()) as IDisposable)?.Dispose();
+            previous.Dispose();
         }
 
         List[index] = sequence;
@@ -177,7 +176,8 @@ public sealed class ImageSequenceList(ImageLibraryManager? imageLibraryManager, 
 
         while (currentSequence != sequence)
         {
-            currentSequence = currentSequence.Next;
+            // The end of the chain fails here, the original bug that the comment above names.
+            currentSequence = currentSequence!.Next;
             result += 1;
         }
 

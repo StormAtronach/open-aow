@@ -267,7 +267,7 @@ public sealed class ControlsReview533Tests
     {
         Memo memo = new(null)
         {
-            Font = new ImageLibraryFont(null!),
+            Font = new ImageLibraryFont(null),
             NoFrame = true,
             Valid = true,
             Redraw = true,
@@ -290,7 +290,7 @@ public sealed class ControlsReview533Tests
     {
         Edit edit = new(null)
         {
-            Font = new ImageLibraryFont(null!),
+            Font = new ImageLibraryFont(null),
             Valid = true,
             Redraw = true,
             Text = text,

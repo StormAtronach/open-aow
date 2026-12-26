@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from MagicSanctuary.pas.
 using Aow.Engine.Nodes;
 
@@ -13,7 +12,8 @@ namespace Aow.Game.Draw;
 public sealed class MagicSanctuaryOverlayHexSprite(CustomNode? owner) : SingleHexSprite(owner)
 {
 
-    public MagicSanctuary Structure { get; init; }
+    // The structure that makes the overlay sets it.
+    public MagicSanctuary Structure { get; init; } = null!;
 
     private int _fadeEndFrame = -1;
 
@@ -26,7 +26,8 @@ public sealed class MagicSanctuaryOverlayHexSprite(CustomNode? owner) : SingleHe
         HexGeometry.HexToPixel(Structure.StoredHexX, Structure.StoredHexY, out int pixelX, out int pixelY);
         pixelXSurface = pixelX - pixelXSurface;
         pixelYSurface = pixelY - pixelYSurface;
-        ImageSequence? sequence = ((World.MapObject)Structure).Resource.ImageSequenceList.GetImageSequence(19);
+        // The resource of every structure has its images.
+        ImageSequence? sequence = ((World.MapObject)Structure).Resource.ImageSequenceList!.GetImageSequence(19);
         if (sequence is not null)
         {
             int blend = 50;

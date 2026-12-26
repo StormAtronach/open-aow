@@ -413,14 +413,6 @@ dotnet_diagnostic.IDE0130.severity = none
 [src/Testing/SdlVideoGuard.cs]
 dotnet_diagnostic.IDE0130.severity = none
 
-# IDE0240, IDE0241, IDE0370, IDE0080. The game library carries a file-level
-# nullable disable and a null-forgiving operator records a known non-null.
-[{src/Game/*.cs,src/Game/**/*.cs,src/Engine/*.cs,src/Engine/**/*.cs}]
-dotnet_diagnostic.IDE0240.severity = none
-dotnet_diagnostic.IDE0241.severity = none
-dotnet_diagnostic.IDE0370.severity = none
-dotnet_diagnostic.IDE0080.severity = none
-
 # AOW0003. The engine files. Engine code refers to engine types, to the assemblies named here
 # and to assemblies outside the product.
 [{src/Engine/*.cs,src/Engine/**/*.cs}]

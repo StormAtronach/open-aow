@@ -31,11 +31,11 @@ public sealed record SuggestAllianceBreak(int Gold = 0, int Mana = 0) : OfferPro
     public override void Sent(DiplomaticAction action) => Deliver(action);
 
     public override bool LapsesUnanswered(DiplomaticAction action)
-        => Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) != DiplomaticRelation.Alliance;
+        => Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()) != DiplomaticRelation.Alliance;
 
     public override void Accepted(DiplomaticAction action)
     {
-        if (Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.Alliance)
+        if (Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()) == DiplomaticRelation.Alliance)
         {
             action.GetEngine().StrategicMap.Players.SetDiplomaticRelation(action.Target, otherPlayer: action.OtherPlayer, relation: DiplomaticRelation.Peace);
             DiplomaticAction? broken = action.GetEngine().StrategicMap.Players.GetPlayers(action.Target).CreateDiplomaticAction(new BreakAlliance(), target: action.OtherPlayer, other: null);
@@ -49,19 +49,19 @@ public sealed record SuggestAllianceBreak(int Gold = 0, int Mana = 0) : OfferPro
     }
 
     public override DiplomaticActionReaction RejectReaction(DiplomaticAction action)
-        => Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.Alliance ? DiplomaticActionReaction.Reject : DiplomaticActionReaction.Ignore;
+        => Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()) == DiplomaticRelation.Alliance ? DiplomaticActionReaction.Reject : DiplomaticActionReaction.Ignore;
 
     public override void AnswerAI(DiplomaticAction action, PlayerId? player, DiplomaticRelation relation, List<byte> idealPeace, List<byte> idealWar)
     {
         string errorText = "";
-        _ = Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) != DiplomaticRelation.Alliance
+        _ = Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()) != DiplomaticRelation.Alliance
             ? action.Accept(errorText)
             : action.Reject(errorText);
     }
 
     public override int RelationModifier(DiplomaticAction action, PlayerId? player, int raceIndex)
-        => player == action.Target && Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()!) == DiplomaticRelation.Alliance
-            ? RaceModifier(action.OtherPlayer, raceIndex: raceIndex, modifier: -40, engine: action.GetEngine()!)
+        => player == action.Target && Relation(action.Target, second: action.OtherPlayer, engine: action.GetEngine()) == DiplomaticRelation.Alliance
+            ? RaceModifier(action.OtherPlayer, raceIndex: raceIndex, modifier: -40, engine: action.GetEngine())
             : 0;
 
     private static readonly string s_suggestAllianceBreakFormat = "Suggest alliance break with %s";

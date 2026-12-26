@@ -13,6 +13,9 @@
   <Folder Name="/src/IconTool/">
     <Project Path="src/IconTool/Aow.IconTool.csproj" />
   </Folder>
+  <Folder Name="/src/Graphics/">
+    <Project Path="src/Graphics/Aow.Graphics.csproj" />
+  </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Aow.Platform.csproj" />
   </Folder>

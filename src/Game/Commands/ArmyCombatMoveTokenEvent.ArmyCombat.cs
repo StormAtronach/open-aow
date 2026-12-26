@@ -112,7 +112,7 @@ public partial class ArmyCombatMoveTokenEvent
                     if (combat is FastBattle)
                     {
                         // The battle creates its logbook in its constructor.
-                        DistributeCombatEvent(combat.Logbook!, execute: true);
+                        DistributeCombatEvent(combat.Logbook, execute: true);
                         StrategicMap engineStrategicMap = GetEngine().StrategicMap;
                         if (engineStrategicMap.RequestCombatType && PlayerIdExtensions.ToOriginal(engineStrategicMap.SeatedPlayer) == defenderPlayerNumber)
                         {

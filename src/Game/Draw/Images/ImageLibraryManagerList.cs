@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
 using Aow.Engine.Collections;
 
@@ -21,7 +20,8 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
     public override void Dispose() => base.Dispose();
 
     // ImageLib.pas:8108
-    public CustomImageLibrary GetImageLibrary(int index) => Objects[index].ImageLibrary;
+    // Every file name in the list has its object.
+    public CustomImageLibrary? GetImageLibrary(int index) => Objects[index]!.ImageLibrary;
 
     // ImageLib.pas:8113
     public void UnloadImageLibrary()
@@ -91,7 +91,7 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
     public CustomImageLibrary? LinkToImageLibrary(string fileName)
     {
         fileName = UpperCase(fileName);
-        _ = HashTable.TryGetValue(fileName, out ImageLibraryManagerObject managerObject);
+        _ = HashTable.TryGetValue(fileName, out ImageLibraryManagerObject? managerObject);
         if (managerObject is not null)
         {
             managerObject.RefCount += 1;
@@ -126,7 +126,7 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
     public bool ReleaseImageLibrary(string fileName)
     {
         fileName = UpperCase(fileName);
-        _ = HashTable.TryGetValue(fileName, out ImageLibraryManagerObject managerObject);
+        _ = HashTable.TryGetValue(fileName, out ImageLibraryManagerObject? managerObject);
         if (managerObject is not null)
         {
             managerObject.RefCount -= 1;
@@ -134,7 +134,8 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
             // frame open the library again. The editor still drops them with the last link.
             if (managerObject.RefCount == 0 && _owner.GameEngine?.MapIsEditing == true)
             {
-                managerObject.ImageLibrary.ReleaseDiscardableImageData();
+                // The link that is released here loaded the library.
+                managerObject.ImageLibrary!.ReleaseDiscardableImageData();
             }
 
             return true;
@@ -170,7 +171,8 @@ public sealed class ImageLibraryManagerList(ImageLibraryManager owner) : DelphiS
         for (; index <= last; index += 1)
         {
             LibraryDrawing.WriteStringToStream(Strings[index], stream);
-            Objects[index].ImageLibrary.SaveToStream(stream);
+            // Every file name in a written list has its object with a library.
+            Objects[index]!.ImageLibrary!.SaveToStream(stream);
         }
     }
 }

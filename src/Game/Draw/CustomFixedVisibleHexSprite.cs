@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from HSEngine.pas.
 using Aow.Engine.Nodes;
 
@@ -13,7 +12,7 @@ public sealed class CustomFixedVisibleHexSprite(CustomNode? owner, CustomFixedVi
     }
 
     private int _showPriority;
-    private readonly OnShowHSEvent _show = show;
+    private readonly OnShowHSEvent? _show = show;
 
     // HXSPRITE.PAS:800
     public override int GetShowPriority() => _showPriority;

@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
 using System.Buffers.Binary;
 using Aow.Graphics;
@@ -16,7 +15,7 @@ public sealed class RleSprite08(CustomImageLibrary? owner) : Image08(owner), ILi
     static int ILibraryImageClass.ClassId => 2;
     static string ILibraryImageClass.Name => "RLE Sprite (08bpp)";
 
-    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary owner) => new RleSprite08(owner);
+    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary? owner) => new RleSprite08(owner);
 
     private int _transparentColor;
 
@@ -244,7 +243,8 @@ public sealed class RleSprite08(CustomImageLibrary? owner) : Image08(owner), ILi
                 Data = MemorySurfaces.Reallocate(Data, byteCount: position + 4_096);
             }
 
-            Data[position] = encodedByte;
+            // The first byte is past the size of 0 that Clear leaves, so the buffer is there.
+            Data![position] = encodedByte;
             position += 1;
         }
 
@@ -319,7 +319,8 @@ public sealed class RleSprite08(CustomImageLibrary? owner) : Image08(owner), ILi
                         StartLine();
                         for (int x = minRectangle.Left, last = minRectangle.Right - 1; x <= last; x++)
                         {
-                            int pixel = lockedSurface.Data[line + x];
+                            // A locked surface has its pixels.
+                            int pixel = lockedSurface.Data![line + x];
                             if (pixel != _transparentColor)
                             {
                                 FlushTransparent();
@@ -336,15 +337,13 @@ public sealed class RleSprite08(CustomImageLibrary? owner) : Image08(owner), ILi
 
                     Data = MemorySurfaces.Reallocate(Data, byteCount: position);
                     DataSize = position;
-                    CreateLibraryImagePalette(lockedSurface.Palette);
+                    // A surface with 8 bits for a pixel has a palette.
+                    CreateLibraryImagePalette(lockedSurface.Palette!);
                 }
                 finally
                 {
                     object? temporary = null;
-                    if (temporary is not null)
-                    {
-                        ((temporary ?? throw new NullReferenceException()) as IDisposable)?.Dispose();
-                    }
+                    (temporary as IDisposable)?.Dispose();
                 }
             }
             catch

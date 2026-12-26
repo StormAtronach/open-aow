@@ -1,20 +1,17 @@
-#nullable disable warnings
 // Translated from AoWTC.pas.
 
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using Aow.Engine.Nodes;
-
 using Aow.Game.Combat;
 using Aow.Game.Combat.Actions;
 using Aow.Game.Commands;
-
 using Aow.Game.Magic;
 using Aow.Game.Magic.Abilities;
 using Aow.Game.Magic.Spells;
 using Aow.Game.Session;
 using Aow.Game.World.Map;
 using Aow.Game.World.Movement;
-
 using Aow.Rtl;
 using static Aow.Rtl.DelphiAssert;
 using static Aow.Rtl.DelphiRandom;
@@ -30,7 +27,11 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     // AoWTC.pas:3348
     public new const int ClassId = 2_228_484;
 
+    // Initialize sets it. A sprite that has no unit yet asks UnitOrNull.
+    [AllowNull]
     public TacticalBattleUnit Unit { get; set; }
+
+    public TacticalBattleUnit? UnitOrNull => Unit;
 
     private int _moveIndicator;
     private int _indicatorStep;
@@ -45,14 +46,15 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     public int SelectedAbility { get; set; }
     public int SelectedSpell { get; set; }
     public int CombatAbilityCount { get; private set; }
-    public List<CombatAbilityRef> Abilities { get; private set; }
+    // Activate makes it.
+    public List<CombatAbilityRef> Abilities { get; private set; } = null!;
     public bool Busy { get; set; }
 
     // AoWTC.pas:3566
     protected internal override void ForEachForward(EngineNotice notice, Action<EngineObject> visit, Action runAfterChildren)
     {
         base.ForEachForward(notice, visit: visit, runAfterChildren: runAfterChildren);
-        if (notice != IMapRelease.ReleaseMapNotice && Unit is not null)
+        if (notice != IMapRelease.ReleaseMapNotice && UnitOrNull is not null)
         {
             visit(Unit);
         }
@@ -148,7 +150,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     {
         int x = default;
         int y = default;
-        MovementHexSprite movement;
+        MovementHexSprite? movement;
         AbilityCombatInfo abilityInfo = default;
         AbilityCombatInfo enemyInfo = default;
         GameEngine engine = GetEngine();
@@ -322,7 +324,7 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
             (Abilities[i] as IDisposable)?.Dispose();
         }
 
-        Abilities?.Clear();
+        Abilities.Clear();
         base.Deactivate();
     }
 
@@ -367,10 +369,8 @@ public partial class TacticalBattleUnitHexSprite(CustomNode? owner) : UnitHexSpr
     public override void Unselect()
     {
         base.Unselect();
-        GameEngine engine = GetEngine();
-        if (engine?.CombatMap is not null)
+        if (FindEngine()?.CombatMapOrNull is { } combatMap)
         {
-            CombatMap combatMap = engine.CombatMap;
             if (combatMap.UnitSelection.TacticalBattleUnitHexSprite == this)
             {
                 combatMap.UnitSelection.Unselect();

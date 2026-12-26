@@ -19,7 +19,7 @@ public sealed partial class CityRebelDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowRebellion sets it and the hide clears it.
     [AllowNull]
-    private CityRebellionEventLog Event { get => field!; set; }
+    private CityRebellionEventLog Event { get; set; }
 
     private CityRebellionEventLog? EventOrNull => Event;
 

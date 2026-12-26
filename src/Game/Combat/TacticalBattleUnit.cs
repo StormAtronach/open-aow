@@ -25,7 +25,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
     // The sprite of a unit on the battle map. Null before the unit is placed and after it left the map,
     // for which a reader asks UnitHexSpriteOrNull.
     [AllowNull]
-    public TacticalBattleUnitHexSprite UnitHexSprite { get => field!; set; }
+    public TacticalBattleUnitHexSprite UnitHexSprite { get; set; }
     public TacticalBattleUnitHexSprite? UnitHexSpriteOrNull => UnitHexSprite;
     public byte PositionIndex { get; set; }
     public byte PositionGroup { get; set; }
@@ -152,7 +152,7 @@ public class TacticalBattleUnit(CustomNode? owner) : CombatUnit(owner)
                             UnitGraphics = UnitHexSprite.UnitGraphicsResource
                         };
                         // The initializer above sets the graphics.
-                        ImageSequence? sequence = corpse.UnitGraphics!.Sequences.ImageSequences[30];
+                        ImageSequence? sequence = corpse.UnitGraphics.Sequences.GetImageSequence(30);
                         if (sequence is not null)
                         {
                             corpse.Frame = PresentationRandom.Draw(sequence.TotalSequenceFrames);

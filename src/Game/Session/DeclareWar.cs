@@ -44,11 +44,11 @@ public sealed record DeclareWar : DiplomaticProposal
 
     public override int RelationModifier(DiplomaticAction action, PlayerId? player, int raceIndex)
     {
-        return player == action.Source && Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.War
-? RaceModifier(modifier: Relation(action.Source, second: action.Target, engine: action.GetEngine()!) == DiplomaticRelation.Alliance
+        return player == action.Source && Relation(action.Source, second: action.Target, engine: action.GetEngine()) != DiplomaticRelation.War
+? RaceModifier(modifier: Relation(action.Source, second: action.Target, engine: action.GetEngine()) == DiplomaticRelation.Alliance
                 ? -60
-                : -20, other: action.Target, raceIndex: raceIndex, engine: action.GetEngine()!)
-            : player == action.Target && Relation(action.Source, second: action.Target, engine: action.GetEngine()!) != DiplomaticRelation.War && action.GetEngine().StrategicMap.Players.GetPlayers(action.Source).PlayerRace == raceIndex
+                : -20, other: action.Target, raceIndex: raceIndex, engine: action.GetEngine())
+            : player == action.Target && Relation(action.Source, second: action.Target, engine: action.GetEngine()) != DiplomaticRelation.War && action.GetEngine().StrategicMap.Players.GetPlayers(action.Source).PlayerRace == raceIndex
             ? -20
             : 0;
     }

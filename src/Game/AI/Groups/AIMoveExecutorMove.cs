@@ -15,7 +15,7 @@ public sealed class AIMoveExecutorMove(CustomNode? owner) : AIMoveExecutorUnitLi
 
     // Only a disposed move has none, and Dispose asks the nullable twin.
     [AllowNull]
-    public MovePath Path { get => field!; private set; } = [];
+    public MovePath Path { get; private set; } = [];
     public MovePath? PathOrNull => Path;
     public int MovePoints { get; set; }
     public int Moves { get; set; }

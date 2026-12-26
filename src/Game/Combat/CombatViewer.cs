@@ -38,7 +38,7 @@ public sealed class CombatViewer : IDisposable
     public int Time { get; private set; }
     // Initialize sets it, and Finalize clears it again. The viewer reads it only between the two.
     [AllowNull]
-    public CombatLogbook Logbook { get => field!; private set; }
+    public CombatLogbook Logbook { get; private set; }
 
     // Combat2.pas:555
     public void Dispose()

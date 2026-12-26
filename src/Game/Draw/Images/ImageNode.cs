@@ -1,5 +1,5 @@
-#nullable disable warnings
 // Translated from ImageLib.pas.
+using System.Diagnostics.CodeAnalysis;
 using Aow.Graphics;
 using Aow.Rtl;
 using static Aow.Rtl.DelphiMemory;
@@ -11,9 +11,11 @@ public sealed class ImageNode : LibraryImage, ILibraryImageClass
     static int ILibraryImageClass.ClassId => Engine.Nodes.OwningNode.ClassId;
     static string ILibraryImageClass.Name => "";
 
-    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary owner) => new ImageNode(owner);
+    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary? owner) => new ImageNode(owner);
 
-    internal LibraryImage[]? Images { get; private set; }
+    // ReallocArray gives null for a capacity of 0, and a node without images reads none.
+    [AllowNull]
+    internal LibraryImage[] Images { get; private set; }
     internal int Capacity { get; private set; }
 
     // ImageLib.pas:1313

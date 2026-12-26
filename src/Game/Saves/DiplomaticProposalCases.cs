@@ -1,4 +1,3 @@
-#nullable enable
 using Aow.Game.Session;
 
 namespace Aow.Game.Saves;

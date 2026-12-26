@@ -36,7 +36,7 @@ public sealed class UnitPositionControl : EngineObject, IEditorDropTarget
 
     // The constructor makes it. Only a disposed control has none, and Dispose asks the nullable twin.
     [AllowNull]
-    public DefaultItemList<UnitPosition> Positions { get => field!; private set; }
+    public DefaultItemList<UnitPosition> Positions { get; private set; }
     public DefaultItemList<UnitPosition>? PositionsOrNull => Positions;
 
     // AoWTC.pas:4943

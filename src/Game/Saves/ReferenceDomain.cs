@@ -1,4 +1,3 @@
-#nullable enable
 using Aow.Formats.Json;
 
 namespace Aow.Game.Saves;

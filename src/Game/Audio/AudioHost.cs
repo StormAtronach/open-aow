@@ -10,7 +10,7 @@ public static class AudioHost
 
     // Initialize makes it and Finalize drops it.
     [AllowNull]
-    public static SongPlayer SongPlayer { get => field!; set; }
+    public static SongPlayer SongPlayer { get; set; }
 
     public static SongPlayer? SongPlayerOrNull => SongPlayer;
 
@@ -18,19 +18,19 @@ public static class AudioHost
 
     // Initialize or the first registration makes it.
     [AllowNull]
-    internal static SoundSystemList SoundSystems { get => field!; set; }
+    internal static SoundSystemList SoundSystems { get; set; }
 
     internal static SoundSystemList? SoundSystemsOrNull => SoundSystems;
 
     // Initialize makes it and Finalize drops it.
     [AllowNull]
-    internal static SampleDataList SampleDataList { get => field!; set; }
+    internal static SampleDataList SampleDataList { get; set; }
 
     internal static SampleDataList? SampleDataListOrNull => SampleDataList;
 
     // Initialize makes it and Finalize drops it.
     [AllowNull]
-    internal static SampleList SampleList { get => field!; set; }
+    internal static SampleList SampleList { get; set; }
 
     internal static SampleList? SampleListOrNull => SampleList;
 

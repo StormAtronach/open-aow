@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from AoWE.pas.
 
 using System.Diagnostics.CodeAnalysis;
@@ -32,7 +31,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
 
     // Created with the sprite. Null after Dispose, for which a reader asks ArmyOrNull.
     [AllowNull]
-    public Army Army { get => field!; private set; }
+    public Army Army { get; private set; }
     public Army? ArmyOrNull => Army;
 
     private byte _unitIndex;
@@ -46,7 +45,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         Army.SetUpdateHandler(null);
         TeardownSequence teardown = new();
         teardown.Step("army sprite", step: base.Dispose);
-        teardown.Step("army", step: () => Army?.Dispose());
+        teardown.Step("army", step: () => ArmyOrNull?.Dispose());
         Army = null;
         teardown.Finish();
     }
@@ -112,7 +111,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         {
             using (Army.BeginUpdate())
             {
-                MapField? mapField = Owner;
+                MapField mapField = Owner;
                 Army.SetMapCoordinate(mapField.HexX, mapField.HexY, mapField.HexLevel);
 
                 Army.UpdateUnfog();
@@ -127,15 +126,14 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     // Army.PAS:2707
     public override void RemoveFromMap()
     {
-        MapField? field = Owner;
-        if (Owner is not null)
+        MapField? field = OwnerOrNull;
+        if (field is not null)
         {
             Army.TurnUnFogOff();
         }
 
         base.RemoveFromMap();
-        GameEngine engine = GetEngine();
-        if (field is not null && engine?.StrategicMap is not null && !engine.StrategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
+        if (field is not null && FindEngine()?.StrategicMapOrNull is { } strategicMap && !strategicMap.Status.Contains(HexSpriteMapStatuses.Destroying))
         {
             field.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyRemoved(this, visit: visit));
         }
@@ -315,7 +313,8 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
             MoveControl control = (MoveControl)info.Sender;
             if (Army.Player == control.Player)
             {
-                if (!(control.Mode.Contains(MoveModes.Surround) && info.MoveOverCode != 1 && Owner.HexX == control.Destination.X && Owner.HexY == control.Destination.Y && Owner.HexLevel == control.Destination.MapLevel && !Army.CanCombine(control.ArmyHexSprite.Army, selection: control.Selection.TruncateToByte())))
+                // A move that surrounds its target is the move of an army.
+                if (!(control.Mode.Contains(MoveModes.Surround) && info.MoveOverCode != 1 && Owner.HexX == control.Destination.X && Owner.HexY == control.Destination.Y && Owner.HexLevel == control.Destination.MapLevel && !Army.CanCombine(control.ArmyHexSprite!.Army, selection: control.Selection.TruncateToByte())))
                 {
                     if (control.ArmyHexSprite is not null && Army.IndexOfTransporter(255) != -1 && control.ArmyHexSprite.Army.Transporter(control.Selection.TruncateToByte()) is null)
                     {
@@ -350,7 +349,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
             ? !((MoveControl)info.Sender).Mode.Contains(MoveModes.AvoidArmies) || this == ((MoveControl)info.Sender).TransporterArmy
             ? Army.Player != PlayerId.Independent ? ((MoveControl)info.Sender).Mode.Contains(MoveModes.AI) && Army.IndexOfTransporter(255) != -1
             ? 2
-            : ((MoveControl)info.Sender).ArmyHexSprite is not null && Army.CanCombine(((MoveControl)info.Sender).ArmyHexSprite.Army, selection: ((MoveControl)info.Sender).Selection.TruncateToByte())
+            : ((MoveControl)info.Sender).ArmyHexSprite is { } movingSprite && Army.CanCombine(movingSprite.Army, selection: ((MoveControl)info.Sender).Selection.TruncateToByte())
                             ? 1
                             : 2
             : 2
@@ -396,7 +395,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
                 }
             }
         }
-        else if (Army.Units.Count != 0 && !GateSwitches.EmulateOriginalBugs && engine?.StrategicMap is { Day: not 0 } map && !map.Status.Contains(HexSpriteMapStatuses.Editting))
+        else if (Army.Units.Count != 0 && !GateSwitches.EmulateOriginalBugs && FindEngine()?.StrategicMapOrNull is { Day: not 0 } map && !map.Status.Contains(HexSpriteMapStatuses.Editting))
         {
             // A save of an older version can hold two armies on a hex. The original drops this one with its
             // units. The map gives it a hex of its own after the load (StrategicMap.SeparateArmies).
@@ -454,11 +453,11 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
     public override string EditName() => AbilityRules.TranslateResourceString(GetEngine(), S: s_armyText);
 
     // Army.PAS:3140
-    public override bool MoveTo(MapField? field, int moveCost)
+    public override bool MoveTo(MapField field, int moveCost)
     {
         using (Army.BeginUpdate())
         {
-            MapField? oldField = Owner;
+            MapField? oldField = OwnerOrNull;
             oldField?.Visit<IArmyPresenceObserver>((observer, visit) => observer.ArmyMoving(this, destination: field, visit: visit));
 
             _ = base.MoveTo(field, moveCost);
@@ -646,7 +645,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         SetUnitGraphicsResourceIndex(Army.Units.GetUnit(unitIndex).UnitGraphicsResourceIndex);
         _unitYOffset = Army.Units.GetUnit(unitIndex).GetMoveTypes().Contains(MoveTypes.Flying) ? -8 : 0;
 
-        Assert(UnitGraphicsResource is not null, message: "", file: "Army.PAS", line: 3027);
+        Assert(UnitGraphicsResourceOrNull is not null, message: "", file: "Army.PAS", line: 3027);
     }
 
     // The base takes a sprite whose activation fails out of play, and the units of an army are lost with it. The
@@ -776,7 +775,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
             : (x == otherX - 1 || x == otherX + 1) && (!((x & 1) != 0) ? y == otherY || y == otherY + 1 : y == otherY || y == otherY - 1);
     }
 
-    internal static ArmyCombatMoveTokenEvent CreateArmyCombatMoveTokenEvent(ArmyHexSprite? armySprite, int selection, MovePath path, ArmyMoveModes mode)
+    internal static ArmyCombatMoveTokenEvent? CreateArmyCombatMoveTokenEvent(ArmyHexSprite armySprite, int selection, MovePath path, ArmyMoveModes mode)
         => SetupArmyMoveTokenEvent(
             RefCountedInitialization.Run(
                 () => new ArmyCombatMoveTokenEvent(null),
@@ -786,7 +785,8 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
             path: path,
             mode: mode);
 
-    private static T SetupArmyMoveTokenEvent<T>(T move, ArmyHexSprite? armySprite, int selection, MovePath path, ArmyMoveModes mode)
+    // Null when the army has no step to make.
+    private static T? SetupArmyMoveTokenEvent<T>(T move, ArmyHexSprite armySprite, int selection, MovePath path, ArmyMoveModes mode)
         where T : MoveArmyTokenEvent
     {
         bool ready = false;
@@ -831,7 +831,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         return SetupArmyMoveTokenEvent(move, armySprite: armySprite, selection: selection, path: path, mode: mode);
     }
 
-    internal static bool MoveArmy(ArmyHexSprite? armySprite, int selection, MovePath? path, ArmyMoveModes mode, bool force)
+    internal static bool MoveArmy(ArmyHexSprite armySprite, int selection, MovePath path, ArmyMoveModes mode, bool force)
     {
         bool moved = false;
         if (force || !armySprite.GetEngine().StrategicMap.Players.GetPlayers(armySprite.Army.Player).GetBusy())
@@ -880,7 +880,7 @@ public partial class ArmyHexSprite : UnitHexSprite, IFieldOwner, INegotiationPar
         return moved;
     }
 
-    internal static bool MoveArmy(ArmyHexSprite? armySprite, int selection, MovePath? path) => MoveArmy(armySprite, selection, path, mode: ArmyMoveModes.SelectEndLocation, force: false);
+    internal static bool MoveArmy(ArmyHexSprite armySprite, int selection, MovePath path) => MoveArmy(armySprite, selection, path, mode: ArmyMoveModes.SelectEndLocation, force: false);
 
     internal static bool MoveArmyMapCoordinate(ArmyHexSprite armySprite, int selection, int x, int y, int mapLevel, bool force)
     {

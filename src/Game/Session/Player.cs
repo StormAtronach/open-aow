@@ -194,10 +194,10 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     // The constructor sets the two members below. Only a disposed player has none, and a reader that asks for
     // that state reads the nullable twin.
     [AllowNull]
-    public DiplomaticActionList DiplomaticActions { get => field!; private set; }
+    public DiplomaticActionList DiplomaticActions { get; private set; }
     public DiplomaticActionList? DiplomaticActionsOrNull => DiplomaticActions;
     [AllowNull]
-    public BitList AIValidAttackPlayers { get => field!; private set; }
+    public BitList AIValidAttackPlayers { get; private set; }
     public BitList? AIValidAttackPlayersOrNull => AIValidAttackPlayers;
 
     /// <summary>The day each player was first seen, by player index. A player not yet seen is -1.</summary>
@@ -220,7 +220,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
     // The constructor sets it. Only a disposed player has none, and a reader that asks for that state reads
     // the nullable twin.
     [AllowNull]
-    public PbemPlayerSettings PbemSettings { get => field!; private set; }
+    public PbemPlayerSettings PbemSettings { get; private set; }
     public PbemPlayerSettings? PbemSettingsOrNull => PbemSettings;
 
     public bool HeroEmerging { get; set; }
@@ -2007,7 +2007,7 @@ public sealed class Player : EngineObject, IOwned<PlayerCollection>, IOwnedSink<
         }
         else
         {
-            DiplomaticRelation diplomaticRelation = AbilityRules.DiplomaticRelation(PlayerIndex, independentRelation: 0, otherPlayer: player, otherIndependentRelation: independentRelation, engine: GetEngine()!);
+            DiplomaticRelation diplomaticRelation = AbilityRules.DiplomaticRelation(PlayerIndex, independentRelation: 0, otherPlayer: player, otherIndependentRelation: independentRelation, engine: GetEngine());
             return diplomaticRelation is DiplomaticRelation.War or DiplomaticRelation.Unknown;
         }
     }

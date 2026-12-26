@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from CombatObstacle.pas.
 using Aow.Engine.Nodes;
 
@@ -8,7 +7,8 @@ namespace Aow.Game.Draw;
 
 public sealed class CombatObstacleOverlay(CustomNode? owner) : HexSprite(owner)
 {
-    public CombatObstacle Obstacle { get; init; }
+    // The obstacle that makes the overlay sets it.
+    public CombatObstacle Obstacle { get; init; } = null!;
 
     // CombatObstacle.pas:84
     public override int GetShowPriority() => (Obstacle.GetShowPriority() & 0b0011_1111_1111_1111_1111_1111_1111) + 393_216;

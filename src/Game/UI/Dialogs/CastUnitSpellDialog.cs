@@ -39,7 +39,7 @@ public sealed partial class CastUnitSpellDialog(UIContext ui) : UIModule(ui)
     public Label SelectionInfoLabel { get; private set; } = null!;
 
     // The caster that the open window shows. MapEvents.ShowUnitSpellCaster sets it and the hide clears it.
-    [AllowNull] public UnitSpellCaster Caster { get => field!; set; }
+    [AllowNull] public UnitSpellCaster Caster { get; set; }
     public UnitSpellCaster? CasterOrNull => Caster;
 
     // AoWCastUnitSpellDlg.pas:79

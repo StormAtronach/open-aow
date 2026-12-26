@@ -31,7 +31,7 @@ public class MoveSelector : IDisposable
     // Activate sets the map and Deactivate clears it. The mouse and the path calculation of an active
     // selector read it. Another reader asks MapOrNull.
     [AllowNull]
-    public GameMap Map { get => field!; private set; }
+    public GameMap Map { get; private set; }
     public GameMap? MapOrNull => Map;
     public MoveSelectorStatuses Status { get; private set; }
 

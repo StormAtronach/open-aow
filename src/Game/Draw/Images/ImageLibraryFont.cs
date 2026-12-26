@@ -1,4 +1,3 @@
-#nullable disable warnings // Enabled before the stage 1 annotations of issue 315.
 // Translated from ImageLib.pas.
 using Aow.Graphics;
 using Aow.Rtl;
@@ -10,7 +9,7 @@ namespace Aow.Game.Draw.Images;
 // between two characters), FHeight (the largest image height, set by LoadFromStream),
 // FCharCase, FColor, FFontColorPaletteIndex (the entry of the first palette that SetColor sets
 // to Color, -1 for none). A character without an image is 5 pixels wide
-public sealed partial class ImageLibraryFont(Component owner) : CustomImageLibrary(owner)
+public sealed partial class ImageLibraryFont(Component? owner) : CustomImageLibrary(owner)
 {
 
     private Color _color;
@@ -40,11 +39,11 @@ public sealed partial class ImageLibraryFont(Component owner) : CustomImageLibra
         int i = 0;
         while (i < Count)
         {
-            if (this[i] is not null)
+            if (this[i] is { } glyph)
             {
-                if (this[i].Height > Height)
+                if (glyph.Height > Height)
                 {
-                    Height = this[i].Height;
+                    Height = glyph.Height;
                 }
             }
 
@@ -77,9 +76,9 @@ public sealed partial class ImageLibraryFont(Component owner) : CustomImageLibra
         for (int i = 1; i <= s.Length; i++)
         {
             int c = Cp1252.Byte(s[i - 1]);
-            if (c < Count && this[c] is not null && this[c].Height > h)
+            if (c < Count && this[c] is { } glyph && glyph.Height > h)
             {
-                h = this[c].Height;
+                h = glyph.Height;
             }
             else if (c >= Count || this[c] is null)
             {
@@ -151,10 +150,10 @@ public sealed partial class ImageLibraryFont(Component owner) : CustomImageLibra
         for (int i = 1; i <= s.Length; i++)
         {
             int c = Cp1252.Byte(s[i - 1]);
-            if (c < Count && this[c] is not null)
+            if (c < Count && this[c] is { } glyph)
             {
-                this[c].Show(X, Y, lockedSurface, showInfo);
-                X += this[c].Width + CharacterDistance;
+                glyph.Show(X, Y, lockedSurface, showInfo);
+                X += glyph.Width + CharacterDistance;
             }
             else
             {

@@ -524,7 +524,7 @@ public sealed class OneArmyPerHex682Tests(ITestOutputHelper output)
             }
 
             Map.DefendersSeed = seed;
-            ArmyCombatMoveTokenEvent move = ArmyHexSprite.CreateArmyCombatMoveTokenEvent(attacker, selection: 255, path: path, mode: ArmyMoveModes.None);
+            ArmyCombatMoveTokenEvent move = ArmyHexSprite.CreateArmyCombatMoveTokenEvent(attacker, selection: 255, path: path, mode: ArmyMoveModes.None)!;
             try
             {
                 return $"{Run(move, beforeBattleFrames: beforeBattleFrames)} frames, {Describe()}";
@@ -542,7 +542,7 @@ public sealed class OneArmyPerHex682Tests(ITestOutputHelper output)
             MovePath path = [];
             _ = path.AddMapCoordinate(Target.X, Target.Y, mapLevel: Target.MapLevel);
             _ = path.AddMapCoordinate(From.X, From.Y, mapLevel: From.MapLevel);
-            ArmyCombatMoveTokenEvent move = ArmyHexSprite.CreateArmyCombatMoveTokenEvent(attacker, selection: 255, path: path, mode: ArmyMoveModes.None);
+            ArmyCombatMoveTokenEvent move = ArmyHexSprite.CreateArmyCombatMoveTokenEvent(attacker, selection: 255, path: path, mode: ArmyMoveModes.None)!;
             MemberNames.Field(typeof(ArmyCombatMoveTokenEvent), name: "_combatType")!.SetValue(move, value: CombatType.Fast);
             Map.SynchronizeBegin();
             move.ExecuteCombat();

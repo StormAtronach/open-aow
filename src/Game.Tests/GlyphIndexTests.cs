@@ -71,7 +71,7 @@ public sealed class GlyphIndexTests
 
     private static int CheckFont(string file)
     {
-        ImageLibraryFont font = new(null!);
+        ImageLibraryFont font = new(null);
         int drawn = 0;
         try
         {

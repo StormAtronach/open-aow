@@ -520,7 +520,7 @@ public sealed partial class UnitWindow
                 }
                 else
                 {
-                    if (UI.General.CombatUnit is not null && UI.General.CombatUnit.Unit is not null && UI.General.CombatUnit.Unit.TroopOrNull is not null)
+                    if (UI.General.CombatUnit is not null && UI.General.CombatUnit.UnitOrNull is not null && UI.General.CombatUnit.Unit.TroopOrNull is not null)
                     {
                         UI.General.CombatUnit.Unit.Troop.ListAbilityInfo(AbilityAbilityList.Items, types: AbilityTypeList.Items, sources: AbilitySourceList.Items);
                         AbilityAbilityList.Items.SortStrings(compare: CompareUnitAbilities, linkedStrings: [AbilityTypeList.Items, AbilitySourceList.Items]);

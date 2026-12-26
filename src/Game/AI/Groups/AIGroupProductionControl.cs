@@ -51,7 +51,7 @@ public class AIGroupProductionControl : AIGroupTask
     // The constructor makes it. Only a disposed control has none, and a reader that asks for that state reads the
     // nullable twin.
     [AllowNull]
-    public AIGroupUnitProductionList Productions { get => field!; private set; }
+    public AIGroupUnitProductionList Productions { get; private set; }
     public AIGroupUnitProductionList? ProductionsOrNull => Productions;
 
     // The constructor makes it, and only Dispose drops it, so the readers below read on.

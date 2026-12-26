@@ -24,7 +24,7 @@ public class CombatObject(CustomNode? owner) : EngineObject(owner)
     // Activate and Initialize set it. An object outside a battle has none, and a reader that asks for that
     // state reads the nullable twin.
     [AllowNull]
-    public Battle Combat { get => field!; set; }
+    public Battle Combat { get; set; }
     public Battle? CombatOrNull => Combat;
 
     public byte Id { get; set; }

@@ -1,5 +1,6 @@
-#nullable disable warnings
 // Translated from DisplayC.pas.
+
+using System.Diagnostics.CodeAnalysis;
 
 namespace Aow.Game.Draw;
 
@@ -8,7 +9,9 @@ namespace Aow.Game.Draw;
 // size 0 gives nil.
 public sealed class Matrix : IDisposable
 {
-    internal byte[]? Data { get; private set; }
+    // Null for an empty matrix, and no block of one is read.
+    [AllowNull]
+    internal byte[] Data { get; private set; }
 
     // DisplayC.pas:3145
     // { TMatrix (DCTypes in the original) }

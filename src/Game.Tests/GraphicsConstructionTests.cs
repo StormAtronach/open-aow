@@ -300,7 +300,7 @@ public sealed class GraphicsConstructionTests
     public void VirtualOwnerCallSeesBaseDefaultsBeforeDerivedBody()
     {
         _ = LibraryImageClass.Register<ObservedImage>();
-        using ObservedImage image = new(null!);
+        using ObservedImage image = new(null);
         Assert.Equal(0, image.SeenDerivedValue);
         Assert.Equal(-1, image.SeenPosition);
         Assert.Equal(77, image.DerivedValue);
@@ -308,13 +308,13 @@ public sealed class GraphicsConstructionTests
 
     private sealed class ObservedImage : LibraryImage, ILibraryImageClass
     {
-        static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary owner) => new ObservedImage(owner);
+        static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary? owner) => new ObservedImage(owner);
 
         public int DerivedValue { get; }
         public int SeenDerivedValue { get; private set; }
         public int SeenPosition { get; private set; }
 
-        internal ObservedImage(CustomImageLibrary owner) : base(owner) => DerivedValue = 77;
+        internal ObservedImage(CustomImageLibrary? owner) : base(owner) => DerivedValue = 77;
 
         public override void SetOwner(CustomImageLibrary? owner)
         {

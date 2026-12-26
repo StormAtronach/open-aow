@@ -56,7 +56,7 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
 
     // The log that the open window shows. ShowHeroUpgrade sets it and the hide clears it.
     [AllowNull]
-    private HeroUpgradeEventLog ReferencedHero { get => field!; set; }
+    private HeroUpgradeEventLog ReferencedHero { get; set; }
 
     private HeroUpgradeEventLog? ReferencedHeroOrNull => ReferencedHero;
 
@@ -65,13 +65,13 @@ public sealed partial class HeroUpgradeDialog(UIContext ui) : UIModule(ui)
 
     // The hero in play. ValidateHero sets it, and closes the window when the hero is gone.
     [AllowNull]
-    private Hero Hero { get => field!; set; }
+    private Hero Hero { get; set; }
 
     private Hero? HeroOrNull => Hero;
 
     // The copy that the open window edits. ShowHeroUpgrade sets it and the hide clears it.
     [AllowNull]
-    private Hero EditedHero { get => field!; set; }
+    private Hero EditedHero { get; set; }
 
     private Hero? EditedHeroOrNull => EditedHero;
 

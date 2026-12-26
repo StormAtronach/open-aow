@@ -23,12 +23,12 @@ public sealed class AIGroupUnitProduction(CustomNode? owner) : EngineObject(owne
     // SetU sets it when the production is made. Before that and after Dispose it is null, and a reader that asks
     // for that state reads the nullable twin.
     [AllowNull]
-    public Unit Unit { get => field!; private set; }
+    public Unit Unit { get; private set; }
     public Unit? UnitOrNull => Unit;
     // SetProductionLocation sets it when the production is made. Before that and after Dispose it is null, and a
     // reader that asks for that state reads the nullable twin.
     [AllowNull]
-    public AIGroupProductionLocation ProductionLocation { get => field!; private set; }
+    public AIGroupProductionLocation ProductionLocation { get; private set; }
     public AIGroupProductionLocation? ProductionLocationOrNull => ProductionLocation;
     public int Gold { get; set; }
     public int Mana { get; set; }

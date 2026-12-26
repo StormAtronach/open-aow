@@ -132,7 +132,7 @@ public sealed partial class ScenarioSetup(UIContext ui) : UIModule(ui)
 
     // The setup of the new game that the open screen shows. Execute sets it and CloseSetup clears it.
     [AllowNull]
-    public SetupControl SetupControl { get => field!; set; }
+    public SetupControl SetupControl { get; set; }
 
     public SetupControl? SetupControlOrNull => SetupControl;
 

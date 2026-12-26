@@ -1,5 +1,3 @@
-#nullable disable warnings
-
 using System.Runtime.InteropServices;
 using Aow.Graphics;
 using Aow.Rtl;

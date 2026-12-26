@@ -1,4 +1,3 @@
-#nullable enable
 using System.Globalization;
 using Aow.Formats.Tree;
 using Aow.Game;
@@ -49,7 +48,7 @@ public sealed class EnginePersistableFactory(GameEngine? engine, ProgressEvent? 
         // tactical battle unit, comes back as the class the table holds there.
         return !Engine.ClassTable.TryGetValue(engineClass.ClassId, out EngineClass? registered) || registered is null
             ? throw new KeyNotFoundException(string.Create(CultureInfo.InvariantCulture, handler: $"Unregistered E-ClassID found ({engineClass.ClassId})"))
-            : (IPersistable)registered.CreateInstance(null!, holder: Engine);
+            : (IPersistable)registered.CreateInstance(null, holder: Engine);
     }
 
     private static Dictionary<string, EngineClass> Index()

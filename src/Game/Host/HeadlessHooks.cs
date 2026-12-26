@@ -1,4 +1,3 @@
-#nullable enable
 using Aow.Game.Commands;
 
 using Aow.Game.Session;

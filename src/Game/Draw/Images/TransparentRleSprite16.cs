@@ -8,10 +8,10 @@ public sealed class TransparentRleSprite16 : RleSprite16, ILibraryImageClass
     static int ILibraryImageClass.ClassId => 18;
     static string ILibraryImageClass.Name => "Transparent RLE Sprite (16bpp)";
 
-    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary owner) => new TransparentRleSprite16(owner);
+    static LibraryImage ILibraryImageClass.CreateInstance(CustomImageLibrary? owner) => new TransparentRleSprite16(owner);
 
     // ImageLib.pas:3592
-    public TransparentRleSprite16(CustomImageLibrary owner) : base(owner)
+    public TransparentRleSprite16(CustomImageLibrary? owner) : base(owner)
     {
         ShowInfo showInfo = ShowInfoValue;
         showInfo.ShowMode = ShowMode.Transparent;

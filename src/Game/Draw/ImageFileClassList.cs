@@ -1,4 +1,3 @@
-#nullable disable warnings
 // Translated from GFXE.pas.
 using Aow.Rtl;
 using static Aow.Rtl.DelphiStrings;
@@ -21,7 +20,8 @@ public sealed class ImageFileClassList : DelphiList<ImageFileClass>
             extension = Copy(extension, index: 2, count: extension.Length - 1);
         }
 
-        while (index != Count && CompareText(List[index].Extension, extension) != 0)
+        // Every entry holds a registered class.
+        while (index != Count && CompareText(List[index]!.Extension, extension) != 0)
         {
             index += 1;
         }

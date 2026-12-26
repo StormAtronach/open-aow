@@ -30,7 +30,7 @@ public sealed class PaletteManager : IDisposable
     public void Dispose()
     {
         Clear();
-        Palettes?.Clear();
+        Palettes.Clear();
     }
 
     // ImageLib.pas:7001
@@ -63,7 +63,7 @@ public sealed class PaletteManager : IDisposable
     {
         foreach (LibraryImagePalette palette in Enumerable.Reverse(Palettes))
         {
-            palette?.Dispose();
+            palette.Dispose();
         }
 
         Palettes.Clear();
@@ -113,7 +113,7 @@ public sealed class PaletteManager : IDisposable
         {
             Palettes.RemoveAt(index);
             UpdateIndices();
-            palette?.Dispose();
+            palette.Dispose();
         }
     }
 
